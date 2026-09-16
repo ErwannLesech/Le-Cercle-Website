@@ -1,0 +1,29 @@
+# Node / Frontend
+node_modules/
+dist/
+.vite/
+*.local
+
+# Python / Backend
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Environnement
+.env
+.env.*.local
+
+# Docker
+*.pid
+
+# OS / Éditeur
+.DS_Store
+.vscode/
+.idea/
+
+# Logs
+*.log
