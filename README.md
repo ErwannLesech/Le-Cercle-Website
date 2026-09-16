@@ -5,7 +5,7 @@ communautaire, actualités, partenaires, créateurs et recrutement.
 
 ## Statut
 
-🚧 En développement — Lot 1 (voir `docs/`). Développé sans attendre le
+En développement — Lot 1 (voir `docs/`). Développé sans attendre le
 retour final du client sur les points encore ouverts (voir `CLAUDE.md`).
 
 ## Stack technique
