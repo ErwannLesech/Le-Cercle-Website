@@ -43,14 +43,18 @@ limiter aux entrées de menu correspondantes, visibles mais désactivées
 
 ## Contraintes d'architecture critiques
 
-1. **Jamais d'appel direct à l'API Riot depuis une requête utilisateur.**
-   Toutes les données de classement et de statut live passent par un
-   worker asynchrone qui synchronise en base à intervalle régulier
-   (cache-first). Voir `backend/app/workers/riot_sync.py`. La clé API
-   Riot est lue depuis une variable d'environnement (`RIOT_API_KEY`),
-   jamais en dur dans le code. Le projet tourne actuellement avec une
-   clé de développement en attendant l'obtention d'une clé Production
-   (demande en cours).
+1. **Le worker périodique reste le mécanisme par défaut** pour synchroniser
+   le classement et le statut live. Un appel direct à l'API Riot déclenché
+   par une action utilisateur (ex. bouton « Actualiser mon classement »)
+   est autorisé en complément — notamment une fois la clé API Production
+   obtenue — mais uniquement s'il passe par un limiteur de débit centralisé
+   (ex. `app/core/rate_limiter.py`, à créer) respectant les rate limits
+   Riot. La réponse peut être différée (mise en file d'attente) plutôt
+   qu'instantanée, mais aucun appel Riot — worker ou utilisateur — ne doit
+   jamais contourner ce limiteur. La clé API Riot est lue depuis une
+   variable d'environnement (`RIOT_API_KEY`), jamais en dur dans le code.
+   Le projet tourne actuellement avec une clé de développement en
+   attendant l'obtention d'une clé Production (demande en cours).
 
 2. **Disclaimer légal Riot obligatoire**, à afficher en pied de page de
    toutes les pages : texte exact dans `docs/riot-legal-disclaimer.txt`.
