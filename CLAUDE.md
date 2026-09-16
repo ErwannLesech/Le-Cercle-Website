@@ -109,6 +109,11 @@ limiter aux entrées de menu correspondantes, visibles mais désactivées
 - Backend : formaté avec `ruff`, type hints obligatoires sur les
   fonctions publiques
 - Frontend : `eslint` + TypeScript strict
+- Auteur des commits : Erwann Lesech <lesech.erwann@gmail.com> —
+  uniquement. Ne jamais ajouter Claude comme co-auteur ou collaborateur
+  (pas de ligne `Co-Authored-By: Claude`, pas de mention « Generated
+  with Claude Code », ni aucune variante similaire) dans les messages
+  de commit ou les descriptions de pull request.
 
 ## Ce que Claude Code ne doit jamais faire sans confirmation explicite
 - Ajouter une dépendance ou un flux de paiement (Stripe, etc.) — hors
