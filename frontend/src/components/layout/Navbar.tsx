@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link, useLocation } from "react-router-dom";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
-import { BrushUnderline } from "@/components/ink/Ink";
 import { AuthControl, LanguageToggle, ThemeToggle } from "./Controls";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { navItems, type NavItem } from "@/nav/navItems";
+import { visibleNavItems, type NavItem } from "@/nav/navItems";
 import { useApp, useI18n } from "@/contexts/AppProviders";
 
 function NavEntry({ item, onSelect }: { item: NavItem; onSelect?: () => void }) {
@@ -30,7 +28,7 @@ function NavEntry({ item, onSelect }: { item: NavItem; onSelect?: () => void }) 
       className="nav-link relative rounded-sm px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[status=active]:text-foreground"
     >
       {label}
-      {active && <BrushUnderline className="absolute inset-x-3 -bottom-0.5 h-1.5 text-primary" />}
+      {active && <span className="absolute inset-x-3 -bottom-0.5 h-0.5 bg-primary" />}
     </Link>
   );
 }
@@ -50,42 +48,15 @@ export function Navbar() {
     setScrollLocked(open);
     return () => setScrollLocked(false);
   }, [open, setScrollLocked]);
-  const main = navItems.slice(0, 7);
-  const extras = navItems.slice(7);
 
   return (
     <header className={scrolled ? "site-header is-scrolled" : "site-header"}>
       <div className="site-container flex h-14 items-center gap-2 min-[1200px]:h-[60px]">
         <Logo />
         <nav className="desktop-nav hidden min-w-0 flex-1 items-center justify-start min-[1024px]:flex" aria-label={t.navLabel}>
-          {main.map((i) => (
+          {visibleNavItems.map((i) => (
             <NavEntry key={i.key} item={i} />
           ))}
-          <div className="hidden min-[1200px]:contents">
-            {extras.map((i) => (
-              <NavEntry key={i.key} item={i} />
-            ))}
-          </div>
-          <div className="min-[1200px]:hidden">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="h-9 px-3 text-muted-foreground">
-                  {t.more}
-                  <ChevronDown className="size-3" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                {extras.map((i) => (
-                  <DropdownMenuItem key={i.key} disabled>
-                    <span className="flex w-full items-center justify-between gap-3">
-                      {t.nav[i.key]}
-                      <small>{t.soon}</small>
-                    </span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
         </nav>
         <div className="ml-auto hidden shrink-0 items-center gap-1 min-[1024px]:flex">
           <LanguageToggle />
@@ -112,7 +83,7 @@ export function Navbar() {
                   </Dialog.Close>
                 </div>
                 <nav className="mt-8 flex flex-col" aria-label={t.navLabel}>
-                  {navItems.map((i) => (
+                  {visibleNavItems.map((i) => (
                     <NavEntry key={i.key} item={i} onSelect={() => !i.disabled && setOpen(false)} />
                   ))}
                 </nav>

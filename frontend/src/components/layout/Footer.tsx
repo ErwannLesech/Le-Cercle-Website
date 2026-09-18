@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { FaDiscord, FaInstagram, FaTiktok, FaTwitch, FaXTwitter, FaYoutube } from "react-icons/fa6";
 import { Logo } from "@/components/brand/Logo";
-import { navItems } from "@/nav/navItems";
+import { visibleNavItems } from "@/nav/navItems";
 import { useI18n } from "@/contexts/AppProviders";
 import { RIOT_LEGAL_DISCLAIMER } from "@/legal/riotDisclaimer";
 
@@ -41,7 +41,7 @@ export function Footer() {
           <div>
             <h2 className="text-xs font-semibold uppercase tracking-[.16em]">{t.site}</h2>
             <ul className="mt-4 space-y-2">
-              {navItems
+              {visibleNavItems
                 .filter((i) => i.href && i.key !== "home")
                 .map((i) => (
                   <li key={i.key}>

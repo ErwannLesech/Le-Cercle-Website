@@ -223,24 +223,3 @@ export function RecruitmentSection() {
     </Reveal>
   );
 }
-
-export function UpcomingStrip() {
-  const { t } = useI18n();
-  return (
-    <section className="site-container pb-[var(--section-gap)]">
-      <div className="flex flex-col gap-3 border-y border-border py-5 sm:flex-row sm:items-center">
-        <h2 className="mr-auto text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">{t.upcomingTitle}</h2>
-        {(["merch", "coaching"] as const).map((key) => (
-          <div
-            key={key}
-            aria-disabled="true"
-            className="flex min-w-44 items-center justify-between gap-4 border border-border bg-surface px-4 py-3 text-muted-foreground"
-          >
-            <span className="font-display text-xl">{t.nav[key]}</span>
-            <small className="rounded-sm border border-border px-1.5 py-0.5 text-[9px] uppercase">{t.soon}</small>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}

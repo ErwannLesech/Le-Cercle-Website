@@ -18,9 +18,13 @@ facilement modifiable, plutôt que de figer un choix en dur dans plusieurs
 endroits du code.
 
 ## Périmètre actuel : Lot 1 uniquement
-Ne pas développer le Lot 2 (Coaching) ni le Lot 3 (Merchandising) — se
-limiter aux entrées de menu correspondantes, visibles mais désactivées
-(« hidden »), sans logique métier derrière.
+Ne pas développer le Lot 2 (Coaching) ni le Lot 3 (Merchandising), sans
+logique métier derrière. Le DAT §4.1.1 (document contractuel) prévoit des
+entrées de menu « visibles mais non actives » pour ces deux lots ; décision
+développeur du 2026-09-19 : masquées entièrement dans la navigation pour
+l'instant (bug d'affichage + choix produit), via `hidden: true` dans
+`frontend/src/nav/navItems.ts` — facilement réversible, mais à valider
+avec le client puisque ça s'écarte du DAT signé.
 
 ## Stack technique décidée
 - Frontend : React + Vite + TypeScript
@@ -82,9 +86,12 @@ limiter aux entrées de menu correspondantes, visibles mais désactivées
    données séparés pour la même information).
 
 7. **Palette DA** : fond blanc, texte/traits noirs, touche discrète de
-   doré (couleur carte bancaire Gold), esthétique encre de chine.
-   Variables CSS centralisées dans `frontend/src/styles/theme.css` —
-   ne pas coder de couleurs en dur ailleurs dans les composants.
+   rouge profond (encre de chine), esthétique encre de chine. Décision du
+   2026-09-19 : le doré n'est plus l'accent par défaut (reste disponible
+   comme accent secondaire ponctuel si besoin, cf. `--color-accent-gold`
+   dans theme.css). Variables CSS centralisées dans
+   `frontend/src/styles/theme.css` — ne pas coder de couleurs en dur
+   ailleurs dans les composants.
 
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 

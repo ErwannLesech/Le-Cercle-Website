@@ -18,11 +18,13 @@ export type EnabledPath =
   | "/partenaires"
   | "/recrutement";
 
-export type NavItem = { key: NavKey; href?: EnabledPath; disabled?: boolean };
+export type NavItem = { key: NavKey; href?: EnabledPath; disabled?: boolean; hidden?: boolean };
 
 /*
-  Entrées de menu du Lot 1, + Coaching/Boutique visibles mais désactivées
-  (Lot 2 / Lot 3 hors périmètre, cf. CLAUDE.md "Périmètre actuel").
+  Entrées de menu du Lot 1, + Coaching/Boutique (Lot 2 / Lot 3, hors périmètre
+  actuel). Décision du 2026-09-19 : masquées entièrement plutôt que
+  visibles-désactivées (cf. CLAUDE.md "Périmètre actuel") — `hidden: true`
+  isole ce choix, facilement réversible en repassant à `false`.
 */
 export const navItems: NavItem[] = [
   { key: "home", href: "/" },
@@ -32,6 +34,8 @@ export const navItems: NavItem[] = [
   { key: "creators", href: "/createurs" },
   { key: "partners", href: "/partenaires" },
   { key: "recruitment", href: "/recrutement" },
-  { key: "merch", disabled: true },
-  { key: "coaching", disabled: true },
+  { key: "merch", disabled: true, hidden: true },
+  { key: "coaching", disabled: true, hidden: true },
 ];
+
+export const visibleNavItems = navItems.filter((item) => !item.hidden);

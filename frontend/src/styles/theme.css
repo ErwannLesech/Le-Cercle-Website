@@ -1,9 +1,11 @@
 /*
-  Variables centralisées — palette DAT (fond clair / traits noirs / touche dorée).
-  Le rouge encre testé le 2026-09-18 est abandonné (cf. retour client) : le doré
-  redevient l'unique accent, utilisé de façon discrète (traits fins, survols,
-  numéros). Ne pas coder de couleur en dur dans les composants : passer par ces
-  variables.
+  Variables centralisées — palette DAT (fond clair / traits noirs / touche
+  d'encre de chine rouge). Décision du 2026-09-19 : l'accent principal passe
+  du doré au rouge profond (encre de chine), utilisé de façon discrète
+  (traits fins, survols, numéros, barre de l'onglet actif). Le doré reste
+  disponible ci-dessous comme accent secondaire ponctuel si besoin, mais
+  n'est plus la couleur d'accent par défaut. Ne pas coder de couleur en dur
+  dans les composants : passer par ces variables.
 */
 :root {
   /* Papier légèrement cassé plutôt que blanc pur, pour limiter l'éblouissement
@@ -14,6 +16,12 @@
   --color-fg-muted: #57534d;
   --color-border: rgba(16, 14, 12, 0.12);
 
+  /* Accent principal — encre de chine rouge, profonde et discrète. */
+  --color-accent-red: #8c1f28;
+  --color-accent-red-soft: rgba(140, 31, 40, 0.14);
+  --color-accent-red-glow: rgba(140, 31, 40, 0.35);
+
+  /* Accent secondaire, disponible ponctuellement (ex. badge spécifique). */
   --color-accent-gold: #b6913f;
   --color-accent-gold-soft: rgba(182, 145, 63, 0.14);
   --color-accent-gold-glow: rgba(182, 145, 63, 0.35);
@@ -45,6 +53,10 @@
   --color-fg: #f3efe9;
   --color-fg-muted: #b8b0a6;
   --color-border: rgba(243, 239, 233, 0.12);
+
+  --color-accent-red: #d9534c;
+  --color-accent-red-soft: rgba(217, 83, 76, 0.14);
+  --color-accent-red-glow: rgba(217, 83, 76, 0.4);
 
   --color-accent-gold: #d9b568;
   --color-accent-gold-soft: rgba(217, 181, 104, 0.14);

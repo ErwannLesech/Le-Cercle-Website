@@ -6,7 +6,6 @@ import {
   NewsSection,
   PartnersSection,
   RecruitmentSection,
-  UpcomingStrip,
 } from "@/components/home/Sections";
 import { usePageMeta } from "@/hooks/usePageMeta";
 
@@ -24,7 +23,6 @@ export function Home() {
       <CreatorsSection />
       <PartnersSection />
       <RecruitmentSection />
-      <UpcomingStrip />
     </main>
   );
 }
