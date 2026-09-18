@@ -10,7 +10,7 @@ retour final du client sur les points encore ouverts (voir `CLAUDE.md`).
 
 ## Stack technique
 
-- Frontend : React + Vite + TypeScript
+- Frontend : React + Vite + TypeScript, Tailwind CSS + composants Radix/shadcn
 - Backend : Python + FastAPI
 - Base de données : PostgreSQL
 - Orchestration : Docker Compose
