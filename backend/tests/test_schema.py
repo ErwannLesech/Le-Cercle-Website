@@ -7,7 +7,13 @@ import pytest
 from psycopg.conninfo import make_conninfo
 
 from app.db.init_db import init_db
-from app.db.schema import INDEXES, TABLES, build_statements, is_valid_identifier
+from app.db.schema import (
+    INDEXES,
+    TABLES,
+    build_statements,
+    is_valid_identifier,
+    obsolete_columns,
+)
 
 # --- Tests purs (aucune base requise) ---------------------------------------
 
@@ -33,6 +39,24 @@ def test_une_table_reference_seulement_des_tables_definies_avant_elle() -> None:
             for target in re.findall(r"REFERENCES\s+(\w+)", definition):
                 assert target in defined, f"{table} référence {target} avant sa création"
         defined.add(table)
+
+
+def test_les_comptes_riot_ne_dependent_pas_des_comptes_du_site() -> None:
+    # Un compte Riot peut être ajouté par le bot, le site ou directement en
+    # base, sans compte du site : ni clé étrangère, ni propriétaire obligatoire.
+    definitions = dict(TABLES["riot_accounts"])
+    assert not any("REFERENCES" in definition for definition in definitions.values())
+    assert "user_id" not in definitions
+    assert "NOT NULL" not in definitions["discord_id"]
+    assert "UNIQUE" not in definitions["discord_id"]  # plusieurs comptes par personne
+
+
+def test_anciennes_colonnes_signalees_sans_etre_supprimees() -> None:
+    existing = {table: {"id", *(c for c, _ in columns)} for table, columns in TABLES.items()}
+    assert obsolete_columns(existing) == {}
+    existing["riot_accounts"].add("user_id")
+    assert obsolete_columns(existing) == {"riot_accounts": ["user_id"]}
+    assert not any("user_id" in s for s in build_statements(existing))
 
 
 def test_base_vierge_cree_toutes_les_tables() -> None:

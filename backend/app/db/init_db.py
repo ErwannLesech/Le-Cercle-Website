@@ -22,7 +22,7 @@ from collections.abc import Mapping
 import psycopg
 
 from app.core.config import settings
-from app.db.schema import TABLES, build_statements
+from app.db.schema import TABLES, build_statements, obsolete_columns
 
 # Logger d'uvicorn : ses messages apparaissent dans la sortie de `uvicorn`.
 logger = logging.getLogger("uvicorn.error")
@@ -82,6 +82,13 @@ def _log_changes(before: Mapping[str, set[str]], after: Mapping[str, set[str]]) 
             changes += 1
     if changes == 0:
         logger.info("Base de données : schéma déjà à jour")
+    for table, columns in obsolete_columns(after).items():
+        logger.warning(
+            "Base de données : %s.%s absente du schéma actuel (ancien schéma ?), conservée "
+            "telle quelle. Si elle bloque des insertions, réinitialiser la base (voir README).",
+            table,
+            ", ".join(columns),
+        )
 
 
 def init_db(database_url: str | None = None) -> None:

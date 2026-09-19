@@ -32,7 +32,7 @@ PRIMARY_KEY = "id uuid PRIMARY KEY DEFAULT gen_random_uuid()"
 Column = tuple[str, str]
 
 # L'ordre compte : une table référencée par une clé étrangère doit venir avant
-# celle qui la référence (users avant riot_accounts).
+# celle qui la référence (aucune clé étrangère pour l'instant).
 TABLES: dict[str, tuple[Column, ...]] = {
     # Comptes du site : administrateurs et membres connectés avec Discord.
     "users": (
@@ -50,10 +50,21 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
-    # Compte Riot lié + cache du classement SoloQ (mis à jour par le backend,
-    # lu à l'affichage). Un seul compte Riot par membre en V1 (UNIQUE user_id).
+    # Comptes Riot du classement + cache de leurs stats SoloQ (mis à jour par le
+    # backend, lu à l'affichage). Ajoutés par le bot Discord, depuis le site ou
+    # directement en base : AUCUN compte du site n'est requis, d'où l'absence de
+    # clé étrangère vers `users`. Une même personne peut avoir plusieurs comptes.
     "riot_accounts": (
-        ("user_id", "uuid NOT NULL UNIQUE REFERENCES users (id) ON DELETE CASCADE"),
+        # Propriétaire (identifiant Discord), facultatif : regroupe les comptes
+        # d'une même personne et les relie à `users.discord_id` s'il existe.
+        ("discord_id", "varchar(20)"),
+        # Nom affiché dans le classement ; à défaut, le nom du Riot ID.
+        ("display_name", "varchar(64)"),
+        # Provenance de l'ajout ; 'admin' = saisie directe en base ou en administration.
+        (
+            "source",
+            "varchar(10) NOT NULL DEFAULT 'admin' CHECK (source IN ('bot', 'site', 'admin'))",
+        ),
         ("puuid", "varchar(78) NOT NULL UNIQUE"),
         ("game_name", "varchar(16) NOT NULL"),
         ("tag_line", "varchar(5) NOT NULL"),
@@ -146,6 +157,8 @@ TABLES: dict[str, tuple[Column, ...]] = {
 # Index en plus des contraintes UNIQUE déjà créées avec les colonnes.
 INDEXES: tuple[str, ...] = (
     "CREATE INDEX IF NOT EXISTS ix_posts_kind_published_at ON posts (kind, published_at DESC)",
+    # « Mes comptes Riot » : retrouver les comptes d'un même propriétaire.
+    "CREATE INDEX IF NOT EXISTS ix_riot_accounts_discord_id ON riot_accounts (discord_id)",
 )
 
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*")
@@ -185,6 +198,21 @@ def build_statements(existing: Mapping[str, set[str]] | None = None) -> list[str
                 )
     statements.extend(INDEXES)
     return statements
+
+
+def obsolete_columns(existing: Mapping[str, set[str]]) -> dict[str, list[str]]:
+    """
+    Colonnes présentes en base mais plus décrites par le schéma (trace d'un
+    ancien schéma). Elles ne sont jamais supprimées automatiquement ; on les
+    signale, car une ancienne colonne NOT NULL peut bloquer des insertions.
+    """
+    result: dict[str, list[str]] = {}
+    for name, columns in TABLES.items():
+        known = {"id", *(column for column, _ in columns)}
+        extra = sorted(existing.get(name, set()) - known)
+        if extra:
+            result[name] = extra
+    return result
 
 
 def is_valid_identifier(name: str) -> bool:

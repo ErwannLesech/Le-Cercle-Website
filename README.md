@@ -43,6 +43,27 @@ docker compose exec backend python -m app.db.init_db   # lancement manuel
 - Nettoyage pour les tests : `backend/app/db/clean_db.py` (code entièrement
   commenté, voir les instructions en tête de fichier).
 
+### Réinitialiser la base (développement)
+
+Comme une colonne existante n'est jamais modifiée, un changement de ce type
+(colonne supprimée, type ou contrainte modifiés) demande de repartir d'une
+base vide. Le backend signale les anciennes colonnes dans ses logs.
+
+Supprimer seulement les tables (la liste est dans `backend/app/db/schema.py`),
+puis laisser le backend les recréer :
+
+```bash
+docker compose exec db psql -U le_cercle -d le_cercle -c "DROP TABLE IF EXISTS applications, creators, partners, posts, riot_accounts, users CASCADE;"
+docker compose restart backend
+```
+
+Ou tout réinitialiser, y compris le volume PostgreSQL de ce projet :
+
+```bash
+docker compose down -v
+docker compose up --build
+```
+
 ## Structure du dépôt
 
 ```
