@@ -25,6 +25,24 @@ docker compose up --build
 - Frontend : http://localhost:5173
 - Backend (Swagger) : http://localhost:8000/docs
 
+## Base de données
+
+Au démarrage, le backend complète la base : il crée les tables et les
+colonnes manquantes, sans jamais toucher à ce qui existe déjà. Le schéma est
+décrit dans `backend/app/db/schema.py` (aligné sur
+`docs/Mapping_BDD_Le_Cercle_v1.1.xlsx`) et appliqué par
+`backend/app/db/init_db.py`.
+
+```bash
+docker compose exec backend python -m app.db.init_db   # lancement manuel
+```
+
+- Désactivation : `DB_AUTO_INIT=false` dans `.env`.
+- Limite : une colonne déjà créée n'est ni modifiée (type, contrainte, nom)
+  ni supprimée par ce mécanisme — ces changements se font en SQL manuel.
+- Nettoyage pour les tests : `backend/app/db/clean_db.py` (code entièrement
+  commenté, voir les instructions en tête de fichier).
+
 ## Structure du dépôt
 
 ```
