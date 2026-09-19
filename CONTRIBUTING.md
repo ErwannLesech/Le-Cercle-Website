@@ -4,7 +4,7 @@
 Conventional Commits : `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`,
 `test:`
 
-Exemple : `feat(classement): ajoute le worker de synchronisation Riot`
+Exemple : `feat(classement): ajoute le rafraîchissement du classement Riot`
 
 ## Branches
 - `main` : toujours déployable

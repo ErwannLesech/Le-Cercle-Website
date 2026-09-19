@@ -10,7 +10,7 @@ retour final du client sur les points encore ouverts (voir `CLAUDE.md`).
 
 ## Stack technique
 
-- Frontend : React + Vite + TypeScript
+- Frontend : React + Vite + TypeScript, Tailwind CSS + composants Radix/shadcn
 - Backend : Python + FastAPI
 - Base de données : PostgreSQL
 - Orchestration : Docker Compose
@@ -29,7 +29,7 @@ docker compose up --build
 
 ```
 .
-├── backend/    API FastAPI + worker de synchronisation Riot API
+├── backend/    API FastAPI (dont le rafraîchissement du classement Riot)
 ├── frontend/   Application React
 ├── docs/       Documents de cadrage (DAT, roadmap, annexes)
 └── docker-compose.yml

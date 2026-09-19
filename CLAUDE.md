@@ -5,7 +5,7 @@ Site web pour « Le Cercle », structure esport League of Legends (France).
 Développeur solo : Erwann « R-One » Lesech. Fondateur / client : Antoine
 « Aton ».
 
-Document de référence contractuel : `docs/DAT_Le_Cercle_v1.2.docx`
+Document de référence contractuel : `docs/DAT_Le_Cercle_v1.3.docx`
 (Document d'Architecture Technique). En cas de doute sur une
 fonctionnalité ou son périmètre, ce document fait foi — ne pas
 improviser une fonctionnalité qui n'y figure pas.
@@ -18,9 +18,13 @@ facilement modifiable, plutôt que de figer un choix en dur dans plusieurs
 endroits du code.
 
 ## Périmètre actuel : Lot 1 uniquement
-Ne pas développer le Lot 2 (Coaching) ni le Lot 3 (Merchandising) — se
-limiter aux entrées de menu correspondantes, visibles mais désactivées
-(« hidden »), sans logique métier derrière.
+Ne pas développer le Lot 2 (Coaching) ni le Lot 3 (Merchandising), sans
+logique métier derrière. Le DAT §4.1.1 (document contractuel) prévoit des
+entrées de menu « visibles mais non actives » pour ces deux lots ; décision
+développeur du 2026-09-19 : masquées entièrement dans la navigation pour
+l'instant (bug d'affichage + choix produit), via `hidden: true` dans
+`frontend/src/nav/navItems.ts` — facilement réversible, mais à valider
+avec le client puisque ça s'écarte du DAT signé.
 
 ## Stack technique décidée
 - Frontend : React + Vite + TypeScript
@@ -43,17 +47,27 @@ limiter aux entrées de menu correspondantes, visibles mais désactivées
 
 ## Contraintes d'architecture critiques
 
-1. **Le worker périodique reste le mécanisme par défaut** pour synchroniser
-   le classement et le statut live. Un appel direct à l'API Riot déclenché
-   par une action utilisateur (ex. bouton « Actualiser mon classement »)
-   est autorisé en complément — notamment une fois la clé API Production
-   obtenue — mais uniquement s'il passe par un limiteur de débit centralisé
+1. **Pas de worker Riot séparé : c'est le backend FastAPI qui met à jour
+   le classement** (décision développeur du 2026-09-19, DAT v1.3 §3.3).
+   Une fonction de rafraîchissement unique (ex. `app/services/riot_refresh.py`,
+   à créer) interroge l'API Riot puis enregistre le résultat en base. Les
+   pages (Accueil, Classement) ne font que lire la base : aucun appel Riot
+   au rendu, et jamais depuis le frontend. Cette fonction est déclenchée :
+   (a) depuis le site, par le bouton « Actualiser mon classement » (réponse
+   immédiate, exécution en arrière-plan) ; (b) automatiquement toutes les
+   X minutes par une tâche périodique lancée avec le backend (boucle
+   asyncio dans le `lifespan` FastAPI ; alternative acceptable : cron du VPS
+   appelant un endpoint interne protégé par un secret).
+   Garde-fous : un seul processus backend (verrou en mémoire contre les
+   rafraîchissements simultanés) ; un délai minimum entre deux
+   rafraîchissements d'un même compte ; pas de nouvelle dépendance
+   (APScheduler, Celery, Redis…) sans confirmation. **Tout** appel Riot —
+   tâche périodique ou bouton — passe par un limiteur de débit centralisé
    (ex. `app/core/rate_limiter.py`, à créer) respectant les rate limits
-   Riot. La réponse peut être différée (mise en file d'attente) plutôt
-   qu'instantanée, mais aucun appel Riot — worker ou utilisateur — ne doit
-   jamais contourner ce limiteur. La clé API Riot est lue depuis une
-   variable d'environnement (`RIOT_API_KEY`), jamais en dur dans le code.
-   Le projet tourne actuellement avec une clé de développement en
+   Riot ; la réponse peut être différée plutôt qu'instantanée, mais aucun
+   appel ne doit jamais contourner ce limiteur. La clé API Riot est lue
+   depuis une variable d'environnement (`RIOT_API_KEY`), jamais en dur dans
+   le code. Le projet tourne actuellement avec une clé de développement en
    attendant l'obtention d'une clé Production (demande en cours).
 
 2. **Disclaimer légal Riot obligatoire**, à afficher en pied de page de
@@ -82,9 +96,12 @@ limiter aux entrées de menu correspondantes, visibles mais désactivées
    données séparés pour la même information).
 
 7. **Palette DA** : fond blanc, texte/traits noirs, touche discrète de
-   doré (couleur carte bancaire Gold), esthétique encre de chine.
-   Variables CSS centralisées dans `frontend/src/styles/theme.css` —
-   ne pas coder de couleurs en dur ailleurs dans les composants.
+   rouge profond (encre de chine), esthétique encre de chine. Décision du
+   2026-09-19 : le doré n'est plus l'accent par défaut (reste disponible
+   comme accent secondaire ponctuel si besoin, cf. `--color-accent-gold`
+   dans theme.css). Variables CSS centralisées dans
+   `frontend/src/styles/theme.css` — ne pas coder de couleurs en dur
+   ailleurs dans les composants.
 
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 
@@ -100,7 +117,8 @@ limiter aux entrées de menu correspondantes, visibles mais désactivées
   contenu)** → ne pas les développer avant validation sur maquette avec
   le client, pour éviter de refaire le travail deux fois.
 - **Fréquence de rafraîchissement du classement** → démarrer à 15
-  minutes (`RIOT_SYNC_INTERVAL_SECONDS`), ajustable sans redéploiement.
+  minutes (`RIOT_SYNC_INTERVAL_SECONDS`, intervalle de la tâche périodique
+  du backend), ajustable sans redéploiement.
 
 ## Conventions de code
 - Commits : Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`,
