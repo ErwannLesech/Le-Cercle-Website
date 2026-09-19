@@ -5,7 +5,7 @@ Site web pour « Le Cercle », structure esport League of Legends (France).
 Développeur solo : Erwann « R-One » Lesech. Fondateur / client : Antoine
 « Aton ».
 
-Document de référence contractuel : `docs/DAT_Le_Cercle_v1.2.docx`
+Document de référence contractuel : `docs/DAT_Le_Cercle_v1.3.docx`
 (Document d'Architecture Technique). En cas de doute sur une
 fonctionnalité ou son périmètre, ce document fait foi — ne pas
 improviser une fonctionnalité qui n'y figure pas.
@@ -47,17 +47,27 @@ avec le client puisque ça s'écarte du DAT signé.
 
 ## Contraintes d'architecture critiques
 
-1. **Le worker périodique reste le mécanisme par défaut** pour synchroniser
-   le classement et le statut live. Un appel direct à l'API Riot déclenché
-   par une action utilisateur (ex. bouton « Actualiser mon classement »)
-   est autorisé en complément — notamment une fois la clé API Production
-   obtenue — mais uniquement s'il passe par un limiteur de débit centralisé
+1. **Pas de worker Riot séparé : c'est le backend FastAPI qui met à jour
+   le classement** (décision développeur du 2026-09-19, DAT v1.3 §3.3).
+   Une fonction de rafraîchissement unique (ex. `app/services/riot_refresh.py`,
+   à créer) interroge l'API Riot puis enregistre le résultat en base. Les
+   pages (Accueil, Classement) ne font que lire la base : aucun appel Riot
+   au rendu, et jamais depuis le frontend. Cette fonction est déclenchée :
+   (a) depuis le site, par le bouton « Actualiser mon classement » (réponse
+   immédiate, exécution en arrière-plan) ; (b) automatiquement toutes les
+   X minutes par une tâche périodique lancée avec le backend (boucle
+   asyncio dans le `lifespan` FastAPI ; alternative acceptable : cron du VPS
+   appelant un endpoint interne protégé par un secret).
+   Garde-fous : un seul processus backend (verrou en mémoire contre les
+   rafraîchissements simultanés) ; un délai minimum entre deux
+   rafraîchissements d'un même compte ; pas de nouvelle dépendance
+   (APScheduler, Celery, Redis…) sans confirmation. **Tout** appel Riot —
+   tâche périodique ou bouton — passe par un limiteur de débit centralisé
    (ex. `app/core/rate_limiter.py`, à créer) respectant les rate limits
-   Riot. La réponse peut être différée (mise en file d'attente) plutôt
-   qu'instantanée, mais aucun appel Riot — worker ou utilisateur — ne doit
-   jamais contourner ce limiteur. La clé API Riot est lue depuis une
-   variable d'environnement (`RIOT_API_KEY`), jamais en dur dans le code.
-   Le projet tourne actuellement avec une clé de développement en
+   Riot ; la réponse peut être différée plutôt qu'instantanée, mais aucun
+   appel ne doit jamais contourner ce limiteur. La clé API Riot est lue
+   depuis une variable d'environnement (`RIOT_API_KEY`), jamais en dur dans
+   le code. Le projet tourne actuellement avec une clé de développement en
    attendant l'obtention d'une clé Production (demande en cours).
 
 2. **Disclaimer légal Riot obligatoire**, à afficher en pied de page de
@@ -107,7 +117,8 @@ avec le client puisque ça s'écarte du DAT signé.
   contenu)** → ne pas les développer avant validation sur maquette avec
   le client, pour éviter de refaire le travail deux fois.
 - **Fréquence de rafraîchissement du classement** → démarrer à 15
-  minutes (`RIOT_SYNC_INTERVAL_SECONDS`), ajustable sans redéploiement.
+  minutes (`RIOT_SYNC_INTERVAL_SECONDS`, intervalle de la tâche périodique
+  du backend), ajustable sans redéploiement.
 
 ## Conventions de code
 - Commits : Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`,

@@ -1,7 +1,9 @@
 # Documentation de cadrage
 
-- `DAT_Le_Cercle_v1.2.docx` — Document d'Architecture Technique
+- `DAT_Le_Cercle_v1.3.docx` — Document d'Architecture Technique
   (référence contractuelle du projet)
+- `DAT_Le_Cercle_v1.2.docx` — version précédente, conservée pour
+  l'historique
 - Roadmap indicative : voir §9 du DAT
 - `riot-legal-disclaimer.txt` — mention légale obligatoire à afficher
   sur le site tant que l'intégration Riot API est active
