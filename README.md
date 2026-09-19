@@ -29,7 +29,7 @@ docker compose up --build
 
 ```
 .
-├── backend/    API FastAPI + worker de synchronisation Riot API
+├── backend/    API FastAPI (dont le rafraîchissement du classement Riot)
 ├── frontend/   Application React
 ├── docs/       Documents de cadrage (DAT, roadmap, annexes)
 └── docker-compose.yml

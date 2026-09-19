@@ -1,4 +1,4 @@
-// Données factices en attendant l'API FastAPI réelle (worker Riot, CMS, etc.).
+// Données factices en attendant l'API FastAPI réelle (rafraîchissement Riot, CMS, etc.).
 export type Localized = { fr: string; en: string };
 export type NewsItem = { id: string; category: Localized; date: string; title: Localized; excerpt: Localized };
 export type EventItem = {
