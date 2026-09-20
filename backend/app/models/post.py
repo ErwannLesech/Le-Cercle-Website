@@ -1,43 +1,14 @@
 import re
 from datetime import datetime
 from typing import Any, Literal
-from urllib.parse import urlparse
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.models.validators import clean, http_url, image_url
+
 PostFormat = Literal["article", "video"]
 SLUG_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-
-
-def _clean(value: str | None) -> str | None:
-    """Retire les espaces ; une chaîne vide devient None."""
-    if value is None:
-        return None
-    value = value.strip()
-    return value or None
-
-
-def _http_url(value: str | None) -> str | None:
-    """Accepte uniquement http(s) : rejette `javascript:`, `data:`, etc."""
-    value = _clean(value)
-    if value is None:
-        return None
-    parsed = urlparse(value)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise ValueError("doit être une adresse http(s) valide")
-    return value
-
-
-MEDIA_PATH = re.compile(r"/media/[0-9a-f]{32}\.\w+")
-
-
-def _cover_url(value: str | None) -> str | None:
-    """Une image de couverture peut aussi venir d'un import (`/media/…`, cf. services/media.py)."""
-    value = _clean(value)
-    if value is None or MEDIA_PATH.fullmatch(value):
-        return value
-    return _http_url(value)
 
 
 class PostIn(BaseModel):
@@ -70,22 +41,22 @@ class PostIn(BaseModel):
     @field_validator("excerpt", "category", "title_en", "excerpt_en", "body_en", mode="before")
     @classmethod
     def _optional_text(cls, value: str | None) -> str | None:
-        return _clean(value)
+        return clean(value)
 
     @field_validator("cover_url", mode="before")
     @classmethod
     def _optional_cover_url(cls, value: str | None) -> str | None:
-        return _cover_url(value)
+        return image_url(value)
 
     @field_validator("video_url", mode="before")
     @classmethod
     def _optional_video_url(cls, value: str | None) -> str | None:
-        return _http_url(value)
+        return http_url(value)
 
     @field_validator("slug", mode="before")
     @classmethod
     def _slug(cls, value: str | None) -> str | None:
-        value = _clean(value)
+        value = clean(value)
         if value is not None and not SLUG_PATTERN.fullmatch(value):
             raise ValueError("lettres minuscules, chiffres et tirets uniquement")
         return value

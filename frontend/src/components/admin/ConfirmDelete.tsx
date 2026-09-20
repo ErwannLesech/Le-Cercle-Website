@@ -14,11 +14,16 @@ export function ConfirmDelete({
   title,
   onClose,
   onConfirm,
+  question = "Supprimer cette actualité ?",
+  consequence = "sera supprimée définitivement, sans possibilité de la récupérer.",
 }: {
   /** Titre de l'élément à supprimer ; null = fenêtre fermée. */
   title: string | null;
   onClose: () => void;
   onConfirm: () => Promise<void>;
+  /** Question posée et suite de « « titre » … » : à accorder avec l'élément supprimé. */
+  question?: string;
+  consequence?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +45,9 @@ export function ConfirmDelete({
     <Dialog open={title !== null} onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Supprimer cette actualité ?</DialogTitle>
+          <DialogTitle>{question}</DialogTitle>
           <DialogDescription>
-            « {title} » sera supprimée définitivement, sans possibilité de la récupérer.
+            « {title} » {consequence}
           </DialogDescription>
         </DialogHeader>
         {error && (
