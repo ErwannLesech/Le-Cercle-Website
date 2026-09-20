@@ -124,13 +124,34 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
-    # Partenaires : liste simple (nom, logo, présentation, lien).
+    # Partenaires : fiche simple (nom, logo, présentation, lien) + niveau de
+    # partenariat, sans éditeur de mise en page.
     "partners": (
         ("name", "varchar(120) NOT NULL"),
         ("logo_url", "varchar(500)"),
         ("description", "varchar(500)"),
+        # Version anglaise facultative : NULL = on retombe sur `description`.
+        ("description_en", "varchar(500)"),
         ("url", "varchar(500)"),
+        # Niveau de partenariat, du plus au moins visible ; liste à garder alignée
+        # sur PARTNER_TIERS (app/models/partner.py, vérifié par un test).
+        (
+            "tier",
+            (
+                "varchar(10) NOT NULL DEFAULT 'supporter' "
+                "CHECK (tier IN ('title', 'official', 'supporter'))"
+            ),
+        ),
+        # Secteur d'activité, affiché sous le nom ; version anglaise facultative
+        # (NULL = on retombe sur `category`).
+        ("category", "varchar(60)"),
+        ("category_en", "varchar(60)"),
+        # Année de début du partenariat.
+        ("since_year", "smallint"),
+        # Ordre à l'intérieur d'un niveau (le plus petit d'abord).
         ("sort_order", "integer NOT NULL DEFAULT 0"),
+        # false = masqué du site public, conservé en administration.
+        ("is_visible", "boolean NOT NULL DEFAULT true"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
     # Roster des créateurs (fiche + badge « En direct » via Twitch EventSub).

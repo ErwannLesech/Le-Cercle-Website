@@ -1,11 +1,19 @@
 import os
 import uuid
 from collections.abc import Iterator
+from urllib.parse import parse_qs, urlparse
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 from psycopg.conninfo import make_conninfo
 from psycopg.rows import dict_row
+
+from app.core.config import settings
+from app.db.init_db import init_db
+from app.db.session import get_conn
+from app.main import app
+from app.services import discord
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 
@@ -36,3 +44,39 @@ def db_conn(isolated_db_url: str) -> Iterator[psycopg.Connection]:
     """Connexion de vérification (lignes en dict) sur le schéma jetable."""
     with psycopg.connect(isolated_db_url, row_factory=dict_row, autocommit=True) as conn:
         yield conn
+
+
+ADMIN_ID = "111111111111111111"
+MEMBER_ID = "222222222222222222"
+
+
+@pytest.fixture
+def client(isolated_db_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """Client HTTP branché sur le schéma jetable ; seul Discord est simulé (cf. `sign_in`)."""
+    init_db(isolated_db_url)
+
+    def override_get_conn() -> Iterator[psycopg.Connection]:
+        with psycopg.connect(isolated_db_url, row_factory=dict_row) as conn:
+            yield conn
+
+    app.dependency_overrides[get_conn] = override_get_conn
+    monkeypatch.setattr(settings, "secret_key", "cle-de-test")
+    monkeypatch.setattr(settings, "discord_client_id", "client-id")
+    monkeypatch.setattr(settings, "discord_client_secret", "client-secret")
+    monkeypatch.setattr(settings, "admin_discord_ids", ADMIN_ID)
+    try:
+        yield TestClient(app, follow_redirects=False)
+    finally:
+        app.dependency_overrides.clear()
+
+
+def sign_in(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, discord_id: str, name: str
+) -> None:
+    """Ouvre une session en simulant le parcours Discord."""
+    monkeypatch.setattr(
+        discord, "fetch_profile", lambda code: discord.DiscordProfile(discord_id, name)
+    )
+    start = client.get("/api/auth/discord/login", params={"intent": "signup", "terms": "1"})
+    nonce = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+    client.get("/api/auth/discord/callback", params={"code": "c", "state": nonce})
