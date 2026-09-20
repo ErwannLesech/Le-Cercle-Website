@@ -4,10 +4,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, health, posts
+from app.api import auth, health, media, posts
 from app.core.config import settings
 from app.db.init_db import init_db
+from app.services import media as media_service
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -29,3 +31,6 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(posts.public_router)
 app.include_router(posts.admin_router)
+app.include_router(media.admin_router)
+# Images envoyées depuis l'administration (cf. app/services/media.py).
+app.mount("/media", StaticFiles(directory=media_service.UPLOADS_DIR), name="media")

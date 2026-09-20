@@ -13,7 +13,14 @@ import { initialsOf } from "@/lib/format";
 import { dictionaries, type Dictionary, type Locale } from "@/i18n/translations";
 
 type Theme = "light" | "dark";
-type User = { id: string; username: string; initials: string; isAdmin: boolean };
+type User = {
+  id: string;
+  username: string;
+  initials: string;
+  isAdmin: boolean;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+};
 type AppContextValue = {
   locale: Locale;
   t: Dictionary;
@@ -36,6 +43,8 @@ const toUser = (session: SessionUser): User => ({
   username: session.display_name,
   initials: initialsOf(session.display_name),
   isAdmin: session.is_admin,
+  avatarUrl: session.avatar_url,
+  bannerUrl: session.banner_url,
 });
 
 export function AppProviders({ children }: { children: ReactNode }) {

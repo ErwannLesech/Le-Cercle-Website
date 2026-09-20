@@ -12,6 +12,7 @@ dependencies = [
     "httpx>=0.27",
     "python-jose[cryptography]>=3.3",
     "passlib[bcrypt]>=1.7",
+    "python-multipart>=0.0.12",
 ]
 
 [project.optional-dependencies]
@@ -23,6 +24,11 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+
+[tool.setuptools.packages.find]
+# Sans ça, setuptools essaie d'empaqueter `uploads/` (créé par
+# app/services/media.py) comme un second paquet et refuse de construire.
+include = ["app*"]
 
 [build-system]
 requires = ["setuptools>=68"]

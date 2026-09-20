@@ -36,7 +36,13 @@ class Settings(BaseSettings):
     riot_sync_interval_seconds: int = 900
 
     class Config:
-        env_file = ".env"
+        # Un seul .env.example de référence, à la racine du dépôt : en Docker
+        # (usage documenté), les variables réelles injectées par
+        # `env_file: .env` dans docker-compose.yml priment de toute façon sur
+        # tout fichier .env lu ici. Hors Docker (backend lancé directement),
+        # "../.env" retrouve le .env racine ; un backend/.env local reste
+        # possible pour surcharger ponctuellement une valeur.
+        env_file = ("../.env", ".env")
 
     @property
     def admin_discord_id_set(self) -> frozenset[str]:

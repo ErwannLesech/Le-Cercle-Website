@@ -321,7 +321,13 @@
   border: 1px solid var(--border);
 }
 
-/* Vignette d'une vidéo avant lecture (le lecteur tiers n'est chargé qu'au clic). */
+/*
+  Vignette d'une vidéo avant lecture (le lecteur tiers n'est chargé qu'au clic).
+  `background-image` (et non le raccourci `background`) : ce dernier réinitialise
+  aussi `background-size`/`background-position`, ce qui écraserait les classes
+  Tailwind `bg-cover`/`bg-center` posées sur le même élément quand une vraie
+  miniature est affichée par-dessus ce dégradé de repli.
+*/
 .video-facade {
-  background: linear-gradient(135deg, var(--secondary), var(--surface) 55%, var(--border));
+  background-image: linear-gradient(135deg, var(--secondary), var(--surface) 55%, var(--border));
 }

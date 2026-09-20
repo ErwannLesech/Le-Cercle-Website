@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ExternalLink, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { StatusChip } from "@/components/admin/StatusChip";
+import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +21,7 @@ type Filter = "all" | PostStatus;
 
 export function AdminPosts() {
   const { data, error, loading, reload } = useAsync(adminListPosts, []);
+  const { notify } = useToast();
   const [filter, setFilter] = useState<Filter>("all");
   const [toDelete, setToDelete] = useState<PostAdmin | null>(null);
 
@@ -133,6 +135,7 @@ export function AdminPosts() {
         onConfirm={async () => {
           if (!toDelete) return;
           await adminDeletePost(toDelete.id);
+          notify("Actualité supprimée.");
           reload();
         }}
       />

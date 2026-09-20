@@ -87,11 +87,20 @@ def discord_callback(
     except discord.DiscordError:
         return _to_login_page("discord_unavailable")
 
-    user = users.sign_in(conn, profile.discord_id, profile.display_name, create=intent == "signup")
+    user = users.sign_in(
+        conn,
+        profile.discord_id,
+        profile.display_name,
+        profile.avatar_url,
+        profile.banner_url,
+        create=intent == "signup",
+    )
     if user is None:
         return _to_login_page("no_account")
-    if not user["is_approved"]:  # validation manuelle activée (users.is_approved = false)
-        return _to_login_page("pending_approval")
+    # Garde-fou is_approved désactivé : aucune fonctionnalité du Lot 1 n'est
+    # aujourd'hui réservée aux membres approuvés (seul is_admin protège
+    # l'administration). La colonne reste en base, prête à être réactivée le
+    # jour où une validation manuelle ou une liste blanche aura un usage réel.
 
     default_target = "/admin" if user["is_admin"] else "/"
     response = RedirectResponse(next_path or default_target, status_code=302)

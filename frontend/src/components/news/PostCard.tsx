@@ -3,21 +3,25 @@ import { Link } from "react-router-dom";
 import { Play } from "lucide-react";
 import { Enso } from "@/components/ink/Ink";
 import { useI18n } from "@/contexts/AppProviders";
-import type { PostSummary } from "@/data/posts";
+import { localizedPost, type PostSummary } from "@/data/posts";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Visuel d'un post : image de couverture, sinon aplat « encre » (cf. .news-visual). */
+/**
+ * Visuel d'un post : image de couverture (choix explicite de l'admin), sinon
+ * miniature vidéo résolue automatiquement, sinon aplat « encre » (cf. .news-visual).
+ */
 export function PostCover({ post, index = 0, className }: { post: PostSummary; index?: number; className?: string }) {
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   const isVideo = post.format === "video";
-  const showImage = post.cover_url && !failed;
+  const image = post.cover_url ?? post.video_thumbnail_url;
+  const showImage = image && !failed;
   return (
     <div className={cn("relative aspect-[16/9] overflow-hidden border border-border", className)}>
       {showImage ? (
         <img
-          src={post.cover_url ?? undefined}
+          src={image ?? undefined}
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"
@@ -59,11 +63,12 @@ export function PostMeta({ post }: { post: PostSummary }) {
 }
 
 export function PostCard({ post, index = 0, featured = false }: { post: PostSummary; index?: number; featured?: boolean }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { title, excerpt } = localizedPost(post, locale);
   return (
     <article
       className={cn(
-        "group relative bg-background p-4",
+        "group relative border border-border bg-background p-4",
         featured && "md:col-span-3 md:grid md:grid-cols-[1.35fr_1fr] md:items-center md:gap-8 md:p-6",
       )}
     >
@@ -76,12 +81,12 @@ export function PostCard({ post, index = 0, featured = false }: { post: PostSumm
             to={`/actualites/${post.slug}`}
             className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
-            {post.title}
+            {title}
           </Link>
         </h3>
-        {post.excerpt && (
+        {excerpt && (
           <p className={cn("mt-3 text-sm leading-relaxed text-muted-foreground", featured ? "line-clamp-4" : "line-clamp-2")}>
-            {post.excerpt}
+            {excerpt}
           </p>
         )}
         {post.author && (

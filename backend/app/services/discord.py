@@ -26,6 +26,16 @@ class DiscordError(Exception):
 class DiscordProfile:
     discord_id: str
     display_name: str
+    avatar_url: str | None = None
+    banner_url: str | None = None
+
+
+def _cdn_asset_url(kind: str, discord_id: str, asset_hash: str | None) -> str | None:
+    """URL d'un avatar/bannière Discord ; animée (.gif) si le hash commence par `a_`."""
+    if not asset_hash:
+        return None
+    extension = "gif" if asset_hash.startswith("a_") else "png"
+    return f"https://cdn.discordapp.com/{kind}/{discord_id}/{asset_hash}.{extension}?size=512"
 
 
 def is_configured() -> bool:
@@ -69,6 +79,8 @@ def fetch_profile(code: str, client: httpx.Client | None = None) -> DiscordProfi
         profile = profile_response.json()
         discord_id = str(profile["id"])
         name = str(profile.get("global_name") or profile["username"]).strip()
+        avatar_url = _cdn_asset_url("avatars", discord_id, profile.get("avatar"))
+        banner_url = _cdn_asset_url("banners", discord_id, profile.get("banner"))
     except (httpx.HTTPError, KeyError, ValueError, TypeError) as error:
         raise DiscordError("Réponse Discord inutilisable") from error
     finally:
@@ -76,4 +88,9 @@ def fetch_profile(code: str, client: httpx.Client | None = None) -> DiscordProfi
             client.close()
     if not discord_id.isdigit() or len(discord_id) > 20 or not name:
         raise DiscordError("Profil Discord invalide")
-    return DiscordProfile(discord_id=discord_id, display_name=name[:64])
+    return DiscordProfile(
+        discord_id=discord_id,
+        display_name=name[:64],
+        avatar_url=avatar_url,
+        banner_url=banner_url,
+    )

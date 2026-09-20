@@ -121,10 +121,14 @@ export const dictionaries = {
       loginCopy: "Utilise le compte Discord avec lequel tu t’es inscrit sur le site.",
       signupCopy: "Ton compte est créé à partir de ton identité Discord : aucun mot de passe à retenir.",
       collected: "Ce que nous enregistrons",
-      collectedList: ["Ton identifiant Discord", "Ton pseudo Discord"],
+      collectedList: [
+        "Ton identifiant Discord",
+        "Ton pseudo Discord",
+        "Ta photo de profil et ta bannière Discord",
+      ],
       notCollected: "Ni email, ni mot de passe, ni accès à tes serveurs ou à tes messages.",
       consent:
-        "J’accepte que Le Cercle enregistre mon identifiant et mon pseudo Discord pour créer mon compte, et j’ai pris connaissance des conditions d’utilisation et de la politique de confidentialité.",
+        "J’accepte que Le Cercle enregistre mon identifiant, mon pseudo, ma photo de profil et ma bannière Discord pour créer mon compte, et j’ai pris connaissance des conditions d’utilisation et de la politique de confidentialité.",
       continueLogin: "Se connecter avec Discord",
       continueSignup: "Créer mon compte avec Discord",
       signedInAs: "Tu es connecté avec le compte",
@@ -255,10 +259,14 @@ export const dictionaries = {
       loginCopy: "Use the Discord account you signed up with on this site.",
       signupCopy: "Your account is created from your Discord identity: no password to remember.",
       collected: "What we store",
-      collectedList: ["Your Discord ID", "Your Discord username"],
+      collectedList: [
+        "Your Discord ID",
+        "Your Discord username",
+        "Your Discord profile picture and banner",
+      ],
       notCollected: "No email, no password, and no access to your servers or messages.",
       consent:
-        "I agree that Le Cercle stores my Discord ID and username to create my account, and I have read the terms of use and the privacy policy.",
+        "I agree that Le Cercle stores my Discord ID, username, profile picture and banner to create my account, and I have read the terms of use and the privacy policy.",
       continueLogin: "Log in with Discord",
       continueSignup: "Create my account with Discord",
       signedInAs: "You are signed in as",

@@ -7,15 +7,16 @@ import { VideoEmbed } from "@/components/news/VideoEmbed";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
 import { ApiError } from "@/data/http";
-import { getPost } from "@/data/posts";
+import { getPost, localizedPost } from "@/data/posts";
 import { useAsync } from "@/hooks/useAsync";
 import { usePageMeta } from "@/hooks/usePageMeta";
 
 export function NewsDetail() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { slug = "" } = useParams();
   const { data: post, error, loading, reload } = useAsync(() => getPost(slug), [slug]);
-  usePageMeta(post ? `${post.title} — Le Cercle` : `${t.nav.news} — Le Cercle`, post?.excerpt ?? undefined);
+  const content = post ? localizedPost(post, locale) : null;
+  usePageMeta(content ? `${content.title} — Le Cercle` : `${t.nav.news} — Le Cercle`, content?.excerpt ?? undefined);
 
   const notFound = error instanceof ApiError && error.status === 404;
   return (
@@ -46,12 +47,12 @@ export function NewsDetail() {
         </div>
       )}
 
-      {post && (
+      {post && content && (
         <article className="mx-auto mt-8 max-w-3xl">
           <PostMeta post={post} />
-          <h1 className="mt-4 font-display text-4xl leading-tight sm:text-6xl">{post.title}</h1>
+          <h1 className="mt-4 font-display text-4xl leading-tight sm:text-6xl">{content.title}</h1>
           <BrushUnderline className="mt-3 h-2 w-24 text-primary" />
-          {post.excerpt && <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{post.excerpt}</p>}
+          {content.excerpt && <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{content.excerpt}</p>}
           {post.author && (
             <p className="mt-4 text-sm text-muted-foreground">
               {t.news.by} <span className="font-medium text-foreground">{post.author}</span>
@@ -60,7 +61,7 @@ export function NewsDetail() {
 
           {post.format === "video" && post.video_url ? (
             <div className="mt-8">
-              <VideoEmbed url={post.video_url} title={post.title} />
+              <VideoEmbed url={post.video_url} title={content.title} thumbnailUrl={post.video_thumbnail_url} />
             </div>
           ) : (
             post.cover_url && (
@@ -73,9 +74,9 @@ export function NewsDetail() {
             )
           )}
 
-          {post.body && (
+          {content.body && (
             <div className="mt-10">
-              <RichText source={post.body} />
+              <RichText source={content.body} />
             </div>
           )}
         </article>

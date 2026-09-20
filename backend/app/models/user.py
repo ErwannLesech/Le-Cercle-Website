@@ -7,6 +7,8 @@ from pydantic import BaseModel
 class UserOut(BaseModel):
     id: UUID
     display_name: str
+    avatar_url: str | None
+    banner_url: str | None
     is_admin: bool
     locale: str
     theme: str
@@ -16,6 +18,8 @@ class UserOut(BaseModel):
         return cls(
             id=row["id"],
             display_name=row["display_name"],
+            avatar_url=row["avatar_url"],
+            banner_url=row["banner_url"],
             is_admin=row["is_admin"],
             locale=row["locale"],
             theme=row["theme"],

@@ -161,15 +161,17 @@ def test_refus_chez_discord_et_panne_discord(
     assert back.headers["location"] == "/connexion?error=discord_unavailable"
 
 
-def test_compte_non_valide_ne_recoit_pas_de_session(
+def test_compte_non_approuve_se_connecte_quand_meme(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, db_conn: psycopg.Connection
 ) -> None:
+    """is_approved reste en base (point ouvert du DAT) mais ne bloque plus la
+    connexion : aucune fonctionnalité du Lot 1 n'en dépend pour l'instant."""
     sign_in(client, monkeypatch, MEMBER_ID, "Nova")
     client.post("/api/auth/logout")
     db_conn.execute("UPDATE users SET is_approved = false")
     destination = sign_in(client, monkeypatch, MEMBER_ID, "Nova", intent="login")
-    assert destination == "/connexion?error=pending_approval"
-    assert client.get("/api/auth/me").json() == {"user": None}
+    assert destination == "/"
+    assert client.get("/api/auth/me").json()["user"]["display_name"] == "Nova"
 
 
 def test_deconnexion_efface_la_session(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

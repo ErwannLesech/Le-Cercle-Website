@@ -1,25 +1,34 @@
 /*
   Lien vidéo saisi dans le CMS → adresse d'intégration (iframe).
 
-  Fournisseurs reconnus : YouTube, Vimeo, Twitch (vidéo, clip, chaîne). Tout
-  autre lien renvoie null : le site affiche alors seulement le lien et le texte
-  d'accompagnement. YouTube passe par le domaine « nocookie » et Vimeo en mode
-  « do not track » ; le lecteur n'est de toute façon chargé qu'après un clic
-  (cf. VideoEmbed.tsx).
+  Fournisseurs reconnus : YouTube, Vimeo, Twitch (vidéo, clip, chaîne),
+  TikTok. Tout autre lien renvoie null : le site affiche alors seulement le
+  lien et le texte d'accompagnement. YouTube passe par le domaine
+  « nocookie » et Vimeo en mode « do not track » ; le lecteur n'est de toute
+  façon chargé qu'après un clic (cf. VideoEmbed.tsx) — seule la miniature
+  s'affiche sans interaction.
+
+  Miniatures : YouTube se calcule ici (URL déterministe, aucun appel réseau).
+  Twitch et TikTok n'ont pas de motif d'URL public fiable : leur miniature
+  est résolue une fois côté backend à l'enregistrement du post
+  (`video_thumbnail_url`, cf. app/services/video_meta.py) et transmise avec
+  le post plutôt que recalculée ici.
 */
 
-export type VideoProvider = "youtube" | "vimeo" | "twitch";
-export type VideoSource = { provider: VideoProvider; embedUrl: string };
+export type VideoProvider = "youtube" | "vimeo" | "twitch" | "tiktok";
+export type VideoSource = { provider: VideoProvider; embedUrl: string; thumbnailUrl?: string };
 
 export const PROVIDER_LABEL: Record<VideoProvider, string> = {
   youtube: "YouTube",
   vimeo: "Vimeo",
   twitch: "Twitch",
+  tiktok: "TikTok",
 };
 
 const YOUTUBE_ID = /^[\w-]{11}$/;
 const TWITCH_LOGIN = /^\w{2,25}$/;
 const TWITCH_RESERVED = new Set(["videos", "directory", "downloads", "jobs", "turbo", "settings"]);
+const TIKTOK_VIDEO_ID = /^\d+$/;
 
 function youtubeId(host: string, segments: string[], params: URLSearchParams): string | null {
   if (host === "youtu.be") return segments[0] ?? null;
@@ -44,7 +53,11 @@ export function parseVideoUrl(raw: string, parentHost: string): VideoSource | nu
 
   const youtube = youtubeId(host, segments, url.searchParams);
   if (youtube && YOUTUBE_ID.test(youtube))
-    return { provider: "youtube", embedUrl: `https://www.youtube-nocookie.com/embed/${youtube}?rel=0` };
+    return {
+      provider: "youtube",
+      embedUrl: `https://www.youtube-nocookie.com/embed/${youtube}?rel=0`,
+      thumbnailUrl: `https://i.ytimg.com/vi/${youtube}/hqdefault.jpg`,
+    };
 
   if (host === "vimeo.com" || host === "player.vimeo.com") {
     const id = [...segments].reverse().find((segment) => /^\d+$/.test(segment));
@@ -62,6 +75,12 @@ export function parseVideoUrl(raw: string, parentHost: string): VideoSource | nu
       return { provider: "twitch", embedUrl: `https://clips.twitch.tv/embed?clip=${encodeURIComponent(segments[2])}&${base}` };
     if (segments.length === 1 && TWITCH_LOGIN.test(segments[0]) && !TWITCH_RESERVED.has(segments[0].toLowerCase()))
       return { provider: "twitch", embedUrl: `https://player.twitch.tv/?channel=${segments[0]}&${base}` };
+  }
+
+  if (host === "tiktok.com" || host === "vm.tiktok.com") {
+    // /@pseudo/video/{id} (lien complet) ou /{id} (lien court vm.tiktok.com, déjà résolu par le backend).
+    const id = segments.find((segment) => TIKTOK_VIDEO_ID.test(segment));
+    if (id) return { provider: "tiktok", embedUrl: `https://www.tiktok.com/embed/v2/${id}` };
   }
   return null;
 }

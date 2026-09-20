@@ -21,8 +21,7 @@ export function Enso({ hero = false, className }: { hero?: boolean; className?: 
 export function BrushUnderline({ className }: { className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 96 7" preserveAspectRatio="none" className={cn("brush-underline", className)}>
-      <path d="M1 4.8C24 2.2 51 5.8 95 2.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M10 6C39 4.6 70 5.5 88 3.7" fill="none" stroke="currentColor" strokeWidth=".8" opacity=".7" />
+      <path d="M1 3.5 H95" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   );
 }

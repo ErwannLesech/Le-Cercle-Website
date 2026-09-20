@@ -13,7 +13,11 @@ Conn = Annotated[psycopg.Connection, Depends(get_conn)]
 
 
 def current_user(request: Request, conn: Conn) -> dict[str, Any] | None:
-    """Compte de la session, ou None (visiteur, session expirée, compte non validé)."""
+    """Compte de la session, ou None (visiteur ou session expirée).
+
+    is_approved n'est plus vérifié ici (cf. app/api/auth.py) : aucune
+    fonctionnalité du Lot 1 n'est aujourd'hui réservée aux membres approuvés.
+    """
     token = request.cookies.get(SESSION_COOKIE)
     user_id = read_session_token(token) if token else None
     if user_id is None:
@@ -22,7 +26,7 @@ def current_user(request: Request, conn: Conn) -> dict[str, Any] | None:
         user = users.get_by_id(conn, user_id)
     except psycopg.errors.InvalidTextRepresentation:  # identifiant qui n'est pas un UUID
         return None
-    return user if user and user["is_approved"] else None
+    return user
 
 
 CurrentUser = Annotated[dict[str, Any] | None, Depends(current_user)]

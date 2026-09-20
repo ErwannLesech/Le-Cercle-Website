@@ -15,6 +15,7 @@ import psycopg
 from psycopg.errors import UniqueViolation
 
 from app.models.post import PostIn
+from app.services import video_meta
 
 Kind = Literal["news", "event"]
 StatusFilter = Literal["all", "draft", "published"]
@@ -24,9 +25,9 @@ MAX_SLUG_ATTEMPTS = 50
 
 # Auteur affiché = pseudo du compte ; NULL si le compte a été supprimé.
 SELECT_POST = """
-    SELECT p.id, p.slug, p.title, p.format, p.excerpt, p.category, p.cover_url,
-           p.published_at, p.body, p.video_url, p.created_at, p.updated_at,
-           u.display_name AS author
+    SELECT p.id, p.slug, p.title, p.title_en, p.format, p.excerpt, p.excerpt_en, p.category,
+           p.cover_url, p.published_at, p.body, p.body_en, p.video_url, p.video_thumbnail_url,
+           p.created_at, p.updated_at, u.display_name AS author
     FROM posts p
     LEFT JOIN users u ON u.id = p.author_id
 """
@@ -112,10 +113,12 @@ def create(conn: psycopg.Connection, kind: Kind, data: PostIn, author_id: UUID) 
             with conn.transaction():  # point de sauvegarde : l'échec n'annule pas le reste
                 row = conn.execute(
                     """
-                    INSERT INTO posts (kind, format, slug, title, excerpt, body, category,
-                                       cover_url, video_url, published_at, author_id)
-                    VALUES (%(kind)s, %(format)s, %(slug)s, %(title)s, %(excerpt)s, %(body)s,
-                            %(category)s, %(cover_url)s, %(video_url)s, %(published_at)s,
+                    INSERT INTO posts (kind, format, slug, title, title_en, excerpt, excerpt_en,
+                                       body, body_en, category, cover_url, video_url,
+                                       video_thumbnail_url, published_at, author_id)
+                    VALUES (%(kind)s, %(format)s, %(slug)s, %(title)s, %(title_en)s, %(excerpt)s,
+                            %(excerpt_en)s, %(body)s, %(body_en)s, %(category)s, %(cover_url)s,
+                            %(video_url)s, %(video_thumbnail_url)s, %(published_at)s,
                             %(author_id)s)
                     RETURNING id
                     """,
@@ -145,10 +148,12 @@ def update(
             row = conn.execute(
                 """
                 UPDATE posts
-                SET format = %(format)s, title = %(title)s, excerpt = %(excerpt)s,
-                    body = %(body)s, category = %(category)s, cover_url = %(cover_url)s,
-                    video_url = %(video_url)s, published_at = %(published_at)s,
-                    slug = COALESCE(%(slug)s, slug), updated_at = now()
+                SET format = %(format)s, title = %(title)s, title_en = %(title_en)s,
+                    excerpt = %(excerpt)s, excerpt_en = %(excerpt_en)s, body = %(body)s,
+                    body_en = %(body_en)s, category = %(category)s, cover_url = %(cover_url)s,
+                    video_url = %(video_url)s, video_thumbnail_url = %(video_thumbnail_url)s,
+                    published_at = %(published_at)s, slug = COALESCE(%(slug)s, slug),
+                    updated_at = now()
                 WHERE id = %(id)s AND kind = %(kind)s
                 RETURNING id
                 """,
@@ -172,10 +177,15 @@ def _fields(data: PostIn) -> dict[str, Any]:
     return {
         "format": data.format,
         "title": data.title,
+        "title_en": data.title_en,
         "excerpt": data.excerpt,
+        "excerpt_en": data.excerpt_en,
         "body": data.body,
+        "body_en": data.body_en,
         "category": data.category,
         "cover_url": data.cover_url,
         "video_url": data.video_url,
+        # Résolue une seule fois ici (jamais au rendu) : cf. app/services/video_meta.py.
+        "video_thumbnail_url": video_meta.resolve(data.video_url) if data.video_url else None,
         "published_at": data.published_at,
     }

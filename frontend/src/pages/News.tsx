@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
 import { listPosts, type PostFormat, type PostSummary } from "@/data/posts";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 12;
 type Filter = "all" | PostFormat;
@@ -17,26 +18,35 @@ export function News() {
   const [items, setItems] = useState<PostSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState<Status>("loading");
+  const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const format = filter === "all" ? undefined : filter;
 
   useEffect(() => {
     let active = true;
-    setStatus("loading");
-    setItems([]);
+    // On garde les éléments précédents affichés (juste atténués) pendant le
+    // chargement : les vider tout de suite provoquait un flash de grille vide.
+    setRefreshing(true);
+    if (status !== "ready") setStatus("loading");
     listPosts({ format, limit: PAGE_SIZE }).then(
       (page) => {
         if (!active) return;
         setItems(page.items);
         setTotal(page.total);
         setStatus("ready");
+        setRefreshing(false);
       },
-      () => active && setStatus("error"),
+      () => {
+        if (!active) return;
+        setStatus("error");
+        setRefreshing(false);
+      },
     );
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [format, attempt]);
 
   const loadMore = useCallback(async () => {
@@ -53,7 +63,6 @@ export function News() {
   }, [format, items.length]);
 
   const [featured, ...others] = items;
-  const fillers = (3 - (others.length % 3)) % 3; // cases vides de la dernière ligne, pour garder la grille pleine
 
   const filters: { key: Filter; label: string }[] = [
     { key: "all", label: t.news.all },
@@ -84,11 +93,11 @@ export function News() {
         ))}
       </div>
 
-      <div className="mt-8" aria-live="polite" aria-busy={status === "loading"}>
+      <div className="mt-8" aria-live="polite" aria-busy={status === "loading" || refreshing}>
         {status === "loading" && (
-          <div className="grid gap-px border border-border bg-border md:grid-cols-3" role="status" aria-label={t.loading}>
+          <div className="grid gap-4 md:grid-cols-3" role="status" aria-label={t.loading}>
             {[0, 1, 2].map((i) => (
-              <div key={i} className="animate-pulse bg-background p-4">
+              <div key={i} className="animate-pulse border border-border bg-background p-4">
                 <div className="aspect-[16/9] bg-secondary" />
                 <div className="mt-5 h-3 w-1/3 bg-secondary" />
                 <div className="mt-4 h-6 w-3/4 bg-secondary" />
@@ -112,13 +121,15 @@ export function News() {
 
         {status === "ready" && featured && (
           <>
-            <div className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
+            <div
+              className={cn(
+                "grid gap-4 transition-opacity duration-200 md:grid-cols-3",
+                refreshing && "opacity-50",
+              )}
+            >
               <PostCard post={featured} featured />
               {others.map((post, i) => (
                 <PostCard key={post.id} post={post} index={i + 1} />
-              ))}
-              {Array.from({ length: fillers }, (_, i) => (
-                <div key={`filler-${i}`} aria-hidden="true" className="hidden bg-background md:block" />
               ))}
             </div>
             {items.length < total && (

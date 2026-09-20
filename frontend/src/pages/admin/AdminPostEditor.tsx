@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Bold, ExternalLink, Heading2, Italic, Link2, List, Quote, Trash2 } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Bold, ExternalLink, Heading2, Italic, Link2, List, Quote, Trash2, Upload } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, inputClass } from "@/components/admin/Field";
 import { StatusChip } from "@/components/admin/StatusChip";
+import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { RichText } from "@/components/news/RichText";
 import { VideoEmbed } from "@/components/news/VideoEmbed";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/data/http";
+import { uploadMedia } from "@/data/media";
 import {
   adminCreatePost,
   adminDeletePost,
@@ -25,12 +27,15 @@ import { cn } from "@/lib/utils";
 
 type Form = {
   title: string;
+  title_en: string;
   format: PostFormat;
   excerpt: string;
+  excerpt_en: string;
   category: string;
   cover_url: string;
   video_url: string;
   body: string;
+  body_en: string;
   slug: string;
   published: boolean;
   publishedAt: string; // valeur d'un <input type="datetime-local">
@@ -41,12 +46,15 @@ const LIMITS = { title: 200, excerpt: 400, category: 60 };
 
 const blank = (): Form => ({
   title: "",
+  title_en: "",
   format: "article",
   excerpt: "",
+  excerpt_en: "",
   category: "",
   cover_url: "",
   video_url: "",
   body: "",
+  body_en: "",
   slug: "",
   published: false,
   publishedAt: toLocalInput(new Date()),
@@ -54,12 +62,15 @@ const blank = (): Form => ({
 
 const fromPost = (post: PostAdmin): Form => ({
   title: post.title,
+  title_en: post.title_en ?? "",
   format: post.format,
   excerpt: post.excerpt ?? "",
+  excerpt_en: post.excerpt_en ?? "",
   category: post.category ?? "",
   cover_url: post.cover_url ?? "",
   video_url: post.video_url ?? "",
   body: post.body,
+  body_en: post.body_en ?? "",
   slug: post.slug,
   published: post.published_at !== null,
   publishedAt: toLocalInput(post.published_at ?? new Date()),
@@ -71,9 +82,12 @@ function toInput(form: Form): PostInput {
   const when = form.publishedAt ? new Date(form.publishedAt) : new Date();
   return {
     title: form.title.trim(),
+    title_en: orNull(form.title_en),
     format: form.format,
     excerpt: orNull(form.excerpt),
+    excerpt_en: orNull(form.excerpt_en),
     body: form.body,
+    body_en: orNull(form.body_en),
     category: orNull(form.category),
     cover_url: orNull(form.cover_url),
     video_url: form.format === "video" ? orNull(form.video_url) : null,
@@ -83,6 +97,11 @@ function toInput(form: Form): PostInput {
 }
 
 const isHttpUrl = (value: string) => /^https?:\/\/\S+$/i.test(value.trim());
+// Image envoyée depuis l'admin (cf. data/media.ts) : ce n'est pas une URL http(s).
+const isMediaPath = (value: string) => /^\/media\/[0-9a-f]{32}\.\w+$/.test(value.trim());
+const isValidCoverImage = (value: string) => isHttpUrl(value) || isMediaPath(value);
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const MAX_UPLOAD_MB = 5;
 
 /** Contrôles avant l'envoi ; le backend revalide tout (ces messages évitent juste un aller-retour). */
 function validate(form: Form): Record<string, string> {
@@ -90,8 +109,10 @@ function validate(form: Form): Record<string, string> {
   if (!form.title.trim()) errors.title = "Le titre est obligatoire.";
   if (form.format === "article" && !form.body.trim()) errors.body = "Un article a besoin d’un contenu.";
   if (form.format === "video" && !form.video_url.trim()) errors.video_url = "Un post vidéo a besoin d’un lien.";
-  for (const key of ["cover_url", "video_url"] as const)
-    if (form[key].trim() && !isHttpUrl(form[key])) errors[key] = "Adresse invalide : elle doit commencer par https://";
+  if (form.cover_url.trim() && !isValidCoverImage(form.cover_url))
+    errors.cover_url = "Adresse invalide : elle doit commencer par https://";
+  if (form.video_url.trim() && !isHttpUrl(form.video_url))
+    errors.video_url = "Adresse invalide : elle doit commencer par https://";
   if (form.slug.trim() && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.slug.trim()))
     errors.slug = "Lettres minuscules, chiffres et tirets uniquement.";
   return errors;
@@ -136,18 +157,21 @@ export function AdminPostEditor() {
   const { id } = useParams();
   const isNew = id === undefined;
   const navigate = useNavigate();
-  const location = useLocation();
+  const { notify } = useToast();
   const loaded = useAsync(() => (id ? adminGetPost(id) : Promise.resolve(null)), [id]);
 
   const [form, setForm] = useState<Form>(blank);
   const [saved, setSaved] = useState<PostAdmin | null>(null); // dernière version enregistrée
   const [tab, setTab] = useState<"edit" | "preview">("edit");
+  const [lang, setLang] = useState<"fr" | "en">("fr");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [justSaved, setJustSaved] = useState(Boolean((location.state as { saved?: boolean } | null)?.saved));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const coverFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (loaded.data) {
@@ -158,7 +182,6 @@ export function AdminPostEditor() {
 
   const update = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
-    setJustSaved(false);
     if (errors[key])
       setErrors((current) => Object.fromEntries(Object.entries(current).filter(([name]) => name !== key)));
   };
@@ -166,13 +189,38 @@ export function AdminPostEditor() {
   const format = (kind: Format) => {
     const field = bodyRef.current;
     if (!field) return;
-    const { text, from, to } = applyFormat(form.body, field.selectionStart, field.selectionEnd, kind);
-    update("body", text);
+    const bodyKey = lang === "fr" ? "body" : "body_en";
+    const { text, from, to } = applyFormat(form[bodyKey], field.selectionStart, field.selectionEnd, kind);
+    update(bodyKey, text);
     requestAnimationFrame(() => {
       field.focus();
       field.setSelectionRange(from, to);
     });
   };
+
+  const uploadCover = async (file: File) => {
+    setUploadError(null);
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setUploadError("Format non pris en charge (JPG, PNG, WEBP ou GIF).");
+      return;
+    }
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      setUploadError(`Fichier trop volumineux (max ${MAX_UPLOAD_MB} Mo).`);
+      return;
+    }
+    setUploading(true);
+    try {
+      const { url } = await uploadMedia(file);
+      update("cover_url", url);
+    } catch (failure) {
+      setUploadError(failure instanceof Error ? failure.message : "L’import a échoué.");
+    } finally {
+      setUploading(false);
+      if (coverFileRef.current) coverFileRef.current.value = "";
+    }
+  };
+
+  const future = Boolean(form.published && form.publishedAt && new Date(form.publishedAt).getTime() > Date.now());
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -181,6 +229,7 @@ export function AdminPostEditor() {
     setFormError(null);
     if (Object.keys(found).length > 0) {
       setTab("edit");
+      setLang("fr"); // les erreurs de validation portent sur les champs FR
       setFormError("Certains champs sont à corriger.");
       return;
     }
@@ -189,8 +238,14 @@ export function AdminPostEditor() {
       const result = isNew ? await adminCreatePost(toInput(form)) : await adminUpdatePost(id, toInput(form));
       setSaved(result);
       setForm(fromPost(result));
-      if (isNew) navigate(`/admin/actualites/${result.id}`, { replace: true, state: { saved: true } });
-      else setJustSaved(true);
+      notify(
+        form.published
+          ? future
+            ? "Actualité enregistrée — publication programmée."
+            : "Actualité enregistrée — visible sur le site."
+          : "Actualité enregistrée en brouillon.",
+      );
+      if (isNew) navigate(`/admin/actualites/${result.id}`, { replace: true });
     } catch (failure) {
       if (failure instanceof ApiError && Object.keys(failure.fields).length > 0) setErrors(failure.fields);
       setFormError(
@@ -225,7 +280,6 @@ export function AdminPostEditor() {
     );
 
   const status = saved ? postStatus(saved) : "draft";
-  const future = form.published && form.publishedAt && new Date(form.publishedAt).getTime() > Date.now();
   const describe = (key: keyof Form) => (errors[key] ? { "aria-invalid": true, "aria-describedby": `${key}-message` } : {});
 
   return (
@@ -261,27 +315,46 @@ export function AdminPostEditor() {
         </div>
       </header>
 
-      <div aria-live="polite">
-        {formError && (
-          <p role="alert" className="mt-6 border border-primary/60 bg-secondary p-3 text-sm">
-            {formError}
-          </p>
-        )}
-        {justSaved && !formError && (
-          <p role="status" className="mt-6 border border-border bg-surface p-3 text-sm">
-            Enregistré{form.published ? (future ? " — publication programmée." : " — visible sur le site.") : " en brouillon."}
-          </p>
-        )}
-      </div>
+      {formError && (
+        <p role="alert" className="mt-6 border border-primary/60 bg-secondary p-3 text-sm">
+          {formError}
+        </p>
+      )}
 
       <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
-          <Field id="title" label="Titre" error={errors.title} counter={`${form.title.length}/${LIMITS.title}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex h-8 rounded-md border border-border p-0.5" role="group" aria-label="Langue du contenu">
+              {(["fr", "en"] as const).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={lang === key}
+                  onClick={() => setLang(key)}
+                  className="min-w-16 rounded-sm px-3 text-[11px] font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-foreground aria-pressed:text-background"
+                >
+                  {key === "fr" ? "Français" : "Anglais"}
+                </button>
+              ))}
+            </div>
+            {lang === "en" && (
+              <p className="text-xs text-muted-foreground">
+                Facultatif — affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
+              </p>
+            )}
+          </div>
+
+          <Field
+            id="title"
+            label="Titre"
+            error={lang === "fr" ? errors.title : undefined}
+            counter={`${(lang === "fr" ? form.title : form.title_en).length}/${LIMITS.title}`}
+          >
             <input
               id="title"
-              value={form.title}
+              value={lang === "fr" ? form.title : form.title_en}
               maxLength={LIMITS.title}
-              onChange={(e) => update("title", e.target.value)}
+              onChange={(e) => update(lang === "fr" ? "title" : "title_en", e.target.value)}
               className={cn(inputClass, "h-11 font-display text-xl")}
               {...describe("title")}
             />
@@ -291,15 +364,15 @@ export function AdminPostEditor() {
             id="excerpt"
             label="Extrait"
             hint="Résumé affiché dans les listes et les aperçus (facultatif)."
-            error={errors.excerpt}
-            counter={`${form.excerpt.length}/${LIMITS.excerpt}`}
+            error={lang === "fr" ? errors.excerpt : undefined}
+            counter={`${(lang === "fr" ? form.excerpt : form.excerpt_en).length}/${LIMITS.excerpt}`}
           >
             <textarea
               id="excerpt"
               rows={2}
-              value={form.excerpt}
+              value={lang === "fr" ? form.excerpt : form.excerpt_en}
               maxLength={LIMITS.excerpt}
-              onChange={(e) => update("excerpt", e.target.value)}
+              onChange={(e) => update(lang === "fr" ? "excerpt" : "excerpt_en", e.target.value)}
               className={cn(inputClass, "py-2")}
               {...describe("excerpt")}
             />
@@ -310,7 +383,7 @@ export function AdminPostEditor() {
               <Field
                 id="video_url"
                 label="Lien de la vidéo"
-                hint="YouTube, Vimeo ou Twitch (vidéo, clip, chaîne) : lisible directement sur le site."
+                hint="YouTube, Vimeo, Twitch (vidéo, clip, chaîne) ou TikTok : lisible directement sur le site."
                 error={errors.video_url}
               >
                 <input
@@ -326,7 +399,11 @@ export function AdminPostEditor() {
               </Field>
               {isHttpUrl(form.video_url) && (
                 <div className="mt-4">
-                  <VideoEmbed url={form.video_url.trim()} title={form.title || "Aperçu de la vidéo"} />
+                  <VideoEmbed
+                    url={form.video_url.trim()}
+                    title={form.title || "Aperçu de la vidéo"}
+                    thumbnailUrl={form.video_url.trim() === saved?.video_url ? saved?.video_thumbnail_url : undefined}
+                  />
                 </div>
               )}
             </div>
@@ -365,18 +442,22 @@ export function AdminPostEditor() {
                   id="body"
                   ref={bodyRef}
                   rows={16}
-                  value={form.body}
-                  onChange={(e) => update("body", e.target.value)}
+                  value={lang === "fr" ? form.body : form.body_en}
+                  onChange={(e) => update(lang === "fr" ? "body" : "body_en", e.target.value)}
                   className={cn(inputClass, "rounded-t-none py-3 font-mono leading-relaxed")}
                   {...describe("body")}
                 />
                 <p id="body-message" className={cn("mt-1.5 text-xs", errors.body ? "text-primary" : "text-muted-foreground")}>
-                  {errors.body ?? "Sépare les paragraphes par une ligne vide. Mise en forme : **gras**, *italique*, [lien](https://…), ## Titre, - liste, > citation, ![description](https://image)."}
+                  {(lang === "fr" ? errors.body : undefined) ?? "Sépare les paragraphes par une ligne vide. Mise en forme : **gras**, *italique*, [lien](https://…), ## Titre, - liste, > citation, ![description](https://image)."}
                 </p>
               </>
             ) : (
               <div className="min-h-48 border border-border p-5">
-                {form.body.trim() ? <RichText source={form.body} /> : <p className="text-sm text-muted-foreground">Rien à afficher pour l’instant.</p>}
+                {(lang === "fr" ? form.body : form.body_en).trim() ? (
+                  <RichText source={lang === "fr" ? form.body : form.body_en} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">Rien à afficher pour l’instant.</p>
+                )}
               </div>
             )}
           </div>
@@ -451,18 +532,45 @@ export function AdminPostEditor() {
             </datalist>
           </Field>
 
-          <Field id="cover_url" label="Image de couverture" hint="Lien vers une image (16:9 conseillé)." error={errors.cover_url}>
-            <input
-              id="cover_url"
-              type="url"
-              inputMode="url"
-              placeholder="https://…"
-              value={form.cover_url}
-              onChange={(e) => update("cover_url", e.target.value)}
-              className={cn(inputClass, "h-10")}
-              {...describe("cover_url")}
-            />
-            {isHttpUrl(form.cover_url) && (
+          <Field
+            id="cover_url"
+            label="Image de couverture"
+            hint={`Lien vers une image (16:9 conseillé), ou importe un fichier — JPG, PNG, WEBP ou GIF, ${MAX_UPLOAD_MB} Mo maximum.`}
+            error={errors.cover_url ?? uploadError ?? undefined}
+          >
+            <div className="flex gap-2">
+              <input
+                id="cover_url"
+                type="url"
+                inputMode="url"
+                placeholder="https://…"
+                value={form.cover_url}
+                onChange={(e) => update("cover_url", e.target.value)}
+                className={cn(inputClass, "h-10")}
+                {...describe("cover_url")}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 shrink-0 px-3"
+                disabled={uploading}
+                onClick={() => coverFileRef.current?.click()}
+              >
+                <Upload />
+                {uploading ? "Import…" : "Importer"}
+              </Button>
+              <input
+                ref={coverFileRef}
+                type="file"
+                accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void uploadCover(file);
+                }}
+              />
+            </div>
+            {isValidCoverImage(form.cover_url) && (
               <img
                 key={form.cover_url}
                 src={form.cover_url.trim()}
@@ -504,6 +612,7 @@ export function AdminPostEditor() {
         onConfirm={async () => {
           if (!id) return;
           await adminDeletePost(id);
+          notify("Actualité supprimée.");
           navigate("/admin/actualites", { replace: true });
         }}
       />

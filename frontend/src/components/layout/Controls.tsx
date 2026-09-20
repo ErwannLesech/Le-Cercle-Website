@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Moon, Sun } from "lucide-react";
 import { FaDiscord } from "react-icons/fa6";
@@ -47,6 +48,26 @@ export function ThemeToggle() {
   );
 }
 
+/** Avatar Discord si disponible ; repli sur les initiales (image absente ou en échec). */
+function Avatar({ user, className }: { user: { avatarUrl: string | null; initials: string }; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (user.avatarUrl && !failed)
+    return (
+      <img
+        src={user.avatarUrl}
+        alt=""
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className={cn("rounded-full object-cover", className)}
+      />
+    );
+  return (
+    <span className={cn("grid place-items-center rounded-full bg-secondary font-bold", className)}>
+      {user.initials}
+    </span>
+  );
+}
+
 export function AuthControl({ mobile = false }: { mobile?: boolean }) {
   const { t } = useI18n();
   const { user, logout } = useAuth();
@@ -64,27 +85,41 @@ export function AuthControl({ mobile = false }: { mobile?: boolean }) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" className="h-9 border-border bg-transparent px-2" aria-label={t.userMenu}>
-          <span className="grid size-6 place-items-center rounded-full bg-secondary text-[10px] font-bold">
-            {user.initials}
-          </span>
+          <Avatar user={user} className="size-6 text-[10px]" />
           <span className="hidden min-[1280px]:inline">{user.username}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
-        {user.isAdmin && (
+      <DropdownMenuContent align="end" className="w-60 overflow-hidden p-0">
+        {/* Carte de profil façon Discord : bannière en fond, avatar en débord. En
+            attendant une page « Compte » dédiée, c'est l'endroit le plus visible
+            une fois connecté. */}
+        <div className="relative">
+          <div
+            className={cn(
+              "h-16 w-full bg-cover bg-center",
+              !user.bannerUrl && "bg-gradient-to-br from-secondary to-background",
+            )}
+            style={user.bannerUrl ? { backgroundImage: `url(${JSON.stringify(user.bannerUrl)})` } : undefined}
+          />
+          <Avatar user={user} className="absolute left-3 -bottom-4 size-10 border-2 border-popover text-sm" />
+        </div>
+        <p className="px-3 pb-2 pt-6 text-sm font-medium">{user.username}</p>
+        <div className="p-1">
+          {user.isAdmin && (
+            <DropdownMenuItem asChild>
+              <Link to="/admin/actualites">{t.adminLink}</Link>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem disabled>{t.account}</DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link to="/admin/actualites">{t.adminLink}</Link>
+            <a href="https://discord.gg/placeholder" target="_blank" rel="noreferrer">
+              <FaDiscord />
+              {t.circleDiscord}
+            </a>
           </DropdownMenuItem>
-        )}
-        <DropdownMenuItem disabled>{t.account}</DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <a href="https://discord.gg/placeholder" target="_blank" rel="noreferrer">
-            <FaDiscord />
-            {t.circleDiscord}
-          </a>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void logout()}>{t.logout}</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => void logout()}>{t.logout}</DropdownMenuItem>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

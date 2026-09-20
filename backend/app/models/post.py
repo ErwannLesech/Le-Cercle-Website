@@ -29,6 +29,17 @@ def _http_url(value: str | None) -> str | None:
     return value
 
 
+MEDIA_PATH = re.compile(r"/media/[0-9a-f]{32}\.\w+")
+
+
+def _cover_url(value: str | None) -> str | None:
+    """Une image de couverture peut aussi venir d'un import (`/media/…`, cf. services/media.py)."""
+    value = _clean(value)
+    if value is None or MEDIA_PATH.fullmatch(value):
+        return value
+    return _http_url(value)
+
+
 class PostIn(BaseModel):
     """Contenu saisi par un administrateur (création et modification)."""
 
@@ -36,6 +47,10 @@ class PostIn(BaseModel):
     format: PostFormat = "article"
     excerpt: str | None = Field(default=None, max_length=400)
     body: str = Field(default="", max_length=50_000)
+    # Version anglaise facultative : le FR reste obligatoire et fait foi.
+    title_en: str | None = Field(default=None, max_length=200)
+    excerpt_en: str | None = Field(default=None, max_length=400)
+    body_en: str | None = Field(default=None, max_length=50_000)
     category: str | None = Field(default=None, max_length=60)
     cover_url: str | None = Field(default=None, max_length=500)
     video_url: str | None = Field(default=None, max_length=500)
@@ -52,14 +67,19 @@ class PostIn(BaseModel):
             raise ValueError("le titre est obligatoire")
         return value
 
-    @field_validator("excerpt", "category", mode="before")
+    @field_validator("excerpt", "category", "title_en", "excerpt_en", "body_en", mode="before")
     @classmethod
     def _optional_text(cls, value: str | None) -> str | None:
         return _clean(value)
 
-    @field_validator("cover_url", "video_url", mode="before")
+    @field_validator("cover_url", mode="before")
     @classmethod
-    def _optional_url(cls, value: str | None) -> str | None:
+    def _optional_cover_url(cls, value: str | None) -> str | None:
+        return _cover_url(value)
+
+    @field_validator("video_url", mode="before")
+    @classmethod
+    def _optional_video_url(cls, value: str | None) -> str | None:
         return _http_url(value)
 
     @field_validator("slug", mode="before")
@@ -95,10 +115,13 @@ def _summary_fields(row: dict[str, Any]) -> dict[str, Any]:
         "id": row["id"],
         "slug": row["slug"],
         "title": row["title"],
+        "title_en": row["title_en"],
         "format": row["format"],
         "excerpt": row["excerpt"],
+        "excerpt_en": row["excerpt_en"],
         "category": row["category"],
         "cover_url": row["cover_url"],
+        "video_thumbnail_url": row["video_thumbnail_url"],
         "published_at": row["published_at"],
         "author": row["author"],
     }
@@ -110,10 +133,15 @@ class PostSummary(BaseModel):
     id: UUID
     slug: str
     title: str
+    # Champs facultatifs affichés à la place du FR quand le site est en
+    # anglais (repli sur le FR si vides) : cf. `localizedPost` côté frontend.
+    title_en: str | None
     format: PostFormat
     excerpt: str | None
+    excerpt_en: str | None
     category: str | None
     cover_url: str | None
+    video_thumbnail_url: str | None
     published_at: datetime | None
     author: str | None
 
@@ -124,11 +152,17 @@ class PostSummary(BaseModel):
 
 class PostDetail(PostSummary):
     body: str
+    body_en: str | None
     video_url: str | None
 
     @classmethod
     def from_row(cls, row: dict[str, Any]) -> "PostDetail":
-        return cls(**_summary_fields(row), body=row["body"], video_url=row["video_url"])
+        return cls(
+            **_summary_fields(row),
+            body=row["body"],
+            body_en=row["body_en"],
+            video_url=row["video_url"],
+        )
 
 
 class PostAdmin(PostDetail):
@@ -142,6 +176,7 @@ class PostAdmin(PostDetail):
         return cls(
             **_summary_fields(row),
             body=row["body"],
+            body_en=row["body_en"],
             video_url=row["video_url"],
             created_at=row["created_at"],
             updated_at=row["updated_at"],
