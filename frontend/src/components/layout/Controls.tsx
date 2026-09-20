@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Moon, Sun } from "lucide-react";
 import { FaDiscord } from "react-icons/fa6";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useI18n, useMockAuth, useTheme } from "@/contexts/AppProviders";
+import { useAuth, useI18n, useTheme } from "@/contexts/AppProviders";
 import { cn } from "@/lib/utils";
 
 export function LanguageToggle({ className }: { className?: string }) {
@@ -48,17 +49,15 @@ export function ThemeToggle() {
 
 export function AuthControl({ mobile = false }: { mobile?: boolean }) {
   const { t } = useI18n();
-  const { user, loginWithDiscord, logout } = useMockAuth();
+  const { user, logout } = useAuth();
   if (!user)
     return (
-      <Button
-        variant="outline"
-        className={cn("h-9 border-border bg-transparent", mobile && "size-9 px-0")}
-        onClick={loginWithDiscord}
-      >
-        <FaDiscord aria-hidden="true" />
-        <span className={mobile ? "sr-only" : "hidden min-[1024px]:inline min-[1280px]:hidden"}>{t.discordShort}</span>
-        <span className={mobile ? "sr-only" : "hidden min-[1280px]:inline"}>{t.discordLogin}</span>
+      <Button asChild variant="outline" className={cn("h-9 border-border bg-transparent", mobile && "size-9 px-0")}>
+        <Link to="/connexion">
+          <FaDiscord aria-hidden="true" />
+          <span className={mobile ? "sr-only" : "hidden min-[1024px]:inline min-[1280px]:hidden"}>{t.discordShort}</span>
+          <span className={mobile ? "sr-only" : "hidden min-[1280px]:inline"}>{t.discordLogin}</span>
+        </Link>
       </Button>
     );
   return (
@@ -72,6 +71,11 @@ export function AuthControl({ mobile = false }: { mobile?: boolean }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
+        {user.isAdmin && (
+          <DropdownMenuItem asChild>
+            <Link to="/admin/actualites">{t.adminLink}</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem disabled>{t.account}</DropdownMenuItem>
         <DropdownMenuItem asChild>
           <a href="https://discord.gg/placeholder" target="_blank" rel="noreferrer">
@@ -80,7 +84,7 @@ export function AuthControl({ mobile = false }: { mobile?: boolean }) {
           </a>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={logout}>{t.logout}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void logout()}>{t.logout}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
