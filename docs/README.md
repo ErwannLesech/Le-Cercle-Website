@@ -5,6 +5,10 @@
 - `DAT_Le_Cercle_v1.2.docx` — version précédente, conservée pour
   l'historique
 - Roadmap indicative : voir §9 du DAT
+- `notifications-recrutement.md` — créer le bot Discord et configurer
+  l'email qui préviennent l'équipe à chaque candidature
+- `mise-en-production-recrutement.md` — feuille de route pour créer l'adresse
+  mail du Cercle, envoyer depuis celle-ci, et checklist avant ouverture au public
 - `riot-legal-disclaimer.txt` — mention légale obligatoire à afficher
   sur le site tant que l'intégration Riot API est active
 
