@@ -1,9 +1,11 @@
 import { ArrowUpRight, Radio, Twitch } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n } from "@/contexts/AppProviders";
-import { getCreators, getEvents, getLadder, getPartners } from "@/data/api";
+import { getCreators, getEvents, getLadder } from "@/data/api";
+import { listPartners } from "@/data/partners";
 import { listPosts } from "@/data/posts";
 import { useAsync } from "@/hooks/useAsync";
+import { PartnerLogo } from "@/components/partners/PartnerCards";
 import { PostCard } from "@/components/news/PostCard";
 import { useMockData } from "@/hooks/useMockData";
 import { Hanko } from "@/components/ink/Ink";
@@ -11,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Reveal, SectionHeader } from "./HomeShared";
 
 const HOME_NEWS_COUNT = 3;
+// Chaque moitié du bandeau défilant doit dépasser la largeur d'écran, sinon la boucle laisse un vide.
+const MARQUEE_MIN_ITEMS = 8;
 
 export function NewsSection() {
   const { t } = useI18n();
@@ -181,21 +185,44 @@ export function CreatorsSection() {
 
 export function PartnersSection() {
   const { t } = useI18n();
-  const partners = useMockData(getPartners, []);
-  const doubled = [...partners, ...partners];
+  const { data } = useAsync(listPartners, []);
+  // Aucun partenaire publié (ou API injoignable) : la section disparaît plutôt
+  // que d'afficher un bandeau vide.
+  if (!data || data.length === 0) return null;
+  const half = Array.from({ length: Math.ceil(MARQUEE_MIN_ITEMS / data.length) }, () => data).flat();
   return (
     <Reveal>
       <section className="site-section">
         <div className="site-container">
           <SectionHeader index="05" title={t.sections.partners} viewAllHref="/partenaires" />
         </div>
-        <div className="marquee border-y border-border bg-surface py-7" tabIndex={0} aria-label={t.partnerLabel}>
+        <div className="marquee border-y border-border bg-surface py-7" aria-label={t.partnerLabel}>
           <div className="marquee-track">
-            {doubled.map((p, i) => (
-              <span key={`${p.id}-${i}`} className="mx-10 font-display text-2xl text-muted-foreground">
-                {p.name}
-              </span>
-            ))}
+            {[...half, ...half].map((partner, index) => {
+              // La seconde moitié ne sert qu'à la boucle : ignorée des lecteurs d'écran et du clavier.
+              const repeated = index >= half.length;
+              const className =
+                "partner-plate mx-3 grid h-16 w-44 shrink-0 place-items-center border border-border p-3 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+              const logo = <PartnerLogo partner={partner} wordmarkClassName="text-xl" />;
+              return partner.url ? (
+                <a
+                  key={index}
+                  href={partner.url}
+                  target="_blank"
+                  rel="noopener sponsored"
+                  aria-label={`${partner.name} — ${t.external}`}
+                  aria-hidden={repeated || undefined}
+                  tabIndex={repeated ? -1 : undefined}
+                  className={className}
+                >
+                  {logo}
+                </a>
+              ) : (
+                <div key={index} role="img" aria-label={partner.name} aria-hidden={repeated || undefined} className={className}>
+                  {logo}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

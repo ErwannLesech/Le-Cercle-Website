@@ -29,6 +29,13 @@
   --color-live: #1f9d55;
   --color-overlay: rgba(16, 14, 12, 0.7);
 
+  /* Plaque claire sur laquelle posent les logos des partenaires. Volontairement
+     identique dans les deux thèmes (pas redéfinie dans [data-theme="dark"]) :
+     les logos sont fournis pour un fond clair, un logo noir disparaîtrait
+     sur un fond sombre. */
+  --color-logo-plate: #ffffff;
+  --color-logo-plate-ink: #100e0c;
+
   /* Titres d'impact (condensé, très grand) + petits libellés "encre" (serif JP) + texte courant. */
   --font-display: "Anton", "Archivo Black", "Arial Narrow", sans-serif;
   --font-brush: "Noto Serif JP", "Shippori Mincho", "Georgia", serif;

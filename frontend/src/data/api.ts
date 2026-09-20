@@ -1,5 +1,5 @@
 // Données factices en attendant l'API FastAPI réelle (rafraîchissement Riot, événements, etc.).
-// Les actualités, elles, viennent déjà de l'API : cf. data/posts.ts.
+// Les actualités et les partenaires, eux, viennent déjà de l'API : cf. data/posts.ts et data/partners.ts.
 export type Localized = { fr: string; en: string };
 export type EventItem = {
   id: string;
@@ -24,7 +24,6 @@ export type LadderEntry = {
   live?: boolean;
 };
 export type Creator = { id: string; initials: string; handle: string; game: string; live: boolean; url: string };
-export type Partner = { id: string; name: string };
 
 const wait = <T,>(data: T) => new Promise<T>((resolve) => setTimeout(() => resolve(data), 180));
 
@@ -129,12 +128,6 @@ const creators: Creator[] = [
   { id: "c4", initials: "SA", handle: "Saan", game: "League of Legends", live: false, url: "https://twitch.tv" },
 ];
 
-const partners: Partner[] = ["KAIRO", "NEXUS", "ORBITAL", "PULSE", "VERTEX", "NORTH"].map((name, id) => ({
-  id: String(id),
-  name,
-}));
-
 export const getEvents = () => wait(events);
 export const getLadder = () => wait(ladder);
 export const getCreators = () => wait(creators);
-export const getPartners = () => wait(partners);
