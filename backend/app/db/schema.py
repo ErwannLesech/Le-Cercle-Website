@@ -32,12 +32,15 @@ PRIMARY_KEY = "id uuid PRIMARY KEY DEFAULT gen_random_uuid()"
 Column = tuple[str, str]
 
 # L'ordre compte : une table référencée par une clé étrangère doit venir avant
-# celle qui la référence (aucune clé étrangère pour l'instant).
+# celle qui la référence (seule `posts.author_id` → `users` pour l'instant).
 TABLES: dict[str, tuple[Column, ...]] = {
     # Comptes du site : administrateurs et membres connectés avec Discord.
     "users": (
         ("discord_id", "varchar(20) NOT NULL UNIQUE"),
         ("display_name", "varchar(64) NOT NULL"),
+        # Resynchronisés à chaque connexion depuis le profil Discord (cf. services/discord.py).
+        ("avatar_url", "varchar(500)"),
+        ("banner_url", "varchar(500)"),
         ("is_admin", "boolean NOT NULL DEFAULT false"),
         # true = inscription libre ; passer le défaut à false pour une
         # validation manuelle (point ouvert du DAT, cf. CLAUDE.md).
@@ -86,10 +89,17 @@ TABLES: dict[str, tuple[Column, ...]] = {
     # Actualités ET événements (colonne `kind`). Brouillon = published_at NULL.
     "posts": (
         ("kind", "varchar(10) NOT NULL CHECK (kind IN ('news', 'event'))"),
+        # Forme du contenu : article (texte) ou vidéo (lien intégré + texte d'accompagnement).
+        ("format", "varchar(10) NOT NULL DEFAULT 'article' CHECK (format IN ('article', 'video'))"),
         ("slug", "varchar(160) NOT NULL UNIQUE"),
         ("title", "varchar(200) NOT NULL"),
         ("excerpt", "varchar(400)"),
         ("body", "text NOT NULL"),
+        # Version anglaise facultative : NULL = on retombe sur le champ FR
+        # correspondant à l'affichage (cf. lib/posts localizedPost côté frontend).
+        ("title_en", "varchar(200)"),
+        ("excerpt_en", "varchar(400)"),
+        ("body_en", "text"),
         ("category", "varchar(60)"),
         ("cover_url", "varchar(500)"),
         # NULL = valable pour toutes les langues (interface bilingue seule).
@@ -103,6 +113,14 @@ TABLES: dict[str, tuple[Column, ...]] = {
             "varchar(10) CHECK (registration_status IN ('upcoming', 'open', 'closed'))",
         ),
         ("external_url", "varchar(500)"),
+        # Lien de la vidéo (YouTube, Vimeo, Twitch, TikTok…) quand `format` = 'video'.
+        ("video_url", "varchar(500)"),
+        # Miniature résolue une fois à l'enregistrement (cf. services/video_meta.py) ;
+        # NULL si le fournisseur ne fournit pas de vignette exploitable.
+        ("video_thumbnail_url", "varchar(500)"),
+        # Auteur = compte administrateur ayant créé le post. Compte supprimé (RGPD) :
+        # le post est conservé, sans auteur affiché.
+        ("author_id", "uuid REFERENCES users(id) ON DELETE SET NULL"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),

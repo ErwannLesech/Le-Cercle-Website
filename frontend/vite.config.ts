@@ -16,5 +16,14 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    // L'API est appelée en /api/... sur la même origine que le site : les cookies
+    // de session (HttpOnly) et le retour de la connexion Discord fonctionnent
+    // sans configuration CORS. Dans Docker, VITE_API_PROXY_TARGET=http://backend:8000.
+    // /media : images envoyées depuis l'administration (cf. backend/app/services/media.py),
+    // servies par le même backend. En production, le reverse proxy doit router les deux.
+    proxy: {
+      "/api": { target: process.env.VITE_API_PROXY_TARGET ?? "http://localhost:8000" },
+      "/media": { target: process.env.VITE_API_PROXY_TARGET ?? "http://localhost:8000" },
+    },
   },
 });

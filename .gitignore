@@ -21,6 +21,9 @@ venv/
 # Docker
 *.pid
 
+# Images envoyées depuis l'administration (cf. backend/app/services/media.py)
+backend/uploads/
+
 # OS / Éditeur
 .DS_Store
 .vscode/

@@ -51,6 +51,26 @@ def test_les_comptes_riot_ne_dependent_pas_des_comptes_du_site() -> None:
     assert "UNIQUE" not in definitions["discord_id"]  # plusieurs comptes par personne
 
 
+def test_un_post_a_un_format_une_video_et_un_auteur_supprimable() -> None:
+    posts = dict(TABLES["posts"])
+    assert "'article'" in posts["format"] and "'video'" in posts["format"]
+    assert "NOT NULL DEFAULT 'article'" in posts["format"]  # remplit les posts déjà en base
+    assert "video_url" in posts
+    # Le compte auteur peut être supprimé (RGPD) sans supprimer ses publications.
+    assert posts["author_id"] == "uuid REFERENCES users(id) ON DELETE SET NULL"
+
+
+def test_table_posts_ancienne_recoit_les_nouvelles_colonnes() -> None:
+    existing = {table: {"id", *(c for c, _ in columns)} for table, columns in TABLES.items()}
+    existing["posts"] -= {"format", "video_url", "author_id"}
+    statements = build_statements(existing)[: -len(INDEXES)]
+    assert [s.split(" ADD COLUMN IF NOT EXISTS ")[1].split()[0] for s in statements] == [
+        "format",
+        "video_url",
+        "author_id",
+    ]
+
+
 def test_anciennes_colonnes_signalees_sans_etre_supprimees() -> None:
     existing = {table: {"id", *(c for c, _ in columns)} for table, columns in TABLES.items()}
     assert obsolete_columns(existing) == {}
@@ -128,5 +148,37 @@ def test_init_db_est_idempotent_et_recree_une_colonne_manquante() -> None:
             admin.execute(f"ALTER TABLE {schema}.partners DROP COLUMN description")
             init_db(url)
             assert "description" in _columns(admin, schema)["partners"]
+        finally:
+            admin.execute(f"DROP SCHEMA {schema} CASCADE")
+
+
+@pytest.mark.skipif(
+    not TEST_DATABASE_URL, reason="TEST_DATABASE_URL non défini (PostgreSQL requis)"
+)
+def test_table_posts_existante_et_remplie_est_completee_sans_perte() -> None:
+    assert TEST_DATABASE_URL is not None
+    schema = f"test_{uuid.uuid4().hex[:10]}"
+    url = make_conninfo(TEST_DATABASE_URL, options=f"-c search_path={schema}")
+    with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as admin:
+        admin.execute(f"CREATE SCHEMA {schema}")
+        try:
+            # Table `posts` telle qu'elle existait avant le type de post et l'auteur.
+            admin.execute(
+                f"""
+                CREATE TABLE {schema}.posts (
+                    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+                    kind varchar(10) NOT NULL, slug varchar(160) NOT NULL UNIQUE,
+                    title varchar(200) NOT NULL, body text NOT NULL
+                )
+                """
+            )
+            admin.execute(
+                f"INSERT INTO {schema}.posts (kind, slug, title, body) VALUES ('news', 's', 't', 'b')"
+            )
+            init_db(url)
+            row = admin.execute(
+                f"SELECT format, video_url, author_id, title FROM {schema}.posts"
+            ).fetchone()
+            assert row == ("article", None, None, "t")
         finally:
             admin.execute(f"DROP SCHEMA {schema} CASCADE")

@@ -64,6 +64,33 @@ docker compose down -v
 docker compose up --build
 ```
 
+## Connexion Discord et administration
+
+La connexion se fait uniquement avec Discord (OAuth2, scope `identify` : ni
+email ni mot de passe). La page `/connexion` propose « Se connecter » et
+« Créer un compte » (cette dernière exige d'accepter les conditions, ce qui
+renseigne `users.terms_accepted_at`). La session est un cookie HttpOnly.
+
+1. Créer une application sur https://discord.com/developers/applications, puis
+   dans **OAuth2** ajouter l'adresse de retour
+   `http://localhost:5173/api/auth/discord/callback` (en production :
+   `https://<domaine>/api/auth/discord/callback`).
+2. Renseigner dans `.env` : `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`,
+   `DISCORD_REDIRECT_URI` et `VITE_API_PROXY_TARGET=http://backend:8000`.
+3. Devenir administrateur : mettre son identifiant Discord (mode développeur
+   de Discord > clic droit sur son profil > « Copier l'identifiant ») dans
+   `ADMIN_DISCORD_IDS`. Le rôle est attribué à la connexion suivante ; le
+   retirer se fait en base (`users.is_admin`).
+
+L'espace d'administration (`/admin`, actualités uniquement pour l'instant) est
+réservé aux comptes administrateurs : l'API refuse tout autre appel
+(401 sans connexion, 403 pour un simple membre).
+
+Les actualités ont un format (article ou vidéo), un auteur, une date de
+publication (brouillon = pas de date ; date future = programmée). Images et
+vidéos sont des liens (YouTube, Vimeo et Twitch sont lus directement sur le
+site, après un clic) ; le texte est en Markdown léger, sans HTML brut.
+
 ## Structure du dépôt
 
 ```

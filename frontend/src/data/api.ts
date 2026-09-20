@@ -1,6 +1,6 @@
-// Données factices en attendant l'API FastAPI réelle (rafraîchissement Riot, CMS, etc.).
+// Données factices en attendant l'API FastAPI réelle (rafraîchissement Riot, événements, etc.).
+// Les actualités, elles, viennent déjà de l'API : cf. data/posts.ts.
 export type Localized = { fr: string; en: string };
-export type NewsItem = { id: string; category: Localized; date: string; title: Localized; excerpt: Localized };
 export type EventItem = {
   id: string;
   day: string;
@@ -27,39 +27,6 @@ export type Creator = { id: string; initials: string; handle: string; game: stri
 export type Partner = { id: string; name: string };
 
 const wait = <T,>(data: T) => new Promise<T>((resolve) => setTimeout(() => resolve(data), 180));
-
-const news: NewsItem[] = [
-  {
-    id: "n1",
-    category: { fr: "Communauté", en: "Community" },
-    date: "14.09.2026",
-    title: { fr: "Le Cercle ouvre sa saison 2026", en: "Le Cercle opens its 2026 season" },
-    excerpt: {
-      fr: "Une nouvelle étape pour notre structure et celles et ceux qui la font vivre.",
-      en: "A new chapter for our organization and everyone who brings it to life.",
-    },
-  },
-  {
-    id: "n2",
-    category: { fr: "Compétition", en: "Competition" },
-    date: "09.09.2026",
-    title: { fr: "Notre roster se prépare pour l’Ascension", en: "Our roster prepares for Ascension" },
-    excerpt: {
-      fr: "Objectifs, rythme d’entraînement et premiers rendez-vous de la rentrée.",
-      en: "Goals, practice rhythm and the first fixtures of the new season.",
-    },
-  },
-  {
-    id: "n3",
-    category: { fr: "Créateurs", en: "Creators" },
-    date: "02.09.2026",
-    title: { fr: "Quatre voix, une même communauté", en: "Four voices, one community" },
-    excerpt: {
-      fr: "Découvrez les profils qui donnent vie au Cercle chaque semaine.",
-      en: "Meet the personalities who bring Le Cercle to life every week.",
-    },
-  },
-];
 
 const events: EventItem[] = [
   {
@@ -167,7 +134,6 @@ const partners: Partner[] = ["KAIRO", "NEXUS", "ORBITAL", "PULSE", "VERTEX", "NO
   name,
 }));
 
-export const getNews = () => wait(news);
 export const getEvents = () => wait(events);
 export const getLadder = () => wait(ladder);
 export const getCreators = () => wait(creators);

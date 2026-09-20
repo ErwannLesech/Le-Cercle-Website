@@ -1,32 +1,42 @@
 import { ArrowUpRight, Radio, Twitch } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n } from "@/contexts/AppProviders";
-import { getCreators, getEvents, getLadder, getNews, getPartners } from "@/data/api";
+import { getCreators, getEvents, getLadder, getPartners } from "@/data/api";
+import { listPosts } from "@/data/posts";
+import { useAsync } from "@/hooks/useAsync";
+import { PostCard } from "@/components/news/PostCard";
 import { useMockData } from "@/hooks/useMockData";
 import { Hanko } from "@/components/ink/Ink";
 import { Button } from "@/components/ui/button";
 import { Reveal, SectionHeader } from "./HomeShared";
 
+const HOME_NEWS_COUNT = 3;
+
 export function NewsSection() {
-  const { locale, t } = useI18n();
-  const items = useMockData(getNews, []);
+  const { t } = useI18n();
+  const { data, error, loading } = useAsync(() => listPosts({ limit: HOME_NEWS_COUNT }), []);
+  const items = data?.items ?? [];
   return (
     <Reveal>
       <section className="site-section site-container">
         <SectionHeader index="01" title={t.sections.news} viewAllHref="/actualites" />
-        <div className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
-          {items.map((item, i) => (
-            <article key={item.id} className="group bg-background p-4">
-              <div className={`news-visual news-visual-${i + 1} aspect-[16/9] border border-border`} />
-              <div className="mt-5 flex items-center justify-between text-[10px] font-semibold uppercase text-muted-foreground">
-                <span>{item.category[locale]}</span>
-                <time className="tabular-nums">{item.date}</time>
-              </div>
-              <h3 className="mt-3 font-display text-2xl leading-tight">{item.title[locale]}</h3>
-              <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{item.excerpt[locale]}</p>
-            </article>
-          ))}
-        </div>
+        {items.length > 0 ? (
+          <div className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
+            {items.map((post, i) => (
+              <PostCard key={post.id} post={post} index={i} />
+            ))}
+            {/* Cases vides : la grille reste pleine (sinon le fond de séparation apparaît). */}
+            {Array.from({ length: HOME_NEWS_COUNT - items.length }, (_, i) => (
+              <div key={`filler-${i}`} aria-hidden="true" className="hidden bg-background md:block" />
+            ))}
+          </div>
+        ) : (
+          !loading && (
+            <p className="border border-border p-8 text-center text-sm text-muted-foreground">
+              {error ? t.news.error : t.news.empty}
+            </p>
+          )
+        )}
       </section>
     </Reveal>
   );

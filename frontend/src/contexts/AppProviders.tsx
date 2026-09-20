@@ -8,10 +8,19 @@ import {
   type ReactNode,
 } from "react";
 import Lenis from "lenis";
+import { fetchMe, logoutRequest, type SessionUser } from "@/data/auth";
+import { initialsOf } from "@/lib/format";
 import { dictionaries, type Dictionary, type Locale } from "@/i18n/translations";
 
 type Theme = "light" | "dark";
-type User = { username: string; initials: string };
+type User = {
+  id: string;
+  username: string;
+  initials: string;
+  isAdmin: boolean;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+};
 type AppContextValue = {
   locale: Locale;
   t: Dictionary;
@@ -19,15 +28,24 @@ type AppContextValue = {
   theme: Theme;
   toggleTheme: () => void;
   user: User | null;
-  loginWithDiscord: () => void;
-  logout: () => void;
+  /** false tant que la session n'a pas été lue auprès du backend (évite de rediriger trop tôt). */
+  authReady: boolean;
+  logout: () => Promise<void>;
   setScrollLocked: (locked: boolean) => void;
 };
 const AppContext = createContext<AppContextValue | null>(null);
 
 const LOCALE_KEY = "le-cercle:locale";
 const THEME_KEY = "le-cercle:theme";
-const USER_KEY = "le-cercle:user";
+
+const toUser = (session: SessionUser): User => ({
+  id: session.id,
+  username: session.display_name,
+  initials: initialsOf(session.display_name),
+  isAdmin: session.is_admin,
+  avatarUrl: session.avatar_url,
+  bannerUrl: session.banner_url,
+});
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("fr");
@@ -35,12 +53,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
   // et le choix mémorisé sont appliqués juste après le montage, cf. useEffect.
   const [theme, setTheme] = useState<Theme>("light");
   const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [lenis, setLenis] = useState<Lenis | null>(null);
 
   useEffect(() => {
     const savedLocale = localStorage.getItem(LOCALE_KEY);
     const savedTheme = localStorage.getItem(THEME_KEY);
-    const savedUser = localStorage.getItem(USER_KEY);
     setLocaleState(savedLocale === "en" ? "en" : "fr");
     const nextTheme: Theme =
       savedTheme === "light" || savedTheme === "dark"
@@ -50,13 +68,17 @@ export function AppProviders({ children }: { children: ReactNode }) {
           : "light";
     setTheme(nextTheme);
     document.documentElement.setAttribute("data-theme", nextTheme);
-    if (savedUser) {
-      try {
-        setUser(JSON.parse(savedUser) as User);
-      } catch {
-        localStorage.removeItem(USER_KEY);
-      }
-    }
+  }, []);
+  // La session vit dans un cookie HttpOnly côté backend : on lui demande qui est connecté.
+  useEffect(() => {
+    let active = true;
+    fetchMe()
+      .then((session) => active && setUser(session ? toUser(session) : null))
+      .catch(() => active && setUser(null)) // API injoignable : le site reste consultable
+      .finally(() => active && setAuthReady(true));
+    return () => {
+      active = false;
+    };
   }, []);
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -88,15 +110,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
       }),
     [],
   );
-  // TODO remplacer par une vraie connexion Discord OAuth via FastAPI (contrainte n°5 du CLAUDE.md).
-  const loginWithDiscord = useCallback(() => {
-    const next = { username: "CercleNova", initials: "CN" };
-    setUser(next);
-    localStorage.setItem(USER_KEY, JSON.stringify(next));
-  }, []);
-  const logout = useCallback(() => {
-    setUser(null);
-    localStorage.removeItem(USER_KEY);
+  const logout = useCallback(async () => {
+    try {
+      await logoutRequest();
+    } finally {
+      setUser(null); // même si l'appel échoue : on ne garde pas un état « connecté » affiché
+    }
   }, []);
   const setScrollLocked = useCallback(
     (locked: boolean) => {
@@ -106,8 +125,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
     [lenis],
   );
   const value = useMemo(
-    () => ({ locale, t: dictionaries[locale], setLocale, theme, toggleTheme, user, loginWithDiscord, logout, setScrollLocked }),
-    [locale, setLocale, theme, toggleTheme, user, loginWithDiscord, logout, setScrollLocked],
+    () => ({ locale, t: dictionaries[locale], setLocale, theme, toggleTheme, user, authReady, logout, setScrollLocked }),
+    [locale, setLocale, theme, toggleTheme, user, authReady, logout, setScrollLocked],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
@@ -125,7 +144,7 @@ export const useTheme = () => {
   const { theme, toggleTheme } = useApp();
   return { theme, toggleTheme };
 };
-export const useMockAuth = () => {
-  const { user, loginWithDiscord, logout } = useApp();
-  return { user, loginWithDiscord, logout };
+export const useAuth = () => {
+  const { user, authReady, logout } = useApp();
+  return { user, authReady, logout };
 };
