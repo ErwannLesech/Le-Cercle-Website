@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings
 
 
@@ -35,6 +37,35 @@ class Settings(BaseSettings):
     # ajustable sans redéploiement.
     riot_sync_interval_seconds: int = 900
 
+    # --- Recrutement : candidatures du formulaire public ---
+    # Chaque candidature est enregistrée en base, puis signalée à l'équipe par le
+    # bot Discord du Cercle ET par email. Chaque canal est indépendant : laissé
+    # vide, il est simplement désactivé (cf. docs/notifications-recrutement.md).
+    #
+    # Bot Discord : jeton du bot + salon (privé) où il publie. Le bot n'utilise que
+    # l'API REST (aucune connexion gateway) : il apparaît « hors ligne », c'est normal.
+    discord_bot_token: str = ""
+    discord_recruitment_channel_id: str = ""
+    # Rôle mentionné à chaque candidature (facultatif ; vide = aucune mention).
+    discord_recruitment_role_id: str = ""
+    # Email (SMTP). Actif seulement si smtp_host ET recruitment_email_to sont renseignés.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    # starttls (port 587), ssl (port 465) ou none (relais local de confiance uniquement).
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    smtp_user: str = ""
+    smtp_password: str = ""
+    # Expéditeur ; à défaut, smtp_user.
+    smtp_from: str = ""
+    # Destinataires (séparés par des virgules) des candidatures.
+    recruitment_email_to: str = ""
+    # Durée de conservation d'une candidature non acceptée (DAT §4.1.6 / §10 :
+    # point encore ouvert, 12 à 24 mois évoqués) — réglage isolé, sans migration.
+    application_retention_days: int = 365
+    # Anti-spam du formulaire public : plafond par adresse IP, puis global, par heure.
+    application_max_per_ip_per_hour: int = 5
+    application_max_per_hour: int = 40
+
     class Config:
         # Un seul .env.example de référence, à la racine du dépôt : en Docker
         # (usage documenté), les variables réelles injectées par
@@ -47,6 +78,10 @@ class Settings(BaseSettings):
     @property
     def admin_discord_id_set(self) -> frozenset[str]:
         return frozenset(part.strip() for part in self.admin_discord_ids.split(",") if part.strip())
+
+    @property
+    def recruitment_email_recipients(self) -> list[str]:
+        return [part.strip() for part in self.recruitment_email_to.split(",") if part.strip()]
 
 
 settings = Settings()

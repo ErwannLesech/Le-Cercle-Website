@@ -8,6 +8,7 @@ import { NotFound } from "@/pages/NotFound";
 import { News } from "@/pages/News";
 import { NewsDetail } from "@/pages/NewsDetail";
 import { Login } from "@/pages/Login";
+import { Recruitment } from "@/pages/Recruitment";
 import { AdminLayout } from "@/pages/admin/AdminLayout";
 import { AdminPosts } from "@/pages/admin/AdminPosts";
 import { AdminPostEditor } from "@/pages/admin/AdminPostEditor";
@@ -33,7 +34,7 @@ function App() {
               <Route path="/classement" element={<ComingSoon page="ladder" />} />
               <Route path="/createurs" element={<ComingSoon page="creators" />} />
               <Route path="/partenaires" element={<ComingSoon page="partners" />} />
-              <Route path="/recrutement" element={<ComingSoon page="recruitment" />} />
+              <Route path="/recrutement" element={<Recruitment />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </SiteLayout>

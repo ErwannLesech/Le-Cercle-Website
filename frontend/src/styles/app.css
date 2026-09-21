@@ -189,6 +189,42 @@
   background: linear-gradient(155deg, var(--surface), var(--border) 55%, var(--secondary));
 }
 
+/*
+  Pastille d'icône d'un rôle dans le formulaire de recrutement : un carré noir encre à
+  icône blanche, qui passe au rouge (avec un léger « tampon ») quand on choisit la carte.
+*/
+.role-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--color-tile);
+  color: var(--color-tile-fg);
+  transition:
+    background-color 0.25s var(--ease-ink),
+    border-color 0.25s var(--ease-ink),
+    transform 0.25s var(--ease-ink);
+}
+.role-card:hover .role-icon {
+  transform: translateY(-1px);
+}
+.role-card[data-selected="true"] .role-icon {
+  border-color: var(--primary);
+  background: var(--primary);
+  animation: icon-press 0.32s var(--ease-ink);
+}
+@keyframes icon-press {
+  from {
+    transform: scale(1.18);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
 .marquee {
   overflow: hidden;
 }
