@@ -112,6 +112,33 @@ export const dictionaries = {
       videoLinkOnly: "Cette vidéo ne peut pas être lue directement ici.",
       openVideo: "Ouvrir la vidéo",
     },
+    partners: {
+      intro: "Les marques et les structures qui font vivre le Cercle, à nos côtés dans le jeu comme en dehors.",
+      levelsLabel: "Niveaux de partenariat",
+      tiers: {
+        title: {
+          name: "Partenaire principal",
+          plural: "Partenaires principaux",
+          tagline: "Au centre du cercle, sur chaque projet.",
+        },
+        official: {
+          name: "Partenaire officiel",
+          plural: "Partenaires officiels",
+          tagline: "Un engagement durable auprès de la structure et de sa communauté.",
+        },
+        supporter: {
+          name: "Soutien",
+          plural: "Soutiens",
+          tagline: "Ils font grandir le cercle.",
+        },
+      },
+      visit: "Visiter le site",
+      visitSite: "Visiter le site de %s",
+      since: "Partenaire depuis %s",
+      empty: "Les partenaires du Cercle seront bientôt présentés ici.",
+      error: "Impossible de charger les partenaires.",
+      retry: "Réessayer",
+    },
     auth: {
       title: "Connexion",
       intro: "Rejoins le Cercle avec ton compte Discord.",
@@ -327,6 +354,33 @@ export const dictionaries = {
       watchOn: "Watch on %s",
       videoLinkOnly: "This video can’t be played directly here.",
       openVideo: "Open the video",
+    },
+    partners: {
+      intro: "The brands and organizations that keep Le Cercle going, alongside us in game and beyond.",
+      levelsLabel: "Partnership levels",
+      tiers: {
+        title: {
+          name: "Title partner",
+          plural: "Title partners",
+          tagline: "At the center of the circle, on every project.",
+        },
+        official: {
+          name: "Official partner",
+          plural: "Official partners",
+          tagline: "A lasting commitment to the organization and its community.",
+        },
+        supporter: {
+          name: "Supporter",
+          plural: "Supporters",
+          tagline: "They help the circle grow.",
+        },
+      },
+      visit: "Visit the website",
+      visitSite: "Visit the %s website",
+      since: "Partner since %s",
+      empty: "Le Cercle’s partners will be showcased here soon.",
+      error: "Couldn’t load the partners.",
+      retry: "Try again",
     },
     auth: {
       title: "Log in",

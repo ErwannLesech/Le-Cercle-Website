@@ -82,6 +82,10 @@ avec le client puisque ça s'écarte du DAT signé.
 4. **CMS : Option A (minimale)** — gestion des posts Actualités/
    Événements uniquement (CRUD + média). Partenaires et Créateurs :
    liste simple (nom, logo/avatar, lien), sans éditeur de mise en page.
+   Décision développeur du 2026-09-20 : les partenaires ont en plus un
+   niveau (principal / officiel / soutien, isolé dans `PARTNER_TIERS`,
+   backend et frontend), une présentation FR/EN et une visibilité — à
+   valider avec le client (cf. Points ouverts du classeur de mapping).
    Ne pas construire un système de menu dynamique ni un CMS headless
    complet.
 

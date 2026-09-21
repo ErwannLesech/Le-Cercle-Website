@@ -29,6 +29,13 @@
   --color-live: #1f9d55;
   --color-overlay: rgba(16, 14, 12, 0.7);
 
+  /* Plaque claire sur laquelle posent les logos des partenaires. Volontairement
+     identique dans les deux thèmes (pas redéfinie dans [data-theme="dark"]) :
+     les logos sont fournis pour un fond clair, un logo noir disparaîtrait
+     sur un fond sombre. */
+  --color-logo-plate: #ffffff;
+  --color-logo-plate-ink: #100e0c;
+
   /* Pastille d'icône : toujours noir encre + icône blanche papier, dans les deux thèmes
      (elle ne suit pas l'inversion clair/sombre des couleurs de texte). */
   --color-tile: #100e0c;

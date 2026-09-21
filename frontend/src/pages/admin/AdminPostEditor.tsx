@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Bold, ExternalLink, Heading2, Italic, Link2, List, Quote, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, Bold, ExternalLink, Heading2, Italic, Link2, List, Quote, Trash2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, inputClass } from "@/components/admin/Field";
+import { ImageField } from "@/components/admin/ImageField";
 import { StatusChip } from "@/components/admin/StatusChip";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
@@ -10,7 +11,6 @@ import { RichText } from "@/components/news/RichText";
 import { VideoEmbed } from "@/components/news/VideoEmbed";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/data/http";
-import { uploadMedia } from "@/data/media";
 import {
   adminCreatePost,
   adminDeletePost,
@@ -23,6 +23,7 @@ import {
 } from "@/data/posts";
 import { useAsync } from "@/hooks/useAsync";
 import { formatDate, toLocalInput } from "@/lib/format";
+import { isHttpUrl, isImageUrl } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
 type Form = {
@@ -96,20 +97,13 @@ function toInput(form: Form): PostInput {
   };
 }
 
-const isHttpUrl = (value: string) => /^https?:\/\/\S+$/i.test(value.trim());
-// Image envoyée depuis l'admin (cf. data/media.ts) : ce n'est pas une URL http(s).
-const isMediaPath = (value: string) => /^\/media\/[0-9a-f]{32}\.\w+$/.test(value.trim());
-const isValidCoverImage = (value: string) => isHttpUrl(value) || isMediaPath(value);
-const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const MAX_UPLOAD_MB = 5;
-
 /** Contrôles avant l'envoi ; le backend revalide tout (ces messages évitent juste un aller-retour). */
 function validate(form: Form): Record<string, string> {
   const errors: Record<string, string> = {};
   if (!form.title.trim()) errors.title = "Le titre est obligatoire.";
   if (form.format === "article" && !form.body.trim()) errors.body = "Un article a besoin d’un contenu.";
   if (form.format === "video" && !form.video_url.trim()) errors.video_url = "Un post vidéo a besoin d’un lien.";
-  if (form.cover_url.trim() && !isValidCoverImage(form.cover_url))
+  if (form.cover_url.trim() && !isImageUrl(form.cover_url))
     errors.cover_url = "Adresse invalide : elle doit commencer par https://";
   if (form.video_url.trim() && !isHttpUrl(form.video_url))
     errors.video_url = "Adresse invalide : elle doit commencer par https://";
@@ -168,10 +162,7 @@ export function AdminPostEditor() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
-  const coverFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (loaded.data) {
@@ -196,28 +187,6 @@ export function AdminPostEditor() {
       field.focus();
       field.setSelectionRange(from, to);
     });
-  };
-
-  const uploadCover = async (file: File) => {
-    setUploadError(null);
-    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      setUploadError("Format non pris en charge (JPG, PNG, WEBP ou GIF).");
-      return;
-    }
-    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
-      setUploadError(`Fichier trop volumineux (max ${MAX_UPLOAD_MB} Mo).`);
-      return;
-    }
-    setUploading(true);
-    try {
-      const { url } = await uploadMedia(file);
-      update("cover_url", url);
-    } catch (failure) {
-      setUploadError(failure instanceof Error ? failure.message : "L’import a échoué.");
-    } finally {
-      setUploading(false);
-      if (coverFileRef.current) coverFileRef.current.value = "";
-    }
   };
 
   const future = Boolean(form.published && form.publishedAt && new Date(form.publishedAt).getTime() > Date.now());
@@ -532,55 +501,15 @@ export function AdminPostEditor() {
             </datalist>
           </Field>
 
-          <Field
+          <ImageField
             id="cover_url"
             label="Image de couverture"
-            hint={`Lien vers une image (16:9 conseillé), ou importe un fichier — JPG, PNG, WEBP ou GIF, ${MAX_UPLOAD_MB} Mo maximum.`}
-            error={errors.cover_url ?? uploadError ?? undefined}
-          >
-            <div className="flex gap-2">
-              <input
-                id="cover_url"
-                type="url"
-                inputMode="url"
-                placeholder="https://…"
-                value={form.cover_url}
-                onChange={(e) => update("cover_url", e.target.value)}
-                className={cn(inputClass, "h-10")}
-                {...describe("cover_url")}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                className="h-10 shrink-0 px-3"
-                disabled={uploading}
-                onClick={() => coverFileRef.current?.click()}
-              >
-                <Upload />
-                {uploading ? "Import…" : "Importer"}
-              </Button>
-              <input
-                ref={coverFileRef}
-                type="file"
-                accept={ACCEPTED_IMAGE_TYPES.join(",")}
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void uploadCover(file);
-                }}
-              />
-            </div>
-            {isValidCoverImage(form.cover_url) && (
-              <img
-                key={form.cover_url}
-                src={form.cover_url.trim()}
-                alt="Aperçu de la couverture"
-                referrerPolicy="no-referrer"
-                onError={(e) => (e.currentTarget.style.display = "none")}
-                className="mt-3 aspect-[16/9] w-full border border-border object-cover"
-              />
-            )}
-          </Field>
+            hint="Lien vers une image (16:9 conseillé), ou importe un fichier"
+            value={form.cover_url}
+            onChange={(value) => update("cover_url", value)}
+            error={errors.cover_url}
+            previewAlt="Aperçu de la couverture"
+          />
 
           <Field
             id="slug"

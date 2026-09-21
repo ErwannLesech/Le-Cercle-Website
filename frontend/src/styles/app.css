@@ -225,6 +225,12 @@
   }
 }
 
+/* Page Partenaires : plaque claire des logos (jetons de theme.css). */
+.partner-plate {
+  background: var(--color-logo-plate);
+  color: var(--color-logo-plate-ink);
+}
+
 .marquee {
   overflow: hidden;
 }
@@ -235,7 +241,7 @@
   animation: marquee 28s linear infinite;
 }
 .marquee:hover .marquee-track,
-.marquee:focus .marquee-track {
+.marquee:focus-within .marquee-track {
   animation-play-state: paused;
 }
 .hanko + div {
