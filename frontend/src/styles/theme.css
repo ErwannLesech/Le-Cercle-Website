@@ -36,6 +36,11 @@
   --color-logo-plate: #ffffff;
   --color-logo-plate-ink: #100e0c;
 
+  /* Pastille d'icône : toujours noir encre + icône blanche papier, dans les deux thèmes
+     (elle ne suit pas l'inversion clair/sombre des couleurs de texte). */
+  --color-tile: #100e0c;
+  --color-tile-fg: #faf7f2;
+
   /* Titres d'impact (condensé, très grand) + petits libellés "encre" (serif JP) + texte courant. */
   --font-display: "Anton", "Archivo Black", "Arial Narrow", sans-serif;
   --font-brush: "Noto Serif JP", "Shippori Mincho", "Georgia", serif;

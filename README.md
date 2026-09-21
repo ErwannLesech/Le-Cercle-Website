@@ -57,6 +57,18 @@ docker compose exec db psql -U le_cercle -d le_cercle -c "DROP TABLE IF EXISTS a
 docker compose restart backend
 ```
 
+Cas particulier, **liste des rôles du recrutement élargie** (9 rôles au lieu de 4) :
+une base créée avant ce changement garde l'ancienne contrainte sur
+`applications.role_sought`, et « Coach » y serait refusé. Sans perdre de
+données, remplacer seulement cette contrainte :
+
+```bash
+docker compose exec db psql -U le_cercle -d le_cercle -c "
+ALTER TABLE applications DROP CONSTRAINT applications_role_sought_check;
+ALTER TABLE applications ADD CONSTRAINT applications_role_sought_check CHECK (role_sought IN
+  ('player','coach','analyst','manager','staff','community_manager','creator','design_video','other'));"
+```
+
 Ou tout réinitialiser, y compris le volume PostgreSQL de ce projet :
 
 ```bash
@@ -90,6 +102,29 @@ Les actualités ont un format (article ou vidéo), un auteur, une date de
 publication (brouillon = pas de date ; date future = programmée). Images et
 vidéos sont des liens (YouTube, Vimeo et Twitch sont lus directement sur le
 site, après un clic) ; le texte est en Markdown léger, sans HTML brut.
+
+## Recrutement
+
+La page `/recrutement` est un formulaire public (aucun compte requis) : rôle
+visé (joueur, coach, analyste, manager, staff, community manager, créateur,
+design & vidéo, autre), pseudo, contact, motivation et un lien adapté au rôle
+(OP.GG obligatoire pour un joueur, chaîne pour un créateur). Le formulaire est
+bilingue FR/EN et protégé contre le spam (champ piège, plafonds par heure).
+
+Chaque candidature est enregistrée dans `applications`, puis signalée à
+l'équipe **sur un salon Discord privé par un bot du Cercle** et **par email**.
+Les deux canaux sont facultatifs et indépendants : voir
+[`docs/notifications-recrutement.md`](docs/notifications-recrutement.md) pour
+créer le bot pas à pas et configurer l'envoi d'emails (variables `DISCORD_BOT_*`,
+`DISCORD_RECRUITMENT_*`, `SMTP_*`, `RECRUITMENT_EMAIL_TO` dans `.env`).
+
+Les rôles sont définis à un seul endroit par côté : `APPLICATION_ROLES`
+(`backend/app/models/application.py`) et `ROLE_KEYS`
+(`frontend/src/data/recruitment.ts`). Une candidature non acceptée est
+supprimée au bout de `APPLICATION_RETENTION_DAYS` jours (365 par défaut).
+La liste des candidatures dans l'espace d'administration n'est pas encore faite.
+Avant l'ouverture au public (adresse mail du Cercle, DNS, checklist) :
+[`docs/mise-en-production-recrutement.md`](docs/mise-en-production-recrutement.md).
 
 ## Structure du dépôt
 

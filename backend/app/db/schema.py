@@ -169,11 +169,14 @@ TABLES: dict[str, tuple[Column, ...]] = {
     ),
     # Candidatures du formulaire public de recrutement (aucun compte requis).
     "applications": (
+        # Liste alignée sur APPLICATION_ROLES (app/models/application.py, vérifié par un
+        # test). Une base créée avec l'ancienne liste (4 rôles) doit être recréée : la
+        # contrainte d'une colonne existante n'est pas modifiée (cf. README).
         (
             "role_sought",
             (
-                "varchar(20) NOT NULL "
-                "CHECK (role_sought IN ('player', 'staff', 'community_manager', 'creator'))"
+                "varchar(20) NOT NULL CHECK (role_sought IN ('player', 'coach', 'analyst', "
+                "'manager', 'staff', 'community_manager', 'creator', 'design_video', 'other'))"
             ),
         ),
         ("handle", "varchar(60) NOT NULL"),

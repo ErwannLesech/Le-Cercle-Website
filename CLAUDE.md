@@ -99,6 +99,17 @@ avec le client puisque ça s'écarte du DAT signé.
    par la page Créateurs (pas de double saisie, pas deux modèles de
    données séparés pour la même information).
 
+   Décision développeur du 2026-09-20 : le formulaire propose 9 rôles au lieu
+   des 4 du DAT §4.1.6 (joueur, coach, analyste, manager, staff, community
+   manager, créateur, design & vidéo, autre) — isolés dans `APPLICATION_ROLES`
+   (backend) / `ROLE_KEYS` (frontend) et la contrainte CHECK de
+   `applications.role_sought` — à valider avec le client. « Coach » = poste à
+   pourvoir, pas le service payant du Lot 2. Chaque candidature notifie
+   l'équipe par un bot Discord (API REST, salon privé) ET par email (SMTP),
+   canaux facultatifs et indépendants (TODO du DAT §4.1.6 tranché) : cf.
+   `docs/notifications-recrutement.md`. La liste admin des candidatures et le
+   passage « Créateur » → `creators` restent à faire.
+
 7. **Palette DA** : fond blanc, texte/traits noirs, touche discrète de
    rouge profond (encre de chine), esthétique encre de chine. Décision du
    2026-09-19 : le doré n'est plus l'accent par défaut (reste disponible

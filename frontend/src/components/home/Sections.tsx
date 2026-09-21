@@ -4,6 +4,7 @@ import { useI18n } from "@/contexts/AppProviders";
 import { getCreators, getEvents, getLadder } from "@/data/api";
 import { listPartners } from "@/data/partners";
 import { listPosts } from "@/data/posts";
+import { ROLE_KEYS } from "@/data/recruitment";
 import { useAsync } from "@/hooks/useAsync";
 import { PartnerLogo } from "@/components/partners/PartnerCards";
 import { PostCard } from "@/components/news/PostCard";
@@ -242,9 +243,9 @@ export function RecruitmentSection() {
             <h3 className="font-display text-4xl">{t.recruitmentTitle}</h3>
             <p className="mt-2 text-sm text-muted-foreground">{t.recruitmentCopy}</p>
             <div className="mt-5 flex flex-wrap gap-2">
-              {t.roles.map((role) => (
-                <span key={role} className="rounded-sm border border-border px-2.5 py-1 text-xs">
-                  {role}
+              {ROLE_KEYS.filter((key) => key !== "other").map((key) => (
+                <span key={key} className="rounded-sm border border-border px-2.5 py-1 text-xs">
+                  {t.recruitment.roles[key].label}
                 </span>
               ))}
             </div>
