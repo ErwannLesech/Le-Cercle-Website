@@ -6,7 +6,7 @@
   /api/admin exige une session administrateur (401 / 403 sinon).
 */
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
-import { Handshake, Newspaper } from "lucide-react";
+import { Handshake, Newspaper, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AppProviders";
 import { usePageMeta } from "@/hooks/usePageMeta";
@@ -17,7 +17,7 @@ const sections = [
   { to: "/admin/actualites", label: "Actualités", icon: Newspaper },
   { label: "Événements" },
   { to: "/admin/partenaires", label: "Partenaires", icon: Handshake },
-  { label: "Créateurs" },
+  { to: "/admin/createurs", label: "Créateurs", icon: Video },
 ] as const;
 
 export function AdminLayout() {

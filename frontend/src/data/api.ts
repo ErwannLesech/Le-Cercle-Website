@@ -23,7 +23,6 @@ export type LadderEntry = {
   champions: string[];
   live?: boolean;
 };
-export type Creator = { id: string; initials: string; handle: string; game: string; live: boolean; url: string };
 
 const wait = <T,>(data: T) => new Promise<T>((resolve) => setTimeout(() => resolve(data), 180));
 
@@ -121,13 +120,5 @@ const ladder: LadderEntry[] = [
   },
 ];
 
-const creators: Creator[] = [
-  { id: "c1", initials: "MY", handle: "Mayu", game: "League of Legends", live: true, url: "https://twitch.tv" },
-  { id: "c2", initials: "NO", handle: "Noxen", game: "Teamfight Tactics", live: false, url: "https://twitch.tv" },
-  { id: "c3", initials: "EL", handle: "Elyria", game: "Valorant", live: false, url: "https://twitch.tv" },
-  { id: "c4", initials: "SA", handle: "Saan", game: "League of Legends", live: false, url: "https://twitch.tv" },
-];
-
 export const getEvents = () => wait(events);
 export const getLadder = () => wait(ladder);
-export const getCreators = () => wait(creators);

@@ -1,18 +1,24 @@
 import { Link } from "react-router-dom";
 import { FaDiscord } from "react-icons/fa6";
-import { ArrowUpRight, Radio } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Enso, InkWash } from "@/components/ink/Ink";
 import { useI18n } from "@/contexts/AppProviders";
+import { CreatorAvatar, LiveBadge } from "@/components/creators/CreatorCards";
+import { twitchUrl, type Creator } from "@/data/creators";
+import { useCreators } from "@/hooks/useCreators";
 import { useMockData } from "@/hooks/useMockData";
-import { getCreators, getEvents } from "@/data/api";
+import { getEvents } from "@/data/api";
 
 export function Hero() {
   const { locale, t } = useI18n();
   const events = useMockData(getEvents, []);
-  const creators = useMockData(getCreators, []);
+  const { creators } = useCreators();
   const event = events[0];
-  const live = creators.find((c) => c.live);
+  // L'API place les créateurs en direct en tête : le premier est celui mis en avant.
+  const liveCreators = (creators ?? []).filter((creator) => creator.is_live);
+  const live = liveCreators[0];
+  const others = liveCreators.length - 1;
   return (
     <section className="hero-section relative overflow-hidden border-b border-border">
       <InkWash />
@@ -67,25 +73,41 @@ export function Hero() {
               <ArrowUpRight className="size-4" />
             </Link>
           </div>
-          {live && (
-            <a
-              href={live.url}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 flex items-center gap-3 border border-border bg-background p-3 hover:border-primary"
-            >
-              <span className="relative grid size-9 place-items-center rounded-full bg-secondary text-xs font-bold">
-                {live.initials}
-              </span>
-              <span className="text-sm font-semibold">{live.handle}</span>
-              <span className="ml-auto inline-flex items-center gap-1.5 text-[10px] font-bold text-primary">
-                <Radio className="size-3 animate-pulse" />
-                {t.live}
-              </span>
-            </a>
-          )}
+          {live && <LiveStrip creator={live} others={others} />}
         </div>
       </div>
     </section>
+  );
+}
+
+/** Créateur en direct sous la carte de l'événement ; s'il y en a plusieurs, le lien mène à la page qui les présente tous. */
+function LiveStrip({ creator, others }: { creator: Creator; others: number }) {
+  const { t } = useI18n();
+  const className =
+    "mt-3 flex items-center gap-3 border border-border bg-background p-3 hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const content = (
+    <>
+      <CreatorAvatar creator={{ ...creator, is_live: false }} className="size-9 text-xs" />
+      <span className="min-w-0 truncate text-sm font-semibold">
+        {creator.handle}
+        {others > 0 && <span className="ml-1.5 font-normal text-muted-foreground">+{others}</span>}
+      </span>
+      <LiveBadge className="ml-auto" />
+    </>
+  );
+  return others > 0 ? (
+    <Link to="/createurs" className={className}>
+      {content}
+    </Link>
+  ) : (
+    <a
+      href={twitchUrl(creator.twitch_login)}
+      target="_blank"
+      rel="noopener"
+      aria-label={`${creator.handle} — ${t.liveCreator} — ${t.external}`}
+      className={className}
+    >
+      {content}
+    </a>
   );
 }

@@ -165,6 +165,20 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("twitch_sub_offline_id", "varchar(64)"),
         ("is_live", "boolean NOT NULL DEFAULT false"),
         ("description", "varchar(500)"),
+        # Version anglaise facultative : NULL = on retombe sur `description`.
+        ("description_en", "varchar(500)"),
+        # Spécialité affichée sous le pseudo (« Streamer », « Vidéaste »…) ; version
+        # anglaise facultative (NULL = on retombe sur `role`).
+        ("role", "varchar(60)"),
+        ("role_en", "varchar(60)"),
+        # Autres réseaux : objet { réseau: adresse }, une seule adresse par réseau. Les
+        # réseaux admis sont ceux de SOCIAL_NETWORKS (app/models/creator.py). Twitch n'y
+        # figure pas : sa chaîne est `twitch_login`.
+        ("socials", "jsonb NOT NULL DEFAULT '{}'::jsonb"),
+        # Ordre dans le roster (le plus petit d'abord ; les créateurs en direct passent devant).
+        ("sort_order", "integer NOT NULL DEFAULT 0"),
+        # false = masqué du site public, conservé en administration.
+        ("is_visible", "boolean NOT NULL DEFAULT true"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
     # Candidatures du formulaire public de recrutement (aucun compte requis).

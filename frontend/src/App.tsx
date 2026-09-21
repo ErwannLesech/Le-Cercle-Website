@@ -8,6 +8,7 @@ import { NotFound } from "@/pages/NotFound";
 import { News } from "@/pages/News";
 import { NewsDetail } from "@/pages/NewsDetail";
 import { Partners } from "@/pages/Partners";
+import { Creators } from "@/pages/Creators";
 import { Login } from "@/pages/Login";
 import { Recruitment } from "@/pages/Recruitment";
 import { AdminLayout } from "@/pages/admin/AdminLayout";
@@ -15,6 +16,8 @@ import { AdminPosts } from "@/pages/admin/AdminPosts";
 import { AdminPostEditor } from "@/pages/admin/AdminPostEditor";
 import { AdminPartners } from "@/pages/admin/AdminPartners";
 import { AdminPartnerEditor } from "@/pages/admin/AdminPartnerEditor";
+import { AdminCreators } from "@/pages/admin/AdminCreators";
+import { AdminCreatorEditor } from "@/pages/admin/AdminCreatorEditor";
 
 function App() {
   return (
@@ -35,10 +38,13 @@ function App() {
                 <Route path="partenaires" element={<AdminPartners />} />
                 <Route path="partenaires/nouveau" element={<AdminPartnerEditor />} />
                 <Route path="partenaires/:id" element={<AdminPartnerEditor />} />
+                <Route path="createurs" element={<AdminCreators />} />
+                <Route path="createurs/nouveau" element={<AdminCreatorEditor />} />
+                <Route path="createurs/:id" element={<AdminCreatorEditor />} />
               </Route>
               <Route path="/events" element={<ComingSoon page="events" />} />
               <Route path="/classement" element={<ComingSoon page="ladder" />} />
-              <Route path="/createurs" element={<ComingSoon page="creators" />} />
+              <Route path="/createurs" element={<Creators />} />
               <Route path="/partenaires" element={<Partners />} />
               <Route path="/recrutement" element={<Recruitment />} />
               <Route path="*" element={<NotFound />} />

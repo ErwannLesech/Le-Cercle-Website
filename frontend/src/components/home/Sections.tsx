@@ -1,11 +1,13 @@
-import { ArrowUpRight, Radio, Twitch } from "lucide-react";
+import { ArrowUpRight, Radio } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n } from "@/contexts/AppProviders";
-import { getCreators, getEvents, getLadder } from "@/data/api";
+import { getEvents, getLadder } from "@/data/api";
 import { listPartners } from "@/data/partners";
 import { listPosts } from "@/data/posts";
 import { ROLE_KEYS } from "@/data/recruitment";
 import { useAsync } from "@/hooks/useAsync";
+import { useCreators } from "@/hooks/useCreators";
+import { CreatorCard } from "@/components/creators/CreatorCards";
 import { PartnerLogo } from "@/components/partners/PartnerCards";
 import { PostCard } from "@/components/news/PostCard";
 import { useMockData } from "@/hooks/useMockData";
@@ -151,32 +153,22 @@ export function LadderSection() {
   );
 }
 
+/** Nombre de créateurs montrés sur l'accueil (une rangée) ; le reste est sur la page Créateurs. */
+const HOME_CREATORS = 4;
+
 export function CreatorsSection() {
   const { t } = useI18n();
-  const creators = useMockData(getCreators, []);
+  const { creators } = useCreators();
+  // Aucun créateur publié (ou API injoignable) : la section disparaît plutôt que d'afficher un vide.
+  if (!creators || creators.length === 0) return null;
   return (
     <Reveal>
       <section className="site-section site-container">
         <SectionHeader index="04" title={t.sections.creators} viewAllHref="/createurs" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {creators.map((c) => (
-            <article key={c.id} className="border border-border bg-surface p-5 transition-colors hover:border-foreground">
-              <div className="flex items-start justify-between">
-                <span className="grid size-16 place-items-center rounded-full bg-secondary font-display text-xl">{c.initials}</span>
-                {c.live && (
-                  <span className="inline-flex items-center gap-1 text-[9px] font-bold text-primary">
-                    <Radio className="size-3 animate-pulse" />
-                    {t.live}
-                  </span>
-                )}
-              </div>
-              <h3 className="mt-8 font-display text-2xl">{c.handle}</h3>
-              <p className="mt-1 text-xs text-muted-foreground">{c.game}</p>
-              <a href={c.url} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-sm font-medium hover:text-primary">
-                <Twitch className="size-4" />
-                {t.twitch}
-              </a>
-            </article>
+          {/* Les créateurs en direct passent en premier (ordre de l'API). */}
+          {creators.slice(0, HOME_CREATORS).map((creator) => (
+            <CreatorCard key={creator.id} creator={creator} compact />
           ))}
         </div>
       </section>
