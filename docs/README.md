@@ -5,6 +5,9 @@
 - `DAT_Le_Cercle_v1.2.docx` — version précédente, conservée pour
   l'historique
 - Roadmap indicative : voir §9 du DAT
+- `joueurs-riot.md` — équipes, fiches joueurs et classement SoloQ :
+  comment la base se remplit depuis l'API Riot, à quel rythme, et comment
+  déclencher une synchronisation à la main
 - `notifications-recrutement.md` — créer le bot Discord et configurer
   l'email qui préviennent l'équipe à chaque candidature
 - `mise-en-production-recrutement.md` — feuille de route pour créer l'adresse

@@ -6,12 +6,39 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.api import applications, auth, creators, events, health, media, partners, posts, twitch
+from app.api import (
+    applications,
+    auth,
+    creators,
+    events,
+    health,
+    media,
+    partners,
+    posts,
+    riot,
+    teams,
+    twitch,
+)
 from app.core.config import settings
 from app.db.init_db import init_db
 from app.services import media as media_service
+from app.services import riot_api, riot_queue
 
 logger = logging.getLogger("uvicorn.error")
+
+
+async def _riot_sync_loop() -> None:
+    """
+    Tâche périodique du classement (DAT §3.3, CLAUDE.md contrainte n°1).
+
+    Elle ne fait que DÉPOSER une demande dans la file : les appels à Riot ont
+    lieu dans le thread de `riot_queue`, jamais dans la boucle d'événements. Une
+    synchronisation plus longue que l'intervalle ne s'empile pas — la file
+    dédoublonne les demandes identiques encore en attente.
+    """
+    for job in riot_queue.periodic_jobs():
+        logger.info("Synchronisation Riot périodique déposée (%s)", job.id)
+        await asyncio.sleep(settings.riot_sync_interval_seconds)
 
 
 @asynccontextmanager
@@ -22,7 +49,20 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(init_db)
     if settings.secret_key == "changeme":
         logger.warning("SECRET_KEY n'est pas définie : les sessions ne sont pas sécurisées.")
+
+    riot_sync: asyncio.Task[None] | None = None
+    if settings.riot_sync_enabled and not riot_api.is_configured():
+        logger.warning(
+            "RIOT_SYNC_ENABLED est actif mais RIOT_API_KEY est vide : "
+            "le classement ne sera pas synchronisé."
+        )
+    elif settings.riot_sync_enabled:
+        riot_queue.start_worker()
+        riot_sync = asyncio.create_task(_riot_sync_loop())
     yield
+    if riot_sync is not None:
+        riot_sync.cancel()
+    riot_queue.stop_worker()
 
 
 app = FastAPI(title="Le Cercle API", version="0.1.0", lifespan=lifespan)
@@ -37,6 +77,10 @@ app.include_router(events.public_router)
 app.include_router(events.admin_router)
 app.include_router(creators.public_router)
 app.include_router(creators.admin_router)
+app.include_router(teams.public_router)
+app.include_router(teams.admin_router)
+app.include_router(riot.public_router)
+app.include_router(riot.admin_router)
 app.include_router(twitch.router)
 app.include_router(media.admin_router)
 app.include_router(applications.router)

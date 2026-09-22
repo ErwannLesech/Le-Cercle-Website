@@ -40,10 +40,39 @@ class Settings(BaseSettings):
     # (cf. app/db/init_db.py). Mettre DB_AUTO_INIT=false pour désactiver.
     db_auto_init: bool = True
 
-    # Fréquence de synchronisation du classement SoloQ, en secondes.
-    # Valeur de départ selon le DAT (§10, point encore ouvert) —
-    # ajustable sans redéploiement.
+    # --- Riot Games : classement SoloQ et profils des joueurs ---
+    # Tout appel à l'API Riot passe par app/core/rate_limiter.py (CLAUDE.md,
+    # contrainte n°1) : ces réglages décrivent le rythme autorisé, pas le code.
+    #
+    # Fréquence de la tâche périodique, en secondes. Valeur de départ selon le
+    # DAT (§10, point encore ouvert) — ajustable sans redéploiement.
     riot_sync_interval_seconds: int = 900
+    # false = aucune synchronisation automatique au démarrage (la file d'attente
+    # et le bouton du site restent disponibles). Laissé à false tant que le projet
+    # tourne avec une clé de développement, qui expire toutes les 24 heures.
+    riot_sync_enabled: bool = False
+    # Périmètre de la tâche périodique (cf. SCOPES dans app/services/riot_refresh.py) :
+    # « ladder » = rangs, partie en cours et parties SoloQ récentes — de quoi tenir à
+    # jour le classement ET les fiches joueurs. « ranks » coûte un seul appel par compte.
+    riot_sync_scope: str = "ladder"
+    # Plateforme par défaut des comptes ajoutés (euw1, eun1, na1…).
+    riot_platform: str = "euw1"
+    # Plafonds d'appels de la clé, « nombre/secondes » séparés par des virgules.
+    # Valeurs d'une clé de DÉVELOPPEMENT : 20 appels / 1 s et 100 appels / 120 s.
+    # Une clé de production a des plafonds bien plus élevés (à remplacer ici le
+    # jour où Riot l'accorde, sans toucher au code).
+    riot_rate_limits: str = "20/1,100/120"
+    # Délai minimum entre deux rafraîchissements d'un même compte (garde-fou du
+    # DAT §3.3). Une demande plus rapprochée est ignorée, sauf « force ».
+    riot_account_min_refresh_seconds: int = 300
+    # Identité (Riot ID, icône, niveau) : ces données bougent rarement, on ne les
+    # redemande qu'au-delà de ce délai.
+    riot_identity_max_age_seconds: int = 86_400
+    # Nombre de parties récentes conservées par compte.
+    riot_match_history_count: int = 10
+    # Anti-abus du bouton « Actualiser » de la page Classement, par adresse IP et
+    # par heure (la file d'attente et le délai minimum protègent déjà le quota Riot).
+    riot_refresh_max_per_ip_per_hour: int = 20
 
     # --- Recrutement : candidatures du formulaire public ---
     # Chaque candidature est enregistrée en base, puis signalée à l'équipe par le

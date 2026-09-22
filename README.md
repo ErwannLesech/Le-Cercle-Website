@@ -126,6 +126,34 @@ La liste des candidatures dans l'espace d'administration n'est pas encore faite.
 Avant l'ouverture au public (adresse mail du Cercle, DNS, checklist) :
 [`docs/mise-en-production-recrutement.md`](docs/mise-en-production-recrutement.md).
 
+## Joueurs, équipes et classement SoloQ
+
+Les mêmes données servent la **présentation des équipes** (une fiche par
+joueur : poste, avatar, pays, présentation FR/EN, réseaux) et le **classement
+SoloQ** (une ligne par compte Riot : palier, LP, victoires/défaites, série en
+cours, 5 derniers champions, badge « en jeu »). Un joueur est une personne
+(`players`), un compte Riot est un compte de jeu (`riot_accounts`) : un joueur
+peut en avoir plusieurs, et un compte peut n'appartenir à personne — c'est le
+cas des membres de la communauté présents au seul classement.
+
+Le site ne parle **jamais** à Riot : il lit la base, remplie par le backend
+(DAT §3.3). Une seule fonction de rafraîchissement, une file d'attente qui ne
+traite qu'une demande à la fois, et un limiteur de débit central par lequel
+passe chaque appel — il fait attendre plutôt que refuser, d'où des
+synchronisations de plusieurs minutes avec une clé de développement.
+
+```bash
+docker compose exec backend python -m app.cli.riot_sync status
+docker compose exec backend python -m app.cli.riot_sync add "Pseudo#EUW" --player R-One --main
+docker compose exec backend python -m app.cli.riot_sync sync --all
+```
+
+La tâche périodique du backend est livrée **désactivée**
+(`RIOT_SYNC_ENABLED=false`) : une clé de développement expire toutes les 24
+heures, le bouton du site et le script suffisent en attendant la clé
+Production. Rythme, coût en appels, API et décisions à valider :
+[`docs/joueurs-riot.md`](docs/joueurs-riot.md).
+
 ## Structure du dépôt
 
 ```
