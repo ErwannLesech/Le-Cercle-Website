@@ -57,6 +57,8 @@ avec le client puisque ça s'écarte du DAT signé.
 - Compte / Paramètres (auth, lien Discord OAuth, lien Riot ID, langue
   FR/EN, mode jour/nuit)
 - Classement SoloQ (cf. contrainte critique n°1 ci-dessous)
+- Équipes (présentation des joueurs de la structure) — ajout au DAT §4.1.1,
+  décision développeur du 2026-09-22, à valider avec le client
 - Actualités / Event / Partenaire (CMS minimal — Option A, voir n°4)
 - Créateurs (roster + statut live Twitch, cf. n°3)
 - Recrutement (formulaire public + liste admin, cf. n°6)
@@ -86,6 +88,19 @@ avec le client puisque ça s'écarte du DAT signé.
    depuis une variable d'environnement (`RIOT_API_KEY`), jamais en dur dans
    le code. Le projet tourne actuellement avec une clé de développement en
    attendant l'obtention d'une clé Production (demande en cours).
+
+   Réalisé le 2026-09-22 (backend seul, pages du site à faire) :
+   `app/core/rate_limiter.py` (limiteur, `RIOT_RATE_LIMITS`),
+   `app/services/riot_api.py` (seule porte de sortie vers Riot),
+   `app/services/riot_refresh.py` (la fonction de rafraîchissement unique),
+   `app/services/riot_queue.py` (file d'attente, un seul fil d'exécution),
+   `app/cli/riot_sync.py` (déclenchement à la main ou par cron). Détail et
+   exploitation : `docs/joueurs-riot.md`.
+   Garde-fous supplémentaires, décision développeur du 2026-09-22 :
+   la tâche périodique est livrée DÉSACTIVÉE (`RIOT_SYNC_ENABLED=false`)
+   tant que la clé de développement expire toutes les 24 h, et le limiteur
+   étant propre à chaque processus, ne jamais faire tourner le script et la
+   tâche périodique en même temps.
 
 2. **Disclaimer légal Riot obligatoire**, à afficher en pied de page de
    toutes les pages : texte exact dans `docs/riot-legal-disclaimer.txt`.
@@ -152,6 +167,21 @@ avec le client puisque ça s'écarte du DAT signé.
    `frontend/src/styles/theme.css` — ne pas coder de couleurs en dur
    ailleurs dans les composants.
 
+7. **Joueurs, équipes et comptes Riot : trois notions distinctes**
+   (décision développeur du 2026-09-22). Un joueur (`players`) est une
+   PERSONNE : poste, avatar, pays, présentation FR/EN, réseaux, aucune donnée
+   d'état civil. Un compte Riot (`riot_accounts`) est un compte de jeu,
+   rattaché à un joueur ou non — les comptes de la communauté figurent au
+   classement sans fiche joueur. Ne pas fusionner les deux : un joueur peut
+   avoir plusieurs comptes et ne doit apparaître qu'une fois sur la page
+   Équipes. Les rangs de TOUTES les files classées sont enregistrés
+   (`riot_ranks`, SoloQ et Flex : un seul appel Riot renvoie les deux), mais
+   le classement du site n'affiche que la SoloQ (DAT §4.1.4). L'historique
+   (`riot_matches`, `riot_match_players`) ne conserve que les performances de
+   NOS comptes : les autres participants d'une partie ne sont pas enregistrés
+   (RGPD). Écarts au DAT à valider avec le client : cf. la fin de
+   `docs/joueurs-riot.md`.
+
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le
@@ -172,7 +202,9 @@ avec le client puisque ça s'écarte du DAT signé.
   de blocs et la transition de page restent à valider.
 - **Fréquence de rafraîchissement du classement** → démarrer à 15
   minutes (`RIOT_SYNC_INTERVAL_SECONDS`, intervalle de la tâche périodique
-  du backend), ajustable sans redéploiement.
+  du backend), ajustable sans redéploiement. Tâche livrée désactivée
+  (`RIOT_SYNC_ENABLED=false`) en attendant la clé Production ; ce qu'elle va
+  chercher est isolé dans `RIOT_SYNC_SCOPE` (défaut : `ladder`).
 
 ## Conventions de code
 - Commits : Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`,

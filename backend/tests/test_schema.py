@@ -43,12 +43,17 @@ def test_une_table_reference_seulement_des_tables_definies_avant_elle() -> None:
 
 def test_les_comptes_riot_ne_dependent_pas_des_comptes_du_site() -> None:
     # Un compte Riot peut être ajouté par le bot, le site ou directement en
-    # base, sans compte du site : ni clé étrangère, ni propriétaire obligatoire.
+    # base, sans compte du site : aucune clé étrangère vers `users`, et pas de
+    # propriétaire obligatoire.
     definitions = dict(TABLES["riot_accounts"])
-    assert not any("REFERENCES" in definition for definition in definitions.values())
+    assert not any("REFERENCES users" in definition for definition in definitions.values())
     assert "user_id" not in definitions
     assert "NOT NULL" not in definitions["discord_id"]
     assert "UNIQUE" not in definitions["discord_id"]  # plusieurs comptes par personne
+    # Le rattachement à un joueur de la structure, lui, est facultatif et se
+    # dénoue tout seul si la fiche joueur disparaît (le compte reste au classement).
+    assert "NOT NULL" not in definitions["player_id"]
+    assert "REFERENCES players(id) ON DELETE SET NULL" in definitions["player_id"]
 
 
 def test_un_post_a_un_format_une_video_et_un_auteur_supprimable() -> None:

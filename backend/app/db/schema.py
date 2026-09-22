@@ -53,6 +53,60 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
+    # Équipes de la structure (LoL aujourd'hui, un autre jeu demain : colonne `game`).
+    # Sert la page de présentation des équipes ; sans lien avec le classement SoloQ,
+    # ouvert lui à toute la communauté.
+    "teams": (
+        ("slug", "varchar(80) NOT NULL UNIQUE"),
+        ("name", "varchar(80) NOT NULL"),
+        ("game", "varchar(60) NOT NULL DEFAULT 'League of Legends'"),
+        # Division, ligue ou niveau (« LFL2 », « Académie »…), texte libre.
+        ("division", "varchar(60)"),
+        ("logo_url", "varchar(500)"),
+        ("description", "varchar(500)"),
+        # Version anglaise facultative : NULL = on retombe sur `description`.
+        ("description_en", "varchar(500)"),
+        ("sort_order", "integer NOT NULL DEFAULT 0"),
+        # false = masquée du site public, conservée en administration.
+        ("is_visible", "boolean NOT NULL DEFAULT true"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Joueurs et staff de la structure. Un joueur est une PERSONNE : ses comptes Riot
+    # sont dans `riot_accounts` (un joueur peut en avoir plusieurs), ce qui évite de le
+    # voir apparaître en double sur la page Équipes.
+    # RGPD : aucune donnée d'état civil ici, seulement un pseudo public.
+    "players": (
+        # NULL = joueur sans équipe (staff, joueur en pause, membre de la communauté).
+        ("team_id", "uuid REFERENCES teams(id) ON DELETE SET NULL"),
+        # Relie la fiche au compte du site s'il existe (`users.discord_id`), sans
+        # clé étrangère : une fiche joueur existe sans compte.
+        ("discord_id", "varchar(20)"),
+        ("handle", "varchar(60) NOT NULL"),
+        # Liste alignée sur PLAYER_POSITIONS (app/models/player.py, vérifié par un test).
+        (
+            "position",
+            (
+                "varchar(12) NOT NULL DEFAULT 'other' CHECK (position IN ('top', 'jungle', "
+                "'mid', 'adc', 'support', 'fill', 'coach', 'manager', 'analyst', 'other'))"
+            ),
+        ),
+        # true = remplaçant (le poste reste renseigné).
+        ("is_substitute", "boolean NOT NULL DEFAULT false"),
+        ("avatar_url", "varchar(500)"),
+        # Code pays ISO 3166-1 alpha-2 en minuscules (« fr »), pour le drapeau.
+        ("country", "varchar(2)"),
+        ("description", "varchar(500)"),
+        ("description_en", "varchar(500)"),
+        # Réseaux du joueur : objet { réseau: adresse }, réseaux admis =
+        # PLAYER_SOCIAL_NETWORKS (app/models/player.py). Twitch y figure, contrairement
+        # aux créateurs dont la chaîne est une colonne à part.
+        ("socials", "jsonb NOT NULL DEFAULT '{}'::jsonb"),
+        ("joined_on", "date"),
+        ("sort_order", "integer NOT NULL DEFAULT 0"),
+        ("is_visible", "boolean NOT NULL DEFAULT true"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
     # Comptes Riot du classement + cache de leurs stats SoloQ (mis à jour par le
     # backend, lu à l'affichage). Ajoutés par le bot Discord, depuis le site ou
     # directement en base : AUCUN compte du site n'est requis, d'où l'absence de
@@ -61,6 +115,11 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # Propriétaire (identifiant Discord), facultatif : regroupe les comptes
         # d'une même personne et les relie à `users.discord_id` s'il existe.
         ("discord_id", "varchar(20)"),
+        # Joueur de la structure à qui appartient ce compte ; NULL = compte de la
+        # communauté, présent au classement mais sur aucune fiche joueur.
+        ("player_id", "uuid REFERENCES players(id) ON DELETE SET NULL"),
+        # Compte principal du joueur : celui affiché sur sa fiche (un seul par joueur).
+        ("is_main", "boolean NOT NULL DEFAULT false"),
         # Nom affiché dans le classement ; à défaut, le nom du Riot ID.
         ("display_name", "varchar(64)"),
         # Provenance de l'ajout ; 'admin' = saisie directe en base ou en administration.
@@ -74,17 +133,94 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("platform", "varchar(8) NOT NULL DEFAULT 'euw1'"),
         ("is_visible", "boolean NOT NULL DEFAULT true"),
         ("is_verified", "boolean NOT NULL DEFAULT false"),
+        # Icône de profil et niveau (summoner-v4) : l'adresse de l'image est fabriquée
+        # à la lecture (cf. app/services/riot_assets.py), pas stockée.
+        ("profile_icon_id", "integer"),
+        ("summoner_level", "integer"),
+        # Cache de la file SoloQ, recopié depuis `riot_ranks` : le classement se lit
+        # alors en une seule table, sans jointure ni tri sur plusieurs files.
         ("tier", "varchar(12) NOT NULL DEFAULT 'UNRANKED'"),
         ("division", "varchar(3)"),
         ("league_points", "integer NOT NULL DEFAULT 0"),
         ("wins", "integer NOT NULL DEFAULT 0"),
         ("losses", "integer NOT NULL DEFAULT 0"),
+        # Série en cours, calculée depuis l'historique : > 0 victoires, < 0 défaites.
         ("streak", "smallint NOT NULL DEFAULT 0"),
+        # 5 derniers champions joués : [{ "id": 64, "name": "LeeSin", "games": 3 }, …].
         ("recent_champions", "jsonb NOT NULL DEFAULT '[]'::jsonb"),
+        # Partie en cours (spectator-v5), renseignée seulement quand `is_in_game`.
         ("is_in_game", "boolean NOT NULL DEFAULT false"),
+        ("live_game_id", "varchar(32)"),
+        ("live_queue_id", "integer"),
+        ("live_champion_id", "integer"),
+        ("live_started_at", "timestamptz"),
+        ("live_checked_at", "timestamptz"),
+        # Horodatages par brique : ils portent le délai minimum entre deux appels.
+        ("identity_refreshed_at", "timestamptz"),
+        ("matches_refreshed_at", "timestamptz"),
+        ("last_match_at", "timestamptz"),
         ("refreshed_at", "timestamptz"),
         ("refresh_error", "varchar(255)"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Rang par file classée (SoloQ ET Flex : l'appel Riot renvoie les deux pour le
+    # même coût). Le classement du site n'affiche que la SoloQ ; le Flex est déjà
+    # en base le jour où une fiche joueur veut l'afficher.
+    "riot_ranks": (
+        ("account_id", "uuid NOT NULL REFERENCES riot_accounts(id) ON DELETE CASCADE"),
+        # Nom de file tel que Riot l'envoie ; files connues = RANKED_QUEUES
+        # (app/models/riot.py). Pas de CHECK : une nouvelle file saisonnière ne doit
+        # pas faire échouer une synchronisation.
+        ("queue", "varchar(24) NOT NULL"),
+        ("tier", "varchar(12) NOT NULL DEFAULT 'UNRANKED'"),
+        ("division", "varchar(3)"),
+        ("league_points", "integer NOT NULL DEFAULT 0"),
+        ("wins", "integer NOT NULL DEFAULT 0"),
+        ("losses", "integer NOT NULL DEFAULT 0"),
+        # Série de victoires signalée par Riot (à ne pas confondre avec
+        # `riot_accounts.streak`, calculée depuis l'historique).
+        ("is_hot_streak", "boolean NOT NULL DEFAULT false"),
+        # Compte signalé inactif par Riot (rang susceptible d'être retiré).
+        ("is_inactive", "boolean NOT NULL DEFAULT false"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Parties récentes (match-v5). Une ligne par partie, quelle que soit la file :
+    # le tri et le filtrage se font à la lecture (`queue_id`).
+    "riot_matches": (
+        # Identifiant Riot de la partie (« EUW1_7123456789 »).
+        ("match_id", "varchar(24) NOT NULL UNIQUE"),
+        ("platform", "varchar(8) NOT NULL DEFAULT 'euw1'"),
+        ("queue_id", "integer NOT NULL DEFAULT 0"),
+        ("game_mode", "varchar(24)"),
+        ("game_version", "varchar(24)"),
+        ("started_at", "timestamptz NOT NULL"),
+        ("duration_seconds", "integer NOT NULL DEFAULT 0"),
+        # Partie abandonnée avant la fin du décompte : ne compte ni en victoire ni
+        # en défaite, et n'entre pas dans la série en cours.
+        ("is_remake", "boolean NOT NULL DEFAULT false"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Performance d'UN de nos comptes dans une partie. Les neuf autres participants ne
+    # sont pas enregistrés : le site n'affiche que nos joueurs, et on ne conserve pas les
+    # données de joueurs tiers (RGPD). Deux de nos comptes dans la même partie = deux lignes.
+    "riot_match_players": (
+        ("match_id", "uuid NOT NULL REFERENCES riot_matches(id) ON DELETE CASCADE"),
+        ("account_id", "uuid NOT NULL REFERENCES riot_accounts(id) ON DELETE CASCADE"),
+        ("champion_id", "integer NOT NULL DEFAULT 0"),
+        ("champion_name", "varchar(24)"),
+        # TOP, JUNGLE, MIDDLE, BOTTOM, UTILITY (vide hors Faille classique).
+        ("team_position", "varchar(10)"),
+        ("kills", "smallint NOT NULL DEFAULT 0"),
+        ("deaths", "smallint NOT NULL DEFAULT 0"),
+        ("assists", "smallint NOT NULL DEFAULT 0"),
+        # Sbires et monstres tués.
+        ("cs", "integer NOT NULL DEFAULT 0"),
+        ("gold_earned", "integer NOT NULL DEFAULT 0"),
+        ("damage_to_champions", "integer NOT NULL DEFAULT 0"),
+        ("vision_score", "smallint NOT NULL DEFAULT 0"),
+        # Équipe Riot : 100 (bleue) ou 200 (rouge).
+        ("team_id", "smallint NOT NULL DEFAULT 0"),
+        ("win", "boolean NOT NULL DEFAULT false"),
     ),
     # Actualités ET événements (colonne `kind`). Brouillon = published_at NULL.
     "posts": (
@@ -320,6 +456,21 @@ INDEXES: tuple[str, ...] = (
     "CREATE INDEX IF NOT EXISTS ix_event_images_event_id ON event_images (event_id)",
     # « Mes comptes Riot » : retrouver les comptes d'un même propriétaire.
     "CREATE INDEX IF NOT EXISTS ix_riot_accounts_discord_id ON riot_accounts (discord_id)",
+    "CREATE INDEX IF NOT EXISTS ix_players_team_id ON players (team_id)",
+    "CREATE INDEX IF NOT EXISTS ix_riot_accounts_player_id ON riot_accounts (player_id)",
+    # Un seul rang par compte et par file : la synchronisation écrase la ligne existante
+    # (ON CONFLICT), elle n'en empile pas.
+    (
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_riot_ranks_account_queue "
+        "ON riot_ranks (account_id, queue)"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_riot_matches_started_at ON riot_matches (started_at DESC)",
+    # Un compte n'a qu'une ligne par partie (idem, écrasée à chaque synchronisation).
+    (
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_riot_match_players "
+        "ON riot_match_players (match_id, account_id)"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_riot_match_players_account ON riot_match_players (account_id)",
 )
 
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*")

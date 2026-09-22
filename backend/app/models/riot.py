@@ -1,0 +1,424 @@
+"""
+Comptes Riot, rangs et parties : saisie (administration, bot) et formes affichées.
+
+Règle du projet (DAT §3.3) : le site ne lit QUE la base. Ces modèles décrivent
+donc des lignes déjà enregistrées par `app/services/riot_refresh.py` ; seules
+les adresses d'images sont fabriquées à la lecture
+(cf. `app/services/riot_assets.py`).
+"""
+
+import re
+from datetime import datetime
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, field_validator
+
+from app.models.validators import clean
+from app.services import riot_assets
+
+# --- Files classées ---------------------------------------------------------
+# Nom Riot → clé courte utilisée côté site. La SoloQ est la seule affichée au
+# classement (DAT §4.1.4) ; la Flex est enregistrée parce qu'elle arrive dans le
+# même appel, pour ne pas avoir à resynchroniser le jour où on l'affiche.
+SOLO_QUEUE = "RANKED_SOLO_5x5"
+FLEX_QUEUE = "RANKED_FLEX_SR"
+RANKED_QUEUES: dict[str, str] = {SOLO_QUEUE: "soloq", FLEX_QUEUE: "flex"}
+# Identifiants de file côté partie (match-v5, spectator-v5).
+QUEUE_IDS: dict[int, str] = {420: "soloq", 440: "flex", 400: "normal", 450: "aram"}
+SOLO_QUEUE_ID = 420
+
+# Du plus bas au plus haut : sert au tri du classement (cf. services/riot_accounts.py).
+TIERS: tuple[str, ...] = (
+    "UNRANKED",
+    "IRON",
+    "BRONZE",
+    "SILVER",
+    "GOLD",
+    "PLATINUM",
+    "EMERALD",
+    "DIAMOND",
+    "MASTER",
+    "GRANDMASTER",
+    "CHALLENGER",
+)
+# Paliers sans division : un seul groupe, départagé aux LP.
+APEX_TIERS: frozenset[str] = frozenset({"MASTER", "GRANDMASTER", "CHALLENGER"})
+DIVISIONS: tuple[str, ...] = ("IV", "III", "II", "I")
+
+# Riot ID : « Pseudo#EUW ». Riot impose 3 à 16 caractères pour le nom et 3 à 5
+# pour le tag ; quelques comptes anciens ont un tag de 2 caractères.
+GAME_NAME = re.compile(r"[^#\s][^#]{1,14}[^#\s]")
+TAG_LINE = re.compile(r"[A-Za-z0-9]{2,5}")
+
+
+def parse_riot_id(value: str) -> tuple[str, str]:
+    """
+    « Pseudo#EUW » → (« Pseudo », « EUW »). Lève ValueError si la forme est fausse.
+
+    Le séparateur est le dernier « # » ; le nom lui-même n'en contient jamais
+    (règle de Riot), un second « # » rend donc le Riot ID invalide.
+    """
+    value = " ".join(str(value).split()).strip()
+    if "#" not in value:
+        raise ValueError("Riot ID attendu sous la forme « Pseudo#TAG »")
+    game_name, _, tag_line = value.rpartition("#")
+    game_name, tag_line = game_name.strip(), tag_line.strip()
+    if not GAME_NAME.fullmatch(game_name):
+        raise ValueError("nom de Riot ID invalide (3 à 16 caractères)")
+    if not TAG_LINE.fullmatch(tag_line):
+        raise ValueError("tag de Riot ID invalide (2 à 5 lettres ou chiffres)")
+    return game_name, tag_line.upper()
+
+
+def riot_id(game_name: str, tag_line: str) -> str:
+    return f"{game_name}#{tag_line}"
+
+
+def winrate(wins: int, losses: int) -> float | None:
+    """Pourcentage de victoires, arrondi au dixième. None si aucune partie."""
+    games = wins + losses
+    return round(100 * wins / games, 1) if games else None
+
+
+# --- Saisie -----------------------------------------------------------------
+
+
+class RiotAccountIn(BaseModel):
+    """Compte ajouté à la main (administration) ou par le bot Discord."""
+
+    # « Pseudo#EUW » : le PUUID, lui, est résolu auprès de Riot à l'enregistrement.
+    riot_id: str = Field(max_length=32)
+    # None = plateforme par défaut du serveur (RIOT_PLATFORM).
+    platform: str | None = Field(default=None, max_length=8)
+    # Nom affiché au classement ; à défaut, le nom du Riot ID.
+    display_name: str | None = Field(default=None, max_length=64)
+    # Joueur de la structure auquel rattacher ce compte (None = compte communauté).
+    player_id: UUID | None = None
+    # Compte principal du joueur : celui affiché sur sa fiche.
+    is_main: bool = False
+    # Propriétaire côté Discord (regroupe les comptes d'une même personne).
+    discord_id: str | None = Field(default=None, max_length=20)
+    is_visible: bool = True
+    source: Literal["bot", "site", "admin"] = "admin"
+
+    @field_validator("riot_id")
+    @classmethod
+    def _riot_id(cls, value: str) -> str:
+        game_name, tag_line = parse_riot_id(value)
+        return riot_id(game_name, tag_line)
+
+    @field_validator("display_name", "discord_id", mode="before")
+    @classmethod
+    def _optional_text(cls, value: str | None) -> str | None:
+        return clean(value)
+
+    @field_validator("platform", mode="before")
+    @classmethod
+    def _platform(cls, value: str | None) -> str | None:
+        value = clean(value)
+        return value.lower() if value else None
+
+    @property
+    def game_name(self) -> str:
+        return parse_riot_id(self.riot_id)[0]
+
+    @property
+    def tag_line(self) -> str:
+        return parse_riot_id(self.riot_id)[1]
+
+
+class RiotAccountPatch(BaseModel):
+    """Modification d'un compte existant : le Riot ID, lui, vient toujours de Riot."""
+
+    display_name: str | None = Field(default=None, max_length=64)
+    player_id: UUID | None = None
+    is_main: bool = False
+    discord_id: str | None = Field(default=None, max_length=20)
+    is_visible: bool = True
+    is_verified: bool = False
+
+    @field_validator("display_name", "discord_id", mode="before")
+    @classmethod
+    def _optional_text(cls, value: str | None) -> str | None:
+        return clean(value)
+
+
+# --- Affichage --------------------------------------------------------------
+
+
+class ChampionPlayed(BaseModel):
+    """Champion parmi les plus joués récemment (cf. `riot_accounts.recent_champions`)."""
+
+    id: int
+    name: str | None
+    games: int
+    icon_url: str | None
+
+    @classmethod
+    def from_entry(cls, entry: dict[str, Any]) -> "ChampionPlayed":
+        name = entry.get("name") or riot_assets.champion_name(entry.get("id"))
+        return cls(
+            id=int(entry.get("id") or 0),
+            name=name,
+            games=int(entry.get("games") or 0),
+            icon_url=riot_assets.champion_icon_url(name),
+        )
+
+
+class RankOut(BaseModel):
+    """Rang sur une file classée."""
+
+    queue: str
+    # Clé courte (« soloq », « flex ») ; le nom Riot pour une file inconnue.
+    queue_key: str
+    tier: str
+    division: str | None
+    league_points: int
+    wins: int
+    losses: int
+    games: int
+    win_rate: float | None
+    emblem_url: str | None
+    is_hot_streak: bool
+    is_inactive: bool
+    updated_at: datetime | None
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "RankOut":
+        wins, losses = row["wins"], row["losses"]
+        return cls(
+            queue=row["queue"],
+            queue_key=RANKED_QUEUES.get(row["queue"], row["queue"]),
+            tier=row["tier"],
+            division=row["division"],
+            league_points=row["league_points"],
+            wins=wins,
+            losses=losses,
+            games=wins + losses,
+            win_rate=winrate(wins, losses),
+            emblem_url=riot_assets.rank_emblem_url(row["tier"]),
+            is_hot_streak=row["is_hot_streak"],
+            is_inactive=row["is_inactive"],
+            updated_at=row["updated_at"],
+        )
+
+
+class LiveGame(BaseModel):
+    """Partie en cours, telle que mise en cache au dernier rafraîchissement."""
+
+    game_id: str
+    queue_id: int | None
+    queue_key: str | None
+    champion_id: int | None
+    champion_name: str | None
+    champion_icon_url: str | None
+    started_at: datetime | None
+    checked_at: datetime | None
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "LiveGame | None":
+        if not row.get("is_in_game") or not row.get("live_game_id"):
+            return None
+        name = riot_assets.champion_name(row.get("live_champion_id"))
+        queue_id = row.get("live_queue_id")
+        return cls(
+            game_id=row["live_game_id"],
+            queue_id=queue_id,
+            queue_key=QUEUE_IDS.get(queue_id) if queue_id is not None else None,
+            champion_id=row.get("live_champion_id"),
+            champion_name=name,
+            champion_icon_url=riot_assets.champion_icon_url(name),
+            started_at=row.get("live_started_at"),
+            checked_at=row.get("live_checked_at"),
+        )
+
+
+class AccountPlayer(BaseModel):
+    """Le joueur de la structure à qui appartient le compte (None = communauté)."""
+
+    id: UUID
+    handle: str
+    position: str
+    avatar_url: str | None
+    team_id: UUID | None
+    team_name: str | None
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "AccountPlayer | None":
+        if not row.get("player_id"):
+            return None
+        return cls(
+            id=row["player_id"],
+            handle=row["player_handle"],
+            position=row["player_position"],
+            avatar_url=row["player_avatar_url"],
+            team_id=row["team_id"],
+            team_name=row["team_name"],
+        )
+
+
+def _public_fields(row: dict[str, Any]) -> dict[str, Any]:
+    wins, losses = row["wins"], row["losses"]
+    return {
+        "id": row["id"],
+        "riot_id": riot_id(row["game_name"], row["tag_line"]),
+        "game_name": row["game_name"],
+        "tag_line": row["tag_line"],
+        "display_name": row["display_name"] or row["game_name"],
+        "platform": row["platform"],
+        "profile_icon_url": riot_assets.profile_icon_url(row["profile_icon_id"]),
+        "summoner_level": row["summoner_level"],
+        "tier": row["tier"],
+        "division": row["division"],
+        "league_points": row["league_points"],
+        "wins": wins,
+        "losses": losses,
+        "games": wins + losses,
+        "win_rate": winrate(wins, losses),
+        "streak": row["streak"],
+        "emblem_url": riot_assets.rank_emblem_url(row["tier"]),
+        "recent_champions": [
+            ChampionPlayed.from_entry(entry) for entry in row["recent_champions"]
+        ],
+        "is_in_game": row["is_in_game"],
+        "live": LiveGame.from_row(row),
+        "player": AccountPlayer.from_row(row),
+        "refreshed_at": row["refreshed_at"],
+    }
+
+
+class RiotAccountOut(BaseModel):
+    """Ligne du classement SoloQ, telle qu'affichée sur le site public."""
+
+    id: UUID
+    riot_id: str
+    game_name: str
+    tag_line: str
+    display_name: str
+    platform: str
+    profile_icon_url: str | None
+    summoner_level: int | None
+    # Cache de la file SoloQ (les autres files sont dans `ranks`, cf. AccountDetail).
+    tier: str
+    division: str | None
+    league_points: int
+    wins: int
+    losses: int
+    games: int
+    win_rate: float | None
+    streak: int
+    emblem_url: str | None
+    recent_champions: list[ChampionPlayed]
+    is_in_game: bool
+    live: LiveGame | None
+    player: AccountPlayer | None
+    refreshed_at: datetime | None
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "RiotAccountOut":
+        return cls(**_public_fields(row))
+
+
+class MatchOut(BaseModel):
+    """Une partie de l'historique, du point de vue de notre compte."""
+
+    match_id: str
+    queue_id: int
+    queue_key: str | None
+    started_at: datetime
+    duration_seconds: int
+    is_remake: bool
+    champion_id: int
+    champion_name: str | None
+    champion_icon_url: str | None
+    team_position: str | None
+    kills: int
+    deaths: int
+    assists: int
+    kda: float | None
+    cs: int
+    gold_earned: int
+    damage_to_champions: int
+    vision_score: int
+    win: bool
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "MatchOut":
+        deaths = row["deaths"]
+        return cls(
+            match_id=row["match_id"],
+            queue_id=row["queue_id"],
+            queue_key=QUEUE_IDS.get(row["queue_id"]),
+            started_at=row["started_at"],
+            duration_seconds=row["duration_seconds"],
+            is_remake=row["is_remake"],
+            champion_id=row["champion_id"],
+            champion_name=row["champion_name"],
+            champion_icon_url=riot_assets.champion_icon_url(row["champion_name"]),
+            team_position=row["team_position"] or None,
+            kills=row["kills"],
+            deaths=deaths,
+            assists=row["assists"],
+            # « Perfect » (aucune mort) : pas de KDA calculable, d'où None.
+            kda=round((row["kills"] + row["assists"]) / deaths, 2) if deaths else None,
+            cs=row["cs"],
+            gold_earned=row["gold_earned"],
+            damage_to_champions=row["damage_to_champions"],
+            vision_score=row["vision_score"],
+            win=row["win"],
+        )
+
+
+class AccountDetail(RiotAccountOut):
+    """Fiche d'un compte : classement, tous ses rangs, et ses dernières parties."""
+
+    ranks: list[RankOut]
+    matches: list[MatchOut]
+
+    @classmethod
+    def build(
+        cls, row: dict[str, Any], ranks: list[dict[str, Any]], matches: list[dict[str, Any]]
+    ) -> "AccountDetail":
+        return cls(
+            **_public_fields(row),
+            ranks=[RankOut.from_row(rank) for rank in ranks],
+            matches=[MatchOut.from_row(match) for match in matches],
+        )
+
+
+class RiotAccountAdmin(RiotAccountOut):
+    """Vue complète pour l'administration (comptes masqués inclus)."""
+
+    puuid: str
+    discord_id: str | None
+    player_id: UUID | None
+    is_main: bool
+    is_visible: bool
+    is_verified: bool
+    source: str
+    # Dernière erreur de synchronisation (Riot ID renommé, clé expirée…), effacée
+    # dès qu'un rafraîchissement réussit.
+    refresh_error: str | None
+    identity_refreshed_at: datetime | None
+    matches_refreshed_at: datetime | None
+    last_match_at: datetime | None
+    created_at: datetime
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "RiotAccountAdmin":
+        return cls(
+            **_public_fields(row),
+            puuid=row["puuid"],
+            discord_id=row["discord_id"],
+            player_id=row["player_id"],
+            is_main=row["is_main"],
+            is_visible=row["is_visible"],
+            is_verified=row["is_verified"],
+            source=row["source"],
+            refresh_error=row["refresh_error"],
+            identity_refreshed_at=row["identity_refreshed_at"],
+            matches_refreshed_at=row["matches_refreshed_at"],
+            last_match_at=row["last_match_at"],
+            created_at=row["created_at"],
+        )
