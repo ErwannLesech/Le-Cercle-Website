@@ -153,13 +153,23 @@ def submit(
 def _remember(job: Job) -> None:
     _jobs[job.id] = job
     _order.append(job.id)
+    _forget_old_jobs()
+
+
+def _forget_old_jobs() -> None:
+    """
+    Purge les demandes TERMINÉES les plus anciennes au-delà de `JOB_HISTORY`.
+
+    Appelée à chaque dépôt et à chaque fin d'exécution (`run_job`) : un dépôt
+    seul ne suffit pas — lors d'une rafale de demandes traitées une par une,
+    les plus anciennes sont encore en cours à CE moment-là, la purge s'arrête
+    donc avant d'atteindre le plafond, et rien ne la reprend une fois ces
+    demandes terminées si on ne rappelle pas cette fonction après coup.
+    """
     while len(_order) > JOB_HISTORY:
-        forgotten = _order.pop(0)
-        if _jobs[forgotten].state in ("done", "failed"):
-            del _jobs[forgotten]
-        else:  # une demande encore en cours n'est jamais oubliée
-            _order.append(forgotten)
-            break
+        if _jobs[_order[0]].state not in ("done", "failed"):
+            break  # une demande encore en cours n'est jamais oubliée
+        del _jobs[_order.pop(0)]
 
 
 def get_job(job_id: str) -> Job | None:
@@ -223,6 +233,8 @@ def run_job(job: Job) -> Job:
         logger.exception("Synchronisation Riot %s en échec", job.id)
     finally:
         job.finished_at = datetime.now(UTC)
+        with _lock:  # rejoue la purge : elle a pu être bloquée au dépôt (cf. _forget_old_jobs)
+            _forget_old_jobs()
     logger.info(
         "Synchronisation Riot %s (%s) : %s — %d compte(s), %d erreur(s), %d ignoré(s)",
         job.id,
