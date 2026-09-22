@@ -9,6 +9,8 @@ import { News } from "@/pages/News";
 import { NewsDetail } from "@/pages/NewsDetail";
 import { Partners } from "@/pages/Partners";
 import { Creators } from "@/pages/Creators";
+import { Events } from "@/pages/Events";
+import { EventDetail } from "@/pages/EventDetail";
 import { Login } from "@/pages/Login";
 import { Recruitment } from "@/pages/Recruitment";
 import { AdminLayout } from "@/pages/admin/AdminLayout";
@@ -18,6 +20,8 @@ import { AdminPartners } from "@/pages/admin/AdminPartners";
 import { AdminPartnerEditor } from "@/pages/admin/AdminPartnerEditor";
 import { AdminCreators } from "@/pages/admin/AdminCreators";
 import { AdminCreatorEditor } from "@/pages/admin/AdminCreatorEditor";
+import { AdminEvents } from "@/pages/admin/AdminEvents";
+import { AdminEventEditor } from "@/pages/admin/AdminEventEditor";
 
 function App() {
   return (
@@ -38,11 +42,15 @@ function App() {
                 <Route path="partenaires" element={<AdminPartners />} />
                 <Route path="partenaires/nouveau" element={<AdminPartnerEditor />} />
                 <Route path="partenaires/:id" element={<AdminPartnerEditor />} />
+                <Route path="evenements" element={<AdminEvents />} />
+                <Route path="evenements/nouveau" element={<AdminEventEditor />} />
+                <Route path="evenements/:id" element={<AdminEventEditor />} />
                 <Route path="createurs" element={<AdminCreators />} />
                 <Route path="createurs/nouveau" element={<AdminCreatorEditor />} />
                 <Route path="createurs/:id" element={<AdminCreatorEditor />} />
               </Route>
-              <Route path="/events" element={<ComingSoon page="events" />} />
+              <Route path="/events" element={<Events />} />
+              <Route path="/events/:slug" element={<EventDetail />} />
               <Route path="/classement" element={<ComingSoon page="ladder" />} />
               <Route path="/createurs" element={<Creators />} />
               <Route path="/partenaires" element={<Partners />} />

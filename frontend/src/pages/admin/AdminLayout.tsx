@@ -6,19 +6,19 @@
   /api/admin exige une session administrateur (401 / 403 sinon).
 */
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
-import { Handshake, Newspaper, Video } from "lucide-react";
+import { CalendarDays, Handshake, Newspaper, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AppProviders";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { cn } from "@/lib/utils";
 
-// Rubriques du CMS. Les suivantes (Option A du DAT) se brancheront ici.
+// Rubriques du CMS (Option A du DAT : actualités, événements, partenaires, créateurs).
 const sections = [
   { to: "/admin/actualites", label: "Actualités", icon: Newspaper },
-  { label: "Événements" },
+  { to: "/admin/evenements", label: "Événements", icon: CalendarDays },
   { to: "/admin/partenaires", label: "Partenaires", icon: Handshake },
   { to: "/admin/createurs", label: "Créateurs", icon: Video },
-] as const;
+];
 
 export function AdminLayout() {
   const { user, authReady } = useAuth();
@@ -53,34 +53,21 @@ export function AdminLayout() {
       <aside className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-[.18em] text-primary">Administration</p>
         <nav aria-label="Rubriques d’administration" className="mt-4 flex gap-1 overflow-x-auto lg:flex-col">
-          {sections.map((section) =>
-            "to" in section ? (
-              <NavLink
-                key={section.label}
-                to={section.to}
-                className={({ isActive }) =>
-                  cn(
-                    "flex shrink-0 items-center gap-2 border-l-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isActive
-                      ? "border-primary text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )
-                }
-              >
-                <section.icon className="size-4" />
-                {section.label}
-              </NavLink>
-            ) : (
-              <span
-                key={section.label}
-                aria-disabled="true"
-                className="flex shrink-0 items-center gap-2 border-l-2 border-transparent px-3 py-2 text-sm text-muted-foreground/60"
-              >
-                {section.label}
-                <span className="rounded-sm border border-border px-1 py-0.5 text-[9px] uppercase">Bientôt</span>
-              </span>
-            ),
-          )}
+          {sections.map((section) => (
+            <NavLink
+              key={section.label}
+              to={section.to}
+              className={({ isActive }) =>
+                cn(
+                  "flex shrink-0 items-center gap-2 border-l-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  isActive ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                )
+              }
+            >
+              <section.icon className="size-4" />
+              {section.label}
+            </NavLink>
+          ))}
         </nav>
       </aside>
       <div className="min-w-0">

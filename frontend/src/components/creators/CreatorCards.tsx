@@ -64,7 +64,7 @@ export function CreatorAvatar({
   );
 }
 
-export function LiveBadge({ className }: { className?: string }) {
+export function LiveBadge({ className, label }: { className?: string; label?: string }) {
   const { t } = useI18n();
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-primary", className)}>
@@ -72,7 +72,7 @@ export function LiveBadge({ className }: { className?: string }) {
         <span className="absolute inset-0 rounded-full bg-primary motion-safe:animate-ping" />
         <span className="relative size-2 rounded-full bg-primary" />
       </span>
-      {t.live}
+      {label ?? t.live}
     </span>
   );
 }

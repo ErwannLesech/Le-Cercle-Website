@@ -1,7 +1,9 @@
 import { ArrowUpRight, Radio } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n } from "@/contexts/AppProviders";
-import { getEvents, getLadder } from "@/data/api";
+import { getLadder } from "@/data/api";
+import { useHighlights } from "@/hooks/useEvents";
+import { EventRow } from "@/components/events/EventCards";
 import { listPartners } from "@/data/partners";
 import { listPosts } from "@/data/posts";
 import { ROLE_KEYS } from "@/data/recruitment";
@@ -49,40 +51,22 @@ export function NewsSection() {
   );
 }
 
+/** Nombre d'événements listés sur l'accueil ; le reste est sur la page Events. */
+const HOME_EVENTS = 4;
+
 export function EventsSection() {
-  const { locale, t } = useI18n();
-  const items = useMockData(getEvents, []);
+  const { t } = useI18n();
+  const { ongoing, upcoming, recent } = useHighlights();
+  const items = [...ongoing, ...upcoming, ...recent].slice(0, HOME_EVENTS);
+  // Aucun événement publié (ou API injoignable) : la section disparaît plutôt que d'afficher un vide.
+  if (items.length === 0) return null;
   return (
     <Reveal>
       <section className="site-section site-container">
         <SectionHeader index="02" title={t.sections.events} viewAllHref="/events" />
         <div className="border-t border-border">
-          {items.map((item) => (
-            <article
-              key={item.id}
-              className="grid grid-cols-[58px_1fr] gap-4 border-b border-border py-5 sm:grid-cols-[72px_1fr_auto] sm:items-center"
-            >
-              <time className="text-center">
-                <b className="block font-display text-3xl leading-none">{item.day}</b>
-                <small className="text-[10px] text-muted-foreground">{item.month}</small>
-              </time>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-display text-xl">{item.title[locale]}</h3>
-                  <span className="rounded-sm border border-border px-2 py-1 text-[10px] text-muted-foreground">{item.game}</span>
-                  <span className={item.status === "open" ? "status-chip status-open" : "status-chip"}>
-                    {item.status === "open" ? t.statusOpen : t.statusUpcoming}
-                  </span>
-                </div>
-              </div>
-              <Link
-                to="/events"
-                className="col-start-2 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground sm:col-auto"
-              >
-                {t.bracket}
-                <ArrowUpRight className="size-3.5" />
-              </Link>
-            </article>
+          {items.map((event) => (
+            <EventRow key={event.id} event={event} />
           ))}
         </div>
       </section>

@@ -1,15 +1,6 @@
 // Données factices en attendant l'API FastAPI réelle (rafraîchissement Riot, événements, etc.).
 // Les actualités et les partenaires, eux, viennent déjà de l'API : cf. data/posts.ts et data/partners.ts.
 export type Localized = { fr: string; en: string };
-export type EventItem = {
-  id: string;
-  day: string;
-  month: string;
-  title: Localized;
-  game: string;
-  status: "upcoming" | "open";
-  startsAt: string;
-};
 export type LadderEntry = {
   rank: number;
   initials: string;
@@ -25,36 +16,6 @@ export type LadderEntry = {
 };
 
 const wait = <T,>(data: T) => new Promise<T>((resolve) => setTimeout(() => resolve(data), 180));
-
-const events: EventItem[] = [
-  {
-    id: "e1",
-    day: "24",
-    month: "SEP",
-    title: { fr: "Le Cercle Open — Qualifier #2", en: "Le Cercle Open — Qualifier #2" },
-    game: "League of Legends",
-    status: "open",
-    startsAt: "2026-09-24T19:00:00+02:00",
-  },
-  {
-    id: "e2",
-    day: "02",
-    month: "OCT",
-    title: { fr: "SoloQ Community Night", en: "SoloQ Community Night" },
-    game: "League of Legends",
-    status: "upcoming",
-    startsAt: "2026-10-02T20:30:00+02:00",
-  },
-  {
-    id: "e3",
-    day: "11",
-    month: "OCT",
-    title: { fr: "Ascension — Phase de groupes", en: "Ascension — Group Stage" },
-    game: "League of Legends",
-    status: "upcoming",
-    startsAt: "2026-10-11T18:00:00+02:00",
-  },
-];
 
 const ladder: LadderEntry[] = [
   {
@@ -120,5 +81,4 @@ const ladder: LadderEntry[] = [
   },
 ];
 
-export const getEvents = () => wait(events);
 export const getLadder = () => wait(ladder);

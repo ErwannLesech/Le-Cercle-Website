@@ -26,6 +26,12 @@
   --color-accent-gold-soft: rgba(182, 145, 63, 0.14);
   --color-accent-gold-glow: rgba(182, 145, 63, 0.35);
 
+  /* Podium des résultats : l'or reprend l'accent secondaire du thème ; argent et bronze sont
+     des tons sourds, à mi-chemin de l'encre, pour rester dans la DA. */
+  --color-medal-gold: var(--color-accent-gold);
+  --color-medal-silver: #8b8f96;
+  --color-medal-bronze: #a26a41;
+
   --color-live: #1f9d55;
   --color-overlay: rgba(16, 14, 12, 0.7);
 
@@ -73,6 +79,9 @@
   --color-accent-gold: #d9b568;
   --color-accent-gold-soft: rgba(217, 181, 104, 0.14);
   --color-accent-gold-glow: rgba(217, 181, 104, 0.4);
+
+  --color-medal-silver: #b5b9c0;
+  --color-medal-bronze: #c48a5c;
 
   --shadow-card: 0 12px 30px -16px rgba(0, 0, 0, 0.6);
 }

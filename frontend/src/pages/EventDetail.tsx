@@ -1,0 +1,281 @@
+import { Link, useParams } from "react-router-dom";
+import { FaTwitch } from "react-icons/fa6";
+import { ArrowLeft, ArrowUpRight, CalendarDays, Gamepad2, MapPin, Trophy } from "lucide-react";
+import type { ReactNode } from "react";
+import { EliminationStage, GroupStage } from "@/components/events/Bracket";
+import { Countdown, EventCover, EventWhen, PhaseBadge, TypeBadge } from "@/components/events/EventBits";
+import { RegistrationChip } from "@/components/events/EventCards";
+import { EventGallery, ResultsBlock } from "@/components/events/ResultsAndGallery";
+import { BrushUnderline } from "@/components/ink/Ink";
+import { RichText } from "@/components/news/RichText";
+import { Button } from "@/components/ui/button";
+import { useI18n } from "@/contexts/AppProviders";
+import { getEvent, localizedEventDetail, localizedStageName, type EventDetail as EventDetailData } from "@/data/events";
+import { ApiError } from "@/data/http";
+import { useNow } from "@/hooks/useEvents";
+import { usePageMeta } from "@/hooks/usePageMeta";
+import { usePolled } from "@/hooks/usePolled";
+
+/** Scores et prochain tour changent pendant l'événement : la page se relit chaque minute. */
+const REFRESH_MS = 60_000;
+
+type SectionKey = "about" | "bracket" | "results" | "gallery";
+
+function Section({ id, title, action, children }: { id: string; title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28">
+      <div className="mb-6 flex items-center gap-4">
+        <h2 id={`${id}-title`} className="font-display text-3xl sm:text-4xl">
+          {title}
+        </h2>
+        <span className="h-px flex-1 bg-border" />
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function InfoRow({ icon: Icon, label, children }: { icon: typeof MapPin; label: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-3">
+      <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+      <div className="min-w-0">
+        <dt className="text-[10px] font-semibold uppercase tracking-[.12em] text-muted-foreground">{label}</dt>
+        <dd className="mt-0.5 text-sm">{children}</dd>
+      </div>
+    </div>
+  );
+}
+
+/** Bandeau d'information : quand, où, dotation, compte à rebours et boutons d'action. */
+function InfoBar({ event, prize }: { event: EventDetailData; prize: string | null }) {
+  const { t } = useI18n();
+  const now = useNow();
+  const upcoming = event.phase === "upcoming" && !event.is_cancelled;
+  const canRegister = event.registration_status === "open" && event.registration_url && event.phase !== "past" && !event.is_cancelled;
+  return (
+    <div className="grid gap-6 border border-border bg-surface p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
+      <dl className="grid gap-5 sm:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <InfoRow icon={CalendarDays} label={t.events.meta.date}>
+          <EventWhen event={event} />
+        </InfoRow>
+        {event.location && (
+          <InfoRow icon={MapPin} label={t.events.meta.location}>
+            {event.location}
+          </InfoRow>
+        )}
+        {event.game && (
+          <InfoRow icon={Gamepad2} label={t.events.meta.game}>
+            {event.game}
+          </InfoRow>
+        )}
+        {prize && (
+          <InfoRow icon={Trophy} label={t.events.meta.prize}>
+            {prize}
+          </InfoRow>
+        )}
+      </dl>
+
+      {(upcoming || canRegister || event.registration_status || event.stream_url) && (
+        <div className="grid gap-3 lg:w-72">
+          {upcoming && <Countdown startsAt={event.starts_at} now={now} />}
+          {/* `!` : la règle globale `a { color: inherit }` (theme.css) l'emporte sinon sur le texte du bouton. */}
+          {canRegister && event.registration_url && (
+            <Button asChild size="lg" className="text-primary-foreground!">
+              <a href={event.registration_url} target="_blank" rel="noopener" aria-label={`${t.events.register} — ${t.external}`}>
+                {t.events.register}
+                <ArrowUpRight />
+              </a>
+            </Button>
+          )}
+          {event.registration_status && !canRegister && (
+            <div className="flex justify-center">
+              <RegistrationChip event={event} />
+            </div>
+          )}
+          {event.stream_url && (
+            <Button asChild variant="outline">
+              <a
+                href={event.stream_url}
+                target="_blank"
+                rel="noopener"
+                aria-label={`${event.phase === "past" ? t.events.watchReplay : t.events.watchLive} — ${t.external}`}
+              >
+                <FaTwitch />
+                {event.phase === "past" ? t.events.watchReplay : t.events.watchLive}
+              </a>
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EventPage({ event }: { event: EventDetailData }) {
+  const { t, locale } = useI18n();
+  const content = localizedEventDetail(event, locale);
+  usePageMeta(`${content.title} — Le Cercle`, content.summary ?? undefined);
+
+  const hasBracket = event.stages.some((stage) => stage.matches.length > 0);
+  const available: Record<SectionKey, boolean> = {
+    about: content.body.length > 0,
+    bracket: hasBracket || event.bracket_url !== null,
+    results: event.results.length > 0,
+    gallery: event.images.length > 0,
+  };
+  // La présentation d'abord, puis ce qu'on vient chercher après coup (résultats, visuels), et le
+  // déroulé de la compétition (bracket, poules) en dernier.
+  const order: SectionKey[] = ["about", "results", "gallery", "bracket"];
+  const sections = order.filter((key) => available[key]);
+  const label: Record<SectionKey, string> = {
+    about: t.events.about,
+    bracket: t.events.bracket,
+    results: t.events.results,
+    gallery: t.events.gallery,
+  };
+
+  const bracketLink = event.bracket_url && (
+    <a
+      href={event.bracket_url}
+      target="_blank"
+      rel="noopener"
+      aria-label={`${t.events.externalBracket} — ${t.external}`}
+      className="group/link inline-flex shrink-0 items-center gap-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="border-b border-transparent group-hover/link:border-primary group-hover/link:text-primary">
+        {t.events.externalBracket}
+      </span>
+      <ArrowUpRight className="size-4 group-hover/link:text-primary" />
+    </a>
+  );
+
+  return (
+    <article className="mt-8">
+      <EventCover event={event} className={event.cover_url ? "aspect-[16/9] sm:aspect-[21/8]" : "aspect-[21/6] sm:aspect-[21/5]"} />
+      <header className="mt-8 max-w-3xl">
+        <div className="flex flex-wrap items-center gap-3">
+          <PhaseBadge event={event} />
+          <TypeBadge type={event.type} />
+          <RegistrationChip event={event} />
+        </div>
+        <h1 className="mt-4 font-display text-4xl leading-tight sm:text-6xl">{content.title}</h1>
+        <BrushUnderline className="mt-3 h-2 w-24 text-primary" />
+        {content.summary && <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{content.summary}</p>}
+        {event.is_cancelled && (
+          <p role="status" className="mt-6 border border-primary/60 bg-secondary p-3 text-sm">
+            {t.events.cancelledNotice}
+          </p>
+        )}
+      </header>
+
+      <div className="mt-8">
+        <InfoBar event={event} prize={content.prize} />
+      </div>
+
+      <div className="mt-12 min-w-0 space-y-16">
+        {sections.length > 1 && (
+          <nav aria-label={t.events.sectionsLabel}>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+              {sections.map((key) => (
+                <li key={key}>
+                  <a
+                    href={`#${key}`}
+                    className="border-b border-transparent text-sm font-medium hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {label[key]}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
+        {sections.map((key) => {
+          if (key === "about")
+            return (
+              <Section key={key} id={key} title={label[key]}>
+                <div className="prose-cercle max-w-3xl">
+                  <RichText source={content.body} />
+                </div>
+              </Section>
+            );
+          if (key === "bracket")
+            return (
+              <Section key={key} id={key} title={label[key]} action={bracketLink}>
+                <div className="space-y-12">
+                  {event.stages
+                    .filter((stage) => stage.matches.length > 0)
+                    .map((stage, index) => (
+                      <div key={`${stage.name}-${index}`}>
+                        {event.stages.length > 1 && (
+                          <h3 className="mb-5 font-display text-2xl">{localizedStageName(stage, locale)}</h3>
+                        )}
+                        {stage.format === "round_robin" ? <GroupStage stage={stage} /> : <EliminationStage stage={stage} />}
+                      </div>
+                    ))}
+                </div>
+              </Section>
+            );
+          if (key === "results")
+            return (
+              <Section key={key} id={key} title={label[key]}>
+                <ResultsBlock results={event.results} />
+              </Section>
+            );
+          return (
+            <Section key={key} id={key} title={label[key]}>
+              <EventGallery images={event.images} />
+            </Section>
+          );
+        })}
+      </div>
+    </article>
+  );
+}
+
+function EventLoader({ slug }: { slug: string }) {
+  const { t } = useI18n();
+  const { data: event, error, loading, reload } = usePolled(() => getEvent(slug), REFRESH_MS);
+  const notFound = error instanceof ApiError && error.status === 404;
+  return (
+    <>
+      {loading && (
+        <div className="mt-8 animate-pulse" role="status" aria-label={t.loading}>
+          <div className="aspect-[21/8] bg-secondary" />
+          <div className="mt-8 h-12 w-2/3 bg-secondary" />
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="mt-8 border border-border p-8 text-center">
+          <p>{notFound ? t.events.notFound : t.events.error}</p>
+          {!notFound && (
+            <Button variant="outline" className="mt-4" onClick={reload}>
+              {t.events.retry}
+            </Button>
+          )}
+        </div>
+      )}
+      {event && <EventPage event={event} />}
+    </>
+  );
+}
+
+export function EventDetail() {
+  const { t } = useI18n();
+  const { slug = "" } = useParams();
+  usePageMeta(`${t.nav.events} — Le Cercle`);
+  return (
+    <main id="main-content" className="site-container py-12 sm:py-16">
+      <Button asChild variant="ghost" size="sm" className="-ml-3">
+        <Link to="/events">
+          <ArrowLeft />
+          {t.events.back}
+        </Link>
+      </Button>
+      {/* `key` : changer d'événement repart d'un chargement propre. */}
+      <EventLoader key={slug} slug={slug} />
+    </main>
+  );
+}

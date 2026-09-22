@@ -154,6 +154,106 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("is_visible", "boolean NOT NULL DEFAULT true"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
+    # Événements du staff : tournois, compétitions internes, concours, animations. Le
+    # statut (à venir / en cours / terminé) n'est PAS stocké : il se calcule à la lecture
+    # depuis `starts_at` / `ends_at` (cf. services/events.py). Brouillon = published_at NULL.
+    "events": (
+        ("slug", "varchar(160) NOT NULL UNIQUE"),
+        # Liste alignée sur EVENT_TYPES (app/models/event.py, vérifié par un test).
+        (
+            "type",
+            (
+                "varchar(12) NOT NULL DEFAULT 'tournament' "
+                "CHECK (type IN ('tournament', 'internal', 'contest', 'community'))"
+            ),
+        ),
+        ("title", "varchar(200) NOT NULL"),
+        # Versions anglaises facultatives : NULL = on retombe sur le champ FR.
+        ("title_en", "varchar(200)"),
+        ("summary", "varchar(400)"),
+        ("summary_en", "varchar(400)"),
+        # Présentation, règlement… (Markdown léger, comme les actualités).
+        ("body", "text NOT NULL DEFAULT ''"),
+        ("body_en", "text"),
+        ("game", "varchar(60)"),
+        ("location", "varchar(120)"),
+        ("prize", "varchar(200)"),
+        ("prize_en", "varchar(200)"),
+        ("cover_url", "varchar(500)"),
+        ("starts_at", "timestamptz NOT NULL"),
+        # NULL = durée par défaut (cf. DEFAULT_DURATION_HOURS dans services/events.py).
+        ("ends_at", "timestamptz"),
+        ("is_cancelled", "boolean NOT NULL DEFAULT false"),
+        # NULL = pas d'inscription (spectateurs, événement sur invitation…).
+        (
+            "registration_status",
+            "varchar(10) CHECK (registration_status IN ('soon', 'open', 'closed'))",
+        ),
+        ("registration_url", "varchar(500)"),
+        ("stream_url", "varchar(500)"),
+        # Bracket hébergé ailleurs (Hexcore, Challonge, start.gg…), en complément ou à défaut
+        # du bracket saisi ci-dessous.
+        ("bracket_url", "varchar(500)"),
+        ("published_at", "timestamptz"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Phases d'un événement (poules, puis playoffs…) : chacune a son format.
+    "event_stages": (
+        ("event_id", "uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE"),
+        ("sort_order", "smallint NOT NULL DEFAULT 1"),
+        ("name", "varchar(80) NOT NULL"),
+        ("name_en", "varchar(80)"),
+        # Liste alignée sur STAGE_FORMATS (app/models/event.py, vérifié par un test).
+        (
+            "format",
+            (
+                "varchar(20) NOT NULL CHECK (format IN "
+                "('single_elimination', 'double_elimination', 'round_robin'))"
+            ),
+        ),
+    ),
+    # Matchs d'une phase, repérés par des COORDONNÉES (bracket, poule, ronde, numéro), pas par
+    # des liens : l'arbre se déduit du format (cf. services/brackets.py). Saisis dans
+    # l'administration aujourd'hui ; un futur import (Challonge, start.gg…) écrira ici aussi.
+    "event_matches": (
+        ("stage_id", "uuid NOT NULL REFERENCES event_stages(id) ON DELETE CASCADE"),
+        (
+            "bracket",
+            (
+                "varchar(8) NOT NULL DEFAULT 'winners' "
+                "CHECK (bracket IN ('winners', 'losers', 'final', 'group'))"
+            ),
+        ),
+        # Poule (round_robin seulement), ex. « A ».
+        ("group_name", "varchar(40)"),
+        ("round_no", "smallint NOT NULL"),
+        ("match_no", "smallint NOT NULL"),
+        ("a_name", "varchar(80)"),
+        ("b_name", "varchar(80)"),
+        ("a_score", "smallint"),
+        ("b_score", "smallint"),
+        ("winner", "varchar(1) CHECK (winner IN ('a', 'b'))"),
+        # Exempt : un seul adversaire, qualifié d'office (tableau à effectif non binaire).
+        ("is_bye", "boolean NOT NULL DEFAULT false"),
+    ),
+    # Podium / classement final saisi à la main (concours, compétition interne…).
+    "event_results": (
+        ("event_id", "uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE"),
+        ("place", "smallint NOT NULL"),
+        # Fin d'une plage de places partagée (« 5 à 8 » pour les quarts de finale) ; NULL = place seule.
+        ("place_to", "smallint"),
+        ("name", "varchar(80) NOT NULL"),
+        # Points, dotation, remarque… (texte libre).
+        ("detail", "varchar(80)"),
+    ),
+    # Visuels de résultats (réalisés par le graphiste) et photos de l'événement.
+    "event_images": (
+        ("event_id", "uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE"),
+        ("url", "varchar(500) NOT NULL"),
+        ("caption", "varchar(200)"),
+        ("sort_order", "integer NOT NULL DEFAULT 0"),
+    ),
     # Roster des créateurs (fiche + badge « En direct » via Twitch EventSub).
     "creators": (
         ("handle", "varchar(60) NOT NULL"),
@@ -213,6 +313,11 @@ TABLES: dict[str, tuple[Column, ...]] = {
 # Index en plus des contraintes UNIQUE déjà créées avec les colonnes.
 INDEXES: tuple[str, ...] = (
     "CREATE INDEX IF NOT EXISTS ix_posts_kind_published_at ON posts (kind, published_at DESC)",
+    "CREATE INDEX IF NOT EXISTS ix_events_starts_at ON events (starts_at DESC)",
+    "CREATE INDEX IF NOT EXISTS ix_event_stages_event_id ON event_stages (event_id)",
+    "CREATE INDEX IF NOT EXISTS ix_event_matches_stage_id ON event_matches (stage_id)",
+    "CREATE INDEX IF NOT EXISTS ix_event_results_event_id ON event_results (event_id)",
+    "CREATE INDEX IF NOT EXISTS ix_event_images_event_id ON event_images (event_id)",
     # « Mes comptes Riot » : retrouver les comptes d'un même propriétaire.
     "CREATE INDEX IF NOT EXISTS ix_riot_accounts_discord_id ON riot_accounts (discord_id)",
 )

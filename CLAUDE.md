@@ -112,6 +112,14 @@ avec le client puisque ça s'écarte du DAT signé.
    niveau (principal / officiel / soutien, isolé dans `PARTNER_TIERS`,
    backend et frontend), une présentation FR/EN et une visibilité — à
    valider avec le client (cf. Points ouverts du classeur de mapping).
+   Décision développeur du 2026-09-21 : les événements ont leur propre
+   modèle (tables `events`, `event_stages`, `event_matches`, `event_results`,
+   `event_images`) plutôt que `posts.kind = 'event'` — statut déduit des dates,
+   bracket saisi dans l'administration (élimination directe, double élimination,
+   poules, classement libre), podium et visuels, mise en avant à l'accueil.
+   Le bracket est repéré par coordonnées pour qu'un futur import (Challonge,
+   start.gg…) écrive dans les mêmes tables. À valider avec le client (cf.
+   `docs/evenements.md`).
    Ne pas construire un système de menu dynamique ni un CMS headless
    complet.
 
@@ -156,7 +164,12 @@ avec le client puisque ça s'écarte du DAT signé.
   validation manuelle si le client le demande.
 - **Deux effets de fluidité (transition de page vs carrousel de
   contenu)** → ne pas les développer avant validation sur maquette avec
-  le client, pour éviter de refaire le travail deux fois.
+  le client, pour éviter de refaire le travail deux fois. Exception,
+  décision développeur du 2026-09-21 : le bandeau des événements « en
+  cours » (page Events, Hero d'accueil) est un petit carrousel — un élément à
+  la fois, flèches, pause, arrêt au survol, `prefers-reduced-motion` respecté
+  (`hooks/useCarousel.ts`, `components/events/`). Le défilement continu
+  de blocs et la transition de page restent à valider.
 - **Fréquence de rafraîchissement du classement** → démarrer à 15
   minutes (`RIOT_SYNC_INTERVAL_SECONDS`, intervalle de la tâche périodique
   du backend), ajustable sans redéploiement.
