@@ -1,0 +1,306 @@
+"""
+Événements (tables `events`, `event_stages`, `event_matches`, `event_results`, `event_images`) :
+lecture publique et gestion par l'administration.
+
+Le statut d'un événement (`phase`) n'est pas stocké : il se déduit des dates à chaque lecture,
+pour ne jamais être en retard sur l'horloge.
+- à venir : `starts_at` dans le futur ;
+- en cours : commencé et pas fini — la fin est `ends_at`, ou à défaut `starts_at` +
+  DEFAULT_DURATION_HOURS ;
+- terminé : le reste.
+Un événement annulé garde sa phase (il reste visible, marqué « annulé »).
+"""
+
+from typing import Any, Literal
+from uuid import UUID
+
+import psycopg
+from psycopg.errors import UniqueViolation
+
+from app.models.event import (
+    EventImage,
+    EventIn,
+    Match,
+    Result,
+    StageOut,
+)
+from app.services import brackets
+from app.services.posts import MAX_SLUG_ATTEMPTS, SlugTaken, candidate_slug, slugify
+
+# Durée d'un événement sans heure de fin annoncée — réglage isolé.
+DEFAULT_DURATION_HOURS = 3
+
+SELECT_EVENT = f"""
+    SELECT e.id, e.slug, e.type, e.title, e.title_en, e.summary, e.summary_en, e.body, e.body_en,
+           e.game, e.location, e.prize, e.prize_en, e.cover_url, e.starts_at, e.ends_at,
+           e.is_cancelled, e.registration_status, e.registration_url, e.stream_url,
+           e.bracket_url, e.published_at, e.created_at, e.updated_at,
+           CASE
+               WHEN e.starts_at > now() THEN 'upcoming'
+               WHEN now() < COALESCE(e.ends_at, e.starts_at + interval '{DEFAULT_DURATION_HOURS} hours')
+                   THEN 'ongoing'
+               ELSE 'past'
+           END AS phase,
+           EXISTS (
+               SELECT 1 FROM event_stages s JOIN event_matches m ON m.stage_id = s.id
+               WHERE s.event_id = e.id
+           ) AS has_bracket,
+           (
+               EXISTS (SELECT 1 FROM event_results r WHERE r.event_id = e.id)
+               OR EXISTS (SELECT 1 FROM event_images i WHERE i.event_id = e.id)
+           ) AS has_results
+    FROM events e
+"""
+PUBLISHED = "x.published_at IS NOT NULL AND x.published_at <= now()"
+
+PhaseFilter = Literal["upcoming", "ongoing", "past"]
+
+
+# --- Lecture publique --------------------------------------------------------
+
+
+def list_public(
+    conn: psycopg.Connection,
+    phase: PhaseFilter | None,
+    event_type: str | None,
+    include_cancelled: bool,
+    limit: int,
+    offset: int,
+) -> tuple[list[dict[str, Any]], int]:
+    """Événements publiés ; à venir et en cours du plus proche au plus lointain, terminés du
+    plus récent au plus ancien (sans filtre de phase : du plus récent au plus ancien)."""
+    where = (
+        f"{PUBLISHED} AND (%(phase)s::text IS NULL OR x.phase = %(phase)s) "
+        "AND (%(type)s::text IS NULL OR x.type = %(type)s) "
+        "AND (%(cancelled)s OR NOT x.is_cancelled)"
+    )
+    direction = "ASC" if phase in ("upcoming", "ongoing") else "DESC"
+    params = {
+        "phase": phase,
+        "type": event_type,
+        "cancelled": include_cancelled,
+        "limit": limit,
+        "offset": offset,
+    }
+    rows = conn.execute(
+        f"SELECT x.* FROM ({SELECT_EVENT}) x WHERE {where} "
+        f"ORDER BY x.starts_at {direction}, x.id LIMIT %(limit)s OFFSET %(offset)s",
+        params,
+    ).fetchall()
+    total = conn.execute(
+        f"SELECT count(*) AS n FROM ({SELECT_EVENT}) x WHERE {where}", params
+    ).fetchone()
+    return rows, total["n"] if total else 0
+
+
+def get_public(conn: psycopg.Connection, slug: str) -> dict[str, Any] | None:
+    return conn.execute(
+        f"SELECT x.* FROM ({SELECT_EVENT}) x WHERE x.slug = %s AND {PUBLISHED}", (slug,)
+    ).fetchone()
+
+
+def load_content(
+    conn: psycopg.Connection, event_id: UUID
+) -> tuple[list[StageOut], list[Result], list[EventImage]]:
+    """Phases (avec leurs matchs et le classement des poules), podium et visuels."""
+    match_rows = conn.execute(
+        """
+        SELECT m.stage_id, m.bracket, m.group_name, m.round_no, m.match_no, m.a_name, m.b_name,
+               m.a_score, m.b_score, m.winner, m.is_bye
+        FROM event_matches m JOIN event_stages s ON s.id = m.stage_id
+        WHERE s.event_id = %s
+        ORDER BY m.bracket, m.group_name, m.round_no, m.match_no
+        """,
+        (event_id,),
+    ).fetchall()
+    matches_by_stage: dict[UUID, list[Match]] = {}
+    for row in match_rows:
+        stage_id = row.pop("stage_id")
+        matches_by_stage.setdefault(stage_id, []).append(Match(**row))
+
+    stages: list[StageOut] = []
+    for row in conn.execute(
+        "SELECT id, name, name_en, format FROM event_stages WHERE event_id = %s "
+        "ORDER BY sort_order, id",
+        (event_id,),
+    ).fetchall():
+        matches = matches_by_stage.get(row["id"], [])
+        stages.append(
+            StageOut(
+                name=row["name"],
+                name_en=row["name_en"],
+                format=row["format"],
+                matches=matches,
+                standings=brackets.standings(matches) if row["format"] == "round_robin" else [],
+            )
+        )
+    results = [
+        Result(**row)
+        for row in conn.execute(
+            "SELECT place, place_to, name, detail FROM event_results WHERE event_id = %s "
+            "ORDER BY place, lower(name), id",
+            (event_id,),
+        ).fetchall()
+    ]
+    images = [
+        EventImage(**row)
+        for row in conn.execute(
+            "SELECT url, caption FROM event_images WHERE event_id = %s ORDER BY sort_order, id",
+            (event_id,),
+        ).fetchall()
+    ]
+    return stages, results, images
+
+
+# --- Administration ----------------------------------------------------------
+
+
+def list_admin(conn: psycopg.Connection) -> list[dict[str, Any]]:
+    return conn.execute(f"SELECT x.* FROM ({SELECT_EVENT}) x ORDER BY x.starts_at DESC").fetchall()
+
+
+def get_admin(conn: psycopg.Connection, event_id: UUID) -> dict[str, Any] | None:
+    return conn.execute(
+        f"SELECT x.* FROM ({SELECT_EVENT}) x WHERE x.id = %s", (event_id,)
+    ).fetchone()
+
+
+def _fields(data: EventIn) -> dict[str, Any]:
+    return {
+        "type": data.type,
+        "title": data.title,
+        "title_en": data.title_en,
+        "summary": data.summary,
+        "summary_en": data.summary_en,
+        "body": data.body,
+        "body_en": data.body_en,
+        "game": data.game,
+        "location": data.location,
+        "prize": data.prize,
+        "prize_en": data.prize_en,
+        "cover_url": data.cover_url,
+        "starts_at": data.starts_at,
+        "ends_at": data.ends_at,
+        "is_cancelled": data.is_cancelled,
+        "registration_status": data.registration_status,
+        "registration_url": data.registration_url,
+        "stream_url": data.stream_url,
+        "bracket_url": data.bracket_url,
+        "is_published": data.is_published,
+    }
+
+
+def _replace_content(conn: psycopg.Connection, event_id: UUID, data: EventIn) -> None:
+    """Remplace phases, matchs, podium et visuels par ceux de la saisie (petits volumes)."""
+    conn.execute("DELETE FROM event_stages WHERE event_id = %s", (event_id,))  # matchs en cascade
+    conn.execute("DELETE FROM event_results WHERE event_id = %s", (event_id,))
+    conn.execute("DELETE FROM event_images WHERE event_id = %s", (event_id,))
+    for order, stage in enumerate(data.stages, start=1):
+        row = conn.execute(
+            "INSERT INTO event_stages (event_id, sort_order, name, name_en, format) "
+            "VALUES (%s, %s, %s, %s, %s) RETURNING id",
+            (event_id, order, stage.name, stage.name_en, stage.format),
+        ).fetchone()
+        assert row is not None
+        # Vainqueurs et emplacements alimentés recalculés : la base ne garde que du cohérent.
+        matches = brackets.propagate(stage.format, stage.matches)
+        with conn.cursor() as cursor:
+            cursor.executemany(
+                """
+                INSERT INTO event_matches (stage_id, bracket, group_name, round_no, match_no,
+                                           a_name, b_name, a_score, b_score, winner, is_bye)
+                VALUES (%(stage_id)s, %(bracket)s, %(group_name)s, %(round_no)s, %(match_no)s,
+                        %(a_name)s, %(b_name)s, %(a_score)s, %(b_score)s, %(winner)s, %(is_bye)s)
+                """,
+                [{**match.model_dump(), "stage_id": row["id"]} for match in matches],
+            )
+    with conn.cursor() as cursor:
+        cursor.executemany(
+            "INSERT INTO event_results (event_id, place, place_to, name, detail) "
+            "VALUES (%(event_id)s, %(place)s, %(place_to)s, %(name)s, %(detail)s)",
+            [{**result.model_dump(), "event_id": event_id} for result in data.results],
+        )
+        cursor.executemany(
+            "INSERT INTO event_images (event_id, url, caption, sort_order) "
+            "VALUES (%(event_id)s, %(url)s, %(caption)s, %(sort_order)s)",
+            [
+                {**image.model_dump(), "event_id": event_id, "sort_order": order}
+                for order, image in enumerate(data.images)
+            ],
+        )
+
+
+def create(conn: psycopg.Connection, data: EventIn) -> dict[str, Any]:
+    """
+    Crée un événement. Sans slug demandé, il vient du titre et reçoit un suffixe numérique si
+    l'adresse existe déjà ; avec un slug explicite déjà pris, lève `SlugTaken`.
+    """
+    base = data.slug or slugify(data.title)
+    attempts = 1 if data.slug else MAX_SLUG_ATTEMPTS
+    for attempt in range(1, attempts + 1):
+        try:
+            with conn.transaction():  # point de sauvegarde : l'échec n'annule pas le reste
+                row = conn.execute(
+                    """
+                    INSERT INTO events (slug, type, title, title_en, summary, summary_en, body,
+                                        body_en, game, location, prize, prize_en, cover_url,
+                                        starts_at, ends_at, is_cancelled, registration_status,
+                                        registration_url, stream_url, bracket_url, published_at)
+                    VALUES (%(slug)s, %(type)s, %(title)s, %(title_en)s, %(summary)s,
+                            %(summary_en)s, %(body)s, %(body_en)s, %(game)s, %(location)s,
+                            %(prize)s, %(prize_en)s, %(cover_url)s, %(starts_at)s, %(ends_at)s,
+                            %(is_cancelled)s, %(registration_status)s, %(registration_url)s,
+                            %(stream_url)s, %(bracket_url)s,
+                            CASE WHEN %(is_published)s THEN now() END)
+                    RETURNING id
+                    """,
+                    {**_fields(data), "slug": candidate_slug(base, attempt)},
+                ).fetchone()
+                assert row is not None
+                _replace_content(conn, row["id"], data)
+        except UniqueViolation:
+            continue
+        conn.commit()
+        created = get_admin(conn, row["id"])
+        assert created is not None
+        return created
+    raise SlugTaken(base)
+
+
+def update(conn: psycopg.Connection, event_id: UUID, data: EventIn) -> dict[str, Any] | None:
+    """Modifie un événement ; le slug ne change que s'il est explicitement fourni. La date de
+    publication est celle de la première publication (un brouillon repassé en ligne la garde)."""
+    try:
+        with conn.transaction():
+            row = conn.execute(
+                """
+                UPDATE events
+                SET type = %(type)s, title = %(title)s, title_en = %(title_en)s,
+                    summary = %(summary)s, summary_en = %(summary_en)s, body = %(body)s,
+                    body_en = %(body_en)s, game = %(game)s, location = %(location)s,
+                    prize = %(prize)s, prize_en = %(prize_en)s, cover_url = %(cover_url)s,
+                    starts_at = %(starts_at)s, ends_at = %(ends_at)s,
+                    is_cancelled = %(is_cancelled)s,
+                    registration_status = %(registration_status)s,
+                    registration_url = %(registration_url)s, stream_url = %(stream_url)s,
+                    bracket_url = %(bracket_url)s, slug = COALESCE(%(slug)s, slug),
+                    published_at = CASE WHEN %(is_published)s
+                                        THEN COALESCE(published_at, now()) END,
+                    updated_at = now()
+                WHERE id = %(id)s
+                RETURNING id
+                """,
+                {**_fields(data), "slug": data.slug, "id": event_id},
+            ).fetchone()
+            if row:
+                _replace_content(conn, event_id, data)
+    except UniqueViolation as error:
+        raise SlugTaken(data.slug or "") from error
+    conn.commit()
+    return get_admin(conn, row["id"]) if row else None
+
+
+def delete(conn: psycopg.Connection, event_id: UUID) -> bool:
+    deleted = conn.execute("DELETE FROM events WHERE id = %s RETURNING id", (event_id,)).fetchone()
+    conn.commit()
+    return deleted is not None

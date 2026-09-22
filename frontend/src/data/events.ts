@@ -1,0 +1,207 @@
+import type { Locale } from "@/i18n/translations";
+import { api } from "./http";
+
+/**
+ * Types d'événement, dans l'ordre d'affichage des filtres. Point isolé : à garder aligné sur
+ * EVENT_TYPES côté backend (app/models/event.py) ; les libellés publics sont dans
+ * i18n/translations.ts (`events.types`), ceux de l'admin ci-dessous.
+ */
+export const EVENT_TYPES = ["tournament", "internal", "contest", "community"] as const;
+export type EventType = (typeof EVENT_TYPES)[number];
+export const TYPE_LABEL: Record<EventType, string> = {
+  tournament: "Tournoi",
+  internal: "Compétition interne",
+  contest: "Concours",
+  community: "Animation communautaire",
+};
+
+/** Statut déduit des dates par le backend (jamais saisi). */
+export type Phase = "upcoming" | "ongoing" | "past";
+export type RegistrationStatus = "soon" | "open" | "closed";
+export const REGISTRATION_STATUSES = ["soon", "open", "closed"] as const;
+export const REGISTRATION_LABEL: Record<RegistrationStatus, string> = {
+  soon: "Bientôt ouvertes",
+  open: "Ouvertes",
+  closed: "Closes",
+};
+
+/** Formats de phase (alignés sur STAGE_FORMATS côté backend). */
+export const STAGE_FORMATS = ["single_elimination", "double_elimination", "round_robin"] as const;
+export type StageFormat = (typeof STAGE_FORMATS)[number];
+export const FORMAT_LABEL: Record<StageFormat, string> = {
+  single_elimination: "Élimination directe",
+  double_elimination: "Double élimination",
+  round_robin: "Poules",
+};
+
+export type BracketSide = "winners" | "losers" | "final" | "group";
+/** Un match, repéré par ses coordonnées (cf. backend services/brackets.py). */
+export type Match = {
+  bracket: BracketSide;
+  group_name: string | null;
+  round_no: number;
+  match_no: number;
+  a_name: string | null;
+  b_name: string | null;
+  a_score: number | null;
+  b_score: number | null;
+  winner: "a" | "b" | null;
+  is_bye: boolean;
+};
+export type StandingRow = {
+  name: string;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  score_for: number;
+  score_against: number;
+  points: number;
+};
+export type GroupStanding = { group_name: string; rows: StandingRow[] };
+export type Stage = { name: string; name_en: string | null; format: StageFormat; matches: Match[] };
+export type StageOut = Stage & { standings: GroupStanding[] };
+/** Ligne du podium / classement ; `place_to` = fin d'une plage partagée (5 à 8 pour les quarts de finale). */
+export type Result = { place: number; place_to: number | null; name: string; detail: string | null };
+export type EventImage = { url: string; caption: string | null };
+
+/** Aperçu d'un événement (listes). Les noms suivent l'API (snake_case). */
+export type EventSummary = {
+  id: string;
+  slug: string;
+  type: EventType;
+  title: string;
+  title_en: string | null;
+  summary: string | null;
+  summary_en: string | null;
+  game: string | null;
+  location: string | null;
+  cover_url: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  is_cancelled: boolean;
+  phase: Phase;
+  registration_status: RegistrationStatus | null;
+  /** Lien du stream (live ou replay). */
+  stream_url: string | null;
+  has_bracket: boolean;
+  has_results: boolean;
+};
+export type EventDetail = EventSummary & {
+  body: string;
+  body_en: string | null;
+  prize: string | null;
+  prize_en: string | null;
+  registration_url: string | null;
+  bracket_url: string | null;
+  stages: StageOut[];
+  results: Result[];
+  images: EventImage[];
+};
+export type EventAdminSummary = EventSummary & { published_at: string | null; updated_at: string };
+export type EventAdmin = EventDetail & { published_at: string | null; created_at: string; updated_at: string };
+
+/** Contenu envoyé à la création / modification (les dates sont des ISO 8601 avec fuseau). */
+export type EventInput = {
+  title: string;
+  title_en: string | null;
+  type: EventType;
+  summary: string | null;
+  summary_en: string | null;
+  body: string;
+  body_en: string | null;
+  game: string | null;
+  location: string | null;
+  prize: string | null;
+  prize_en: string | null;
+  cover_url: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  is_cancelled: boolean;
+  registration_status: RegistrationStatus | null;
+  registration_url: string | null;
+  stream_url: string | null;
+  bracket_url: string | null;
+  is_published: boolean;
+  slug: string | null;
+  stages: Stage[];
+  results: Result[];
+  images: EventImage[];
+};
+export type BracketRequest = { format: StageFormat; participants: string[]; groups: number };
+
+/** Textes à afficher selon la langue active : repli sur le FR si la version anglaise est vide. */
+export const localizedEvent = (
+  event: Pick<EventSummary, "title" | "title_en" | "summary" | "summary_en">,
+  locale: Locale,
+) => ({
+  title: (locale === "en" && event.title_en) || event.title,
+  summary: (locale === "en" && event.summary_en) || event.summary,
+});
+export const localizedEventDetail = (event: EventDetail, locale: Locale) => ({
+  ...localizedEvent(event, locale),
+  body: (locale === "en" && event.body_en) || event.body,
+  prize: (locale === "en" && event.prize_en) || event.prize,
+});
+export const localizedStageName = (stage: Pick<Stage, "name" | "name_en">, locale: Locale) =>
+  (locale === "en" && stage.name_en) || stage.name;
+
+/** Événement à mettre en avant : ni annulé ni terminé. */
+export const isActive = (event: Pick<EventSummary, "is_cancelled" | "phase">) =>
+  !event.is_cancelled && event.phase !== "past";
+
+// --- Lecture publique ---
+export type EventList = { items: EventSummary[]; total: number };
+export type EventQuery = { phase?: Phase; type?: EventType; includeCancelled?: boolean; limit?: number; offset?: number };
+export const listEvents = (query: EventQuery = {}) => {
+  const params = new URLSearchParams();
+  if (query.phase) params.set("phase", query.phase);
+  if (query.type) params.set("type", query.type);
+  if (query.includeCancelled === false) params.set("include_cancelled", "false");
+  if (query.limit) params.set("limit", String(query.limit));
+  if (query.offset) params.set("offset", String(query.offset));
+  const search = params.toString();
+  return api<EventList>(`/api/events${search ? `?${search}` : ""}`);
+};
+export const getEvent = (slug: string) => api<EventDetail>(`/api/events/${encodeURIComponent(slug)}`);
+
+/**
+ * Ce que met en avant l'accueil : les événements en cours et les prochains à venir (annulés
+ * exclus) ; à défaut des deux, les derniers événements terminés.
+ */
+export async function getHighlights() {
+  const [ongoing, upcoming] = await Promise.all([
+    listEvents({ phase: "ongoing", includeCancelled: false }),
+    listEvents({ phase: "upcoming", includeCancelled: false, limit: 3 }),
+  ]);
+  const quiet = ongoing.items.length + upcoming.items.length === 0;
+  const recent = quiet ? (await listEvents({ phase: "past", includeCancelled: false, limit: 3 })).items : [];
+  return { ongoing: ongoing.items, upcoming: upcoming.items, recent };
+}
+
+// --- Administration ---
+export const adminListEvents = () => api<EventAdminSummary[]>("/api/admin/events");
+export const adminGetEvent = (id: string) => api<EventAdmin>(`/api/admin/events/${id}`);
+export const adminCreateEvent = (input: EventInput) =>
+  api<EventAdmin>("/api/admin/events", { method: "POST", json: input });
+export const adminUpdateEvent = (id: string, input: EventInput) =>
+  api<EventAdmin>(`/api/admin/events/${id}`, { method: "PUT", json: input });
+export const adminDeleteEvent = (id: string) => api<void>(`/api/admin/events/${id}`, { method: "DELETE" });
+export const adminGenerateBracket = (request: BracketRequest) =>
+  api<Match[]>("/api/admin/events/bracket", { method: "POST", json: request });
+/** Recalcule un tableau (vainqueurs, qualifiés) sans l'enregistrer : appelé dès qu'un match est renseigné. */
+export const adminPropagateBracket = (format: StageFormat, matches: Match[]) =>
+  api<Match[]>("/api/admin/events/bracket/propagate", { method: "POST", json: { format, matches } });
+
+/**
+ * Durée d'un événement sans heure de fin, en heures. Miroir de DEFAULT_DURATION_HOURS côté
+ * backend (services/events.py) : ne sert qu'à l'aperçu de l'administration, le statut réel est
+ * calculé par le serveur.
+ */
+export const DEFAULT_DURATION_HOURS = 3;
+
+export function computePhase(startsAt: Date, endsAt: Date | null, now = new Date()): Phase {
+  if (startsAt > now) return "upcoming";
+  const end = endsAt ?? new Date(startsAt.getTime() + DEFAULT_DURATION_HOURS * 3_600_000);
+  return now < end ? "ongoing" : "past";
+}

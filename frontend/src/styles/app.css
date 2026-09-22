@@ -373,3 +373,107 @@
 .video-facade {
   background-image: linear-gradient(135deg, var(--secondary), var(--surface) 55%, var(--border));
 }
+
+
+/*
+  Arbre d'un tournoi (page d'un événement). Une colonne par ronde ; dans chaque colonne, les
+  cases se partagent la même hauteur : un match tombe donc pile entre les deux qui l'alimentent.
+  Les traits sont dessinés par les cases (voir components/events/Bracket.tsx) :
+  - data-flow="pair"     : deux matchs → un match (coude vers la ronde suivante) ;
+  - data-flow="straight" : un match → un match (trait droit) ;
+  - data-from="pair"     : reçoit un coude de la ronde précédente (demi-trait d'arrivée).
+*/
+.bracket {
+  --bracket-line: color-mix(in oklch, var(--foreground) 30%, transparent);
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  padding-bottom: 0.75rem;
+}
+.bracket:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.bracket-col {
+  display: flex;
+  width: 210px;
+  flex-shrink: 0;
+  flex-direction: column;
+}
+.bracket-round {
+  margin-bottom: 0.75rem;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.bracket-slots {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.bracket-slot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 5.25rem;
+  align-items: center;
+  padding-block: 0.25rem;
+}
+.bracket-col[data-flow="pair"] .bracket-slot::after,
+.bracket-col[data-flow="straight"] .bracket-slot::after,
+.bracket-col[data-from="pair"] .bracket-slot::before {
+  content: "";
+  position: absolute;
+  border: 0 solid var(--bracket-line);
+}
+.bracket-col[data-flow="pair"] .bracket-slot::after {
+  left: 100%;
+  width: 12px;
+  border-right-width: 1px;
+}
+.bracket-col[data-flow="pair"] .bracket-slot:nth-child(odd)::after {
+  top: 50%;
+  height: 50%;
+  border-top-width: 1px;
+}
+.bracket-col[data-flow="pair"] .bracket-slot:nth-child(even)::after {
+  bottom: 50%;
+  height: 50%;
+  border-bottom-width: 1px;
+}
+.bracket-col[data-flow="straight"] .bracket-slot::after {
+  left: 100%;
+  top: 50%;
+  width: 24px;
+  border-top-width: 1px;
+}
+.bracket-col[data-from="pair"] .bracket-slot::before {
+  right: 100%;
+  top: 50%;
+  width: 12px;
+  border-top-width: 1px;
+}
+
+
+/*
+  Podium des résultats (page d'un événement) : chaque marche est teintée de sa médaille
+  (or / argent / bronze, jetons --color-medal-* de theme.css). La disposition en escalier
+  (2e à gauche, 1re au centre, 3e à droite) est dans components/events/ResultsAndGallery.tsx.
+*/
+.podium-step {
+  --medal: var(--color-medal-silver);
+  border: 1px solid color-mix(in oklch, var(--medal) 40%, var(--border));
+  border-top: 3px solid var(--medal);
+  background: linear-gradient(180deg, color-mix(in oklch, var(--medal) 13%, var(--surface)), var(--surface) 75%);
+}
+.podium-step[data-place="1"] {
+  --medal: var(--color-medal-gold);
+}
+.podium-step[data-place="3"] {
+  --medal: var(--color-medal-bronze);
+}
+.podium-medal {
+  color: var(--medal);
+}

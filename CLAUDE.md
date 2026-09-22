@@ -5,10 +5,27 @@ Site web pour « Le Cercle », structure esport League of Legends (France).
 Développeur solo : Erwann « R-One » Lesech. Fondateur / client : Antoine
 « Aton ».
 
-Document de référence contractuel : `docs/DAT_Le_Cercle_v1.3.docx`
-(Document d'Architecture Technique). En cas de doute sur une
-fonctionnalité ou son périmètre, ce document fait foi — ne pas
-improviser une fonctionnalité qui n'y figure pas.
+Document de référence : `docs/DAT_Le_Cercle_v1.3.docx` (Document
+d'Architecture Technique). Il fixe le **minimum structurant** — les modules,
+l'architecture et les contraintes techniques —, pas un plan à suivre à la
+lettre. Le développeur (Erwann) a **carte libre** pour faire évoluer le site
+comme il l'entend : champs, options, présentation, ergonomie, petites
+fonctionnalités en plus de celles du DAT, dès lors qu'elles restent dans
+l'esprit du projet et de la DA. Le DAT n'est donc pas une liste limitative :
+ne pas refuser une amélioration parce qu'elle n'y figure pas.
+
+Conséquences pour Claude Code :
+- Face à un choix que le DAT ne tranche pas, décider avec bon sens (et
+  proposer un avis argumenté) plutôt que de bloquer ou de tout demander.
+- Quand on s'écarte ou qu'on complète le DAT, le noter en une phrase dans ce
+  fichier (« décision développeur du <date> », comme plus bas), de façon isolée
+  et réversible, pour pouvoir en parler au client. Le DAT reste la base des
+  échanges contractuels avec lui : ces écarts sont à lui présenter, pas à
+  cacher.
+- Les garde-fous de ce fichier restent en vigueur : périmètre Lot 1 (pas de
+  Lot 2/3), contraintes d'architecture critiques, et la liste « Ce que Claude
+  Code ne doit jamais faire sans confirmation explicite » (dépendances,
+  paiement, `docker-compose.yml` de production, secrets).
 
 ## Statut du projet
 Le développement du Lot 1 a démarré SANS validation finale du client sur
@@ -79,6 +96,15 @@ avec le client puisque ça s'écarte du DAT signé.
    (fiche par créateur + badge « En direct » quand pertinent), pas une
    page qui n'existe que quand quelqu'un est en live.
 
+   Décision développeur du 2026-09-21 : la fiche créateur ajoute au DAT une
+   spécialité et une présentation FR/EN, des liens vers d'autres réseaux
+   (YouTube, X, Instagram, TikTok, Discord, site — `SOCIAL_NETWORKS`, backend
+   et frontend), une visibilité et un ordre ; l'encart « En direct » figure en
+   tête de la page Créateurs et dans le Hero de l'accueil. Twitch reste la
+   seule plateforme suivie en live (point ouvert n°11) — à valider avec le
+   client. L'abonnement EventSub reste inactif tant que Twitch n'est pas
+   configuré : cf. `docs/createurs-twitch.md`.
+
 4. **CMS : Option A (minimale)** — gestion des posts Actualités/
    Événements uniquement (CRUD + média). Partenaires et Créateurs :
    liste simple (nom, logo/avatar, lien), sans éditeur de mise en page.
@@ -86,6 +112,14 @@ avec le client puisque ça s'écarte du DAT signé.
    niveau (principal / officiel / soutien, isolé dans `PARTNER_TIERS`,
    backend et frontend), une présentation FR/EN et une visibilité — à
    valider avec le client (cf. Points ouverts du classeur de mapping).
+   Décision développeur du 2026-09-21 : les événements ont leur propre
+   modèle (tables `events`, `event_stages`, `event_matches`, `event_results`,
+   `event_images`) plutôt que `posts.kind = 'event'` — statut déduit des dates,
+   bracket saisi dans l'administration (élimination directe, double élimination,
+   poules, classement libre), podium et visuels, mise en avant à l'accueil.
+   Le bracket est repéré par coordonnées pour qu'un futur import (Challonge,
+   start.gg…) écrive dans les mêmes tables. À valider avec le client (cf.
+   `docs/evenements.md`).
    Ne pas construire un système de menu dynamique ni un CMS headless
    complet.
 
@@ -130,7 +164,12 @@ avec le client puisque ça s'écarte du DAT signé.
   validation manuelle si le client le demande.
 - **Deux effets de fluidité (transition de page vs carrousel de
   contenu)** → ne pas les développer avant validation sur maquette avec
-  le client, pour éviter de refaire le travail deux fois.
+  le client, pour éviter de refaire le travail deux fois. Exception,
+  décision développeur du 2026-09-21 : le bandeau des événements « en
+  cours » (page Events, Hero d'accueil) est un petit carrousel — un élément à
+  la fois, flèches, pause, arrêt au survol, `prefers-reduced-motion` respecté
+  (`hooks/useCarousel.ts`, `components/events/`). Le défilement continu
+  de blocs et la transition de page restent à valider.
 - **Fréquence de rafraîchissement du classement** → démarrer à 15
   minutes (`RIOT_SYNC_INTERVAL_SECONDS`, intervalle de la tâche périodique
   du backend), ajustable sans redéploiement.

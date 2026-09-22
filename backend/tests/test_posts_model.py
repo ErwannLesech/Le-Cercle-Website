@@ -2,7 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.models.post import PostIn
-from app.services.posts import SLUG_MAX_LENGTH, _candidate, slugify
+from app.services.posts import SLUG_MAX_LENGTH, candidate_slug, slugify
 
 
 def test_slugify_retire_accents_ponctuation_et_espaces() -> None:
@@ -20,8 +20,8 @@ def test_slugify_respecte_la_longueur_maximale() -> None:
 
 def test_suffixe_numerique_respecte_la_longueur_maximale() -> None:
     base = slugify("a" * 500)
-    assert _candidate(base, 1) == base
-    candidate = _candidate(base, 12)
+    assert candidate_slug(base, 1) == base
+    candidate = candidate_slug(base, 12)
     assert candidate.endswith("-12") and len(candidate) <= SLUG_MAX_LENGTH
 
 

@@ -11,6 +11,14 @@ class Settings(BaseSettings):
     discord_client_secret: str = ""
     twitch_client_id: str = ""
     twitch_client_secret: str = ""
+    # --- Créateurs : statut « En direct » via Twitch EventSub (webhooks) ---
+    # Adresse PUBLIQUE en https:// que Twitch appelle : https://<domaine>/api/twitch/eventsub.
+    # Secret partagé (10 à 100 caractères) qui signe chaque notification. Tant que l'un des
+    # deux (ou les identifiants Twitch ci-dessus) manque, le suivi est simplement inactif :
+    # le roster fonctionne, seul le badge « En direct » n'est pas automatique
+    # (cf. docs/createurs-twitch.md).
+    twitch_eventsub_callback_url: str = ""
+    twitch_eventsub_secret: str = ""
 
     # --- Connexion Discord (OAuth2, scope `identify` uniquement) ---
     # URL de retour déclarée dans le portail développeur Discord. En développement

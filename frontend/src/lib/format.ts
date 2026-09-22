@@ -19,3 +19,39 @@ export function initialsOf(name: string): string {
     words.length > 1 ? [words[0], words[1]].map((w) => Array.from(w)[0]) : Array.from(words[0] ?? "?").slice(0, 2);
   return letters.join("").toUpperCase();
 }
+
+const intlLocale = (locale: "fr" | "en") => (locale === "fr" ? "fr-FR" : "en-GB");
+
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+/**
+ * Quand a lieu un événement, dans le fuseau du visiteur : « sam. 3 oct. 2026 · 19:00 »,
+ * « … · 19:00 – 22:00 » (même jour) ou « 3 oct. 2026, 19:00 → 5 oct. 2026, 22:00 » (plusieurs jours).
+ */
+export function formatEventWhen(startIso: string, endIso: string | null, locale: "fr" | "en"): string {
+  const start = new Date(startIso);
+  const end = endIso ? new Date(endIso) : null;
+  const tag = intlLocale(locale);
+  const day = new Intl.DateTimeFormat(tag, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const shortDay = new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric" });
+  const time = new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit" });
+  if (!end) return `${day.format(start)} · ${time.format(start)}`;
+  if (sameDay(start, end)) return `${day.format(start)} · ${time.format(start)} – ${time.format(end)}`;
+  return `${shortDay.format(start)}, ${time.format(start)} → ${shortDay.format(end)}, ${time.format(end)}`;
+}
+
+/** Jour et mois abrégé d'une date, pour les pastilles de calendrier : { day: "03", month: "oct." }. */
+export function dayMonth(iso: string, locale: "fr" | "en"): { day: string; month: string } {
+  const date = new Date(iso);
+  return {
+    day: String(date.getDate()).padStart(2, "0"),
+    month: new Intl.DateTimeFormat(intlLocale(locale), { month: "short" }).format(date),
+  };
+}
+
+/** Temps restant découpé en jours / heures / minutes (jamais négatif). */
+export function countdownParts(ms: number): { days: number; hours: number; minutes: number } {
+  const total = Math.max(0, Math.floor(ms / 60_000));
+  return { days: Math.floor(total / 1440), hours: Math.floor((total % 1440) / 60), minutes: total % 60 };
+}

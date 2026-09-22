@@ -1,11 +1,15 @@
-import { ArrowUpRight, Radio, Twitch } from "lucide-react";
+import { ArrowUpRight, Radio } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n } from "@/contexts/AppProviders";
-import { getCreators, getEvents, getLadder } from "@/data/api";
+import { getLadder } from "@/data/api";
+import { useHighlights } from "@/hooks/useEvents";
+import { EventRow } from "@/components/events/EventCards";
 import { listPartners } from "@/data/partners";
 import { listPosts } from "@/data/posts";
 import { ROLE_KEYS } from "@/data/recruitment";
 import { useAsync } from "@/hooks/useAsync";
+import { useCreators } from "@/hooks/useCreators";
+import { CreatorCard } from "@/components/creators/CreatorCards";
 import { PartnerLogo } from "@/components/partners/PartnerCards";
 import { PostCard } from "@/components/news/PostCard";
 import { useMockData } from "@/hooks/useMockData";
@@ -47,40 +51,22 @@ export function NewsSection() {
   );
 }
 
+/** Nombre d'événements listés sur l'accueil ; le reste est sur la page Events. */
+const HOME_EVENTS = 4;
+
 export function EventsSection() {
-  const { locale, t } = useI18n();
-  const items = useMockData(getEvents, []);
+  const { t } = useI18n();
+  const { ongoing, upcoming, recent } = useHighlights();
+  const items = [...ongoing, ...upcoming, ...recent].slice(0, HOME_EVENTS);
+  // Aucun événement publié (ou API injoignable) : la section disparaît plutôt que d'afficher un vide.
+  if (items.length === 0) return null;
   return (
     <Reveal>
       <section className="site-section site-container">
         <SectionHeader index="02" title={t.sections.events} viewAllHref="/events" />
         <div className="border-t border-border">
-          {items.map((item) => (
-            <article
-              key={item.id}
-              className="grid grid-cols-[58px_1fr] gap-4 border-b border-border py-5 sm:grid-cols-[72px_1fr_auto] sm:items-center"
-            >
-              <time className="text-center">
-                <b className="block font-display text-3xl leading-none">{item.day}</b>
-                <small className="text-[10px] text-muted-foreground">{item.month}</small>
-              </time>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-display text-xl">{item.title[locale]}</h3>
-                  <span className="rounded-sm border border-border px-2 py-1 text-[10px] text-muted-foreground">{item.game}</span>
-                  <span className={item.status === "open" ? "status-chip status-open" : "status-chip"}>
-                    {item.status === "open" ? t.statusOpen : t.statusUpcoming}
-                  </span>
-                </div>
-              </div>
-              <Link
-                to="/events"
-                className="col-start-2 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground sm:col-auto"
-              >
-                {t.bracket}
-                <ArrowUpRight className="size-3.5" />
-              </Link>
-            </article>
+          {items.map((event) => (
+            <EventRow key={event.id} event={event} />
           ))}
         </div>
       </section>
@@ -151,32 +137,22 @@ export function LadderSection() {
   );
 }
 
+/** Nombre de créateurs montrés sur l'accueil (une rangée) ; le reste est sur la page Créateurs. */
+const HOME_CREATORS = 4;
+
 export function CreatorsSection() {
   const { t } = useI18n();
-  const creators = useMockData(getCreators, []);
+  const { creators } = useCreators();
+  // Aucun créateur publié (ou API injoignable) : la section disparaît plutôt que d'afficher un vide.
+  if (!creators || creators.length === 0) return null;
   return (
     <Reveal>
       <section className="site-section site-container">
         <SectionHeader index="04" title={t.sections.creators} viewAllHref="/createurs" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {creators.map((c) => (
-            <article key={c.id} className="border border-border bg-surface p-5 transition-colors hover:border-foreground">
-              <div className="flex items-start justify-between">
-                <span className="grid size-16 place-items-center rounded-full bg-secondary font-display text-xl">{c.initials}</span>
-                {c.live && (
-                  <span className="inline-flex items-center gap-1 text-[9px] font-bold text-primary">
-                    <Radio className="size-3 animate-pulse" />
-                    {t.live}
-                  </span>
-                )}
-              </div>
-              <h3 className="mt-8 font-display text-2xl">{c.handle}</h3>
-              <p className="mt-1 text-xs text-muted-foreground">{c.game}</p>
-              <a href={c.url} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-sm font-medium hover:text-primary">
-                <Twitch className="size-4" />
-                {t.twitch}
-              </a>
-            </article>
+          {/* Les créateurs en direct passent en premier (ordre de l'API). */}
+          {creators.slice(0, HOME_CREATORS).map((creator) => (
+            <CreatorCard key={creator.id} creator={creator} compact />
           ))}
         </div>
       </section>

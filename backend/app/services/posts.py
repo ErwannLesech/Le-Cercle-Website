@@ -46,7 +46,7 @@ def slugify(text: str) -> str:
     return slug or "post"
 
 
-def _candidate(base: str, attempt: int) -> str:
+def candidate_slug(base: str, attempt: int) -> str:
     if attempt == 1:
         return base
     suffix = f"-{attempt}"
@@ -125,7 +125,7 @@ def create(conn: psycopg.Connection, kind: Kind, data: PostIn, author_id: UUID) 
                     {
                         **_fields(data),
                         "kind": kind,
-                        "slug": _candidate(base, attempt),
+                        "slug": candidate_slug(base, attempt),
                         "author_id": author_id,
                     },
                 ).fetchone()
