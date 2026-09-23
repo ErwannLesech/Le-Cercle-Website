@@ -138,9 +138,15 @@ Riot — sans clé, donc hors quota. Si Riot change son arborescence, un seul fi
 
 ## Données (à reporter dans `Mapping_BDD_Le_Cercle`)
 
-- `teams` — slug, nom, jeu, division, logo, présentation FR/EN, ordre, visibilité.
+- `teams` — slug, nom, jeu, division, devise FR/EN, logo, bandeau, présentation FR/EN,
+  date de création, ordre, visibilité.
 - `players` — équipe, pseudo, poste (10 valeurs), remplaçant, avatar, pays, présentation
-  FR/EN, réseaux (jsonb), date d'arrivée, ordre, visibilité. **Aucune donnée d'état civil.**
+  FR/EN, récit facultatif (phrase signature FR/EN, champions fétiches en jsonb, moment
+  marquant FR/EN, arrivée au Cercle FR/EN), réseaux (jsonb), date d'arrivée, ordre,
+  visibilité. **Aucune donnée d'état civil.**
+- `team_milestones` — chronologie d'une équipe saisie par l'administration : date,
+  nature, titre FR/EN, détail FR/EN, compétition, place (et plage de places), lien,
+  ordre, visibilité (cf. `docs/equipes.md`).
 - `riot_accounts` — joueur rattaché (facultatif), compte principal, PUUID, Riot ID,
   plateforme, icône, niveau, cache SoloQ (palier, division, LP, V/D, série, champions
   récents), partie en cours, horodatages et dernière erreur.

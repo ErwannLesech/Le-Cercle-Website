@@ -9,6 +9,8 @@ import { News } from "@/pages/News";
 import { NewsDetail } from "@/pages/NewsDetail";
 import { Partners } from "@/pages/Partners";
 import { Creators } from "@/pages/Creators";
+import { Teams } from "@/pages/Teams";
+import { TeamDetail } from "@/pages/TeamDetail";
 import { Events } from "@/pages/Events";
 import { EventDetail } from "@/pages/EventDetail";
 import { Login } from "@/pages/Login";
@@ -19,6 +21,10 @@ import { AdminPostEditor } from "@/pages/admin/AdminPostEditor";
 import { AdminPartners } from "@/pages/admin/AdminPartners";
 import { AdminPartnerEditor } from "@/pages/admin/AdminPartnerEditor";
 import { AdminCreators } from "@/pages/admin/AdminCreators";
+import { AdminTeams } from "@/pages/admin/AdminTeams";
+import { AdminTeamEditor } from "@/pages/admin/AdminTeamEditor";
+import { AdminPlayers } from "@/pages/admin/AdminPlayers";
+import { AdminPlayerEditor } from "@/pages/admin/AdminPlayerEditor";
 import { AdminCreatorEditor } from "@/pages/admin/AdminCreatorEditor";
 import { AdminEvents } from "@/pages/admin/AdminEvents";
 import { AdminEventEditor } from "@/pages/admin/AdminEventEditor";
@@ -45,10 +51,18 @@ function App() {
                 <Route path="evenements" element={<AdminEvents />} />
                 <Route path="evenements/nouveau" element={<AdminEventEditor />} />
                 <Route path="evenements/:id" element={<AdminEventEditor />} />
+                <Route path="equipes" element={<AdminTeams />} />
+                <Route path="equipes/nouveau" element={<AdminTeamEditor />} />
+                <Route path="equipes/:id" element={<AdminTeamEditor />} />
+                <Route path="joueurs" element={<AdminPlayers />} />
+                <Route path="joueurs/nouveau" element={<AdminPlayerEditor />} />
+                <Route path="joueurs/:id" element={<AdminPlayerEditor />} />
                 <Route path="createurs" element={<AdminCreators />} />
                 <Route path="createurs/nouveau" element={<AdminCreatorEditor />} />
                 <Route path="createurs/:id" element={<AdminCreatorEditor />} />
               </Route>
+              <Route path="/equipes" element={<Teams />} />
+              <Route path="/equipes/:slug" element={<TeamDetail />} />
               <Route path="/events" element={<Events />} />
               <Route path="/events/:slug" element={<EventDetail />} />
               <Route path="/classement" element={<ComingSoon page="ladder" />} />

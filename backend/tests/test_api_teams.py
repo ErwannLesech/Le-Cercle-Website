@@ -138,6 +138,34 @@ def test_rang_du_compte_principal_visible_sur_la_fiche(
     assert account_out["emblem_url"] is not None
 
 
+def test_rangs_soloq_et_flex_servis_avec_le_joueur(admin: TestClient, db_conn: Any) -> None:
+    """La fiche d'un joueur montre les deux files ; le classement, lui, reste SoloQ."""
+    team = create_team(admin)
+    player = create_player(admin, team_id=team["id"], position="mid")
+    account = admin.post(
+        "/api/admin/riot/accounts",
+        json={"riot_id": "R-One#EUW", "player_id": player["id"], "is_main": True},
+    ).json()
+    for queue, tier, division, points in [
+        ("RANKED_FLEX_SR", "PLATINUM", "II", 30),
+        ("RANKED_SOLO_5x5", "DIAMOND", "I", 64),
+    ]:
+        db_conn.execute(
+            "INSERT INTO riot_ranks (account_id, queue, tier, division, league_points, wins, losses)"
+            " VALUES (%s, %s, %s, %s, %s, 10, 5)",
+            (account["id"], queue, tier, division, points),
+        )
+
+    [listed] = admin.get("/api/teams").json()
+    [served] = listed["players"][0]["accounts"]
+
+    # La SoloQ d'abord, la Flex ensuite.
+    assert [rank["queue_key"] for rank in served["ranks"]] == ["soloq", "flex"]
+    assert served["ranks"][0]["emblem_url"] is not None
+    # Le classement, lui, ne charge pas les rangs par file : il lit le cache SoloQ du compte.
+    assert admin.get("/api/ladder").json()[0]["ranks"] == []
+
+
 def test_joueur_masque_absent_du_site(admin: TestClient) -> None:
     team = create_team(admin)
     create_player(admin, team_id=team["id"], is_visible=False)
@@ -171,6 +199,107 @@ def test_equipe_inconnue(client: TestClient) -> None:
     assert client.get("/api/teams/inconnue").status_code == 404
 
 
+# --- Chronologie ------------------------------------------------------------
+
+
+def milestone(**overrides: Any) -> dict[str, Any]:
+    return {"happened_on": "2026-02-01", "title": "Création de l’équipe", **overrides}
+
+
+def test_chronologie_enregistree_avec_l_equipe(admin: TestClient) -> None:
+    team = create_team(
+        admin,
+        milestones=[
+            milestone(kind="founding"),
+            milestone(
+                kind="result",
+                happened_on="2026-06-14",
+                title="Vainqueur de la Coupe",
+                competition="Coupe de France",
+                place=1,
+            ),
+        ],
+    )
+
+    fetched = admin.get(f"/api/teams/{team['slug']}").json()
+
+    # Du plus récent au plus ancien : la frise se lit de haut en bas.
+    assert [entry["title"] for entry in fetched["milestones"]] == [
+        "Vainqueur de la Coupe",
+        "Création de l’équipe",
+    ]
+    assert fetched["milestones"][0]["place"] == 1
+
+
+def test_chronologie_remplacee_a_la_modification(admin: TestClient) -> None:
+    team = create_team(admin, milestones=[milestone(title="Premier jalon")])
+
+    updated = admin.put(
+        f"/api/admin/teams/{team['id']}",
+        json={"name": team["name"], "milestones": [milestone(title="Nouveau jalon")]},
+    )
+
+    assert updated.status_code == 200
+    assert [entry["title"] for entry in updated.json()["milestones"]] == ["Nouveau jalon"]
+
+
+def test_jalon_masque_absent_du_site(admin: TestClient) -> None:
+    team = create_team(admin, milestones=[milestone(is_visible=False)])
+    assert admin.get(f"/api/teams/{team['slug']}").json()["milestones"] == []
+    assert len(admin.get("/api/admin/teams").json()[0]["milestones"]) == 1
+
+
+def test_jalon_a_l_envers_refuse(admin: TestClient) -> None:
+    response = admin.post(
+        "/api/admin/teams",
+        json={"name": "Le Cercle", "milestones": [milestone(place=8, place_to=5)]},
+    )
+    assert response.status_code == 422
+
+
+def test_suppression_d_une_equipe_emporte_sa_chronologie(admin: TestClient, db_conn: Any) -> None:
+    team = create_team(admin, milestones=[milestone()])
+    assert admin.delete(f"/api/admin/teams/{team['id']}").status_code == 204
+    assert db_conn.execute("SELECT count(*) AS n FROM team_milestones").fetchone()["n"] == 0
+
+
+# --- Récit d'un joueur ------------------------------------------------------
+
+
+def test_recit_du_joueur_affiche_avec_les_vignettes_de_champions(admin: TestClient) -> None:
+    team = create_team(admin)
+    create_player(
+        admin,
+        team_id=team["id"],
+        quote="On gagne en cercle.",
+        signature_champions=["Lee Sin", "lee sin", "Viego"],
+        highlight="Première finale, 2026.",
+        arrival="Arrivé par le formulaire de recrutement.",
+    )
+
+    [listed] = admin.get("/api/teams").json()
+    [player] = listed["players"]
+
+    # Doublon retiré, libellés conservés, vignette fabriquée depuis Data Dragon.
+    assert [champion["label"] for champion in player["signature_champions"]] == [
+        "Lee Sin",
+        "Viego",
+    ]
+    assert player["signature_champions"][0]["icon_url"].endswith(".png")
+    assert player["quote"] == "On gagne en cercle."
+
+
+def test_fiche_joueur_sans_recit(admin: TestClient) -> None:
+    """Tout le récit est facultatif : les champs restent vides, la fiche reste servie."""
+    team = create_team(admin)
+    create_player(admin, team_id=team["id"])
+
+    [player] = admin.get(f"/api/teams/{team['slug']}").json()["players"]
+
+    assert (player["quote"], player["highlight"], player["arrival"]) == (None, None, None)
+    assert player["signature_champions"] == []
+
+
 # --- Modification et suppression --------------------------------------------
 
 
@@ -191,6 +320,35 @@ def test_modification_d_un_joueur(admin: TestClient) -> None:
     assert updated.json()["socials"] == {"twitch": "https://twitch.tv/rone"}
 
 
+def test_suppression_d_un_joueur_emporte_ses_comptes(admin: TestClient) -> None:
+    """Sans quoi le PUUID resterait pris et le même Riot ID ne pourrait pas revenir."""
+    player = create_player(admin)
+    admin.post(
+        "/api/admin/riot/accounts",
+        json={"riot_id": "R-One#EUW", "player_id": player["id"], "is_main": True},
+    )
+
+    assert admin.delete(f"/api/admin/players/{player['id']}").status_code == 204
+
+    assert admin.get("/api/admin/riot/accounts").json() == []
+    # Et la fiche peut être recréée avec le même compte.
+    again = create_player(admin)
+    recreated = admin.post(
+        "/api/admin/riot/accounts",
+        json={"riot_id": "R-One#EUW", "player_id": again["id"], "is_main": True},
+    )
+    assert recreated.status_code == 201, recreated.text
+
+
+def test_suppression_d_un_joueur_epargne_les_comptes_de_la_communaute(admin: TestClient) -> None:
+    player = create_player(admin)
+    admin.post("/api/admin/riot/accounts", json={"riot_id": "Membre#EUW"})  # sans joueur
+
+    assert admin.delete(f"/api/admin/players/{player['id']}").status_code == 204
+
+    assert [row["riot_id"] for row in admin.get("/api/admin/riot/accounts").json()] == ["Membre#EUW"]
+
+
 def test_suppression_d_une_equipe_conserve_ses_joueurs(admin: TestClient) -> None:
     team = create_team(admin)
     player = create_player(admin, team_id=team["id"])
@@ -199,16 +357,6 @@ def test_suppression_d_une_equipe_conserve_ses_joueurs(admin: TestClient) -> Non
 
     [remaining] = admin.get("/api/admin/players").json()
     assert remaining["id"] == player["id"] and remaining["team_id"] is None
-
-
-def test_suppression_d_un_joueur_conserve_ses_comptes_au_classement(admin: TestClient) -> None:
-    player = create_player(admin)
-    admin.post("/api/admin/riot/accounts", json={"riot_id": "R-One#EUW", "player_id": player["id"]})
-
-    assert admin.delete(f"/api/admin/players/{player['id']}").status_code == 204
-
-    [account] = admin.get("/api/ladder").json()
-    assert account["riot_id"] == "R-One#EUW" and account["player"] is None
 
 
 def test_joueur_inconnu(admin: TestClient) -> None:

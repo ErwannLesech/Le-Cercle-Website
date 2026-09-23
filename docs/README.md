@@ -5,6 +5,8 @@
 - `DAT_Le_Cercle_v1.2.docx` — version précédente, conservée pour
   l'historique
 - Roadmap indicative : voir §9 du DAT
+- `equipes.md` — page Équipes : l'anneau des équipes, la fiche d'une équipe
+  (composition, palmarès, chronologie) et l'administration qui la remplit
 - `joueurs-riot.md` — équipes, fiches joueurs et classement SoloQ :
   comment la base se remplit depuis l'API Riot, à quel rythme, et comment
   déclencher une synchronisation à la main

@@ -8,8 +8,10 @@ from pydantic import ValidationError
 
 from app.db.schema import TABLES
 from app.models.player import (
+    MILESTONE_KINDS,
     PLAYER_POSITIONS,
     PLAYER_SOCIAL_NETWORKS,
+    MilestoneIn,
     PlayerIn,
     PlayerOut,
     TeamIn,
@@ -34,6 +36,13 @@ def player_row(**overrides: object) -> dict:
         "country": "fr",
         "description": None,
         "description_en": None,
+        "quote": None,
+        "quote_en": None,
+        "signature_champions": [],
+        "highlight": None,
+        "highlight_en": None,
+        "arrival": None,
+        "arrival_en": None,
         "socials": {},
         "joined_on": date(2026, 1, 15),
         "sort_order": 0,
@@ -50,6 +59,13 @@ def test_equipe_minimale() -> None:
     team = TeamIn(name="  Le Cercle Academy  ")
     assert team.name == "Le Cercle Academy"
     assert (team.game, team.slug, team.is_visible) == ("League of Legends", None, True)
+    # Devise, banniere, fondation et chronologie sont facultatives.
+    assert (team.tagline, team.banner_url, team.founded_on, team.milestones) == (
+        None,
+        None,
+        None,
+        [],
+    )
 
 
 def test_nom_d_equipe_obligatoire() -> None:
@@ -107,6 +123,49 @@ def test_reseau_avec_adresse_invalide_refuse() -> None:
         PlayerIn(handle="Aton", socials={"twitch": "javascript:alert(1)"})
 
 
+def test_recit_du_joueur_entierement_facultatif() -> None:
+    """Une fiche sans récit reste valide : l'affichage s'adapte à ce qui est rempli."""
+    player = PlayerIn(handle="Aton")
+    assert (player.quote, player.highlight, player.arrival) == (None, None, None)
+    assert player.signature_champions == []
+
+
+def test_champions_signature_nettoyes() -> None:
+    player = PlayerIn(handle="Aton", signature_champions=["  Lee Sin  ", "", "lee sin", "Viego"])
+    # Les vides sautent et les doublons ne comptent qu'une fois (casse ignorée).
+    assert player.signature_champions == ["Lee Sin", "Viego"]
+
+
+def test_trop_de_champions_signature_refuses() -> None:
+    with pytest.raises(ValidationError):
+        PlayerIn(handle="Aton", signature_champions=["Ahri", "Viego", "Yone", "Sett"])
+
+
+# --- Chronologie ------------------------------------------------------------
+
+
+def test_jalon_minimal() -> None:
+    milestone = MilestoneIn(happened_on=date(2026, 2, 1), title="  Création de l'équipe  ")
+    assert milestone.title == "Création de l'équipe"
+    assert (milestone.kind, milestone.place, milestone.is_visible) == ("other", None, True)
+
+
+def test_titre_de_jalon_obligatoire() -> None:
+    with pytest.raises(ValidationError, match="obligatoire"):
+        MilestoneIn(happened_on=date(2026, 2, 1), title="   ")
+
+
+def test_plage_de_places_d_un_jalon() -> None:
+    quarts = MilestoneIn(happened_on=date(2026, 2, 1), title="Quarts", place=5, place_to=8)
+    assert (quarts.place, quarts.place_to) == (5, 8)
+    cinquieme = MilestoneIn(happened_on=date(2026, 2, 1), title="5e", place=5, place_to=5)
+    assert cinquieme.place_to is None  # « 5 à 5 » = la 5e place
+    with pytest.raises(ValidationError, match="envers"):
+        MilestoneIn(happened_on=date(2026, 2, 1), title="Quarts", place=8, place_to=5)
+    with pytest.raises(ValidationError, match="plage de places"):
+        MilestoneIn(happened_on=date(2026, 2, 1), title="Quarts", place_to=8)
+
+
 # --- Affichage --------------------------------------------------------------
 
 
@@ -121,24 +180,63 @@ def test_joueur_sans_compte_riot_reste_affichable() -> None:
     assert PlayerOut.from_row(player_row(position="coach"), []).accounts == []
 
 
+def test_champions_signature_recoivent_leur_vignette() -> None:
+    player = PlayerOut.from_row(player_row(signature_champions=["Lee Sin"]), [])
+    champion = player.signature_champions[0]
+    assert champion.label == "Lee Sin"
+    # Le libellé saisi est conservé tel quel ; l'adresse, elle, suit Data Dragon.
+    assert champion.icon_url is not None and champion.icon_url.endswith(".png")
+
+
+def team_row(**overrides: object) -> dict:
+    row = {
+        "id": uuid4(),
+        "slug": "le-cercle",
+        "name": "Le Cercle",
+        "game": "League of Legends",
+        "division": "LFL2",
+        "tagline": None,
+        "tagline_en": None,
+        "logo_url": None,
+        "banner_url": None,
+        "description": None,
+        "description_en": None,
+        "founded_on": None,
+    }
+    return {**row, **overrides}
+
+
 def test_equipe_affichee_avec_son_effectif() -> None:
-    team_id = uuid4()
-    players = [PlayerOut.from_row(player_row(team_id=team_id), [])]
-    team = TeamOut.from_row(
-        {
-            "id": team_id,
-            "slug": "le-cercle",
-            "name": "Le Cercle",
-            "game": "League of Legends",
-            "division": "LFL2",
-            "logo_url": None,
-            "description": None,
-            "description_en": None,
-        },
-        players,
-    )
+    row = team_row()
+    players = [PlayerOut.from_row(player_row(team_id=row["id"]), [])]
+    team = TeamOut.from_row(row, players)
     assert team.slug == "le-cercle"
     assert [p.handle for p in team.players] == ["R-One"]
+    assert team.milestones == []
+
+
+def test_equipe_affichee_avec_sa_chronologie() -> None:
+    """Un jalon « result » sert à la fois la frise et le palmarès."""
+    team = TeamOut.from_row(
+        team_row(),
+        [],
+        [
+            {
+                "id": uuid4(),
+                "kind": "result",
+                "happened_on": date(2026, 6, 14),
+                "title": "Vainqueur de la Coupe",
+                "title_en": None,
+                "detail": None,
+                "detail_en": None,
+                "competition": "Coupe de France",
+                "place": 1,
+                "place_to": None,
+                "url": None,
+            }
+        ],
+    )
+    assert [milestone.place for milestone in team.milestones] == [1]
 
 
 # --- Cohérence avec la base -------------------------------------------------
@@ -151,6 +249,13 @@ def test_postes_du_modele_alignes_sur_la_base() -> None:
         PLAYER_POSITIONS
     )
     assert f"DEFAULT '{PLAYER_POSITIONS[-1]}'" in check  # le défaut = « other »
+
+
+def test_natures_de_jalon_alignees_sur_la_base() -> None:
+    check = dict(TABLES["team_milestones"])["kind"]
+    allowed = check.split("CHECK (kind IN (")[1].split("))")[0]
+    assert allowed.replace("'", "").replace("\n", "").split(", ") == list(MILESTONE_KINDS)
+    assert f"DEFAULT '{MILESTONE_KINDS[-1]}'" in check  # le défaut = « other »
 
 
 def test_twitch_fait_partie_des_reseaux_d_un_joueur() -> None:

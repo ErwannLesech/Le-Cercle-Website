@@ -6,16 +6,19 @@
   /api/admin exige une session administrateur (401 / 403 sinon).
 */
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
-import { CalendarDays, Handshake, Newspaper, Video } from "lucide-react";
+import { CalendarDays, Handshake, Newspaper, Shield, UserRound, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AppProviders";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { cn } from "@/lib/utils";
 
-// Rubriques du CMS (Option A du DAT : actualités, événements, partenaires, créateurs).
+// Rubriques du CMS (Option A du DAT : actualités, événements, partenaires, créateurs),
+// plus les équipes et les joueurs de la structure (page Équipes).
 const sections = [
   { to: "/admin/actualites", label: "Actualités", icon: Newspaper },
   { to: "/admin/evenements", label: "Événements", icon: CalendarDays },
+  { to: "/admin/equipes", label: "Équipes", icon: Shield },
+  { to: "/admin/joueurs", label: "Joueurs", icon: UserRound },
   { to: "/admin/partenaires", label: "Partenaires", icon: Handshake },
   { to: "/admin/createurs", label: "Créateurs", icon: Video },
 ];

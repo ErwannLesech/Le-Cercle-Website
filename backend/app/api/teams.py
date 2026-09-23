@@ -33,14 +33,37 @@ def _slug_conflict() -> HTTPException:
     return HTTPException(status.HTTP_409_CONFLICT, "Cette adresse (slug) est déjà utilisée.")
 
 
+def _milestones_by_team(
+    conn: psycopg.Connection, *, visible_only: bool = True
+) -> dict[UUID, list[dict[str, Any]]]:
+    """Chronologies de toutes les équipes, en une requête, regroupées par équipe."""
+    grouped: dict[UUID, list[dict[str, Any]]] = {}
+    for row in teams.list_milestones(conn, visible_only=visible_only):
+        grouped.setdefault(row["team_id"], []).append(row)
+    return grouped
+
+
+def _ranks_of(
+    conn: psycopg.Connection, accounts: dict[UUID, list[dict[str, Any]]]
+) -> dict[UUID, list[dict[str, Any]]]:
+    """Rangs (SoloQ et Flex) de tous les comptes du lot, en une requête."""
+    return riot_accounts.ranks_for_accounts(
+        conn, [account["id"] for rows in accounts.values() for account in rows]
+    )
+
+
 def _players_out(
     conn: psycopg.Connection, rows: list[dict[str, Any]], *, visible_only: bool = True
 ) -> list[PlayerOut]:
-    """Joueurs et leurs comptes Riot, en une seule requête de comptes pour tout le lot."""
+    """
+    Joueurs, leurs comptes Riot et les rangs de ces comptes : trois requêtes pour
+    tout le lot, jamais une par joueur.
+    """
     accounts = riot_accounts.list_for_players(
         conn, [row["id"] for row in rows], visible_only=visible_only
     )
-    return [PlayerOut.from_row(row, accounts.get(row["id"], [])) for row in rows]
+    ranks = _ranks_of(conn, accounts)
+    return [PlayerOut.from_row(row, accounts.get(row["id"], []), ranks) for row in rows]
 
 
 # --- Public -----------------------------------------------------------------
@@ -48,14 +71,18 @@ def _players_out(
 
 @public_router.get("/teams")
 def list_teams(conn: Conn) -> list[TeamOut]:
-    """Les équipes visibles et leur effectif."""
+    """Les équipes visibles, leur effectif et leur chronologie."""
     rows = teams.list_teams(conn)
     players = _players_out(conn, teams.list_players(conn))
     by_team: dict[UUID, list[PlayerOut]] = {}
     for player in players:
         if player.team_id is not None:
             by_team.setdefault(player.team_id, []).append(player)
-    return [TeamOut.from_row(row, by_team.get(row["id"], [])) for row in rows]
+    milestones = _milestones_by_team(conn)
+    return [
+        TeamOut.from_row(row, by_team.get(row["id"], []), milestones.get(row["id"], []))
+        for row in rows
+    ]
 
 
 @public_router.get("/teams/{slug}")
@@ -63,7 +90,11 @@ def read_team(slug: str, conn: Conn) -> TeamOut:
     row = teams.get_team_by_slug(conn, slug)
     if row is None or not row["is_visible"]:
         raise _team_not_found()
-    return TeamOut.from_row(row, _players_out(conn, teams.list_players(conn, team_id=row["id"])))
+    return TeamOut.from_row(
+        row,
+        _players_out(conn, teams.list_players(conn, team_id=row["id"])),
+        teams.list_milestones(conn, team_id=row["id"]),
+    )
 
 
 @public_router.get("/players")
@@ -75,15 +106,26 @@ def list_players(conn: Conn, without_team: bool = False) -> list[PlayerOut]:
 # --- Équipes (administration) -----------------------------------------------
 
 
+def _team_admin(conn: psycopg.Connection, row: dict[str, Any]) -> TeamAdmin:
+    """Équipe + sa chronologie complète (jalons masqués compris)."""
+    return TeamAdmin.from_row(
+        row, teams.list_milestones(conn, team_id=row["id"], visible_only=False)
+    )
+
+
 @admin_router.get("/teams")
 def admin_list_teams(conn: Conn, _: AdminUser) -> list[TeamAdmin]:
-    return [TeamAdmin.from_row(row) for row in teams.list_teams(conn, visible_only=False)]
+    milestones = _milestones_by_team(conn, visible_only=False)
+    return [
+        TeamAdmin.from_row(row, milestones.get(row["id"], []))
+        for row in teams.list_teams(conn, visible_only=False)
+    ]
 
 
 @admin_router.post("/teams", status_code=status.HTTP_201_CREATED)
 def admin_create_team(data: TeamIn, conn: Conn, _: AdminUser) -> TeamAdmin:
     try:
-        return TeamAdmin.from_row(teams.create_team(conn, data))
+        return _team_admin(conn, teams.create_team(conn, data))
     except teams.SlugTaken:
         raise _slug_conflict() from None
 
@@ -93,18 +135,19 @@ def admin_read_team(team_id: UUID, conn: Conn, _: AdminUser) -> TeamAdmin:
     row = teams.get_team(conn, team_id)
     if row is None:
         raise _team_not_found()
-    return TeamAdmin.from_row(row)
+    return _team_admin(conn, row)
 
 
 @admin_router.put("/teams/{team_id}")
 def admin_update_team(team_id: UUID, data: TeamIn, conn: Conn, _: AdminUser) -> TeamAdmin:
+    """La chronologie envoyée avec l'équipe REMPLACE l'ancienne (cf. services/teams.py)."""
     try:
         row = teams.update_team(conn, team_id, data)
     except teams.SlugTaken:
         raise _slug_conflict() from None
     if row is None:
         raise _team_not_found()
-    return TeamAdmin.from_row(row)
+    return _team_admin(conn, row)
 
 
 @admin_router.delete("/teams/{team_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -119,8 +162,9 @@ def admin_delete_team(team_id: UUID, conn: Conn, _: AdminUser) -> Response:
 
 
 def _player_admin(conn: psycopg.Connection, row: dict[str, Any]) -> PlayerAdmin:
+    accounts = riot_accounts.list_for_player(conn, row["id"], visible_only=False)
     return PlayerAdmin.from_row(
-        row, riot_accounts.list_for_player(conn, row["id"], visible_only=False)
+        row, accounts, riot_accounts.ranks_for_accounts(conn, [a["id"] for a in accounts])
     )
 
 
@@ -130,7 +174,8 @@ def admin_list_players(conn: Conn, _: AdminUser) -> list[PlayerAdmin]:
     accounts = riot_accounts.list_for_players(
         conn, [row["id"] for row in rows], visible_only=False
     )
-    return [PlayerAdmin.from_row(row, accounts.get(row["id"], [])) for row in rows]
+    ranks = _ranks_of(conn, accounts)
+    return [PlayerAdmin.from_row(row, accounts.get(row["id"], []), ranks) for row in rows]
 
 
 @admin_router.post("/players", status_code=status.HTTP_201_CREATED)
@@ -158,7 +203,7 @@ def admin_update_player(
 
 @admin_router.delete("/players/{player_id}", status_code=status.HTTP_204_NO_CONTENT)
 def admin_delete_player(player_id: UUID, conn: Conn, _: AdminUser) -> Response:
-    """Supprime la fiche ; ses comptes Riot restent au classement, détachés."""
+    """Supprime la fiche ET ses comptes Riot (cf. services/teams.py)."""
     if not teams.delete_player(conn, player_id):
         raise _player_not_found()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -18,14 +18,15 @@ import psycopg
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
-from app.models.player import PLAYER_POSITIONS, PlayerIn, TeamIn
+from app.models.player import PLAYER_POSITIONS, MilestoneIn, PlayerIn, TeamIn
 from app.services.posts import candidate_slug, slugify
 
 MAX_SLUG_ATTEMPTS = 20
 
 SELECT_TEAM = """
-    SELECT t.id, t.slug, t.name, t.game, t.division, t.logo_url, t.description,
-           t.description_en, t.sort_order, t.is_visible, t.created_at,
+    SELECT t.id, t.slug, t.name, t.game, t.division, t.tagline, t.tagline_en, t.logo_url,
+           t.banner_url, t.description, t.description_en, t.founded_on, t.sort_order,
+           t.is_visible, t.created_at,
            (SELECT count(*) FROM players p WHERE p.team_id = t.id) AS player_count
     FROM teams t
 """
@@ -33,8 +34,10 @@ TEAM_ORDER = "ORDER BY t.sort_order, lower(t.name), t.id"
 
 SELECT_PLAYER = """
     SELECT p.id, p.team_id, p.discord_id, p.handle, p.position, p.is_substitute, p.avatar_url,
-           p.country, p.description, p.description_en, p.socials, p.joined_on, p.sort_order,
-           p.is_visible, p.created_at, t.name AS team_name
+           p.country, p.description, p.description_en, p.quote, p.quote_en,
+           p.signature_champions, p.highlight, p.highlight_en, p.arrival, p.arrival_en,
+           p.socials, p.joined_on, p.sort_order, p.is_visible, p.created_at,
+           t.name AS team_name
     FROM players p
     LEFT JOIN teams t ON t.id = p.team_id
 """
@@ -66,7 +69,8 @@ def get_team_by_slug(conn: psycopg.Connection, slug: str) -> dict[str, Any] | No
 
 
 def _team_fields(data: TeamIn) -> dict[str, Any]:
-    return data.model_dump(exclude={"slug"})
+    """Colonnes de la table : la chronologie a sa propre table, le slug son propre calcul."""
+    return data.model_dump(exclude={"slug", "milestones"})
 
 
 def create_team(conn: psycopg.Connection, data: TeamIn) -> dict[str, Any]:
@@ -78,18 +82,21 @@ def create_team(conn: psycopg.Connection, data: TeamIn) -> dict[str, Any]:
             with conn.transaction():  # point de sauvegarde : l'échec n'annule pas le reste
                 row = conn.execute(
                     """
-                    INSERT INTO teams (slug, name, game, division, logo_url, description,
-                                       description_en, sort_order, is_visible)
-                    VALUES (%(slug)s, %(name)s, %(game)s, %(division)s, %(logo_url)s,
-                            %(description)s, %(description_en)s, %(sort_order)s, %(is_visible)s)
+                    INSERT INTO teams (slug, name, game, division, tagline, tagline_en,
+                                       logo_url, banner_url, description, description_en,
+                                       founded_on, sort_order, is_visible)
+                    VALUES (%(slug)s, %(name)s, %(game)s, %(division)s, %(tagline)s,
+                            %(tagline_en)s, %(logo_url)s, %(banner_url)s, %(description)s,
+                            %(description_en)s, %(founded_on)s, %(sort_order)s, %(is_visible)s)
                     RETURNING id
                     """,
                     {**_team_fields(data), "slug": candidate_slug(base, attempt)},
                 ).fetchone()
         except UniqueViolation:
             continue
-        conn.commit()
         assert row is not None
+        replace_milestones(conn, row["id"], data.milestones)
+        conn.commit()
         created = get_team(conn, row["id"])
         assert created is not None
         return created
@@ -103,8 +110,10 @@ def update_team(conn: psycopg.Connection, team_id: UUID, data: TeamIn) -> dict[s
             """
             UPDATE teams
             SET slug = coalesce(%(slug)s, slug), name = %(name)s, game = %(game)s,
-                division = %(division)s, logo_url = %(logo_url)s, description = %(description)s,
-                description_en = %(description_en)s, sort_order = %(sort_order)s,
+                division = %(division)s, tagline = %(tagline)s, tagline_en = %(tagline_en)s,
+                logo_url = %(logo_url)s, banner_url = %(banner_url)s,
+                description = %(description)s, description_en = %(description_en)s,
+                founded_on = %(founded_on)s, sort_order = %(sort_order)s,
                 is_visible = %(is_visible)s
             WHERE id = %(id)s
             RETURNING id
@@ -114,6 +123,8 @@ def update_team(conn: psycopg.Connection, team_id: UUID, data: TeamIn) -> dict[s
     except UniqueViolation:
         conn.rollback()
         raise SlugTaken from None
+    if row is not None:
+        replace_milestones(conn, row["id"], data.milestones)
     conn.commit()
     return get_team(conn, row["id"]) if row else None
 
@@ -123,6 +134,56 @@ def delete_team(conn: psycopg.Connection, team_id: UUID) -> bool:
     deleted = conn.execute("DELETE FROM teams WHERE id = %s RETURNING id", (team_id,)).fetchone()
     conn.commit()
     return deleted is not None
+
+
+# --- Chronologie ------------------------------------------------------------
+
+SELECT_MILESTONE = """
+    SELECT id, team_id, kind, happened_on, title, title_en, detail, detail_en, competition,
+           place, place_to, url, sort_order, is_visible
+    FROM team_milestones
+"""
+# Du plus récent au plus ancien : la frise se lit de haut en bas, l'étape la plus
+# récente en tête (cf. components/teams/TeamTimeline.tsx).
+MILESTONE_ORDER = "ORDER BY happened_on DESC, sort_order DESC, created_at DESC"
+
+
+def list_milestones(
+    conn: psycopg.Connection, *, team_id: UUID | None = None, visible_only: bool = True
+) -> list[dict[str, Any]]:
+    """Jalons d'une équipe, ou de toutes (`team_id` vide) pour un affichage groupé."""
+    filters = []
+    if visible_only:
+        filters.append("is_visible")
+    if team_id is not None:
+        filters.append("team_id = %(team_id)s")
+    where = f"WHERE {' AND '.join(filters)}" if filters else ""
+    return conn.execute(
+        f"{SELECT_MILESTONE} {where} {MILESTONE_ORDER}", {"team_id": team_id}
+    ).fetchall()
+
+
+def replace_milestones(
+    conn: psycopg.Connection, team_id: UUID, milestones: list[MilestoneIn]
+) -> None:
+    """
+    Réécrit toute la chronologie de l'équipe, comme les phases d'un événement : le
+    formulaire de l'équipe envoie la liste complète, il n'y a donc rien à fusionner.
+    Sans commit : l'appelant valide la transaction avec le reste de l'équipe.
+    """
+    conn.execute("DELETE FROM team_milestones WHERE team_id = %s", (team_id,))
+    for milestone in milestones:
+        conn.execute(
+            """
+            INSERT INTO team_milestones (team_id, kind, happened_on, title, title_en, detail,
+                                         detail_en, competition, place, place_to, url,
+                                         sort_order, is_visible)
+            VALUES (%(team_id)s, %(kind)s, %(happened_on)s, %(title)s, %(title_en)s, %(detail)s,
+                    %(detail_en)s, %(competition)s, %(place)s, %(place_to)s, %(url)s,
+                    %(sort_order)s, %(is_visible)s)
+            """,
+            {**milestone.model_dump(), "team_id": team_id},
+        )
 
 
 # --- Joueurs ----------------------------------------------------------------
@@ -165,18 +226,25 @@ def get_player_by_handle(conn: psycopg.Connection, handle: str) -> dict[str, Any
 
 
 def _player_fields(data: PlayerIn) -> dict[str, Any]:
-    return {**data.model_dump(), "socials": Jsonb(data.socials)}
+    return {
+        **data.model_dump(),
+        "socials": Jsonb(data.socials),
+        "signature_champions": Jsonb(data.signature_champions),
+    }
 
 
 def create_player(conn: psycopg.Connection, data: PlayerIn) -> dict[str, Any]:
     row = conn.execute(
         """
         INSERT INTO players (team_id, discord_id, handle, position, is_substitute, avatar_url,
-                             country, description, description_en, socials, joined_on,
-                             sort_order, is_visible)
+                             country, description, description_en, quote, quote_en,
+                             signature_champions, highlight, highlight_en, arrival, arrival_en,
+                             socials, joined_on, sort_order, is_visible)
         VALUES (%(team_id)s, %(discord_id)s, %(handle)s, %(position)s, %(is_substitute)s,
-                %(avatar_url)s, %(country)s, %(description)s, %(description_en)s, %(socials)s,
-                %(joined_on)s, %(sort_order)s, %(is_visible)s)
+                %(avatar_url)s, %(country)s, %(description)s, %(description_en)s, %(quote)s,
+                %(quote_en)s, %(signature_champions)s, %(highlight)s, %(highlight_en)s,
+                %(arrival)s, %(arrival_en)s, %(socials)s, %(joined_on)s, %(sort_order)s,
+                %(is_visible)s)
         RETURNING id
         """,
         _player_fields(data),
@@ -197,7 +265,10 @@ def update_player(
         SET team_id = %(team_id)s, discord_id = %(discord_id)s, handle = %(handle)s,
             position = %(position)s, is_substitute = %(is_substitute)s,
             avatar_url = %(avatar_url)s, country = %(country)s, description = %(description)s,
-            description_en = %(description_en)s, socials = %(socials)s, joined_on = %(joined_on)s,
+            description_en = %(description_en)s, quote = %(quote)s, quote_en = %(quote_en)s,
+            signature_champions = %(signature_champions)s, highlight = %(highlight)s,
+            highlight_en = %(highlight_en)s, arrival = %(arrival)s, arrival_en = %(arrival_en)s,
+            socials = %(socials)s, joined_on = %(joined_on)s,
             sort_order = %(sort_order)s, is_visible = %(is_visible)s, updated_at = now()
         WHERE id = %(id)s
         RETURNING id
@@ -210,9 +281,15 @@ def update_player(
 
 def delete_player(conn: psycopg.Connection, player_id: UUID) -> bool:
     """
-    Supprime la fiche. Ses comptes Riot restent au classement, simplement
-    détachés (`riot_accounts.player_id` repasse à NULL).
+    Supprime la fiche ET ses comptes Riot (avec leurs rangs et leurs parties, en
+    cascade).
+
+    Décision développeur du 2026-09-23 : les comptes étaient auparavant conservés,
+    simplement détachés. Le PUUID étant unique, le même Riot ID revenait alors en
+    doublon et la fiche ne pouvait pas être recréée à l'identique. Les comptes de la
+    communauté ne sont pas concernés : ils n'ont pas de `player_id`.
     """
+    conn.execute("DELETE FROM riot_accounts WHERE player_id = %s", (player_id,))
     deleted = conn.execute(
         "DELETE FROM players WHERE id = %s RETURNING id", (player_id,)
     ).fetchone()

@@ -15,11 +15,12 @@ from datetime import date, datetime
 from typing import Any, Literal, get_args
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models.post import SLUG_PATTERN
 from app.models.riot import RiotAccountOut
 from app.models.validators import clean, http_url, image_url
+from app.services import riot_assets
 
 # Postes et fonctions d'une fiche joueur. Point isolé : cette liste, la contrainte
 # CHECK de `players.position` (app/db/schema.py) et la liste du frontend se
@@ -38,6 +39,98 @@ PLAYER_SOCIAL_NETWORKS: tuple[str, ...] = get_args(PlayerSocialNetwork)
 
 COUNTRY_CODE = re.compile(r"[A-Za-z]{2}")
 
+# Champions fétiches d'une fiche joueur : trois suffisent à camper un style de jeu,
+# et la fiche reste lisible (le bandeau des champions récents, lui, vient de Riot).
+MAX_SIGNATURE_CHAMPIONS = 3
+# Jalons d'une chronologie d'équipe, enregistrés en une fois avec l'équipe.
+MAX_MILESTONES = 80
+
+# Nature d'un jalon de la chronologie. Point isolé : cette liste, la contrainte CHECK
+# de `team_milestones.kind` (app/db/schema.py) et la liste du frontend se modifient
+# ensemble (un test vérifie les deux premières).
+MilestoneKind = Literal["founding", "roster", "result", "announcement", "other"]
+MILESTONE_KINDS: tuple[str, ...] = get_args(MilestoneKind)
+
+
+# --- Chronologie d'une équipe ------------------------------------------------
+
+
+class MilestoneIn(BaseModel):
+    """
+    Jalon de la chronologie d'une équipe, saisi par un administrateur.
+
+    Un jalon « result » porte en plus une compétition et une place : il alimente
+    alors le palmarès en même temps que la frise (une seule saisie).
+    """
+
+    kind: MilestoneKind = "other"
+    happened_on: date
+    title: str = Field(max_length=160)
+    # Version anglaise facultative : le FR fait foi (repli à l'affichage).
+    title_en: str | None = Field(default=None, max_length=160)
+    detail: str | None = Field(default=None, max_length=500)
+    detail_en: str | None = Field(default=None, max_length=500)
+    competition: str | None = Field(default=None, max_length=120)
+    place: int | None = Field(default=None, ge=1, le=9_999)
+    # Fin d'une plage de places partagée (« 5e à 8e ») ; None = place seule.
+    place_to: int | None = Field(default=None, ge=1, le=9_999)
+    url: str | None = Field(default=None, max_length=500)
+    # Départage deux jalons du même jour : le plus grand s'affiche en premier.
+    sort_order: int = Field(default=0, ge=-10_000, le=10_000)
+    is_visible: bool = True
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("le titre du jalon est obligatoire")
+        return value
+
+    @field_validator(
+        "title_en", "detail", "detail_en", "competition", mode="before"
+    )
+    @classmethod
+    def _optional_text(cls, value: str | None) -> str | None:
+        return clean(value)
+
+    @field_validator("url", mode="before")
+    @classmethod
+    def _optional_url(cls, value: str | None) -> str | None:
+        return http_url(value)
+
+    @model_validator(mode="after")
+    def _places(self) -> "MilestoneIn":
+        if self.place_to is None:
+            return self
+        if self.place is None:
+            raise ValueError("une plage de places demande une place de départ")
+        if self.place_to == self.place:  # « 5 à 5 » = la 5e place
+            self.place_to = None
+        elif self.place_to < self.place:
+            raise ValueError("plage de places à l'envers")
+        return self
+
+
+class MilestoneOut(BaseModel):
+    """Jalon tel qu'affiché sur la fiche d'équipe (frise et palmarès)."""
+
+    id: UUID
+    kind: str
+    happened_on: date
+    title: str
+    title_en: str | None
+    detail: str | None
+    detail_en: str | None
+    competition: str | None
+    place: int | None
+    place_to: int | None
+    url: str | None
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "MilestoneOut":
+        return cls(**{field: row[field] for field in cls.model_fields})
+
 
 # --- Équipes ----------------------------------------------------------------
 
@@ -51,11 +144,19 @@ class TeamIn(BaseModel):
     game: str = Field(default="League of Legends", max_length=60)
     # Division, ligue ou niveau (« LFL2 », « Académie »…).
     division: str | None = Field(default=None, max_length=60)
+    # Devise affichée sous le nom (facultative, comme tout le reste ici).
+    tagline: str | None = Field(default=None, max_length=120)
+    tagline_en: str | None = Field(default=None, max_length=120)
     logo_url: str | None = Field(default=None, max_length=500)
+    banner_url: str | None = Field(default=None, max_length=500)
     description: str | None = Field(default=None, max_length=500)
     description_en: str | None = Field(default=None, max_length=500)
+    founded_on: date | None = None
     sort_order: int = Field(default=0, ge=-10_000, le=10_000)
     is_visible: bool = True
+    # Chronologie enregistrée avec l'équipe (remplacée en bloc), comme les phases
+    # d'un événement : un seul formulaire, une seule requête.
+    milestones: list[MilestoneIn] = Field(default_factory=list, max_length=MAX_MILESTONES)
 
     @field_validator("name")
     @classmethod
@@ -65,12 +166,14 @@ class TeamIn(BaseModel):
             raise ValueError("le nom est obligatoire")
         return value
 
-    @field_validator("division", "description", "description_en", mode="before")
+    @field_validator(
+        "division", "tagline", "tagline_en", "description", "description_en", mode="before"
+    )
     @classmethod
     def _optional_text(cls, value: str | None) -> str | None:
         return clean(value)
 
-    @field_validator("logo_url", mode="before")
+    @field_validator("logo_url", "banner_url", mode="before")
     @classmethod
     def _optional_logo(cls, value: str | None) -> str | None:
         return image_url(value)
@@ -100,6 +203,17 @@ class PlayerIn(BaseModel):
     country: str | None = Field(default=None, max_length=2)
     description: str | None = Field(default=None, max_length=500)
     description_en: str | None = Field(default=None, max_length=500)
+    # Récit : phrase signature, champions fétiches, moment marquant, arrivée au Cercle.
+    # TOUT est facultatif — une fiche sans rien de tout cela reste complète à l'affichage.
+    quote: str | None = Field(default=None, max_length=200)
+    quote_en: str | None = Field(default=None, max_length=200)
+    signature_champions: list[str] = Field(
+        default_factory=list, max_length=MAX_SIGNATURE_CHAMPIONS
+    )
+    highlight: str | None = Field(default=None, max_length=300)
+    highlight_en: str | None = Field(default=None, max_length=300)
+    arrival: str | None = Field(default=None, max_length=300)
+    arrival_en: str | None = Field(default=None, max_length=300)
     socials: dict[PlayerSocialNetwork, str] = Field(default_factory=dict)
     # Compte Discord de la personne, s'il est connu (aucune obligation).
     discord_id: str | None = Field(default=None, max_length=20)
@@ -115,10 +229,39 @@ class PlayerIn(BaseModel):
             raise ValueError("le pseudo est obligatoire")
         return value
 
-    @field_validator("description", "description_en", "discord_id", mode="before")
+    @field_validator(
+        "description",
+        "description_en",
+        "quote",
+        "quote_en",
+        "highlight",
+        "highlight_en",
+        "arrival",
+        "arrival_en",
+        "discord_id",
+        mode="before",
+    )
     @classmethod
     def _optional_text(cls, value: str | None) -> str | None:
         return clean(value)
+
+    @field_validator("signature_champions", mode="before")
+    @classmethod
+    def _signature_champions(cls, value: list[str] | None) -> list[str]:
+        """Libellés nettoyés, sans doublon ni case parasite (« lee sin » = « Lee Sin »)."""
+        result: list[str] = []
+        seen: set[str] = set()
+        for entry in value or []:
+            label = clean(entry)
+            if label is None:
+                continue
+            if len(label) > 24:
+                raise ValueError("nom de champion trop long (24 caractères au plus)")
+            key = label.casefold()
+            if key not in seen:
+                seen.add(key)
+                result.append(label)
+        return result
 
     @field_validator("avatar_url", mode="before")
     @classmethod
@@ -152,6 +295,23 @@ class PlayerIn(BaseModel):
 # --- Affichage --------------------------------------------------------------
 
 
+class SignatureChampion(BaseModel):
+    """
+    Champion fétiche d'un joueur : le libellé saisi, plus sa vignette quand le nom
+    correspond à un champion connu de Data Dragon. `icon_url` peut donc pointer à
+    côté sur une faute de frappe : l'affichage retombe alors sur le libellé seul.
+    """
+
+    label: str
+    icon_url: str | None
+
+    @classmethod
+    def from_label(cls, label: str) -> "SignatureChampion":
+        return cls(
+            label=label, icon_url=riot_assets.champion_icon_url(riot_assets.champion_key(label))
+        )
+
+
 def _player_fields(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": row["id"],
@@ -162,6 +322,15 @@ def _player_fields(row: dict[str, Any]) -> dict[str, Any]:
         "country": row["country"],
         "description": row["description"],
         "description_en": row["description_en"],
+        "quote": row["quote"],
+        "quote_en": row["quote_en"],
+        "signature_champions": [
+            SignatureChampion.from_label(label) for label in row["signature_champions"]
+        ],
+        "highlight": row["highlight"],
+        "highlight_en": row["highlight_en"],
+        "arrival": row["arrival"],
+        "arrival_en": row["arrival_en"],
         "socials": row["socials"],
         "joined_on": row["joined_on"],
         "team_id": row["team_id"],
@@ -182,6 +351,14 @@ class PlayerOut(BaseModel):
     # Affichés à la place du français quand le site est en anglais (repli sur le FR
     # si vide), comme pour les créateurs et les partenaires.
     description_en: str | None
+    # Récit, entièrement facultatif (cf. PlayerIn) : la fiche s'adapte à ce qui est rempli.
+    quote: str | None
+    quote_en: str | None
+    signature_champions: list[SignatureChampion]
+    highlight: str | None
+    highlight_en: str | None
+    arrival: str | None
+    arrival_en: str | None
     socials: dict[str, str]
     joined_on: date | None
     team_id: UUID | None
@@ -191,10 +368,20 @@ class PlayerOut(BaseModel):
     accounts: list[RiotAccountOut]
 
     @classmethod
-    def from_row(cls, row: dict[str, Any], accounts: list[dict[str, Any]]) -> "PlayerOut":
+    def from_row(
+        cls,
+        row: dict[str, Any],
+        accounts: list[dict[str, Any]],
+        ranks: dict[UUID, list[dict[str, Any]]] | None = None,
+    ) -> "PlayerOut":
+        """`ranks` : rangs par compte (SoloQ et Flex), chargés en un lot par l'appelant."""
+        by_account = ranks or {}
         return cls(
             **_player_fields(row),
-            accounts=[RiotAccountOut.from_row(account) for account in accounts],
+            accounts=[
+                RiotAccountOut.from_row(account, by_account.get(account["id"]))
+                for account in accounts
+            ],
         )
 
 
@@ -207,10 +394,19 @@ class PlayerAdmin(PlayerOut):
     created_at: datetime
 
     @classmethod
-    def from_row(cls, row: dict[str, Any], accounts: list[dict[str, Any]]) -> "PlayerAdmin":
+    def from_row(
+        cls,
+        row: dict[str, Any],
+        accounts: list[dict[str, Any]],
+        ranks: dict[UUID, list[dict[str, Any]]] | None = None,
+    ) -> "PlayerAdmin":
+        by_account = ranks or {}
         return cls(
             **_player_fields(row),
-            accounts=[RiotAccountOut.from_row(account) for account in accounts],
+            accounts=[
+                RiotAccountOut.from_row(account, by_account.get(account["id"]))
+                for account in accounts
+            ],
             discord_id=row["discord_id"],
             sort_order=row["sort_order"],
             is_visible=row["is_visible"],
@@ -225,9 +421,13 @@ def _team_fields(row: dict[str, Any]) -> dict[str, Any]:
         "name": row["name"],
         "game": row["game"],
         "division": row["division"],
+        "tagline": row["tagline"],
+        "tagline_en": row["tagline_en"],
         "logo_url": row["logo_url"],
+        "banner_url": row["banner_url"],
         "description": row["description"],
         "description_en": row["description_en"],
+        "founded_on": row["founded_on"],
     }
 
 
@@ -239,14 +439,41 @@ class TeamOut(BaseModel):
     name: str
     game: str
     division: str | None
+    tagline: str | None
+    tagline_en: str | None
     logo_url: str | None
+    banner_url: str | None
     description: str | None
     description_en: str | None
+    founded_on: date | None
     players: list[PlayerOut]
+    # Chronologie, du plus récent au plus ancien. Les jalons « result » servent aussi
+    # de palmarès : le tri se fait à l'affichage, pas ici.
+    milestones: list[MilestoneOut]
 
     @classmethod
-    def from_row(cls, row: dict[str, Any], players: list[PlayerOut]) -> "TeamOut":
-        return cls(**_team_fields(row), players=players)
+    def from_row(
+        cls,
+        row: dict[str, Any],
+        players: list[PlayerOut],
+        milestones: list[dict[str, Any]] | None = None,
+    ) -> "TeamOut":
+        return cls(
+            **_team_fields(row),
+            players=players,
+            milestones=[MilestoneOut.from_row(entry) for entry in milestones or []],
+        )
+
+
+class MilestoneAdmin(MilestoneOut):
+    """Jalon vu de l'administration (jalons masqués compris)."""
+
+    sort_order: int
+    is_visible: bool
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "MilestoneAdmin":
+        return cls(**{field: row[field] for field in cls.model_fields})
 
 
 class TeamAdmin(BaseModel):
@@ -257,20 +484,30 @@ class TeamAdmin(BaseModel):
     name: str
     game: str
     division: str | None
+    tagline: str | None
+    tagline_en: str | None
     logo_url: str | None
+    banner_url: str | None
     description: str | None
     description_en: str | None
+    founded_on: date | None
     sort_order: int
     is_visible: bool
     player_count: int
     created_at: datetime
+    # Chronologie complète (jalons masqués compris) : c'est le formulaire de l'équipe
+    # qui la modifie, en bloc.
+    milestones: list[MilestoneAdmin]
 
     @classmethod
-    def from_row(cls, row: dict[str, Any]) -> "TeamAdmin":
+    def from_row(
+        cls, row: dict[str, Any], milestones: list[dict[str, Any]] | None = None
+    ) -> "TeamAdmin":
         return cls(
             **_team_fields(row),
             sort_order=row["sort_order"],
             is_visible=row["is_visible"],
             player_count=row["player_count"],
             created_at=row["created_at"],
+            milestones=[MilestoneAdmin.from_row(entry) for entry in milestones or []],
         )
