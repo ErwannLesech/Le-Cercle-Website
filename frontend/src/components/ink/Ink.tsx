@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
 export function Enso({ hero = false, className }: { hero?: boolean; className?: string }) {
@@ -26,17 +27,38 @@ export function Enso({ hero = false, className }: { hero?: boolean; className?: 
 /** Part du cercle laissée ouverte (l'ouverture du « C »). */
 export const SNAKE_GAP = 0.16;
 
-/** Tête de serpent posée à l'extrémité d'un anneau : ovale tourné dans le sens du tracé, avec son œil. */
-export function SnakeHead({ cx, cy, r, size, className }: { cx: number; cy: number; r: number; size: number; className?: string }) {
-  // Le tracé démarre à 3 h et tourne dans le sens horaire : il s'arrête à (1 − ouverture) de tour.
-  const angle = 360 * (1 - SNAKE_GAP);
-  const rad = (angle * Math.PI) / 180;
-  const x = cx + r * Math.cos(rad);
-  const y = cy + r * Math.sin(rad);
+/**
+ * Tête de serpent, triangulaire, au bout d'un anneau. Elle est dessinée au départ du tracé (3 h)
+ * puis tournée autour du centre en même temps que l'anneau se trace (cf. .snake-head) : elle reste
+ * donc collée au bout du corps du début à la fin. `delay` = décalage du tracé de l'anneau, en secondes.
+ */
+export function SnakeHead({
+  cx,
+  cy,
+  r,
+  size,
+  delay = 0,
+  className,
+}: {
+  cx: number;
+  cy: number;
+  r: number;
+  size: number;
+  delay?: number;
+  className?: string;
+}) {
+  const s = size;
+  // Repère local : x dans le sens de la marche, y sur le côté.
+  const shape = `M ${-0.9 * s} ${-1.05 * s} L ${2.5 * s} ${0.05 * s} L ${-0.9 * s} ${0.95 * s} Z`;
   return (
-    <g transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${angle + 90})`} className={className}>
-      <ellipse cx={size * 0.55} cy="0" rx={size * 1.7} ry={size} fill="currentColor" />
-      <circle cx={size * 0.85} cy={-size * 0.3} r={size * 0.2} fill="var(--background)" />
+    <g
+      className={cn("snake-head", className)}
+      style={{ "--snake-sweep": `${360 * (1 - SNAKE_GAP)}deg`, animationDelay: `${delay}s` } as CSSProperties}
+    >
+      <g transform={`translate(${cx + r} ${cy}) rotate(90)`}>
+        <path d={shape} fill="currentColor" stroke="currentColor" strokeWidth={0.3 * s} strokeLinejoin="round" />
+        <circle cx={0.55 * s} cy={-0.38 * s} r={0.2 * s} fill="var(--background)" />
+      </g>
     </g>
   );
 }
@@ -54,7 +76,7 @@ export function SnakeRing({ className }: { className?: string }) {
         strokeWidth="16"
         strokeLinecap="round"
       />
-      <SnakeHead cx={120} cy={120} r={96} size={17} className="snake-head" />
+      <SnakeHead cx={120} cy={120} r={96} size={17} />
     </svg>
   );
 }

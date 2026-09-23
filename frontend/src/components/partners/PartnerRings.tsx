@@ -50,6 +50,7 @@ export function PartnerRings({ active, className }: { active: PartnerTier[]; cla
         cy={144}
         r={RINGS.supporter.r}
         size={9}
+        delay={PARTNER_TIERS.indexOf("supporter") * 0.45}
         className={cn("text-foreground transition-opacity", active.includes("supporter") ? "opacity-100" : "opacity-25")}
       />
       <circle cx="144" cy="144" r="5" className="fill-primary" />

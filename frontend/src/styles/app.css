@@ -141,18 +141,24 @@
   stroke-dashoffset: 573;
   animation: enso-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+/*
+  Anneau serpent : le corps se trace (dashoffset 84 → 0 : 84 % du tour) pendant que la tête
+  tourne de la même quantité, avec la même durée et la même courbe, pour rester collée au bout.
+*/
 .snake-ring circle {
-  stroke-dasharray: 84 16;
-  stroke-dashoffset: 100;
+  stroke-dasharray: 84 116;
+  stroke-dashoffset: 84;
   animation: enso-draw 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .snake-head {
-  opacity: 0;
-  animation: snake-head-in 0.5s ease-out 1.2s forwards;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transform: rotate(var(--snake-sweep));
+  animation: snake-head-sweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-@keyframes snake-head-in {
-  to {
-    opacity: 1;
+@keyframes snake-head-sweep {
+  from {
+    transform: rotate(0deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -162,7 +168,6 @@
   }
   .snake-head {
     animation: none;
-    opacity: 1;
   }
 }
 /* Logo de l'en-tête : une seule version à la fois, selon le thème (data-theme sur <html>). */
