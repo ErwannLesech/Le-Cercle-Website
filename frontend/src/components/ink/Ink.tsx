@@ -52,7 +52,7 @@ export function SnakeHead({
   const u = size;
   // Repère local : x dans le sens de la marche, y vers l'intérieur du cercle. Losange arrondi du
   // logo : plus large que le corps, museau légèrement baissé.
-  const shape = `M ${-0.3 * u} ${-0.55 * u} L ${0.4 * u} ${-0.58 * u} L ${1.4 * u} ${0.1 * u} L ${0.5 * u} ${0.62 * u} L ${-0.3 * u} ${0.55 * u} Z`;
+  const shape = `M ${-0.3 * u} ${-0.15 * u} L ${0.4 * u} ${-0.58 * u} L ${1.4 * u} ${0.1 * u} L ${0.5 * u} ${0.55 * u} L ${-0.1 * u} ${0.30 * u} Z`;
   return (
     <g
       className={cn("snake-head", className)}
