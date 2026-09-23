@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, Send } from "lucide-react";
 import { Field, inputClass } from "@/components/admin/Field";
-import { BrushUnderline, SnakeRings } from "@/components/ink/Ink";
+import { BrushUnderline, SnakeRing } from "@/components/ink/Ink";
 import { RolePicker } from "@/components/recruitment/RolePicker";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
@@ -149,8 +149,8 @@ export function Recruitment() {
   return (
     <main id="main-content" className="site-container py-16 sm:py-20">
       <header className="relative">
-        {/* Le cercle de la marque se trace tout seul derrière le titre (cf. .snake-rings). */}
-        <SnakeRings className="pointer-events-none absolute right-0 -top-12 size-64 text-primary/10 sm:size-80" />
+        {/* Le cercle de la marque se trace tout seul derrière le titre (cf. .snake-ring). */}
+        <SnakeRing className="pointer-events-none absolute right-0 -top-12 size-64 text-primary/10 sm:size-80" />
         <div className="relative">
           <span className="text-xs font-semibold uppercase tracking-[.18em] text-primary">Le Cercle</span>
           <h1 className="mt-4 font-display text-5xl sm:text-7xl">{t.nav.recruitment}</h1>

@@ -19,9 +19,9 @@ export function Enso({ hero = false, className }: { hero?: boolean; className?: 
 }
 
 /*
-  Anneaux « serpent » : trois cercles concentriques ouverts comme le C du logo
-  (ouverture en haut à droite), la tête du serpent au bout de l'anneau extérieur.
-  Les niveaux et la hiérarchie restent portés par les trois anneaux.
+  Anneau « serpent » : un cercle ouvert comme le C du logo (ouverture en haut à
+  droite), la tête du serpent au bout. Se trace tout seul (cf. .snake-ring).
+  Les trois anneaux concentriques restent propres à la page Partenaires.
 */
 /** Part du cercle laissée ouverte (l'ouverture du « C »). */
 export const SNAKE_GAP = 0.16;
@@ -41,27 +41,20 @@ export function SnakeHead({ cx, cy, r, size, className }: { cx: number; cy: numb
   );
 }
 
-export function SnakeRings({ className }: { className?: string }) {
+export function SnakeRing({ className }: { className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 240 240" className={cn("snake-rings", className)}>
-      {[
-        { r: 100, width: 11 },
-        { r: 68, width: 8 },
-        { r: 38, width: 5 },
-      ].map(({ r, width }) => (
-        <circle
-          key={r}
-          cx="120"
-          cy="120"
-          r={r}
-          pathLength="100"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={width}
-          strokeLinecap="round"
-        />
-      ))}
-      <SnakeHead cx={120} cy={120} r={100} size={12} className="snake-head" />
+    <svg aria-hidden="true" viewBox="0 0 240 240" className={cn("snake-ring", className)}>
+      <circle
+        cx="120"
+        cy="120"
+        r="96"
+        pathLength="100"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="16"
+        strokeLinecap="round"
+      />
+      <SnakeHead cx={120} cy={120} r={96} size={17} className="snake-head" />
     </svg>
   );
 }

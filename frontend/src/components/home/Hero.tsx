@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { FaDiscord } from "react-icons/fa6";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { InkWash, SnakeRings } from "@/components/ink/Ink";
+import { InkWash, SnakeRing } from "@/components/ink/Ink";
 import { useI18n } from "@/contexts/AppProviders";
 import { CreatorAvatar, LiveBadge } from "@/components/creators/CreatorCards";
 import { twitchUrl, type Creator } from "@/data/creators";
@@ -21,7 +21,7 @@ export function Hero() {
       <InkWash />
       <div className="site-container hero-grid relative grid items-center gap-12 py-16 lg:grid-cols-[1.25fr_.75fr] lg:py-20">
         <div className="relative z-10">
-          <SnakeRings
+          <SnakeRing
             className="absolute -left-16 top-1/2 -z-10 size-[min(72vw,570px)] -translate-y-1/2 text-foreground opacity-10"
           />
           <p className="mb-5 text-xs font-semibold uppercase tracking-[.2em] text-primary">{t.heroOverline}</p>

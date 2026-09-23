@@ -141,16 +141,10 @@
   stroke-dashoffset: 573;
   animation: enso-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.snake-rings circle {
+.snake-ring circle {
   stroke-dasharray: 84 16;
   stroke-dashoffset: 100;
   animation: enso-draw 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-.snake-rings circle:nth-of-type(2) {
-  animation-delay: 0.25s;
-}
-.snake-rings circle:nth-of-type(3) {
-  animation-delay: 0.5s;
 }
 .snake-head {
   opacity: 0;
@@ -162,7 +156,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .snake-rings circle {
+  .snake-ring circle {
     animation: none;
     stroke-dashoffset: 0;
   }
@@ -170,6 +164,16 @@
     animation: none;
     opacity: 1;
   }
+}
+/* Logo de l'en-tête : une seule version à la fois, selon le thème (data-theme sur <html>). */
+.logo-dark {
+  display: none;
+}
+:root[data-theme="dark"] .logo-light {
+  display: none;
+}
+:root[data-theme="dark"] .logo-dark {
+  display: block;
 }
 .ink-wash {
   position: absolute;
