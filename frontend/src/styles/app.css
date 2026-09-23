@@ -141,6 +141,36 @@
   stroke-dashoffset: 573;
   animation: enso-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+.snake-rings circle {
+  stroke-dasharray: 84 16;
+  stroke-dashoffset: 100;
+  animation: enso-draw 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.snake-rings circle:nth-of-type(2) {
+  animation-delay: 0.25s;
+}
+.snake-rings circle:nth-of-type(3) {
+  animation-delay: 0.5s;
+}
+.snake-head {
+  opacity: 0;
+  animation: snake-head-in 0.5s ease-out 1.2s forwards;
+}
+@keyframes snake-head-in {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snake-rings circle {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .snake-head {
+    animation: none;
+    opacity: 1;
+  }
+}
 .ink-wash {
   position: absolute;
   inset: 0;

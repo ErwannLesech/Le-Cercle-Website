@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { PARTNER_TIERS, type PartnerTier } from "@/data/partners";
 import { cn } from "@/lib/utils";
+import { SNAKE_GAP, SnakeHead } from "@/components/ink/Ink";
 
 /*
   Le Cercle = un cercle : les niveaux de partenariat sont des anneaux
@@ -8,9 +9,9 @@ import { cn } from "@/lib/utils";
   extérieur. Même ordre et mêmes teintes que PARTNER_TIERS.
 */
 const RINGS: Record<PartnerTier, { r: number; width: number; rotate: number; tone: string }> = {
-  title: { r: 34, width: 14, rotate: -34, tone: "text-primary" },
-  official: { r: 84, width: 8, rotate: 62, tone: "text-foreground" },
-  supporter: { r: 132, width: 4, rotate: 150, tone: "text-foreground/45" },
+  title: { r: 34, width: 14, rotate: 0, tone: "text-primary" },
+  official: { r: 84, width: 8, rotate: 0, tone: "text-foreground" },
+  supporter: { r: 132, width: 4, rotate: 0, tone: "text-foreground/45" },
 };
 
 /*
@@ -37,13 +38,20 @@ export function PartnerRings({ active, className }: { active: PartnerTier[]; cla
             strokeLinecap="round"
             transform={`rotate(${rotate} 144 144)`}
             className={tone}
-            // 0,94 : l'anneau reste ouvert, comme l'ensō de la marque.
+            // Les anneaux restent ouverts au même endroit que le C du logo, la tête du serpent au bout du dernier.
             initial={reduce ? false : { pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 0.94, opacity: active.includes(tier) ? 1 : 0.25 }}
+            animate={{ pathLength: 1 - SNAKE_GAP, opacity: active.includes(tier) ? 1 : 0.25 }}
             transition={{ duration: 1.6, delay: index * 0.45, ease: [0.22, 1, 0.36, 1], opacity: { duration: 0.2, delay: index * 0.45 } }}
           />
         );
       })}
+      <SnakeHead
+        cx={144}
+        cy={144}
+        r={RINGS.supporter.r}
+        size={9}
+        className={cn("text-foreground transition-opacity", active.includes("supporter") ? "opacity-100" : "opacity-25")}
+      />
       <circle cx="144" cy="144" r="5" className="fill-primary" />
     </svg>
   );
