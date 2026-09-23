@@ -155,6 +155,8 @@ export type Team = {
   banner_url: string | null;
   description: string | null;
   description_en: string | null;
+  /** Liseré de l'équipe au classement et sur le podium ; null = pas encore choisie. */
+  color: string | null;
   founded_on: string | null;
   players: Player[];
   milestones: Milestone[];

@@ -56,7 +56,11 @@ avec le client puisque ça s'écarte du DAT signé.
 - Accueil
 - Compte / Paramètres (auth, lien Discord OAuth, lien Riot ID, langue
   FR/EN, mode jour/nuit)
-- Classement SoloQ (cf. contrainte critique n°1 ci-dessous)
+- Classement SoloQ (cf. contrainte critique n°1 ci-dessous). Page livrée le
+  2026-09-23 (`/classement`) : podium d'équipes (LP SoloQ cumulés), recherche et
+  filtres joueur/équipe, tableau (rang, rôle, équipe, palier, V/D, winrate, 5
+  dernières games), badge « en jeu » et onglet « En ce moment » (parties en
+  cours de tout le roster). Détail et écarts au DAT : `docs/joueurs-riot.md`.
 - Équipes (présentation des joueurs de la structure) — ajout au DAT §4.1.1,
   décision développeur du 2026-09-22, à valider avec le client. Page livrée le
   2026-09-22 : anneau des équipes (`/equipes`), fiche par équipe
@@ -99,11 +103,29 @@ avec le client puisque ça s'écarte du DAT signé.
    `app/services/riot_queue.py` (file d'attente, un seul fil d'exécution),
    `app/cli/riot_sync.py` (déclenchement à la main ou par cron). Détail et
    exploitation : `docs/joueurs-riot.md`.
-   Garde-fous supplémentaires, décision développeur du 2026-09-22 :
-   la tâche périodique est livrée DÉSACTIVÉE (`RIOT_SYNC_ENABLED=false`)
-   tant que la clé de développement expire toutes les 24 h, et le limiteur
-   étant propre à chaque processus, ne jamais faire tourner le script et la
-   tâche périodique en même temps.
+   Garde-fous supplémentaires, décision développeur du 2026-09-22 : le
+   limiteur étant propre à chaque processus, ne jamais faire tourner le
+   script et la tâche périodique en même temps.
+
+   Décision développeur du 2026-09-23, à valider avec le client : la tâche
+   périodique est activée par défaut (`RIOT_SYNC_ENABLED=true`, désormais
+   toutes les 5 min — `RIOT_SYNC_INTERVAL_SECONDS=300`, au lieu de 15 min
+   désactivée), pour que l'indicateur « synchronisé il y a Xmin » de la page
+   Classement ait un sens même avec la clé de développement — un passage en
+   échec (clé expirée) s'y voit directement (l'indicateur cesse d'avancer),
+   ce qui vaut mieux que l'éteindre. Un second suivi périodique, indépendant
+   mais passant par la MÊME file et le MÊME limiteur (`riot_queue.py`,
+   scope `live`, déclenché par `app/main.py` en parallèle du premier), tient
+   à jour l'onglet « En ce moment » : tout le roster, toutes les 2 min
+   (`RIOT_LIVE_SYNC_ENABLED=true`, `RIOT_LIVE_SYNC_INTERVAL_SECONDS=120`).
+   Ensemble, ces deux tâches consomment ~88 % du budget d'une clé de
+   développement (~44 appels/min sur un plafond de ~50/min) : peu de marge
+   pour le bouton public ou l'administration en cas de pic — confortable en
+   revanche avec une clé de production. Détail des calculs :
+   `docs/joueurs-riot.md`. Partie en cours : Riot n'expose AUCUN score en
+   direct (kills, or, objectifs) par son API publique, seulement qui joue
+   quoi (champion, sorts, runes, bans, équipes) — l'onglet « En ce moment »
+   le dit explicitement plutôt que de laisser croire à une limitation du site.
 
 2. **Disclaimer légal Riot obligatoire**, à afficher en pied de page de
    toutes les pages : texte exact dans `docs/riot-legal-disclaimer.txt`.
@@ -168,7 +190,10 @@ avec le client puisque ça s'écarte du DAT signé.
    comme accent secondaire ponctuel si besoin, cf. `--color-accent-gold`
    dans theme.css). Variables CSS centralisées dans
    `frontend/src/styles/theme.css` — ne pas coder de couleurs en dur
-   ailleurs dans les composants.
+   ailleurs dans les composants. Décision développeur du 2026-09-23 : la
+   page Classement code victoire/défaite (5 dernières games) en doré
+   (`--color-accent-gold`) / rouge encre (`--color-accent-red`) plutôt qu'en
+   bleu/rouge — la DA n'a pas de bleu, ces deux tokens existent déjà.
 
 8. **Chronologie et résultats d'une équipe : saisis à la main** (décision
    développeur du 2026-09-22). Table `team_milestones`, enregistrée avec
@@ -200,6 +225,13 @@ avec le client puisque ça s'écarte du DAT signé.
    (RGPD). Écarts au DAT à valider avec le client : cf. la fin de
    `docs/joueurs-riot.md`.
 
+   Décision développeur du 2026-09-23 : `teams` gagne un champ `color` (hex,
+   facultatif) — ajout au DAT, à valider avec le client — qui liseré la ligne
+   d'une équipe au classement et son bloc au podium. Les 10 participants
+   d'une partie en cours (onglet « En ce moment ») ne sont, comme
+   l'historique, jamais identifiés au-delà de nos propres comptes : champion,
+   équipe et sorts seulement pour les adversaires (`riot_live_games`, RGPD).
+
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le
@@ -218,11 +250,15 @@ avec le client puisque ça s'écarte du DAT signé.
   la fois, flèches, pause, arrêt au survol, `prefers-reduced-motion` respecté
   (`hooks/useCarousel.ts`, `components/events/`). Le défilement continu
   de blocs et la transition de page restent à valider.
-- **Fréquence de rafraîchissement du classement** → démarrer à 15
-  minutes (`RIOT_SYNC_INTERVAL_SECONDS`, intervalle de la tâche périodique
-  du backend), ajustable sans redéploiement. Tâche livrée désactivée
-  (`RIOT_SYNC_ENABLED=false`) en attendant la clé Production ; ce qu'elle va
-  chercher est isolé dans `RIOT_SYNC_SCOPE` (défaut : `ladder`).
+- **Fréquence de rafraîchissement du classement** → décision développeur du
+  2026-09-23 : 5 minutes (`RIOT_SYNC_INTERVAL_SECONDS`), tâche ACTIVÉE par
+  défaut (`RIOT_SYNC_ENABLED=true`, cf. contrainte n°1) plutôt que désactivée
+  en attendant la clé Production, pour que l'indicateur de fraîcheur de la
+  page Classement soit vivant dès aujourd'hui ; ajustable sans redéploiement,
+  et ce qu'elle va chercher reste isolé dans `RIOT_SYNC_SCOPE` (défaut :
+  `ladder`). Idem pour le suivi « en direct » du roster, 2 minutes
+  (`RIOT_LIVE_SYNC_INTERVAL_SECONDS`, `RIOT_LIVE_SYNC_ENABLED=true`). À
+  valider avec le client (budget détaillé dans `docs/joueurs-riot.md`).
 
 ## Conventions de code
 - Commits : Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`,

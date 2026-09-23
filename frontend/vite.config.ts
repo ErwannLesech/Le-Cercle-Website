@@ -16,6 +16,14 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    // Bind mount Docker (Windows/macOS) : les événements fichiers natifs n'arrivent pas
+    // toujours jusqu'au conteneur, le rechargement à chaud reste alors bloqué sur l'ancien
+    // code sans erreur visible. Le scrutage périodique (1 s) est fiable dans tous les cas ;
+    // le coût CPU est négligeable pour un serveur de dev.
+    watch: {
+      usePolling: true,
+      interval: 1000,
+    },
     // L'API est appelée en /api/... sur la même origine que le site : les cookies
     // de session (HttpOnly) et le retour de la connexion Discord fonctionnent
     // sans configuration CORS. Dans Docker, VITE_API_PROXY_TARGET=http://backend:8000.

@@ -240,9 +240,12 @@ class AccountPlayer(BaseModel):
     id: UUID
     handle: str
     position: str
+    position_icon_url: str | None
     avatar_url: str | None
     team_id: UUID | None
+    team_slug: str | None
     team_name: str | None
+    team_color: str | None
 
     @classmethod
     def from_row(cls, row: dict[str, Any]) -> "AccountPlayer | None":
@@ -252,9 +255,12 @@ class AccountPlayer(BaseModel):
             id=row["player_id"],
             handle=row["player_handle"],
             position=row["player_position"],
+            position_icon_url=riot_assets.position_icon_url(row["player_position"]),
             avatar_url=row["player_avatar_url"],
             team_id=row["team_id"],
+            team_slug=row["team_slug"],
             team_name=row["team_name"],
+            team_color=row["team_color"],
         )
 
 
@@ -318,12 +324,22 @@ class RiotAccountOut(BaseModel):
     # classement, qui n'affiche que la SoloQ déjà mise en cache sur le compte
     # (DAT §4.1.4) ; rempli sur les fiches joueurs, qui montrent les deux files.
     ranks: list[RankOut] = Field(default_factory=list)
+    # 5 dernières games SoloQ (champion, KDA, victoire/défaite) : la mini-frise du
+    # classement. Vide sauf quand l'appelant les a chargées (`GET /api/ladder`).
+    recent_matches: list["MatchOut"] = Field(default_factory=list)
 
     @classmethod
     def from_row(
-        cls, row: dict[str, Any], ranks: list[dict[str, Any]] | None = None
+        cls,
+        row: dict[str, Any],
+        ranks: list[dict[str, Any]] | None = None,
+        recent_matches: list[dict[str, Any]] | None = None,
     ) -> "RiotAccountOut":
-        return cls(**_public_fields(row), ranks=[RankOut.from_row(rank) for rank in ranks or []])
+        return cls(
+            **_public_fields(row),
+            ranks=[RankOut.from_row(rank) for rank in ranks or []],
+            recent_matches=[MatchOut.from_row(match) for match in recent_matches or []],
+        )
 
 
 class MatchOut(BaseModel):
@@ -374,6 +390,13 @@ class MatchOut(BaseModel):
             vision_score=row["vision_score"],
             win=row["win"],
         )
+
+
+# `RiotAccountOut.recent_matches` renvoie vers `MatchOut`, défini plus bas dans ce
+# fichier (avant lui, on obtiendrait une partie de son propre historique) : sans
+# `from __future__ import annotations` ici, l'annotation est une chaîne, que
+# pydantic ne peut résoudre qu'une fois MatchOut existant — donc juste après.
+RiotAccountOut.model_rebuild()
 
 
 class AccountDetail(RiotAccountOut):
@@ -427,4 +450,136 @@ class RiotAccountAdmin(RiotAccountOut):
             matches_refreshed_at=row["matches_refreshed_at"],
             last_match_at=row["last_match_at"],
             created_at=row["created_at"],
+        )
+
+
+# --- Podium d'équipes ---------------------------------------------------------
+
+
+class TeamStanding(BaseModel):
+    """Une ligne du podium : LP SoloQ cumulés des comptes principaux classés de l'équipe."""
+
+    team_id: UUID
+    slug: str
+    name: str
+    logo_url: str | None
+    color: str | None
+    total_league_points: int
+    ranked_player_count: int
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "TeamStanding":
+        return cls(
+            team_id=row["team_id"],
+            slug=row["slug"],
+            name=row["name"],
+            logo_url=row["logo_url"],
+            color=row["color"],
+            total_league_points=row["total_league_points"],
+            ranked_player_count=row["ranked_player_count"],
+        )
+
+
+# --- Partie en cours, à l'échelle du roster -----------------------------------
+
+
+class LiveBan(BaseModel):
+    """Un champion banni (les deux équipes)."""
+
+    team_id: int | None
+    champion_id: int | None
+    champion_name: str | None
+    champion_icon_url: str | None
+
+    @classmethod
+    def from_entry(cls, entry: dict[str, Any]) -> "LiveBan":
+        name = entry.get("champion_name") or riot_assets.champion_name(entry.get("champion_id"))
+        return cls(
+            team_id=entry.get("team_id"),
+            champion_id=entry.get("champion_id"),
+            champion_name=name,
+            champion_icon_url=riot_assets.champion_icon_url(name),
+        )
+
+
+class LiveParticipant(BaseModel):
+    """
+    Un des 10 participants d'une partie en cours.
+
+    RGPD : aucune identité (Riot ID) pour un participant qui n'est pas un de nos
+    comptes — seulement son champion, son équipe et ses sorts (`is_ours` le dit).
+    Pour un des nôtres, `display_name`/`position` viennent de `riot_accounts` en
+    base (jamais de Riot) : cf. `riot_accounts._attach_participant_identities`.
+    """
+
+    team_id: int | None
+    champion_id: int | None
+    champion_name: str | None
+    champion_icon_url: str | None
+    spell1_id: int | None
+    spell2_id: int | None
+    keystone_id: int | None
+    is_ours: bool
+    display_name: str | None = None
+    position: str | None = None
+
+    @classmethod
+    def from_entry(cls, entry: dict[str, Any]) -> "LiveParticipant":
+        name = entry.get("champion_name") or riot_assets.champion_name(entry.get("champion_id"))
+        return cls(
+            team_id=entry.get("team_id"),
+            champion_id=entry.get("champion_id"),
+            champion_name=name,
+            champion_icon_url=riot_assets.champion_icon_url(name),
+            spell1_id=entry.get("spell1_id"),
+            spell2_id=entry.get("spell2_id"),
+            keystone_id=entry.get("keystone_id"),
+            is_ours=bool(entry.get("is_ours")),
+            display_name=entry.get("display_name"),
+            position=entry.get("player_position"),
+        )
+
+
+class LiveGameTile(BaseModel):
+    """
+    Tuile de l'onglet « En ce moment » : un de nos comptes en jeu, avec l'instantané
+    de sa partie. Pas de score en direct (kills, objectifs) : Riot ne l'expose pas
+    publiquement (cf. docs/joueurs-riot.md) — seulement qui joue quoi.
+    """
+
+    account_id: UUID
+    riot_id: str
+    display_name: str
+    profile_icon_url: str | None
+    tier: str
+    division: str | None
+    league_points: int
+    player: AccountPlayer | None
+    game_id: str
+    queue_id: int | None
+    queue_key: str | None
+    started_at: datetime | None
+    checked_at: datetime | None
+    bans: list[LiveBan]
+    participants: list[LiveParticipant]
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "LiveGameTile":
+        queue_id = row.get("queue_id")
+        return cls(
+            account_id=row["account_id"],
+            riot_id=riot_id(row["game_name"], row["tag_line"]),
+            display_name=row["display_name"] or row["game_name"],
+            profile_icon_url=riot_assets.profile_icon_url(row["profile_icon_id"]),
+            tier=row["tier"],
+            division=row["division"],
+            league_points=row["league_points"],
+            player=AccountPlayer.from_row(row),
+            game_id=row["game_id"],
+            queue_id=queue_id,
+            queue_key=QUEUE_IDS.get(queue_id) if queue_id is not None else None,
+            started_at=row["started_at"],
+            checked_at=row["checked_at"],
+            bans=[LiveBan.from_entry(entry) for entry in row["bans"]],
+            participants=[LiveParticipant.from_entry(entry) for entry in row["participants"]],
         )

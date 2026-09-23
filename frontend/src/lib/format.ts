@@ -20,7 +20,24 @@ export function initialsOf(name: string): string {
   return letters.join("").toUpperCase();
 }
 
-const intlLocale = (locale: "fr" | "en") => (locale === "fr" ? "fr-FR" : "en-GB");
+export const intlLocale = (locale: "fr" | "en") => (locale === "fr" ? "fr-FR" : "en-GB");
+
+/** « il y a 3 min », « à l’instant » : fraîcheur d'une synchronisation. */
+export function formatRelativeMinutes(iso: string | null, locale: "fr" | "en"): string | null {
+  if (!iso) return null;
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 1) return locale === "fr" ? "à l’instant" : "just now";
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: "auto" });
+  return rtf.format(-minutes, "minute");
+}
+
+/** Durée écoulée depuis une date : « 12 min » ou « 1h04 » (partie en cours). */
+export function formatElapsedMinutes(iso: string | null): string | null {
+  if (!iso) return null;
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours}h${String(minutes % 60).padStart(2, "0")}` : `${minutes} min`;
+}
 
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();

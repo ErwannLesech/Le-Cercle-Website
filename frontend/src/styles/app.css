@@ -471,6 +471,7 @@
 }
 .podium-step[data-place="1"] {
   --medal: var(--color-medal-gold);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--medal) 35%, transparent), 0 12px 28px -16px var(--medal);
 }
 .podium-step[data-place="3"] {
   --medal: var(--color-medal-bronze);
@@ -1029,6 +1030,272 @@
   min-width: 3.25rem;
   flex-shrink: 0;
   text-align: center;
+}
+
+/*
+  ============================================================================
+  Page Classement
+  ============================================================================
+*/
+
+/* Liseré d'équipe : une pastille de la couleur choisie en administration (grise,
+   discrète, tant qu'aucune couleur n'est renseignée — jamais de couleur en dur). */
+.team-swatch {
+  display: inline-block;
+  height: 0.6rem;
+  width: 0.6rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--swatch, var(--color-border));
+}
+
+/* Une des 5 dernières games : le champion, avec un liseré doré (victoire) ou rouge
+   encre (défaite) — la DA n'a pas de bleu, cf. CLAUDE.md. */
+.recent-game {
+  display: block;
+  width: 1.85rem;
+  height: 1.85rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-bottom-width: 3px;
+  border-radius: 2px;
+}
+.recent-game[data-win="true"] {
+  border-bottom-color: var(--color-accent-gold);
+}
+.recent-game[data-win="false"] {
+  border-bottom-color: var(--color-accent-red);
+}
+.recent-game img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+/*
+  Icône de rôle (Community Dragon) : recolorée en rouge encre via un masque CSS
+  plutôt qu'affichée telle quelle (blanc/gris) — l'adresse de l'icône passe par la
+  variable --icon, posée en style inline par RoleGlyph.tsx. Fonctionne dans les
+  deux thèmes sans filtre, --color-accent-red bascule déjà tout seul.
+*/
+.role-glyph {
+  display: inline-block;
+  height: 1.15rem;
+  width: 1.15rem;
+  flex-shrink: 0;
+  background-color: var(--color-accent-red);
+  -webkit-mask-image: var(--icon);
+  mask-image: var(--icon);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* Bouton de filtre par rôle : icône grise au repos, contour + fond rouge sélectionné. */
+.role-filter-btn {
+  display: grid;
+  height: 2.35rem;
+  width: 2.35rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  transition:
+    border-color 0.2s var(--ease-ink),
+    background-color 0.2s var(--ease-ink);
+}
+.role-filter-btn .role-glyph {
+  height: 1.4rem;
+  width: 1.4rem;
+  background-color: var(--color-fg-muted);
+  transition: background-color 0.2s var(--ease-ink);
+}
+.role-filter-btn[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--secondary);
+}
+.role-filter-btn[aria-pressed="true"] .role-glyph {
+  background-color: var(--primary);
+}
+
+/* Badge d'équipe : liseré + fond teintés de la couleur choisie en administration
+   (--team-color, posé en style inline), repli neutre tant qu'elle n'est pas
+   renseignée. Cliquable : renvoie vers la fiche de l'équipe. */
+.team-badge {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklch, var(--team-color, var(--color-fg-muted)) 55%, var(--border));
+  background: color-mix(in oklch, var(--team-color, var(--color-fg-muted)) 16%, var(--surface));
+  padding: 0.2rem 0.65rem;
+  color: var(--team-color, var(--color-fg));
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition:
+    filter 0.2s var(--ease-ink),
+    transform 0.2s var(--ease-ink);
+}
+.team-badge:hover,
+.team-badge:focus-visible {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+/* Cadre « podium » (équipes / joueurs en tête) : un seul contour pour tout le bloc. */
+.podium-frame {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 1.25rem;
+}
+@media (min-width: 640px) {
+  .podium-frame {
+    padding: 1.75rem;
+  }
+}
+.mini-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-top: 1px solid var(--border);
+  padding-block: 0.6rem;
+}
+.mini-rank-row:first-child {
+  border-top: 0;
+}
+
+/* Remplissage du bouton « Actualiser le classement » : la barre de progression
+   vit DANS le bouton (pas à côté), teintée de l'accent rouge encre. */
+.btn-refresh-fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  background: color-mix(in oklch, var(--primary) 22%, transparent);
+  animation-name: refresh-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes refresh-fill {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+/* Trois petits points animés, à côté du libellé du bouton « Actualiser » tant
+   qu'un job est en cours : largeur qui révèle "..." par paliers (pas de contenu
+   animé, non fiable d'un navigateur à l'autre). */
+.btn-busy-dots::after {
+  content: "...";
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  vertical-align: bottom;
+  animation: refresh-dots 1.2s steps(4, end) infinite;
+}
+@keyframes refresh-dots {
+  to {
+    width: 1.1em;
+  }
+}
+
+/* Ligne du classement : le compte en jeu se signale en plus du badge dédié. */
+.ladder-row[data-live="true"] {
+  background: color-mix(in oklch, var(--primary) 6%, transparent);
+}
+
+/* Tuile de l'onglet « En ce moment ». */
+.live-tile {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 1.1rem;
+}
+/* Composition verticale : une rangée par poste (top→support), équipe bleue à
+   gauche, équipe rouge à droite, icône de poste au centre. */
+.live-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.live-role-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.4rem;
+}
+.live-role-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.live-role-icon {
+  height: 1.1rem;
+  width: 1.1rem;
+  flex-shrink: 0;
+  background-color: var(--color-fg-muted);
+  opacity: 0.6;
+}
+.live-role-side {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+.live-role-side.is-reversed {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.live-champ {
+  position: relative;
+  height: 2rem;
+  width: 2rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+.live-champ img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+.live-champ[data-ours="true"] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--secondary);
+}
+.live-bans-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.live-ban {
+  display: grid;
+  height: 1.5rem;
+  width: 1.5rem;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  opacity: 0.7;
+}
+.live-ban img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
 }
 .timeline-place[data-place="1"],
 .honour-place[data-place="1"] {

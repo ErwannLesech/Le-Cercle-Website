@@ -3,7 +3,7 @@ import { AppProviders } from "@/contexts/AppProviders";
 import { ToastProvider } from "@/components/feedback/Toast";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { Home } from "@/pages/Home";
-import { ComingSoon } from "@/pages/ComingSoon";
+import { Ladder } from "@/pages/Ladder";
 import { NotFound } from "@/pages/NotFound";
 import { News } from "@/pages/News";
 import { NewsDetail } from "@/pages/NewsDetail";
@@ -65,7 +65,7 @@ function App() {
               <Route path="/equipes/:slug" element={<TeamDetail />} />
               <Route path="/events" element={<Events />} />
               <Route path="/events/:slug" element={<EventDetail />} />
-              <Route path="/classement" element={<ComingSoon page="ladder" />} />
+              <Route path="/classement" element={<Ladder />} />
               <Route path="/createurs" element={<Creators />} />
               <Route path="/partenaires" element={<Partners />} />
               <Route path="/recrutement" element={<Recruitment />} />

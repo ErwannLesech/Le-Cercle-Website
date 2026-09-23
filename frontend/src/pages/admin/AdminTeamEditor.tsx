@@ -37,6 +37,7 @@ type Form = {
   banner_url: string;
   description: string;
   description_en: string;
+  color: string;
   founded_on: string;
   sort_order: string;
   is_visible: boolean;
@@ -58,6 +59,7 @@ const blank = (): Form => ({
   banner_url: "",
   description: "",
   description_en: "",
+  color: "",
   founded_on: "",
   sort_order: "0",
   is_visible: true,
@@ -75,6 +77,7 @@ const fromTeam = (team: TeamAdmin): Form => ({
   banner_url: team.banner_url ?? "",
   description: team.description ?? "",
   description_en: team.description_en ?? "",
+  color: team.color ?? "",
   founded_on: team.founded_on ?? "",
   sort_order: String(team.sort_order),
   is_visible: team.is_visible,
@@ -94,6 +97,7 @@ function toInput(form: Form): TeamInput {
     banner_url: orNull(form.banner_url),
     description: orNull(form.description),
     description_en: orNull(form.description_en),
+    color: orNull(form.color),
     founded_on: orNull(form.founded_on),
     sort_order: Number(form.sort_order.trim() || "0"),
     is_visible: form.is_visible,
@@ -107,6 +111,8 @@ function validate(form: Form): Record<string, string> {
   if (!form.name.trim()) errors.name = "Le nom est obligatoire.";
   if (form.slug.trim() && !/^[a-z0-9-]+$/.test(form.slug.trim()))
     errors.slug = "Lettres minuscules, chiffres et tirets uniquement.";
+  if (form.color.trim() && !/^#[0-9a-fA-F]{6}$/.test(form.color.trim()))
+    errors.color = "Couleur attendue au format hexadécimal (#rrggbb).";
   if (form.logo_url.trim() && !isImageUrl(form.logo_url)) errors.logo_url = "Adresse invalide : elle doit commencer par https://";
   if (form.banner_url.trim() && !isImageUrl(form.banner_url))
     errors.banner_url = "Adresse invalide : elle doit commencer par https://";
@@ -356,6 +362,32 @@ export function AdminTeamEditor() {
             previewAlt={`Bandeau de ${form.name || "l’équipe"}`}
             previewClassName="aspect-[21/9] object-cover"
           />
+
+          <Field
+            id="color"
+            label="Couleur"
+            hint="Liseré de l’équipe au classement et sur le podium."
+            error={errors.color}
+          >
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label="Choisir la couleur"
+                value={/^#[0-9a-fA-F]{6}$/.test(form.color.trim()) ? form.color.trim() : "#8c1f28"}
+                onChange={(e) => update("color", e.target.value)}
+                className="h-10 w-12 shrink-0 border border-border bg-transparent p-1"
+              />
+              <input
+                id="color"
+                value={form.color}
+                maxLength={7}
+                placeholder="#8c1f28"
+                onChange={(e) => update("color", e.target.value)}
+                className={cn(inputClass, "h-10")}
+                {...describe("color")}
+              />
+            </div>
+          </Field>
 
           <Field id="founded_on" label="Date de création" hint="Seule l’année est affichée.">
             <input

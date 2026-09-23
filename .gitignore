@@ -31,3 +31,4 @@ backend/uploads/
 
 # Logs
 *.log
+.claude/settings.json
