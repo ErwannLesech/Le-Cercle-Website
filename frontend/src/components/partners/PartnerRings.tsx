@@ -8,11 +8,11 @@ import { SNAKE_GAP, SNAKE_TILT, SnakeHead } from "@/components/ink/Ink";
   concentriques, le partenaire principal au centre et les soutiens sur l'anneau
   extérieur. Même ordre et mêmes teintes que PARTNER_TIERS.
 */
-// `tilt` : départ du tracé (degrés depuis 3 h) ; `reverse` : tracé en sens inverse (anneau reflété).
-// Les anneaux alternent de sens et de départ ; `alpha` remplace une couleur translucide (voir plus bas).
+// `tilt` : départ du tracé (degrés depuis 3 h) ; `reverse` : tracé en sens inverse (anneau reflété en haut/bas : l'ouverture reste à droite).
+// Les anneaux alternent de sens, toutes ouvertes à droite ; `alpha` remplace une couleur translucide (voir plus bas).
 const RINGS: Record<PartnerTier, { r: number; width: number; tilt: number; reverse: boolean; tone: string; alpha: number }> = {
-  title: { r: 34, width: 14, tilt: 200, reverse: false, tone: "text-primary", alpha: 1 },
-  official: { r: 84, width: 8, tilt: 40, reverse: true, tone: "text-foreground", alpha: 1 },
+  title: { r: 34, width: 14, tilt: SNAKE_TILT, reverse: false, tone: "text-primary", alpha: 1 },
+  official: { r: 84, width: 8, tilt: SNAKE_TILT, reverse: true, tone: "text-foreground", alpha: 1 },
   supporter: { r: 132, width: 4, tilt: SNAKE_TILT, reverse: false, tone: "text-foreground", alpha: 0.45 },
 };
 
@@ -31,7 +31,7 @@ export function PartnerRings({ active, className }: { active: PartnerTier[]; cla
       {PARTNER_TIERS.map((tier, index) => {
         const { r, width, tilt, reverse, tone, alpha } = RINGS[tier];
         const delay = index * 0.45;
-        const transform = `${reverse ? "translate(288 0) scale(-1 1) " : ""}rotate(${tilt} 144 144)`;
+        const transform = `${reverse ? "translate(0 288) scale(1 -1) " : ""}rotate(${tilt} 144 144)`;
         return (
           <motion.g
             key={tier}
