@@ -142,12 +142,12 @@
   animation: enso-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 /*
-  Anneau serpent : le corps se trace (dashoffset 84 → 0 : 84 % du tour) pendant que la tête
+  Anneau serpent : le corps se trace (dashoffset 79 → 0 : 79 % du tour) pendant que la tête
   tourne de la même quantité, avec la même durée et la même courbe, pour rester collée au bout.
 */
 .snake-ring circle {
-  stroke-dasharray: 84 116;
-  stroke-dashoffset: 84;
+  stroke-dasharray: 79 121;
+  stroke-dashoffset: 79;
   animation: enso-draw 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .snake-head {

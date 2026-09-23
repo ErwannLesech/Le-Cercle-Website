@@ -25,7 +25,9 @@ export function Enso({ hero = false, className }: { hero?: boolean; className?: 
   Les trois anneaux concentriques restent propres à la page Partenaires.
 */
 /** Part du cercle laissée ouverte (l'ouverture du « C »). */
-export const SNAKE_GAP = 0.16;
+export const SNAKE_GAP = 0.21;
+/** Le corps commence sous le flanc droit, comme la queue du logo (degrés, sens horaire depuis 3 h). */
+export const SNAKE_TILT = 40;
 
 /**
  * Tête de serpent, triangulaire, au bout d'un anneau. Elle est dessinée au départ du tracé (3 h)
@@ -47,17 +49,18 @@ export function SnakeHead({
   delay?: number;
   className?: string;
 }) {
-  const s = size;
-  // Repère local : x dans le sens de la marche, y sur le côté.
-  const shape = `M ${-0.9 * s} ${-1.05 * s} L ${2.5 * s} ${0.05 * s} L ${-0.9 * s} ${0.95 * s} Z`;
+  const u = size;
+  // Repère local : x dans le sens de la marche, y vers l'intérieur du cercle. Losange arrondi du
+  // logo : plus large que le corps, museau légèrement baissé.
+  const shape = `M ${-0.3 * u} 0 L ${0.4 * u} ${-0.55 * u} L ${1.4 * u} ${0.1 * u} L ${0.5 * u} ${0.55 * u} Z`;
   return (
     <g
       className={cn("snake-head", className)}
       style={{ "--snake-sweep": `${360 * (1 - SNAKE_GAP)}deg`, animationDelay: `${delay}s` } as CSSProperties}
     >
-      <g transform={`translate(${cx + r} ${cy}) rotate(90)`}>
-        <path d={shape} fill="currentColor" stroke="currentColor" strokeWidth={0.3 * s} strokeLinejoin="round" />
-        <circle cx={0.55 * s} cy={-0.38 * s} r={0.2 * s} fill="var(--background)" />
+      <g transform={`translate(${cx + r} ${cy}) rotate(90) rotate(-22)`}>
+        <path d={shape} fill="currentColor" stroke="currentColor" strokeWidth={0.4 * u} strokeLinejoin="round" />
+        <circle cx={0.75 * u} cy={-0.15 * u} r={0.11 * u} fill="var(--background)" />
       </g>
     </g>
   );
@@ -66,17 +69,10 @@ export function SnakeHead({
 export function SnakeRing({ className }: { className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 240 240" className={cn("snake-ring", className)}>
-      <circle
-        cx="120"
-        cy="120"
-        r="96"
-        pathLength="100"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="16"
-        strokeLinecap="round"
-      />
-      <SnakeHead cx={120} cy={120} r={96} size={17} />
+      <g transform={`rotate(${SNAKE_TILT} 120 120)`}>
+        <circle cx="120" cy="120" r="72" pathLength="100" fill="none" stroke="currentColor" strokeWidth="40" />
+        <SnakeHead cx={120} cy={120} r={72} size={40} />
+      </g>
     </svg>
   );
 }

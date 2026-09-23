@@ -150,7 +150,7 @@ export function Recruitment() {
     <main id="main-content" className="site-container py-16 sm:py-20">
       <header className="relative">
         {/* Le cercle de la marque se trace tout seul derrière le titre (cf. .snake-ring). */}
-        <SnakeRing className="pointer-events-none absolute right-0 -top-12 size-64 text-primary/10 sm:size-80" />
+        <SnakeRing className="pointer-events-none absolute right-0 -top-12 size-64 text-primary opacity-10 sm:size-80" />
         <div className="relative">
           <span className="text-xs font-semibold uppercase tracking-[.18em] text-primary">Le Cercle</span>
           <h1 className="mt-4 font-display text-5xl sm:text-7xl">{t.nav.recruitment}</h1>
