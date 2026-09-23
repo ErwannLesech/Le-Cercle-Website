@@ -201,6 +201,7 @@ def team_row(**overrides: object) -> dict:
         "banner_url": None,
         "description": None,
         "description_en": None,
+        "color": None,
         "founded_on": None,
     }
     return {**row, **overrides}

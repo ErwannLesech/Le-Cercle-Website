@@ -17,7 +17,7 @@ from uuid import UUID
 import psycopg
 from psycopg.types.json import Jsonb
 
-from app.models.riot import DIVISIONS, TIERS, RiotAccountIn, RiotAccountPatch
+from app.models.riot import APEX_TIERS, DIVISIONS, TIERS, RiotAccountIn, RiotAccountPatch
 
 SELECT_ACCOUNT = """
     SELECT a.id, a.discord_id, a.player_id, a.is_main, a.display_name, a.source, a.puuid,
@@ -27,7 +27,8 @@ SELECT_ACCOUNT = """
            a.live_started_at, a.live_checked_at, a.identity_refreshed_at, a.matches_refreshed_at,
            a.last_match_at, a.refreshed_at, a.refresh_error, a.created_at,
            p.handle AS player_handle, p.position AS player_position,
-           p.avatar_url AS player_avatar_url, p.team_id, t.name AS team_name
+           p.avatar_url AS player_avatar_url, p.team_id, t.slug AS team_slug, t.name AS team_name,
+           t.color AS team_color
     FROM riot_accounts a
     LEFT JOIN players p ON p.id = a.player_id
     LEFT JOIN teams t ON t.id = p.team_id
@@ -35,13 +36,23 @@ SELECT_ACCOUNT = """
 
 # Le classement du jeu : palier, division, LP. `array_position` donne le rang de
 # la valeur dans la liste de référence ; NULL (division d'un Master+) en dernier.
+# Les paliers apex (Master/GM/Challenger) n'ont pas de division : Riot laisse
+# parfois une ancienne division en base (compte rétrogradé puis re-promu, par
+# exemple) qui ne doit JAMAIS départager deux comptes apex avant les LP — sinon un
+# compte à 261 LP avec une division « I » résiduelle passerait devant un compte à
+# 302 LP sans division. On neutralise donc la division pour ces paliers.
 LADDER_ORDER = """
     ORDER BY array_position(%(tiers)s::text[], a.tier) DESC NULLS LAST,
-             array_position(%(divisions)s::text[], a.division) DESC NULLS LAST,
+             CASE WHEN a.tier = ANY(%(apex_tiers)s::text[]) THEN NULL
+                  ELSE array_position(%(divisions)s::text[], a.division) END DESC NULLS LAST,
              a.league_points DESC,
              lower(coalesce(a.display_name, a.game_name)), a.id
 """
-ORDER_PARAMS: dict[str, Any] = {"tiers": list(TIERS), "divisions": list(DIVISIONS)}
+ORDER_PARAMS: dict[str, Any] = {
+    "tiers": list(TIERS),
+    "divisions": list(DIVISIONS),
+    "apex_tiers": list(APEX_TIERS),
+}
 
 
 class DuplicateAccount(Exception):
@@ -168,6 +179,39 @@ def matches(
     ).fetchall()
 
 
+def matches_for_accounts(
+    conn: psycopg.Connection, account_ids: list[UUID], *, limit: int = 5, queue_id: int | None = None
+) -> dict[UUID, list[dict[str, Any]]]:
+    """
+    Dernières parties de plusieurs comptes d'un coup (classement : une requête, pas
+    une par ligne), les `limit` plus récentes de chaque compte.
+    """
+    if not account_ids:
+        return {}
+    rows = conn.execute(
+        """
+        SELECT * FROM (
+            SELECT p.account_id, m.match_id, m.queue_id, m.started_at, m.duration_seconds,
+                   m.is_remake, p.champion_id, p.champion_name, p.team_position, p.kills,
+                   p.deaths, p.assists, p.cs, p.gold_earned, p.damage_to_champions,
+                   p.vision_score, p.win,
+                   row_number() OVER (PARTITION BY p.account_id ORDER BY m.started_at DESC) AS rn
+            FROM riot_match_players p
+            JOIN riot_matches m ON m.id = p.match_id
+            WHERE p.account_id = ANY(%(account_ids)s)
+              AND (%(queue_id)s::int IS NULL OR m.queue_id = %(queue_id)s)
+        ) ranked
+        WHERE rn <= %(limit)s
+        ORDER BY account_id, started_at DESC
+        """,
+        {"account_ids": account_ids, "queue_id": queue_id, "limit": limit},
+    ).fetchall()
+    grouped: dict[UUID, list[dict[str, Any]]] = {}
+    for row in rows:
+        grouped.setdefault(row["account_id"], []).append(row)
+    return grouped
+
+
 def known_match_ids(conn: psycopg.Connection, match_ids: list[str]) -> set[str]:
     """Parmi ces parties, celles déjà en base : inutile de les redemander à Riot."""
     if not match_ids:
@@ -176,6 +220,136 @@ def known_match_ids(conn: psycopg.Connection, match_ids: list[str]) -> set[str]:
         "SELECT match_id FROM riot_matches WHERE match_id = ANY(%s)", (match_ids,)
     ).fetchall()
     return {row["match_id"] for row in rows}
+
+
+def team_standings(conn: psycopg.Connection) -> list[dict[str, Any]]:
+    """
+    Classement d'équipes du podium : somme des LP SoloQ du compte principal de
+    chaque joueur classé. Un joueur non classé (UNRANKED) ou sans compte
+    principal ne compte pour rien — ni en positif, ni en négatif.
+    """
+    return conn.execute(
+        """
+        SELECT t.id AS team_id, t.slug, t.name, t.logo_url, t.color,
+               COALESCE(SUM(a.league_points), 0)::int AS total_league_points,
+               count(a.id) AS ranked_player_count
+        FROM teams t
+        JOIN players p ON p.team_id = t.id AND p.is_visible
+        LEFT JOIN riot_accounts a ON a.player_id = p.id AND a.is_main AND a.is_visible
+                                   AND a.tier <> 'UNRANKED'
+        WHERE t.is_visible
+        GROUP BY t.id
+        ORDER BY total_league_points DESC, lower(t.name), t.id
+        """
+    ).fetchall()
+
+
+# --- Partie en cours, à l'échelle du roster -----------------------------------
+
+
+def live_games(conn: psycopg.Connection) -> list[dict[str, Any]]:
+    """
+    Tuiles de l'onglet « En ce moment » : un compte en jeu = une ligne, avec
+    l'instantané de sa partie (`riot_live_games`, écrit par le suivi live).
+    """
+    rows = conn.execute(
+        """
+        SELECT a.id AS account_id, a.display_name, a.game_name, a.tag_line, a.platform,
+               a.profile_icon_id, a.tier, a.division, a.league_points, a.player_id,
+               p.handle AS player_handle, p.position AS player_position,
+               p.avatar_url AS player_avatar_url, t.id AS team_id, t.slug AS team_slug,
+               t.name AS team_name, t.color AS team_color,
+               g.game_id, g.queue_id, g.started_at, g.bans, g.participants, g.checked_at
+        FROM riot_accounts a
+        LEFT JOIN players p ON p.id = a.player_id
+        LEFT JOIN teams t ON t.id = p.team_id
+        JOIN riot_live_games g ON g.game_id = a.live_game_id
+        WHERE a.is_in_game AND a.is_visible
+        ORDER BY g.started_at ASC NULLS LAST, a.id
+        """
+    ).fetchall()
+    _attach_participant_identities(conn, rows)
+    return rows
+
+
+def _attach_participant_identities(conn: psycopg.Connection, rows: list[dict[str, Any]]) -> None:
+    """
+    Complète, pour les participants « à nous » d'une partie en cours, le pseudo et le
+    poste habituel du compte — seule une identité RIEN QUE POUR NOS COMPTES (`is_ours`),
+    jamais pour les autres participants (RGPD, cf. LiveParticipant). Aucun appel Riot :
+    tout vient de `riot_accounts`, déjà en base.
+    """
+    account_ids = {
+        participant["account_id"]
+        for row in rows
+        for participant in row["participants"]
+        if participant.get("account_id")
+    }
+    if not account_ids:
+        return
+    details = conn.execute(
+        """
+        SELECT a.id, a.display_name, a.game_name, p.handle AS player_handle,
+               p.position AS player_position
+        FROM riot_accounts a
+        LEFT JOIN players p ON p.id = a.player_id
+        WHERE a.id = ANY(%(ids)s)
+        """,
+        {"ids": list(account_ids)},
+    ).fetchall()
+    by_id = {str(detail["id"]): detail for detail in details}
+    for row in rows:
+        for participant in row["participants"]:
+            detail = by_id.get(participant.get("account_id"))
+            if not detail:
+                continue
+            participant["display_name"] = detail["player_handle"] or detail["display_name"] or detail["game_name"]
+            participant["player_position"] = detail["player_position"]
+
+
+def save_live_game(
+    conn: psycopg.Connection,
+    *,
+    game_id: str,
+    platform: str,
+    queue_id: int | None,
+    started_at: Any,
+    bans: list[dict[str, Any]],
+    participants: list[dict[str, Any]],
+) -> None:
+    """Instantané d'une partie en cours (upsert par `game_id`, jamais historisé)."""
+    conn.execute(
+        """
+        INSERT INTO riot_live_games (game_id, platform, queue_id, started_at, bans,
+                                     participants, checked_at)
+        VALUES (%(game_id)s, %(platform)s, %(queue_id)s, %(started_at)s, %(bans)s,
+                %(participants)s, now())
+        ON CONFLICT (game_id) DO UPDATE
+        SET platform = EXCLUDED.platform, queue_id = EXCLUDED.queue_id,
+            started_at = EXCLUDED.started_at, bans = EXCLUDED.bans,
+            participants = EXCLUDED.participants, checked_at = now()
+        """,
+        {
+            "game_id": game_id,
+            "platform": platform,
+            "queue_id": queue_id,
+            "started_at": started_at,
+            "bans": Jsonb(bans),
+            "participants": Jsonb(participants),
+        },
+    )
+
+
+def purge_orphan_live_games(conn: psycopg.Connection) -> None:
+    """Oublie les parties que plus aucun de nos comptes ne signale en cours."""
+    conn.execute(
+        """
+        DELETE FROM riot_live_games g
+        WHERE NOT EXISTS (
+            SELECT 1 FROM riot_accounts a WHERE a.live_game_id = g.game_id AND a.is_in_game
+        )
+        """
+    )
 
 
 # --- Écriture (administration, bot) -----------------------------------------

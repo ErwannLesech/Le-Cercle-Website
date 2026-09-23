@@ -71,6 +71,10 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("description", "varchar(500)"),
         # Version anglaise facultative : NULL = on retombe sur `description`.
         ("description_en", "varchar(500)"),
+        # Couleur d'équipe (hex, « #8c1f28 ») : liseré de la ligne au classement et du
+        # podium par équipe. NULL = pas encore renseignée, l'affichage retombe sur une
+        # teinte neutre (ajout au DAT, décision développeur du 2026-09-23).
+        ("color", "varchar(7)"),
         # Date de création de l'équipe, ouvre sa chronologie quand elle est connue.
         ("founded_on", "date"),
         ("sort_order", "integer NOT NULL DEFAULT 0"),
@@ -277,6 +281,25 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # Équipe Riot : 100 (bleue) ou 200 (rouge).
         ("team_id", "smallint NOT NULL DEFAULT 0"),
         ("win", "boolean NOT NULL DEFAULT false"),
+    ),
+    # Partie EN COURS (spectator-v5), un instantané par `game_id` — remplacé en bloc à
+    # chaque passage du suivi live, jamais historisé. Alimente les tuiles de l'onglet
+    # « En ce moment » du classement. RGPD : pour les participants qui ne sont pas un de
+    # nos comptes, seuls champion/équipe/sorts sont gardés (jamais un pseudo), cohérent
+    # avec la position déjà prise pour l'historique (`riot_match_players`).
+    "riot_live_games": (
+        ("game_id", "varchar(32) NOT NULL UNIQUE"),
+        ("platform", "varchar(8) NOT NULL DEFAULT 'euw1'"),
+        ("queue_id", "integer"),
+        ("started_at", "timestamptz"),
+        # Bans des deux équipes, dans l'ordre Riot : [{ "team_id": 100, "champion_id": … }, …].
+        ("bans", "jsonb NOT NULL DEFAULT '[]'::jsonb"),
+        # Les 10 participants : [{ "team_id", "champion_id", "champion_name", "spell1_id",
+        # "spell2_id", "keystone_id", "is_ours", "account_id" }, …] — jamais de pseudo pour
+        # un participant qui n'est pas un de nos comptes.
+        ("participants", "jsonb NOT NULL DEFAULT '[]'::jsonb"),
+        ("checked_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
     # Actualités ET événements (colonne `kind`). Brouillon = published_at NULL.
     "posts": (

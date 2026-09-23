@@ -66,9 +66,36 @@ export type AccountPlayer = {
   id: string;
   handle: string;
   position: string;
+  position_icon_url: string | null;
   avatar_url: string | null;
   team_id: string | null;
+  team_slug: string | null;
   team_name: string | null;
+  /** Liseré de l'équipe (hex) ; null = pas encore choisie. */
+  team_color: string | null;
+};
+
+/** Une partie de l'historique (mini-frise du classement, fiche joueur). */
+export type Match = {
+  match_id: string;
+  queue_id: number;
+  queue_key: string | null;
+  started_at: string;
+  duration_seconds: number;
+  is_remake: boolean;
+  champion_id: number;
+  champion_name: string | null;
+  champion_icon_url: string | null;
+  team_position: string | null;
+  kills: number;
+  deaths: number;
+  assists: number;
+  kda: number | null;
+  cs: number;
+  gold_earned: number;
+  damage_to_champions: number;
+  vision_score: number;
+  win: boolean;
 };
 
 /** Compte Riot affiché sur le site (classement, fiche joueur). */
@@ -97,6 +124,8 @@ export type RiotAccount = {
   refreshed_at: string | null;
   /** Rangs par file (SoloQ, Flex) — vide au classement, qui n'affiche que la SoloQ. */
   ranks: RankedEntry[];
+  /** 5 dernières games SoloQ (mini-frise du classement) ; vide sur les fiches joueurs. */
+  recent_matches: Match[];
 };
 
 export type RiotAccountAdmin = RiotAccount & {
@@ -150,6 +179,95 @@ export const championLabel = (name: string | null, fallback = "?") =>
  */
 export const winRatePercent = (entry: { win_rate: number | null }) =>
   entry.win_rate === null ? null : Math.round(entry.win_rate);
+
+/** Une ligne du podium d'équipes (`GET /api/ladder/teams`). */
+export type TeamStanding = {
+  team_id: string;
+  slug: string;
+  name: string;
+  logo_url: string | null;
+  color: string | null;
+  total_league_points: number;
+  ranked_player_count: number;
+};
+
+/** Un champion banni (les deux équipes), dans une partie en cours. */
+export type LiveBan = {
+  team_id: number | null;
+  champion_id: number | null;
+  champion_name: string | null;
+  champion_icon_url: string | null;
+};
+
+/**
+ * Un des 10 participants d'une partie en cours. RGPD : `is_ours` seul distingue nos
+ * comptes — aucune identité n'est envoyée pour les autres participants.
+ */
+export type LiveParticipant = {
+  team_id: number | null;
+  champion_id: number | null;
+  champion_name: string | null;
+  champion_icon_url: string | null;
+  spell1_id: number | null;
+  spell2_id: number | null;
+  keystone_id: number | null;
+  is_ours: boolean;
+  /** Pseudo et poste habituel : renseignés seulement pour un des nôtres (`is_ours`). */
+  display_name: string | null;
+  position: string | null;
+};
+
+/** Tuile de l'onglet « En ce moment » (`GET /api/ladder/live`) : un de nos comptes en jeu. */
+export type LiveGameTile = {
+  account_id: string;
+  riot_id: string;
+  display_name: string;
+  profile_icon_url: string | null;
+  tier: string;
+  division: string | null;
+  league_points: number;
+  player: AccountPlayer | null;
+  game_id: string;
+  queue_id: number | null;
+  queue_key: string | null;
+  started_at: string | null;
+  checked_at: string | null;
+  bans: LiveBan[];
+  participants: LiveParticipant[];
+};
+
+// --- Lecture publique (classement) ---
+export const listLadder = () => api<RiotAccount[]>("/api/ladder");
+export const listTeamStandings = () => api<TeamStanding[]>("/api/ladder/teams");
+export const listLiveGames = () => api<LiveGameTile[]>("/api/ladder/live");
+/** État de la file de synchronisation (avancement du job en cours, dernier terminé…). */
+export const ladderSyncStatus = () => api<SyncStatus>("/api/ladder/sync");
+/** Bouton « Actualiser le classement » : dépose une synchronisation complète, ne l'attend pas. */
+export const refreshLadder = () => api<{ id: string }>("/api/ladder/refresh-all", { method: "POST" });
+
+export type SyncJob = {
+  id: string;
+  scope: string;
+  label: string;
+  state: "queued" | "running" | "done" | "failed";
+  total: number;
+  done: number;
+  errors: number;
+  skipped: number;
+  queued_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  message: string | null;
+};
+
+export type SyncStatus = {
+  configured: boolean;
+  periodic_enabled: boolean;
+  interval_seconds: number;
+  queued: number;
+  running: SyncJob | null;
+  jobs: SyncJob[];
+};
 
 // --- Administration ---
 export const adminListAccounts = () => api<RiotAccountAdmin[]>("/api/admin/riot/accounts");

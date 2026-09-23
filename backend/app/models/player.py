@@ -38,6 +38,8 @@ PlayerSocialNetwork = Literal[
 PLAYER_SOCIAL_NETWORKS: tuple[str, ...] = get_args(PlayerSocialNetwork)
 
 COUNTRY_CODE = re.compile(r"[A-Za-z]{2}")
+# Couleur d'équipe : hex à 6 chiffres (« #8c1f28 »), format d'un <input type="color">.
+COLOR_PATTERN = re.compile(r"#[0-9A-Fa-f]{6}")
 
 # Champions fétiches d'une fiche joueur : trois suffisent à camper un style de jeu,
 # et la fiche reste lisible (le bandeau des champions récents, lui, vient de Riot).
@@ -151,6 +153,9 @@ class TeamIn(BaseModel):
     banner_url: str | None = Field(default=None, max_length=500)
     description: str | None = Field(default=None, max_length=500)
     description_en: str | None = Field(default=None, max_length=500)
+    # Liseré de l'équipe au classement et sur le podium ; NULL = pas encore choisie
+    # (ajout au DAT, décision développeur du 2026-09-23).
+    color: str | None = Field(default=None, max_length=7)
     founded_on: date | None = None
     sort_order: int = Field(default=0, ge=-10_000, le=10_000)
     is_visible: bool = True
@@ -177,6 +182,14 @@ class TeamIn(BaseModel):
     @classmethod
     def _optional_logo(cls, value: str | None) -> str | None:
         return image_url(value)
+
+    @field_validator("color", mode="before")
+    @classmethod
+    def _color(cls, value: str | None) -> str | None:
+        value = clean(value)
+        if value is not None and not COLOR_PATTERN.fullmatch(value):
+            raise ValueError("couleur attendue au format hexadécimal (#rrggbb)")
+        return value
 
     @field_validator("slug", mode="before")
     @classmethod
@@ -427,6 +440,7 @@ def _team_fields(row: dict[str, Any]) -> dict[str, Any]:
         "banner_url": row["banner_url"],
         "description": row["description"],
         "description_en": row["description_en"],
+        "color": row["color"],
         "founded_on": row["founded_on"],
     }
 
@@ -445,6 +459,7 @@ class TeamOut(BaseModel):
     banner_url: str | None
     description: str | None
     description_en: str | None
+    color: str | None
     founded_on: date | None
     players: list[PlayerOut]
     # Chronologie, du plus récent au plus ancien. Les jalons « result » servent aussi
@@ -490,6 +505,7 @@ class TeamAdmin(BaseModel):
     banner_url: str | None
     description: str | None
     description_en: str | None
+    color: str | None
     founded_on: date | None
     sort_order: int
     is_visible: bool

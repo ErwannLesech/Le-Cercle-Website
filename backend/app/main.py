@@ -41,6 +41,18 @@ async def _riot_sync_loop() -> None:
         await asyncio.sleep(settings.riot_sync_interval_seconds)
 
 
+async def _riot_live_sync_loop() -> None:
+    """
+    Tâche périodique du suivi « en direct » (onglet « En ce moment » du classement).
+
+    Passe par la même file que `_riot_sync_loop` (même limiteur, jamais de débit
+    doublé) : les deux tâches se partagent simplement le même quota Riot.
+    """
+    for job in riot_queue.periodic_live_jobs():
+        logger.info("Suivi « en direct » périodique déposé (%s)", job.id)
+        await asyncio.sleep(settings.riot_live_sync_interval_seconds)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if settings.db_auto_init:
@@ -51,17 +63,24 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logger.warning("SECRET_KEY n'est pas définie : les sessions ne sont pas sécurisées.")
 
     riot_sync: asyncio.Task[None] | None = None
-    if settings.riot_sync_enabled and not riot_api.is_configured():
+    riot_live_sync: asyncio.Task[None] | None = None
+    if (settings.riot_sync_enabled or settings.riot_live_sync_enabled) and not riot_api.is_configured():
         logger.warning(
-            "RIOT_SYNC_ENABLED est actif mais RIOT_API_KEY est vide : "
+            "RIOT_SYNC_ENABLED/RIOT_LIVE_SYNC_ENABLED actif(s) mais RIOT_API_KEY est vide : "
             "le classement ne sera pas synchronisé."
         )
-    elif settings.riot_sync_enabled:
-        riot_queue.start_worker()
-        riot_sync = asyncio.create_task(_riot_sync_loop())
+    else:
+        if settings.riot_sync_enabled or settings.riot_live_sync_enabled:
+            riot_queue.start_worker()
+        if settings.riot_sync_enabled:
+            riot_sync = asyncio.create_task(_riot_sync_loop())
+        if settings.riot_live_sync_enabled:
+            riot_live_sync = asyncio.create_task(_riot_live_sync_loop())
     yield
     if riot_sync is not None:
         riot_sync.cancel()
+    if riot_live_sync is not None:
+        riot_live_sync.cancel()
     riot_queue.stop_worker()
 
 

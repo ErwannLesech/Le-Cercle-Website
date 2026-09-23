@@ -24,11 +24,14 @@ from app.api.deps import AdminUser, Conn
 from app.core.config import settings
 from app.core.request_limit import SlidingWindowLimiter
 from app.models.riot import (
+    SOLO_QUEUE_ID,
     AccountDetail,
+    LiveGameTile,
     RiotAccountAdmin,
     RiotAccountIn,
     RiotAccountOut,
     RiotAccountPatch,
+    TeamStanding,
 )
 from app.services import riot_accounts, riot_api, riot_queue, riot_refresh
 
@@ -37,6 +40,8 @@ admin_router = APIRouter(prefix="/api/admin/riot", tags=["administration"])
 
 ONE_HOUR_SECONDS = 3600
 _per_ip = SlidingWindowLimiter(ONE_HOUR_SECONDS)
+# Mini-frise du classement : 5 dernières games SoloQ (demandé pour la page Classement).
+LADDER_RECENT_MATCHES = 5
 
 
 class SyncRequest(BaseModel):
@@ -75,14 +80,63 @@ def _submit(scope: str, *, account_ids: list[UUID] | None, force: bool, label: s
 
 @public_router.get("")
 def list_ladder(conn: Conn) -> list[RiotAccountOut]:
-    """Le classement, lu en base. Les données datent du dernier rafraîchissement."""
-    return [RiotAccountOut.from_row(row) for row in riot_accounts.list_ladder(conn)]
+    """
+    Le classement, lu en base. Les données datent du dernier rafraîchissement.
+
+    Les 5 dernières games SoloQ de chaque compte (mini-frise de la page Classement)
+    sont chargées en une seule requête groupée, pas une par ligne.
+    """
+    rows = riot_accounts.list_ladder(conn)
+    matches = riot_accounts.matches_for_accounts(
+        conn, [row["id"] for row in rows], limit=LADDER_RECENT_MATCHES, queue_id=SOLO_QUEUE_ID
+    )
+    return [
+        RiotAccountOut.from_row(row, recent_matches=matches.get(row["id"], [])) for row in rows
+    ]
 
 
 @public_router.get("/sync")
 def sync_status() -> dict[str, Any]:
     """Avancement des synchronisations : ce que le bouton « Actualiser » interroge."""
     return riot_queue.status()
+
+
+@public_router.get("/teams")
+def list_team_standings(conn: Conn) -> list[TeamStanding]:
+    """Podium d'équipes : LP SoloQ cumulés des comptes principaux classés."""
+    return [TeamStanding.from_row(row) for row in riot_accounts.team_standings(conn)]
+
+
+@public_router.get("/live")
+def list_live_games(conn: Conn) -> list[LiveGameTile]:
+    """Onglet « En ce moment » : nos comptes actuellement en partie, lu en base."""
+    return [LiveGameTile.from_row(row) for row in riot_accounts.live_games(conn)]
+
+
+@public_router.post("/refresh-all", status_code=status.HTTP_202_ACCEPTED)
+def refresh_all(request: Request) -> dict[str, Any]:
+    """
+    Bouton « Actualiser le classement » : dépose une synchronisation complète.
+
+    Même garde-fou que le bouton par compte (plafond par adresse IP) ; la
+    synchronisation automatique (`RIOT_SYNC_ENABLED`) couvre déjà le cas courant,
+    ce bouton sert à forcer un passage immédiat.
+    """
+    client_ip = request.client.host if request.client else "inconnue"
+    if not _per_ip.allow(client_ip, settings.riot_refresh_max_per_ip_per_hour):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Trop de demandes d'actualisation depuis ta connexion. Réessaie plus tard.",
+            headers={"Retry-After": str(ONE_HOUR_SECONDS)},
+        )
+    if not riot_api.is_configured():
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "La synchronisation Riot n'est pas configurée sur ce serveur.",
+        )
+    return _submit(
+        riot_refresh.DEFAULT_SCOPE, account_ids=None, force=False, label="bouton du site"
+    )
 
 
 @public_router.get("/{account_id}")

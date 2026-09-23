@@ -303,10 +303,25 @@ def periodic_jobs() -> Iterator[Job]:
 
     Générateur plutôt que boucle : `app/main.py` l'entoure d'un `asyncio.sleep`,
     ce qui garde ce module libre de toute dépendance à la boucle d'événements et
-    rend la logique testable sans attendre quinze minutes.
+    rend la logique testable sans attendre plusieurs minutes.
     """
     while True:
         yield submit(
             settings.riot_sync_scope,
             label=f"tâche périodique ({settings.riot_sync_interval_seconds} s)",
+        )
+
+
+def periodic_live_jobs() -> Iterator[Job]:
+    """
+    Comme `periodic_jobs()`, pour le suivi « en direct » du roster (scope `live`).
+
+    Passe par la même file et le même limiteur que `periodic_jobs()` : les deux
+    tâches périodiques ne doublent jamais le débit réel vers Riot, seulement le
+    temps d'attente de l'une devant l'autre (cf. CLAUDE.md, contrainte n°1).
+    """
+    while True:
+        yield submit(
+            "live",
+            label=f"suivi en direct ({settings.riot_live_sync_interval_seconds} s)",
         )

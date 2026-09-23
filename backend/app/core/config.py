@@ -44,17 +44,27 @@ class Settings(BaseSettings):
     # Tout appel à l'API Riot passe par app/core/rate_limiter.py (CLAUDE.md,
     # contrainte n°1) : ces réglages décrivent le rythme autorisé, pas le code.
     #
-    # Fréquence de la tâche périodique, en secondes. Valeur de départ selon le
-    # DAT (§10, point encore ouvert) — ajustable sans redéploiement.
-    riot_sync_interval_seconds: int = 900
-    # false = aucune synchronisation automatique au démarrage (la file d'attente
-    # et le bouton du site restent disponibles). Laissé à false tant que le projet
-    # tourne avec une clé de développement, qui expire toutes les 24 heures.
-    riot_sync_enabled: bool = False
+    # Fréquence de la tâche périodique, en secondes. Décision développeur du
+    # 2026-09-23 (point du DAT §10 tranché) : 5 minutes, avec l'indicateur « synchronisé
+    # il y a Xmin » de la page Classement — ajustable sans redéploiement.
+    riot_sync_interval_seconds: int = 300
+    # true = synchronisation automatique au démarrage. Activé par défaut depuis le
+    # 2026-09-23 : la page Classement affiche sa fraîcheur, ce qui rend une tâche
+    # périodique utile même avec une clé de développement (qui expire toutes les
+    # 24 h — si elle expire, chaque passage échoue et l'indicateur cesse d'avancer,
+    # signal visible qu'il faut la renouveler). Budget documenté dans docs/joueurs-riot.md.
+    riot_sync_enabled: bool = True
     # Périmètre de la tâche périodique (cf. SCOPES dans app/services/riot_refresh.py) :
     # « ladder » = rangs, partie en cours et parties SoloQ récentes — de quoi tenir à
     # jour le classement ET les fiches joueurs. « ranks » coûte un seul appel par compte.
     riot_sync_scope: str = "ladder"
+    # --- Suivi « en direct » du roster (onglet « En ce moment » du classement) ---
+    # Décision développeur du 2026-09-23 : tout le roster, toutes les 2 minutes — tient
+    # dans le budget d'une clé de développement à côté du rafraîchissement ci-dessus
+    # (~88 % du plafond combiné, cf. docs/joueurs-riot.md). Repose sur le même
+    # limiteur/file que la synchronisation ladder : jamais de débit doublé.
+    riot_live_sync_enabled: bool = True
+    riot_live_sync_interval_seconds: int = 120
     # Plateforme par défaut des comptes ajoutés (euw1, eun1, na1…).
     riot_platform: str = "euw1"
     # Plafonds d'appels de la clé, « nombre/secondes » séparés par des virgules.

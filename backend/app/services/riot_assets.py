@@ -34,6 +34,19 @@ COMMUNITY_DRAGON_CRESTS = (
     "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets"
     "/global/default/images/ranked-mini-crests"
 )
+# Icônes de rôle (svg) — même CDN, confirmées présentes sous ces noms. La Faille a
+# cinq postes ; les autres (coach, manager…) n'ont pas d'icône de jeu.
+COMMUNITY_DRAGON_POSITIONS = (
+    "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets"
+    "/global/default/svg"
+)
+POSITION_ICON_NAMES: dict[str, str] = {
+    "top": "position-top",
+    "jungle": "position-jungle",
+    "mid": "position-middle",
+    "adc": "position-bottom",
+    "support": "position-utility",
+}
 # Repli tant que la version réelle n'a pas été récupérée (voir l'en-tête).
 FALLBACK_VERSION = "14.24.1"
 REFRESH_EVERY_SECONDS = 86_400
@@ -137,6 +150,12 @@ def rank_emblem_url(tier: str | None) -> str | None:
     if not tier or tier.upper() == "UNRANKED":
         return None
     return f"{COMMUNITY_DRAGON_CRESTS}/{tier.lower()}.svg"
+
+
+def position_icon_url(position: str | None) -> str | None:
+    """Icône du poste (top/jungle/mid/adc/support). None pour le staff (pas de poste en jeu)."""
+    name = POSITION_ICON_NAMES.get(position or "")
+    return f"{COMMUNITY_DRAGON_POSITIONS}/{name}.svg" if name else None
 
 
 def snapshot() -> dict[str, Any]:

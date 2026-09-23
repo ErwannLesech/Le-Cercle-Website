@@ -25,7 +25,7 @@ MAX_SLUG_ATTEMPTS = 20
 
 SELECT_TEAM = """
     SELECT t.id, t.slug, t.name, t.game, t.division, t.tagline, t.tagline_en, t.logo_url,
-           t.banner_url, t.description, t.description_en, t.founded_on, t.sort_order,
+           t.banner_url, t.description, t.description_en, t.color, t.founded_on, t.sort_order,
            t.is_visible, t.created_at,
            (SELECT count(*) FROM players p WHERE p.team_id = t.id) AS player_count
     FROM teams t
@@ -83,11 +83,12 @@ def create_team(conn: psycopg.Connection, data: TeamIn) -> dict[str, Any]:
                 row = conn.execute(
                     """
                     INSERT INTO teams (slug, name, game, division, tagline, tagline_en,
-                                       logo_url, banner_url, description, description_en,
+                                       logo_url, banner_url, description, description_en, color,
                                        founded_on, sort_order, is_visible)
                     VALUES (%(slug)s, %(name)s, %(game)s, %(division)s, %(tagline)s,
                             %(tagline_en)s, %(logo_url)s, %(banner_url)s, %(description)s,
-                            %(description_en)s, %(founded_on)s, %(sort_order)s, %(is_visible)s)
+                            %(description_en)s, %(color)s, %(founded_on)s, %(sort_order)s,
+                            %(is_visible)s)
                     RETURNING id
                     """,
                     {**_team_fields(data), "slug": candidate_slug(base, attempt)},
@@ -113,7 +114,7 @@ def update_team(conn: psycopg.Connection, team_id: UUID, data: TeamIn) -> dict[s
                 division = %(division)s, tagline = %(tagline)s, tagline_en = %(tagline_en)s,
                 logo_url = %(logo_url)s, banner_url = %(banner_url)s,
                 description = %(description)s, description_en = %(description_en)s,
-                founded_on = %(founded_on)s, sort_order = %(sort_order)s,
+                color = %(color)s, founded_on = %(founded_on)s, sort_order = %(sort_order)s,
                 is_visible = %(is_visible)s
             WHERE id = %(id)s
             RETURNING id

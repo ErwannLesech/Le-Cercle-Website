@@ -187,24 +187,96 @@ def _refresh_ranks(conn: psycopg.Connection, account: dict[str, Any]) -> None:
     )
 
 
-def _refresh_live(conn: psycopg.Connection, account: dict[str, Any]) -> None:
-    """Partie en cours : l'absence de partie est une information, elle est enregistrée aussi."""
-    game = riot_api.active_game(account["puuid"], platform=account["platform"])
+def _parse_live_participant(
+    participant: dict[str, Any], accounts_by_puuid: dict[str, UUID]
+) -> dict[str, Any]:
+    """
+    Un participant d'une partie en cours → une entrée de `riot_live_games.participants`.
+
+    RGPD (cohérent avec `riot_match_players`) : le PUUID n'est jamais conservé, et
+    aucune identité (Riot ID) n'est gardée pour un participant qui n'est pas un de
+    nos comptes — seulement son champion, son équipe et ses sorts.
+    """
+    champion_id = participant.get("championId")
+    account_id = accounts_by_puuid.get(participant.get("puuid") or "")
+    perk_ids = ((participant.get("perks") or {}).get("perkIds")) or []
+    return {
+        "team_id": participant.get("teamId"),
+        "champion_id": champion_id,
+        "champion_name": riot_assets.champion_name(champion_id),
+        "spell1_id": participant.get("spell1Id"),
+        "spell2_id": participant.get("spell2Id"),
+        # Premier perk renvoyé par Riot = la rune clé (keystone) de la page choisie.
+        "keystone_id": perk_ids[0] if perk_ids else None,
+        "is_ours": account_id is not None,
+        "account_id": str(account_id) if account_id else None,
+    }
+
+
+def _parse_live_bans(game: dict[str, Any]) -> list[dict[str, Any]]:
+    """Bans des deux équipes ; -1 (ou absent) = tour de ban non utilisé, pas un champion."""
+    return [
+        {
+            "team_id": ban.get("teamId"),
+            "champion_id": ban.get("championId"),
+            "champion_name": riot_assets.champion_name(ban.get("championId")),
+        }
+        for ban in game.get("bannedChampions") or []
+        if ban.get("championId") and ban.get("championId") != -1
+    ]
+
+
+def _refresh_live(
+    conn: psycopg.Connection,
+    account: dict[str, Any],
+    accounts_by_puuid: dict[str, UUID],
+    *,
+    live_cache: dict[str, dict[str, Any] | None] | None = None,
+) -> None:
+    """
+    Partie en cours : l'absence de partie est une information, elle est enregistrée aussi.
+
+    `live_cache` (facultatif, partagé par tout un passage du suivi live) évite un
+    appel Spectator par compte : dès qu'une partie est trouvée, tous nos comptes qui
+    y participent sont marqués résolus, sans appel Riot supplémentaire pour eux.
+    """
+    puuid = account["puuid"]
+    if live_cache is not None and puuid in live_cache:
+        game = live_cache[puuid]
+    else:
+        game = riot_api.active_game(puuid, platform=account["platform"])
+        if live_cache is not None:
+            live_cache[puuid] = game
+            if game is not None:
+                for participant in game.get("participants", []):
+                    other = participant.get("puuid")
+                    if other and other not in live_cache:
+                        live_cache[other] = game
     if game is None:
         riot_accounts.save_live(conn, account["id"], None)
         return
-    participant = next(
-        (p for p in game.get("participants", []) if p.get("puuid") == account["puuid"]), {}
-    )
+    participant = next((p for p in game.get("participants", []) if p.get("puuid") == puuid), {})
+    game_id = str(game.get("gameId"))[:32]
     riot_accounts.save_live(
         conn,
         account["id"],
         {
-            "game_id": str(game.get("gameId"))[:32],
+            "game_id": game_id,
             "queue_id": game.get("gameQueueConfigId"),
             "champion_id": participant.get("championId"),
             "started_at": _ms_to_datetime(game.get("gameStartTime")),
         },
+    )
+    riot_accounts.save_live_game(
+        conn,
+        game_id=game_id,
+        platform=account["platform"],
+        queue_id=game.get("gameQueueConfigId"),
+        started_at=_ms_to_datetime(game.get("gameStartTime")),
+        bans=_parse_live_bans(game),
+        participants=[
+            _parse_live_participant(p, accounts_by_puuid) for p in game.get("participants", [])
+        ],
     )
 
 
@@ -330,6 +402,7 @@ def refresh_account(
     *,
     force: bool = False,
     accounts_by_puuid: dict[str, UUID] | None = None,
+    live_cache: dict[str, dict[str, Any] | None] | None = None,
 ) -> RefreshResult:
     """
     Rafraîchit UN compte. Ne lève pas sur une erreur Riot : elle est enregistrée.
@@ -351,7 +424,7 @@ def refresh_account(
         if scope.ranks:
             _refresh_ranks(conn, account)
         if scope.live:
-            _refresh_live(conn, account)
+            _refresh_live(conn, account, by_puuid, live_cache=live_cache)
         if scope.matches:
             _refresh_matches(conn, account, scope, by_puuid)
     except riot_api.RiotAuthError:
@@ -389,13 +462,21 @@ def refresh_accounts(
     `on_result` (facultatif) est appelé après chaque compte, pour l'avancement.
     """
     results: list[RefreshResult] = []
+    # Partagé par tout le passage : dédoublonne les appels Spectator entre comptes
+    # d'une même partie (cf. _refresh_live). Sans effet si le périmètre n'a pas `live`.
+    live_cache: dict[str, dict[str, Any] | None] = {}
     with _lock:
         riot_assets.refresh()  # version des images du jeu (CDN, hors quota Riot)
         by_puuid = _puuid_map(conn)
         for account in accounts:
             try:
                 result = refresh_account(
-                    conn, account, scope, force=force, accounts_by_puuid=by_puuid
+                    conn,
+                    account,
+                    scope,
+                    force=force,
+                    accounts_by_puuid=by_puuid,
+                    live_cache=live_cache,
                 )
             except riot_api.RiotAuthError as error:
                 logger.error("Riot : clé refusée, synchronisation interrompue (%s)", error)
@@ -404,6 +485,9 @@ def refresh_accounts(
             results.append(result)
             if on_result is not None:
                 on_result(result)
+        if scope.live:
+            riot_accounts.purge_orphan_live_games(conn)
+            conn.commit()
     return results
 
 

@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, Gamepad2, Shield, Users } from "lucide-react";
 import { Reveal } from "@/components/home/HomeShared";
 import { BrushUnderline, Enso } from "@/components/ink/Ink";
@@ -65,6 +65,17 @@ export function TeamDetail() {
   const notFound = error instanceof ApiError && error.status === 404;
   const content = team ? localizedTeam(team, locale) : null;
   usePageMeta(team ? `${team.name} — Le Cercle` : `${t.nav.teams} — Le Cercle`, content?.description ?? t.teams.intro);
+
+  // Arrivée depuis la page Classement (clic sur un joueur) : ouvre directement sa
+  // fiche plutôt que de le laisser chercher dans l'effectif.
+  const [searchParams] = useSearchParams();
+  useEffect(() => {
+    if (!team) return;
+    const handle = searchParams.get("joueur");
+    if (!handle) return;
+    const match = team.players.find((player) => player.handle === handle);
+    if (match) setOpen(match);
+  }, [team, searchParams]);
 
   return (
     <main id="main-content" className="site-container py-10 sm:py-14">
