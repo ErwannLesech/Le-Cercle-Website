@@ -92,6 +92,32 @@ def champion_name(champion_id: int | None) -> str | None:
         return _champions.get(int(champion_id))
 
 
+def champion_key(label: str | None) -> str | None:
+    """
+    Nom technique d'un champion (« LeeSin ») depuis un libellé saisi à la main
+    (« Lee Sin », « lee sin », « Kai'Sa »).
+
+    La comparaison ignore la casse et tout ce qui n'est ni lettre ni chiffre. Tant
+    que Data Dragon n'a pas été interrogé (liste vide), on renvoie le libellé
+    débarrassé de ses espaces : l'adresse d'image tombera peut-être à côté, et
+    l'affichage se rabat alors sur le libellé (aucune fiche cassée).
+    """
+    if not label:
+        return None
+    wanted = _simplified(label)
+    if not wanted:
+        return None
+    with _lock:
+        for name in _champions.values():
+            if _simplified(name) == wanted:
+                return name
+    return "".join(character for character in label if character.isalnum())
+
+
+def _simplified(value: str) -> str:
+    return "".join(character for character in value if character.isalnum()).lower()
+
+
 def profile_icon_url(icon_id: int | None) -> str | None:
     """Icône de profil du compte (l'avatar affiché dans le classement)."""
     if icon_id is None:

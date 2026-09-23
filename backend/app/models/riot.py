@@ -314,10 +314,16 @@ class RiotAccountOut(BaseModel):
     live: LiveGame | None
     player: AccountPlayer | None
     refreshed_at: datetime | None
+    # Rangs par file classée (SoloQ, Flex), quand l'appelant les a chargés. Vide au
+    # classement, qui n'affiche que la SoloQ déjà mise en cache sur le compte
+    # (DAT §4.1.4) ; rempli sur les fiches joueurs, qui montrent les deux files.
+    ranks: list[RankOut] = Field(default_factory=list)
 
     @classmethod
-    def from_row(cls, row: dict[str, Any]) -> "RiotAccountOut":
-        return cls(**_public_fields(row))
+    def from_row(
+        cls, row: dict[str, Any], ranks: list[dict[str, Any]] | None = None
+    ) -> "RiotAccountOut":
+        return cls(**_public_fields(row), ranks=[RankOut.from_row(rank) for rank in ranks or []])
 
 
 class MatchOut(BaseModel):

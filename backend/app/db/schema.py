@@ -62,10 +62,17 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("game", "varchar(60) NOT NULL DEFAULT 'League of Legends'"),
         # Division, ligue ou niveau (« LFL2 », « Académie »…), texte libre.
         ("division", "varchar(60)"),
+        # Devise de l'équipe, affichée sous son nom (facultative).
+        ("tagline", "varchar(120)"),
+        ("tagline_en", "varchar(120)"),
         ("logo_url", "varchar(500)"),
+        # Bandeau illustré de la fiche d'équipe (dessin, pas photo — cf. DA encre de chine).
+        ("banner_url", "varchar(500)"),
         ("description", "varchar(500)"),
         # Version anglaise facultative : NULL = on retombe sur `description`.
         ("description_en", "varchar(500)"),
+        # Date de création de l'équipe, ouvre sa chronologie quand elle est connue.
+        ("founded_on", "date"),
         ("sort_order", "integer NOT NULL DEFAULT 0"),
         # false = masquée du site public, conservée en administration.
         ("is_visible", "boolean NOT NULL DEFAULT true"),
@@ -97,6 +104,21 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("country", "varchar(2)"),
         ("description", "varchar(500)"),
         ("description_en", "varchar(500)"),
+        # Récit de la fiche joueur, TOUT facultatif : la fiche s'affiche proprement
+        # avec zéro de ces champs (cf. components/teams/PlayerPanel.tsx).
+        # Phrase signature (« ce qui me représente »).
+        ("quote", "varchar(200)"),
+        ("quote_en", "varchar(200)"),
+        # Champions fétiches saisis à la main : tableau de libellés (3 au plus, cf.
+        # MAX_SIGNATURE_CHAMPIONS). Les vignettes sont fabriquées à la lecture depuis
+        # Data Dragon, rien n'est stocké (cf. services/riot_assets.py).
+        ("signature_champions", "jsonb NOT NULL DEFAULT '[]'::jsonb"),
+        # Moment marquant en compétition.
+        ("highlight", "varchar(300)"),
+        ("highlight_en", "varchar(300)"),
+        # Comment la personne est arrivée au Cercle (la date, elle, est `joined_on`).
+        ("arrival", "varchar(300)"),
+        ("arrival_en", "varchar(300)"),
         # Réseaux du joueur : objet { réseau: adresse }, réseaux admis =
         # PLAYER_SOCIAL_NETWORKS (app/models/player.py). Twitch y figure, contrairement
         # aux créateurs dont la chaîne est une colonne à part.
@@ -106,6 +128,40 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("is_visible", "boolean NOT NULL DEFAULT true"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Chronologie d'une équipe : création, mouvements de roster, résultats de
+    # compétition, annonces. Saisie à la main par l'administration — aucun lien
+    # automatique avec `events` : une équipe du Cercle n'est pas identifiable dans un
+    # bracket saisi en texte libre (décision développeur du 2026-09-22).
+    # Les jalons de type « result » alimentent À LA FOIS la frise et le palmarès :
+    # une seule saisie, deux affichages.
+    "team_milestones": (
+        ("team_id", "uuid NOT NULL REFERENCES teams(id) ON DELETE CASCADE"),
+        # Liste alignée sur MILESTONE_KINDS (app/models/player.py, vérifié par un test).
+        (
+            "kind",
+            (
+                "varchar(12) NOT NULL DEFAULT 'other' CHECK (kind IN ('founding', "
+                "'roster', 'result', 'announcement', 'other'))"
+            ),
+        ),
+        ("happened_on", "date NOT NULL"),
+        ("title", "varchar(160) NOT NULL"),
+        # Version anglaise facultative : NULL = on retombe sur le champ FR.
+        ("title_en", "varchar(160)"),
+        ("detail", "varchar(500)"),
+        ("detail_en", "varchar(500)"),
+        # Compétition concernée, en texte libre (« Coupe de France 2026 »).
+        ("competition", "varchar(120)"),
+        # Place obtenue (1, 2, 3…) ; NULL = jalon sans classement. `place_to` ferme une
+        # plage partagée (« 5e à 8e »), comme `event_results`.
+        ("place", "smallint"),
+        ("place_to", "smallint"),
+        ("url", "varchar(500)"),
+        # Départage deux jalons du même jour (le plus grand en premier).
+        ("sort_order", "integer NOT NULL DEFAULT 0"),
+        ("is_visible", "boolean NOT NULL DEFAULT true"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
     # Comptes Riot du classement + cache de leurs stats SoloQ (mis à jour par le
     # backend, lu à l'affichage). Ajoutés par le bot Discord, depuis le site ou
@@ -457,6 +513,7 @@ INDEXES: tuple[str, ...] = (
     # « Mes comptes Riot » : retrouver les comptes d'un même propriétaire.
     "CREATE INDEX IF NOT EXISTS ix_riot_accounts_discord_id ON riot_accounts (discord_id)",
     "CREATE INDEX IF NOT EXISTS ix_players_team_id ON players (team_id)",
+    "CREATE INDEX IF NOT EXISTS ix_team_milestones_team ON team_milestones (team_id)",
     "CREATE INDEX IF NOT EXISTS ix_riot_accounts_player_id ON riot_accounts (player_id)",
     # Un seul rang par compte et par file : la synchronisation écrase la ligne existante
     # (ON CONFLICT), elle n'en empile pas.

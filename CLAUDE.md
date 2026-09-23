@@ -58,7 +58,10 @@ avec le client puisque ça s'écarte du DAT signé.
   FR/EN, mode jour/nuit)
 - Classement SoloQ (cf. contrainte critique n°1 ci-dessous)
 - Équipes (présentation des joueurs de la structure) — ajout au DAT §4.1.1,
-  décision développeur du 2026-09-22, à valider avec le client
+  décision développeur du 2026-09-22, à valider avec le client. Page livrée le
+  2026-09-22 : anneau des équipes (`/equipes`), fiche par équipe
+  (`/equipes/<slug>` : composition par poste, palmarès, chronologie) et
+  administration Équipes / Joueurs. Détail et écarts au DAT : `docs/equipes.md`.
 - Actualités / Event / Partenaire (CMS minimal — Option A, voir n°4)
 - Créateurs (roster + statut live Twitch, cf. n°3)
 - Recrutement (formulaire public + liste admin, cf. n°6)
@@ -167,7 +170,22 @@ avec le client puisque ça s'écarte du DAT signé.
    `frontend/src/styles/theme.css` — ne pas coder de couleurs en dur
    ailleurs dans les composants.
 
-7. **Joueurs, équipes et comptes Riot : trois notions distinctes**
+8. **Chronologie et résultats d'une équipe : saisis à la main** (décision
+   développeur du 2026-09-22). Table `team_milestones`, enregistrée avec
+   l'équipe et remplacée en bloc, comme les phases d'un événement. Un jalon de
+   type « result » portant une place alimente À LA FOIS la frise et le palmarès :
+   une seule saisie, deux affichages — ne pas créer une seconde table de
+   résultats. Aucun lien automatique avec le module Événements : une équipe du
+   Cercle n'est pas identifiable dans un bracket saisi en texte libre. Le récit
+   d'une fiche joueur (phrase signature, moment marquant, arrivée au Cercle) est
+   ENTIÈREMENT facultatif : l'affichage s'adapte à ce qui est rempli, sans cadre
+   vide. Les champions fétiches, eux, sont AUTOMATIQUES (les plus joués du compte
+   principal, `riot_accounts.recent_champions`) ; la saisie ne sert que de
+   surcharge. La fiche d'un joueur montre les rangs SoloQ ET Flex (`riot_ranks`,
+   déjà en base) ; le classement du site reste la SoloQ seule (DAT §4.1.4). À
+   valider avec le client (cf. `docs/equipes.md`).
+
+9. **Joueurs, équipes et comptes Riot : trois notions distinctes**
    (décision développeur du 2026-09-22). Un joueur (`players`) est une
    PERSONNE : poste, avatar, pays, présentation FR/EN, réseaux, aucune donnée
    d'état civil. Un compte Riot (`riot_accounts`) est un compte de jeu,

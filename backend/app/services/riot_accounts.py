@@ -114,6 +114,31 @@ def ranks(conn: psycopg.Connection, account_id: UUID) -> list[dict[str, Any]]:
     ).fetchall()
 
 
+def ranks_for_accounts(
+    conn: psycopg.Connection, account_ids: list[UUID]
+) -> dict[UUID, list[dict[str, Any]]]:
+    """
+    Rangs de plusieurs comptes d'un coup (fiches d'équipe : une requête, pas une
+    par compte), SoloQ d'abord pour chacun.
+    """
+    if not account_ids:
+        return {}
+    rows = conn.execute(
+        """
+        SELECT account_id, queue, tier, division, league_points, wins, losses, is_hot_streak,
+               is_inactive, updated_at
+        FROM riot_ranks
+        WHERE account_id = ANY(%s)
+        ORDER BY queue <> 'RANKED_SOLO_5x5', queue
+        """,
+        (account_ids,),
+    ).fetchall()
+    grouped: dict[UUID, list[dict[str, Any]]] = {}
+    for row in rows:
+        grouped.setdefault(row["account_id"], []).append(row)
+    return grouped
+
+
 def matches(
     conn: psycopg.Connection,
     account_id: UUID,

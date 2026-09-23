@@ -1,0 +1,304 @@
+import type { Locale } from "@/i18n/translations";
+import { api } from "./http";
+import { championLabel, type RiotAccount } from "./riot";
+
+/*
+  Équipes, joueurs et chronologies (API `/api/teams`, `/api/players`).
+
+  Trois notions distinctes, à ne pas fusionner (cf. CLAUDE.md, contrainte n°7) :
+  une ÉQUIPE, un JOUEUR (une personne) et un COMPTE RIOT (un compte de jeu).
+  Un joueur porte ses comptes Riot, donc son rang : la page Équipes n'a qu'un
+  appel à faire et n'affiche jamais deux fois la même personne.
+*/
+
+/**
+ * Postes et fonctions d'une fiche. Point isolé : à garder aligné sur
+ * PLAYER_POSITIONS côté backend (app/models/player.py) ; les libellés publics sont
+ * dans i18n/translations.ts (`teams.positions`), ceux de l'administration ci-dessous.
+ */
+export const POSITIONS = [
+  "top",
+  "jungle",
+  "mid",
+  "adc",
+  "support",
+  "fill",
+  "coach",
+  "manager",
+  "analyst",
+  "other",
+] as const;
+export type Position = (typeof POSITIONS)[number];
+
+export const POSITION_LABEL: Record<Position, string> = {
+  top: "Top",
+  jungle: "Jungle",
+  mid: "Mid",
+  adc: "ADC",
+  support: "Support",
+  fill: "Fill",
+  coach: "Coach",
+  manager: "Manager",
+  analyst: "Analyste",
+  other: "Autre",
+};
+
+/**
+ * Les cinq postes de la Faille, dans l'ordre de la carte : le mid au centre, la
+ * botlane à sa droite, la jungle et le top à sa gauche. C'est cet ordre qui donne
+ * la ligne de composition de la fiche d'équipe.
+ */
+export const LINEUP_ORDER = ["top", "jungle", "mid", "adc", "support"] as const;
+export type LinePosition = (typeof LINEUP_ORDER)[number];
+
+/** Postes qui relèvent du staff : jamais dans la ligne de composition. */
+export const STAFF_POSITIONS: Position[] = ["coach", "manager", "analyst", "other"];
+
+/** Réseaux d'une fiche joueur, dans l'ordre d'affichage (aligné sur le backend). */
+export const PLAYER_SOCIAL_NETWORKS = [
+  "twitch",
+  "youtube",
+  "x",
+  "instagram",
+  "tiktok",
+  "discord",
+  "website",
+] as const;
+export type PlayerSocialNetwork = (typeof PLAYER_SOCIAL_NETWORKS)[number];
+
+export const PLAYER_SOCIAL_LABEL: Record<PlayerSocialNetwork, string> = {
+  twitch: "Twitch",
+  youtube: "YouTube",
+  x: "X",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  discord: "Discord",
+  website: "Site web",
+};
+
+/**
+ * Nature d'un jalon de chronologie. Point isolé : aligné sur MILESTONE_KINDS côté
+ * backend ; les libellés publics sont dans i18n/translations.ts (`teams.milestoneKinds`).
+ */
+export const MILESTONE_KINDS = ["founding", "roster", "result", "announcement", "other"] as const;
+export type MilestoneKind = (typeof MILESTONE_KINDS)[number];
+
+export const MILESTONE_KIND_LABEL: Record<MilestoneKind, string> = {
+  founding: "Création",
+  roster: "Roster",
+  result: "Résultat",
+  announcement: "Annonce",
+  other: "Autre",
+};
+
+/** Champion fétiche : le libellé saisi, et sa vignette quand le nom est reconnu. */
+export type SignatureChampion = { label: string; icon_url: string | null };
+
+/** Joueur tel qu'affiché sur le site. Les noms suivent l'API (snake_case). */
+export type Player = {
+  id: string;
+  handle: string;
+  position: string;
+  is_substitute: boolean;
+  avatar_url: string | null;
+  country: string | null;
+  description: string | null;
+  description_en: string | null;
+  /** Récit, entièrement facultatif : l'affichage s'adapte à ce qui est rempli. */
+  quote: string | null;
+  quote_en: string | null;
+  signature_champions: SignatureChampion[];
+  highlight: string | null;
+  highlight_en: string | null;
+  arrival: string | null;
+  arrival_en: string | null;
+  socials: Partial<Record<PlayerSocialNetwork, string>>;
+  joined_on: string | null;
+  team_id: string | null;
+  team_name: string | null;
+  /** Comptes Riot visibles, compte principal en tête (vide pour le staff). */
+  accounts: RiotAccount[];
+};
+
+export type PlayerAdmin = Player & {
+  discord_id: string | null;
+  sort_order: number;
+  is_visible: boolean;
+  created_at: string;
+};
+
+export type Milestone = {
+  id: string;
+  kind: string;
+  happened_on: string;
+  title: string;
+  title_en: string | null;
+  detail: string | null;
+  detail_en: string | null;
+  competition: string | null;
+  place: number | null;
+  place_to: number | null;
+  url: string | null;
+};
+
+export type MilestoneAdmin = Milestone & { sort_order: number; is_visible: boolean };
+
+export type Team = {
+  id: string;
+  slug: string;
+  name: string;
+  game: string;
+  division: string | null;
+  tagline: string | null;
+  tagline_en: string | null;
+  logo_url: string | null;
+  banner_url: string | null;
+  description: string | null;
+  description_en: string | null;
+  founded_on: string | null;
+  players: Player[];
+  milestones: Milestone[];
+};
+
+export type TeamAdmin = Omit<Team, "players" | "milestones"> & {
+  sort_order: number;
+  is_visible: boolean;
+  player_count: number;
+  created_at: string;
+  milestones: MilestoneAdmin[];
+};
+
+/** Jalon envoyé à l'enregistrement (la chronologie part avec l'équipe, en bloc). */
+export type MilestoneInput = Omit<MilestoneAdmin, "id">;
+export type TeamInput = Omit<TeamAdmin, "id" | "slug" | "player_count" | "created_at" | "milestones"> & {
+  /** Vide = adresse déduite du nom à la création, et conservée aux modifications suivantes. */
+  slug: string | null;
+  milestones: MilestoneInput[];
+};
+export type PlayerInput = Omit<PlayerAdmin, "id" | "accounts" | "created_at" | "team_name" | "signature_champions"> & {
+  /** À la saisie, ce ne sont que des libellés : le backend y ajoute les vignettes. */
+  signature_champions: string[];
+};
+
+// --- Lecture selon la langue ---
+
+/** Devise et présentation à afficher : repli sur le FR si la version anglaise est vide. */
+export const localizedTeam = (team: Pick<Team, "tagline" | "tagline_en" | "description" | "description_en">, locale: Locale) => ({
+  tagline: (locale === "en" && team.tagline_en) || team.tagline,
+  description: (locale === "en" && team.description_en) || team.description,
+});
+
+/** Présentation et récit d'un joueur, même règle de repli. */
+export const localizedPlayer = (player: Player, locale: Locale) => ({
+  description: (locale === "en" && player.description_en) || player.description,
+  quote: (locale === "en" && player.quote_en) || player.quote,
+  highlight: (locale === "en" && player.highlight_en) || player.highlight,
+  arrival: (locale === "en" && player.arrival_en) || player.arrival,
+});
+
+export const localizedMilestone = (milestone: Milestone, locale: Locale) => ({
+  title: (locale === "en" && milestone.title_en) || milestone.title,
+  detail: (locale === "en" && milestone.detail_en) || milestone.detail,
+});
+
+// --- Effectif ---
+
+/** Réseaux renseignés, dans l'ordre d'affichage (jamais celui de la saisie). */
+export const playerSocials = (player: Pick<Player, "socials">) =>
+  PLAYER_SOCIAL_NETWORKS.flatMap((network) => {
+    const url = player.socials[network];
+    return url ? [{ network, url }] : [];
+  });
+
+/** Compte Riot principal (le premier renvoyé par l'API), ou null pour le staff. */
+export const mainAccount = (player: Player): RiotAccount | null => player.accounts[0] ?? null;
+
+/**
+ * Champions signature d'un joueur.
+ *
+ * Par défaut, ce sont ses champions les plus joués, repris du compte principal —
+ * déjà triés par nombre de parties par la synchronisation Riot, donc rien à saisir.
+ * Une liste renseignée dans l'administration prime : elle sert de surcharge quand
+ * le joueur veut montrer autre chose que sa SoloQ du moment.
+ */
+export function signatureChampions(player: Player, limit = 3): SignatureChampion[] {
+  if (player.signature_champions.length > 0) return player.signature_champions.slice(0, limit);
+  const account = mainAccount(player);
+  return (account?.recent_champions ?? []).slice(0, limit).map((champion) => ({
+    label: championLabel(champion.name, String(champion.id)),
+    icon_url: champion.icon_url,
+  }));
+}
+
+export type Lineup = {
+  /** Les cinq postes de la Faille, dans l'ordre de la carte ; un poste peut être vide. */
+  slots: { position: LinePosition; players: Player[] }[];
+  /** Titulaires hors de ces cinq postes (« fill »…) : affichés à part, jamais perdus. */
+  extras: Player[];
+  substitutes: Player[];
+  staff: Player[];
+};
+
+/**
+ * Range un effectif en ligne de composition, remplaçants et staff.
+ *
+ * Aucun joueur n'est perdu en route : un poste en double remplit le même
+ * emplacement, un poste inattendu tombe dans `extras`, et le staff est reconnu à
+ * son poste (coach, manager, analyste…) qu'il soit remplaçant ou non.
+ */
+export function lineup(players: Player[]): Lineup {
+  const staff = players.filter((player) => STAFF_POSITIONS.includes(player.position as Position));
+  const rest = players.filter((player) => !staff.includes(player));
+  const starters = rest.filter((player) => !player.is_substitute);
+  const onLine = (position: LinePosition) => starters.filter((player) => player.position === position);
+  return {
+    slots: LINEUP_ORDER.map((position) => ({ position, players: onLine(position) })),
+    extras: starters.filter((player) => !LINEUP_ORDER.includes(player.position as LinePosition)),
+    substitutes: rest.filter((player) => player.is_substitute),
+    staff,
+  };
+}
+
+// --- Chronologie ---
+
+/** Jalons qui portent un classement : ils composent le palmarès, sans saisie en double. */
+export const honours = (milestones: Milestone[]) =>
+  milestones.filter((milestone) => milestone.kind === "result" && milestone.place !== null);
+
+/** Jalon le plus récent (l'API trie déjà du plus récent au plus ancien). */
+export const latestMilestone = (milestones: Milestone[]): Milestone | null => milestones[0] ?? null;
+
+/** « 1er », « 5e à 8e » : place d'un jalon, dans la langue active. */
+export function placeLabel(milestone: Pick<Milestone, "place" | "place_to">, locale: Locale): string | null {
+  if (milestone.place === null) return null;
+  const ordinal = (place: number) => (locale === "fr" ? `${place}${place === 1 ? "er" : "e"}` : englishOrdinal(place));
+  return milestone.place_to ? `${ordinal(milestone.place)} – ${ordinal(milestone.place_to)}` : ordinal(milestone.place);
+}
+
+function englishOrdinal(place: number): string {
+  const rest = place % 100;
+  if (rest >= 11 && rest <= 13) return `${place}th`;
+  return `${place}${["th", "st", "nd", "rd"][place % 10] ?? "th"}`;
+}
+
+// --- Lecture publique ---
+export const listTeams = () => api<Team[]>("/api/teams");
+export const getTeam = (slug: string) => api<Team>(`/api/teams/${slug}`);
+export const listPlayers = (withoutTeam = false) =>
+  api<Player[]>(`/api/players${withoutTeam ? "?without_team=true" : ""}`);
+
+// --- Administration ---
+export const adminListTeams = () => api<TeamAdmin[]>("/api/admin/teams");
+export const adminGetTeam = (id: string) => api<TeamAdmin>(`/api/admin/teams/${id}`);
+export const adminCreateTeam = (input: TeamInput) => api<TeamAdmin>("/api/admin/teams", { method: "POST", json: input });
+export const adminUpdateTeam = (id: string, input: TeamInput) =>
+  api<TeamAdmin>(`/api/admin/teams/${id}`, { method: "PUT", json: input });
+export const adminDeleteTeam = (id: string) => api<void>(`/api/admin/teams/${id}`, { method: "DELETE" });
+
+export const adminListPlayers = () => api<PlayerAdmin[]>("/api/admin/players");
+export const adminGetPlayer = (id: string) => api<PlayerAdmin>(`/api/admin/players/${id}`);
+export const adminCreatePlayer = (input: PlayerInput) =>
+  api<PlayerAdmin>("/api/admin/players", { method: "POST", json: input });
+export const adminUpdatePlayer = (id: string, input: PlayerInput) =>
+  api<PlayerAdmin>(`/api/admin/players/${id}`, { method: "PUT", json: input });
+export const adminDeletePlayer = (id: string) => api<void>(`/api/admin/players/${id}`, { method: "DELETE" });
