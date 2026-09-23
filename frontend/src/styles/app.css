@@ -581,6 +581,24 @@
   width: 3rem;
   font-size: 0.8rem;
 }
+/* Sans logo : la lettre grecque de l'équipe, sur sa couleur. Encre calculée (--team-ink). */
+.team-glyph {
+  font-family: var(--font-brush), "Times New Roman", serif;
+  font-size: 1.6em;
+  font-weight: 700;
+  line-height: 1;
+}
+.team-mark.has-team-color {
+  border-color: color-mix(in oklch, var(--team-ink) 35%, var(--team-color));
+  background: var(--team-color);
+  color: var(--team-ink);
+}
+.team-mark-lg .team-glyph {
+  font-size: 2em;
+}
+.team-mark.is-compact .team-glyph {
+  font-size: 1.5em;
+}
 .team-seat-link:hover .team-mark,
 .team-seat-link[data-active="true"] .team-mark {
   border-color: var(--primary);
@@ -859,6 +877,28 @@
 }
 :root[data-theme="dark"] .team-banner {
   opacity: 0.22;
+}
+/* Bandeau neutre : aplat de la couleur de l'équipe, textes dans l'encre calculée. */
+.team-header.has-team-color {
+  border-color: var(--team-color);
+  background: var(--team-color);
+  color: var(--team-ink);
+}
+.team-header.has-team-color .team-header-kicker,
+.team-header.has-team-color .team-header-tagline,
+.team-header.has-team-color .team-header-enso {
+  color: var(--team-ink);
+}
+.team-header.has-team-color .team-header-tagline {
+  opacity: 0.85;
+}
+.team-mark-header {
+  width: clamp(3.5rem, 8vw, 5rem);
+  font-size: 1.25rem;
+}
+.team-header.has-team-color .team-mark-header {
+  border-color: var(--team-ink);
+  background: transparent;
 }
 .team-header-enso {
   position: absolute;

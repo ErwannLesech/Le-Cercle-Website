@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { useI18n } from "@/contexts/AppProviders";
 import { honours, latestMilestone, localizedMilestone, localizedTeam, placeLabel, type Team } from "@/data/teams";
-import { initialsOf } from "@/lib/format";
+import { TeamMark } from "@/components/teams/TeamMark";
 import { cn } from "@/lib/utils";
 
 /*
@@ -25,20 +25,6 @@ function seatStyle(index: number, total: number) {
     left: `${50 + radius * Math.cos(angle)}%`,
     top: `${50 + radius * Math.sin(angle)}%`,
   };
-}
-
-function TeamMark({ team, className }: { team: Team; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  const src = team.logo_url && !failed ? team.logo_url : null;
-  return (
-    <span className={cn("team-mark", className)}>
-      {src ? (
-        <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-      ) : (
-        <span className="font-display">{initialsOf(team.name)}</span>
-      )}
-    </span>
-  );
 }
 
 /** Une ligne d'identité : division, effectif, dernier fait marquant. */

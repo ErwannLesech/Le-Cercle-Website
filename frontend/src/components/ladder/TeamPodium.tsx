@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { Medal } from "lucide-react";
+import { TeamMark } from "@/components/teams/TeamMark";
 import { useI18n } from "@/contexts/AppProviders";
 import type { TeamStanding } from "@/data/riot";
 import { cn } from "@/lib/utils";
@@ -50,13 +51,7 @@ export function TeamPodium({ standings }: { standings: TeamStanding[] }) {
                     <Medal className="podium-medal size-6" aria-hidden="true" />
                   </div>
                   <div className="mt-3 flex items-center gap-2.5">
-                    <span className="team-mark is-compact shrink-0">
-                      {team.logo_url ? (
-                        <img src={team.logo_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                      ) : (
-                        <span className="font-display">{team.name.slice(0, 2).toUpperCase()}</span>
-                      )}
-                    </span>
+                    <TeamMark team={team} className="is-compact shrink-0" />
                     <p className="line-clamp-2 font-display text-lg leading-tight sm:text-xl">{team.name}</p>
                   </div>
                   <p className="mt-2 text-xs font-semibold tabular-nums text-muted-foreground">

@@ -5,6 +5,7 @@ import { Reveal } from "@/components/home/HomeShared";
 import { BrushUnderline, Enso } from "@/components/ink/Ink";
 import { PlayerPanel } from "@/components/teams/PlayerPanel";
 import { Roster } from "@/components/teams/Roster";
+import { TeamMark } from "@/components/teams/TeamMark";
 import { TeamHonours, TeamTimeline } from "@/components/teams/TeamStory";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
@@ -12,6 +13,7 @@ import { ApiError } from "@/data/http";
 import { honours, localizedTeam, type Player } from "@/data/teams";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTeam } from "@/hooks/useTeams";
+import { teamColorVars } from "@/lib/teamStyle";
 import { cn } from "@/lib/utils";
 
 /*
@@ -107,24 +109,30 @@ export function TeamDetail() {
 
       {team && content && (
         <article className="mt-8">
-          <header className="team-header">
+          {/* Sans bandeau téléversé : aplat de la couleur de l'équipe, encre calculée pour rester lisible. */}
+          <header
+            className={cn("team-header", !team.banner_url && teamColorVars(team.color) && "has-team-color")}
+            style={team.banner_url ? undefined : teamColorVars(team.color)}
+          >
             {team.banner_url ? (
               <img src={team.banner_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="team-banner" />
             ) : (
-              <Enso className="team-header-enso text-primary/15" />
+              <Enso className={cn("team-header-enso", teamColorVars(team.color) ? "opacity-20" : "text-primary/15")} />
             )}
             <div className="relative">
               <div className="flex items-end gap-5">
-                {team.logo_url && (
+                {team.logo_url ? (
                   <img src={team.logo_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="team-header-logo" />
+                ) : (
+                  <TeamMark team={team} className="team-mark-header" />
                 )}
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-[.18em] text-primary">Le Cercle</p>
+                  <p className="team-header-kicker text-xs font-semibold uppercase tracking-[.18em] text-primary">Le Cercle</p>
                   <h1 className="mt-2 font-display text-4xl leading-none sm:text-6xl">{team.name}</h1>
-                  <BrushUnderline className="mt-3 h-2 w-24 text-primary" />
+                  <BrushUnderline className="team-header-kicker mt-3 h-2 w-24 text-primary" />
                 </div>
               </div>
-              {content.tagline && <p className="mt-5 max-w-2xl font-brush text-lg text-muted-foreground">{content.tagline}</p>}
+              {content.tagline && <p className="mt-5 max-w-2xl team-header-tagline font-brush text-lg text-muted-foreground">{content.tagline}</p>}
             </div>
           </header>
 

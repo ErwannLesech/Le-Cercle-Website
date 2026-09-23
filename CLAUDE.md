@@ -232,6 +232,12 @@ avec le client puisque ça s'écarte du DAT signé.
    l'historique, jamais identifiés au-delà de nos propres comptes : champion,
    équipe et sorts seulement pour les adversaires (`riot_live_games`, RGPD).
 
+   Décision développeur du 2026-09-23, à valider avec le client : sans logo,
+   une équipe est représentée par la lettre grecque de son nom (`greekLetterOf`,
+   `frontend/src/lib/teamStyle.ts`) sur sa couleur ; sans bandeau, l'en-tête de
+   sa fiche est un aplat de cette couleur. L'encre (claire/sombre) est calculée
+   d'après la luminance du fond (`inkOn`) pour rester lisible dans les deux thèmes.
+
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le
