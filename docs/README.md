@@ -14,6 +14,9 @@
   l'email qui préviennent l'équipe à chaque candidature
 - `mise-en-production-recrutement.md` — feuille de route pour créer l'adresse
   mail du Cercle, envoyer depuis celle-ci, et checklist avant ouverture au public
+- `legal.md` — pages légales (mentions, CGU, confidentialité, cookies), données
+  collectées, points à traiter avant la production, et pistes tracking / boutique /
+  monétisation
 - `riot-legal-disclaimer.txt` — mention légale obligatoire à afficher
   sur le site tant que l'intégration Riot API est active
 

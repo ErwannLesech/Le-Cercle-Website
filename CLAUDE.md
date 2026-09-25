@@ -73,6 +73,14 @@ avec le client puisque ça s'écarte du DAT signé.
   vit dans `frontend/src/data/about.ts` (aucune administration, Option A), et
   aperçu réel du classement (podium équipes + top joueurs) à la place du tableau
   factice. Animations au défilement sobres, `prefers-reduced-motion` respecté.
+- Pages légales — décision développeur du 2026-09-25, à valider avec le client
+  (ajout au DAT) : mentions légales, CGU, confidentialité et cookies
+  (`/mentions-legales`, `/cgu`, `/confidentialite`, `/cookies`), bilingues, textes
+  dans `frontend/src/legal/documents.ts`, identité de l'éditeur (à compléter) dans
+  `frontend/src/legal/entity.ts`. Toute nouvelle collecte de données ou tout
+  traceur doit mettre à jour ces textes et `LEGAL_VERSION`/`TERMS_VERSION`. Pied
+  de page compacté (Partenaires et Recrutement sous Contact). Détail et points
+  ouverts : `docs/legal.md`.
 - Actualités / Event / Partenaire (CMS minimal — Option A, voir n°4)
 - Créateurs (roster + statut live Twitch, cf. n°3)
 - Recrutement (formulaire public + liste admin, cf. n°6)
