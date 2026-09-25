@@ -26,13 +26,19 @@ export const REGISTRATION_LABEL: Record<RegistrationStatus, string> = {
 };
 
 /** Formats de phase (alignés sur STAGE_FORMATS côté backend). */
-export const STAGE_FORMATS = ["single_elimination", "double_elimination", "round_robin"] as const;
+export const STAGE_FORMATS = ["single_elimination", "double_elimination", "round_robin", "league"] as const;
 export type StageFormat = (typeof STAGE_FORMATS)[number];
 export const FORMAT_LABEL: Record<StageFormat, string> = {
   single_elimination: "Élimination directe",
   double_elimination: "Double élimination",
   round_robin: "Poules",
+  league: "Championnat",
 };
+
+/** Formats à classement (poules, championnat) : les autres sont des arbres. */
+export const isTableFormat = (format: StageFormat) => format === "round_robin" || format === "league";
+/** Poule unique d'un championnat (miroir de LEAGUE_GROUP, backend models/event.py). */
+export const LEAGUE_GROUP = "A";
 
 export type BracketSide = "winners" | "losers" | "final" | "group";
 /** Un match, repéré par ses coordonnées (cf. backend services/brackets.py). */
@@ -59,7 +65,14 @@ export type StandingRow = {
   points: number;
 };
 export type GroupStanding = { group_name: string; rows: StandingRow[] };
-export type Stage = { name: string; name_en: string | null; format: StageFormat; matches: Match[] };
+export type Stage = {
+  name: string;
+  name_en: string | null;
+  format: StageFormat;
+  matches: Match[];
+  /** Classement saisi à la main : remplace celui que les matchs permettent de calculer. */
+  manual_standings: GroupStanding[];
+};
 export type StageOut = Stage & { standings: GroupStanding[] };
 /** Ligne du podium / classement ; `place_to` = fin d'une plage partagée (5 à 8 pour les quarts de finale). */
 export type Result = { place: number; place_to: number | null; name: string; detail: string | null };
@@ -128,7 +141,7 @@ export type EventInput = {
   results: Result[];
   images: EventImage[];
 };
-export type BracketRequest = { format: StageFormat; participants: string[]; groups: number };
+export type BracketRequest = { format: StageFormat; participants: string[]; groups: number; legs: 1 | 2 };
 
 /** Textes à afficher selon la langue active : repli sur le FR si la version anglaise est vide. */
 export const localizedEvent = (

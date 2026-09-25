@@ -52,6 +52,33 @@ export function RichText({ source }: { source: string }) {
             return <hr key={i} />;
           case "image":
             return <img key={i} src={block.src} alt={block.alt} loading="lazy" referrerPolicy="no-referrer" />;
+          case "table":
+            return (
+              <div key={i} className="prose-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      {block.header.map((cell, j) => (
+                        <th key={j} style={{ textAlign: block.align[j] ?? undefined }}>
+                          {renderInline(cell)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {block.rows.map((row, r) => (
+                      <tr key={r}>
+                        {row.map((cell, j) => (
+                          <td key={j} style={{ textAlign: block.align[j] ?? undefined }}>
+                            {renderInline(cell)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
           case "list": {
             const items = block.items.map((item, j) => <li key={j}>{renderInline(item)}</li>);
             return block.ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>;

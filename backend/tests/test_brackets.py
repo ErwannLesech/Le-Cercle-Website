@@ -231,3 +231,18 @@ def test_effectif_hors_limites() -> None:
         generate("single_elimination", TEAMS[:1])
     with pytest.raises(BracketError):
         generate("single_elimination", [f"E{i}" for i in range(70)])
+
+
+def test_championnat_aller_retour() -> None:
+    matches = generate("league", TEAMS[:4], legs=2)
+    assert len(matches) == 12  # 4 équipes : 6 rencontres à l'aller, 6 au retour
+    assert {m.group_name for m in matches} == {"A"}
+    assert max(m.round_no for m in matches) == 6
+    aller = {(m.a_name, m.b_name) for m in matches if m.round_no <= 3}
+    retour = {(m.b_name, m.a_name) for m in matches if m.round_no > 3}
+    assert aller == retour
+
+
+def test_championnat_aller_simple_et_poules_aller_retour() -> None:
+    assert len(generate("league", TEAMS[:5])) == 10
+    assert len(generate("round_robin", TEAMS[:8], groups=2, legs=2)) == 24

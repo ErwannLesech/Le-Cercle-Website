@@ -47,6 +47,8 @@ logger = logging.getLogger("uvicorn.error")
 REMAKE_UNDER_SECONDS = 300
 # Nombre de champions gardés dans `recent_champions` (DAT §4.1.4 : les 5 derniers).
 RECENT_CHAMPIONS = 5
+# Champions les plus maîtrisés gardés dans `top_champions` (champions signature d'une fiche joueur).
+TOP_CHAMPIONS = 3
 
 
 @dataclass(frozen=True)
@@ -149,6 +151,16 @@ def _refresh_identity(conn: psycopg.Connection, account: dict[str, Any]) -> None
         tag_line=tag_line[:5],
         profile_icon_id=summoner.get("profileIconId"),
         summoner_level=summoner.get("summonerLevel"),
+    )
+    masteries = riot_api.top_masteries(puuid, count=TOP_CHAMPIONS, platform=platform)
+    riot_accounts.save_top_champions(
+        conn,
+        account["id"],
+        [
+            {"id": int(m["championId"]), "points": int(m.get("championPoints") or 0)}
+            for m in masteries
+            if m.get("championId")
+        ],
     )
 
 

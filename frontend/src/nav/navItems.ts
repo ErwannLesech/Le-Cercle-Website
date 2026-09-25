@@ -31,8 +31,8 @@ export type NavItem = { key: NavKey; href?: EnabledPath; disabled?: boolean; hid
 export const navItems: NavItem[] = [
   { key: "home", href: "/" },
   { key: "news", href: "/actualites" },
-  { key: "teams", href: "/equipes" },
   { key: "events", href: "/events" },
+  { key: "teams", href: "/equipes" },
   { key: "ladder", href: "/classement" },
   { key: "creators", href: "/createurs" },
   { key: "partners", href: "/partenaires" },

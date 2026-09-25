@@ -1,7 +1,10 @@
 import { ArrowUpRight, Radio } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n } from "@/contexts/AppProviders";
-import { getLadder } from "@/data/api";
+import { HOME_COPY, pick } from "@/data/about";
+import { useLadder, useTeamStandings } from "@/hooks/useLadder";
+import { TeamPodium } from "@/components/ladder/TeamPodium";
+import { TopPlayers } from "@/components/ladder/TopPlayers";
 import { useHighlights } from "@/hooks/useEvents";
 import { EventRow } from "@/components/events/EventCards";
 import { listPartners } from "@/data/partners";
@@ -12,7 +15,6 @@ import { useCreators } from "@/hooks/useCreators";
 import { CreatorCard } from "@/components/creators/CreatorCards";
 import { PartnerLogo } from "@/components/partners/PartnerCards";
 import { PostCard } from "@/components/news/PostCard";
-import { useMockData } from "@/hooks/useMockData";
 import { Hanko } from "@/components/ink/Ink";
 import { Button } from "@/components/ui/button";
 import { Reveal, SectionHeader } from "./HomeShared";
@@ -28,7 +30,7 @@ export function NewsSection() {
   return (
     <Reveal>
       <section className="site-section site-container">
-        <SectionHeader index="01" title={t.sections.news} viewAllHref="/actualites" />
+        <SectionHeader index="05" title={t.sections.news} viewAllHref="/actualites" />
         {items.length > 0 ? (
           <div className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
             {items.map((post, i) => (
@@ -63,7 +65,7 @@ export function EventsSection() {
   return (
     <Reveal>
       <section className="site-section site-container">
-        <SectionHeader index="02" title={t.sections.events} viewAllHref="/events" />
+        <SectionHeader index="04" title={t.sections.events} viewAllHref="/events" />
         <div className="border-t border-border">
           {items.map((event) => (
             <EventRow key={event.id} event={event} />
@@ -74,64 +76,37 @@ export function EventsSection() {
   );
 }
 
+/**
+ * Aperçu du classement : podium des équipes et top des joueurs, lus en base (mêmes blocs
+ * que la page Classement). Rien à montrer (API injoignable, aucun compte) : la section disparaît.
+ */
 export function LadderSection() {
-  const { t } = useI18n();
-  const rows = useMockData(getLadder, []);
+  const { t, locale } = useI18n();
+  const { accounts, error, loading } = useLadder();
+  const { standings } = useTeamStandings();
+  if (error || (!loading && (!accounts || accounts.length === 0))) return null;
+  const inGame = accounts?.filter((account) => account.is_in_game).length ?? 0;
   return (
     <Reveal>
       <section className="site-section site-container">
-        <SectionHeader index="03" title={t.sections.ladder} viewAllHref="/classement" />
-        <div className="overflow-x-auto border border-border">
-          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-            <thead className="bg-surface text-[10px] uppercase text-muted-foreground">
-              <tr>
-                {[t.rank, t.player, t.tier, t.lp, t.record, t.winrate, t.streak, t.champions].map((h, i) => (
-                  <th key={h} className={i === 7 ? "champ-col px-4 py-3" : "px-4 py-3"}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.rank} className="border-t border-border">
-                  <td className="px-4 py-4 font-display text-xl tabular-nums">{String(row.rank).padStart(2, "0")}</td>
-                  <td className="px-4 py-4">
-                    <div className="flex items-center gap-3">
-                      <span className="grid size-8 place-items-center rounded-full bg-secondary text-[10px] font-bold">
-                        {row.initials}
-                      </span>
-                      <span className="font-semibold">{row.handle}</span>
-                      {row.live && (
-                        <span className="inline-flex items-center gap-1 text-[9px] font-bold text-primary">
-                          <Radio className="size-3 animate-pulse" />
-                          {t.live}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-4">{row.tier}</td>
-                  <td className="px-4 py-4 font-semibold tabular-nums">{row.lp}</td>
-                  <td className="px-4 py-4 tabular-nums">
-                    {row.wins} / {row.losses}
-                  </td>
-                  <td className="px-4 py-4 tabular-nums">{row.winrate}%</td>
-                  <td className="px-4 py-4 font-semibold">{row.streak}</td>
-                  <td className="champ-col px-4 py-4">
-                    <div className="flex gap-1">
-                      {row.champions.map((c, i) => (
-                        <span key={`${c}-${i}`} className="grid size-7 place-items-center rounded-sm border border-border bg-surface text-[9px]">
-                          {c}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 text-right text-xs text-muted-foreground">{t.updated}</p>
+        <SectionHeader index="02" title={t.sections.ladder} viewAllHref="/classement" />
+        {inGame > 0 && (
+          <Link
+            to="/classement"
+            className="-mt-3 mb-6 inline-flex items-center gap-2 border border-primary/60 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Radio className="size-3.5 animate-pulse" aria-hidden="true" />
+            {inGame} {pick(HOME_COPY.ladder.inGame, locale)}
+          </Link>
+        )}
+        {loading || !accounts ? (
+          <div className="h-64 animate-pulse border border-border bg-surface" role="status" aria-label={t.loading} />
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+            {standings && <TeamPodium standings={standings} />}
+            <TopPlayers accounts={accounts} />
+          </div>
+        )}
       </section>
     </Reveal>
   );
@@ -148,7 +123,7 @@ export function CreatorsSection() {
   return (
     <Reveal>
       <section className="site-section site-container">
-        <SectionHeader index="04" title={t.sections.creators} viewAllHref="/createurs" />
+        <SectionHeader index="03" title={t.sections.creators} viewAllHref="/createurs" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {/* Les créateurs en direct passent en premier (ordre de l'API). */}
           {creators.slice(0, HOME_CREATORS).map((creator) => (
@@ -171,7 +146,7 @@ export function PartnersSection() {
     <Reveal>
       <section className="site-section">
         <div className="site-container">
-          <SectionHeader index="05" title={t.sections.partners} viewAllHref="/partenaires" />
+          <SectionHeader index="06" title={t.sections.partners} viewAllHref="/partenaires" />
         </div>
         <div className="marquee border-y border-border bg-surface py-7" aria-label={t.partnerLabel}>
           <div className="marquee-track">
@@ -212,7 +187,7 @@ export function RecruitmentSection() {
   return (
     <Reveal>
       <section className="site-section site-container">
-        <SectionHeader index="06" title={t.sections.recruitment} viewAllHref="/recrutement" />
+        <SectionHeader index="07" title={t.sections.recruitment} viewAllHref="/recrutement" />
         <div className="grid gap-8 border border-border bg-surface p-6 sm:p-9 lg:grid-cols-[auto_1fr_auto] lg:items-center">
           <Hanko />
           <div>

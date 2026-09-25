@@ -1,4 +1,6 @@
+import { AboutSection } from "@/components/home/About";
 import { Hero } from "@/components/home/Hero";
+import { KeyFigures } from "@/components/home/KeyFigures";
 import {
   CreatorsSection,
   EventsSection,
@@ -17,10 +19,12 @@ export function Home() {
   return (
     <main id="main-content">
       <Hero />
-      <NewsSection />
-      <EventsSection />
+      <KeyFigures />
+      <AboutSection />
       <LadderSection />
       <CreatorsSection />
+      <EventsSection />
+      <NewsSection />
       <PartnersSection />
       <RecruitmentSection />
     </main>

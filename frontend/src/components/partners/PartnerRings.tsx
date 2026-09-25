@@ -1,16 +1,19 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { PARTNER_TIERS, type PartnerTier } from "@/data/partners";
 import { cn } from "@/lib/utils";
+import { SNAKE_GAP, SNAKE_TILT, SnakeHead } from "@/components/ink/Ink";
 
 /*
   Le Cercle = un cercle : les niveaux de partenariat sont des anneaux
   concentriques, le partenaire principal au centre et les soutiens sur l'anneau
   extérieur. Même ordre et mêmes teintes que PARTNER_TIERS.
 */
-const RINGS: Record<PartnerTier, { r: number; width: number; rotate: number; tone: string }> = {
-  title: { r: 34, width: 14, rotate: -34, tone: "text-primary" },
-  official: { r: 84, width: 8, rotate: 62, tone: "text-foreground" },
-  supporter: { r: 132, width: 4, rotate: 150, tone: "text-foreground/45" },
+// `tilt` : départ du tracé (degrés depuis 3 h) ; `reverse` : tracé en sens inverse (anneau reflété en haut/bas : l'ouverture reste à droite).
+// Les anneaux alternent de sens, toutes ouvertes à droite ; `alpha` remplace une couleur translucide (voir plus bas).
+const RINGS: Record<PartnerTier, { r: number; width: number; tilt: number; reverse: boolean; tone: string; alpha: number }> = {
+  title: { r: 34, width: 14, tilt: SNAKE_TILT, reverse: false, tone: "text-primary", alpha: 1 },
+  official: { r: 84, width: 8, tilt: SNAKE_TILT, reverse: true, tone: "text-foreground", alpha: 1 },
+  supporter: { r: 132, width: 4, tilt: SNAKE_TILT, reverse: false, tone: "text-foreground", alpha: 0.45 },
 };
 
 /*
@@ -18,30 +21,39 @@ const RINGS: Record<PartnerTier, { r: number; width: number; rotate: number; ton
   Tracé par framer-motion (pathLength) plutôt que par une animation CSS de
   stroke-dashoffset : Chromium ne repeint pas correctement ce dernier (l'anneau
   restait figé sur ses premières images).
+  L'opacité est portée par un groupe (anneau + tête) et non par la couleur : sinon la
+  tête, superposée au bout du corps, laisserait voir le trait dessous.
 */
 export function PartnerRings({ active, className }: { active: PartnerTier[]; className?: string }) {
   const reduce = useReducedMotion();
   return (
     <svg aria-hidden="true" viewBox="0 0 288 288" className={cn("w-full", className)}>
       {PARTNER_TIERS.map((tier, index) => {
-        const { r, width, rotate, tone } = RINGS[tier];
+        const { r, width, tilt, reverse, tone, alpha } = RINGS[tier];
+        const delay = index * 0.45;
+        const transform = `${reverse ? "translate(0 288) scale(1 -1) " : ""}rotate(${tilt} 144 144)`;
         return (
-          <motion.circle
+          <motion.g
             key={tier}
-            cx="144"
-            cy="144"
-            r={r}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={width}
-            strokeLinecap="round"
-            transform={`rotate(${rotate} 144 144)`}
+            transform={transform}
             className={tone}
-            // 0,94 : l'anneau reste ouvert, comme l'ensō de la marque.
-            initial={reduce ? false : { pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 0.94, opacity: active.includes(tier) ? 1 : 0.25 }}
-            transition={{ duration: 1.6, delay: index * 0.45, ease: [0.22, 1, 0.36, 1], opacity: { duration: 0.2, delay: index * 0.45 } }}
-          />
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: active.includes(tier) ? alpha : alpha * 0.25 }}
+            transition={{ duration: 0.2, delay }}
+          >
+            <motion.circle
+              cx="144"
+              cy="144"
+              r={r}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={width}
+              initial={reduce ? false : { pathLength: 0 }}
+              animate={{ pathLength: 1 - SNAKE_GAP }}
+              transition={{ duration: 1.6, delay, ease: [0.22, 1, 0.36, 1] }}
+            />
+            {tier === "supporter" && <SnakeHead cx={144} cy={144} r={r} size={11} delay={delay} />}
+          </motion.g>
         );
       })}
       <circle cx="144" cy="144" r="5" className="fill-primary" />

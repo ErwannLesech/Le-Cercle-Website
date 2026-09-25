@@ -12,6 +12,8 @@ vers d'autres matchs : l'arbre se déduit du format. C'est ce qui permettra à u
   perdants du tableau winners « tombent » dans le tableau losers ; le perdant d'un match du
   tableau losers est éliminé.
 - poules : matchs « group » (poule, ronde, numéro), classement déduit des scores.
+- championnat : une poule unique (« A »), en aller simple ou aller-retour (les matchs retour
+  suivent les matchs aller, côtés inversés).
 
 Les emplacements alimentés par un match précédent sont toujours CALCULÉS (jamais saisis) : à
 chaque enregistrement, `propagate` les remplit depuis les vainqueurs et les perdants.
@@ -19,7 +21,7 @@ chaque enregistrement, `propagate` les remplit depuis les vainqueurs et les perd
 
 from typing import Literal
 
-from app.models.event import GroupStanding, Match, StandingRow
+from app.models.event import TABLE_FORMATS, GroupStanding, Match, StandingRow
 
 Slot = Literal["a", "b"]
 Target = tuple[str, int, int, Slot]  # (tableau, ronde, numéro, côté)
@@ -97,7 +99,7 @@ def propagate(fmt: str, matches: list[Match]) -> list[Match]:
     result = [match.model_copy(deep=True) for match in matches]
     for match in result:
         match.winner = resolve_winner(match)
-    if fmt == "round_robin":
+    if fmt in TABLE_FORMATS:
         return result
 
     by_key = {match.key: match for match in result}
@@ -255,7 +257,7 @@ def _circle_pairings(teams: list[str]) -> list[list[tuple[str, str]]]:
     return rounds
 
 
-def _round_robin(participants: list[str], groups: int) -> list[Match]:
+def _round_robin(participants: list[str], groups: int, legs: int = 1) -> list[Match]:
     if len(participants) < 2 * groups:
         raise BracketError("Poules : il faut au moins 2 participants par poule.")
     members: list[list[str]] = [[] for _ in range(groups)]
@@ -265,7 +267,10 @@ def _round_robin(participants: list[str], groups: int) -> list[Match]:
     matches: list[Match] = []
     for group_index, teams in enumerate(members):
         group = chr(ord("A") + group_index)
-        for round_no, pairs in enumerate(_circle_pairings(teams), start=1):
+        legs_pairings = _circle_pairings(teams)
+        if legs == 2:  # retour : mêmes rencontres, côtés inversés, après tous les matchs aller
+            legs_pairings = legs_pairings + [[(b, a) for a, b in pairs] for pairs in legs_pairings]
+        for round_no, pairs in enumerate(legs_pairings, start=1):
             for match_no, (a, b) in enumerate(pairs, start=1):
                 matches.append(
                     Match(
@@ -280,7 +285,7 @@ def _round_robin(participants: list[str], groups: int) -> list[Match]:
     return matches
 
 
-def generate(fmt: str, participants: list[str], groups: int = 1) -> list[Match]:
+def generate(fmt: str, participants: list[str], groups: int = 1, legs: int = 1) -> list[Match]:
     """
     Squelette d'une phase à partir des participants, classés par tête de série (le premier est
     la tête de série n° 1). Lève `BracketError` si l'effectif n'est pas pris en charge.
@@ -292,7 +297,9 @@ def generate(fmt: str, participants: list[str], groups: int = 1) -> list[Match]:
     elif fmt == "double_elimination":
         matches = _double(participants)
     elif fmt == "round_robin":
-        matches = _round_robin(participants, groups)
+        matches = _round_robin(participants, groups, legs)
+    elif fmt == "league":
+        matches = _round_robin(participants, 1, legs)
     else:
         raise BracketError(f"Format inconnu : {fmt}")
     return propagate(fmt, matches)

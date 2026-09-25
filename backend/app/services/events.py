@@ -18,11 +18,14 @@ import psycopg
 from psycopg.errors import UniqueViolation
 
 from app.models.event import (
+    TABLE_FORMATS,
     EventImage,
     EventIn,
+    GroupStanding,
     Match,
     Result,
     StageOut,
+    StandingRow,
 )
 from app.services import brackets
 from app.services.posts import MAX_SLUG_ATTEMPTS, SlugTaken, candidate_slug, slugify
@@ -41,9 +44,15 @@ SELECT_EVENT = f"""
                    THEN 'ongoing'
                ELSE 'past'
            END AS phase,
-           EXISTS (
-               SELECT 1 FROM event_stages s JOIN event_matches m ON m.stage_id = s.id
-               WHERE s.event_id = e.id
+           (
+               EXISTS (
+                   SELECT 1 FROM event_stages s JOIN event_matches m ON m.stage_id = s.id
+                   WHERE s.event_id = e.id
+               )
+               OR EXISTS (
+                   SELECT 1 FROM event_stages s JOIN event_standings x ON x.stage_id = s.id
+                   WHERE s.event_id = e.id
+               )
            ) AS has_bracket,
            (
                EXISTS (SELECT 1 FROM event_results r WHERE r.event_id = e.id)
@@ -118,6 +127,21 @@ def load_content(
         stage_id = row.pop("stage_id")
         matches_by_stage.setdefault(stage_id, []).append(Match(**row))
 
+    standing_rows = conn.execute(
+        """
+        SELECT x.stage_id, x.group_name, x.name, x.played, x.wins, x.draws, x.losses,
+               x.score_for, x.score_against, x.points
+        FROM event_standings x JOIN event_stages s ON s.id = x.stage_id
+        WHERE s.event_id = %s
+        ORDER BY x.group_name, x.sort_order, x.id
+        """,
+        (event_id,),
+    ).fetchall()
+    manual_by_stage: dict[UUID, dict[str, list[StandingRow]]] = {}
+    for row in standing_rows:
+        stage_id, group = row.pop("stage_id"), row.pop("group_name")
+        manual_by_stage.setdefault(stage_id, {}).setdefault(group, []).append(StandingRow(**row))
+
     stages: list[StageOut] = []
     for row in conn.execute(
         "SELECT id, name, name_en, format FROM event_stages WHERE event_id = %s "
@@ -125,13 +149,20 @@ def load_content(
         (event_id,),
     ).fetchall():
         matches = matches_by_stage.get(row["id"], [])
+        manual = [
+            GroupStanding(group_name=group, rows=rows)
+            for group, rows in manual_by_stage.get(row["id"], {}).items()
+        ]
+        # Le classement saisi à la main prime sur celui que les matchs permettent de calculer.
+        computed = brackets.standings(matches) if row["format"] in TABLE_FORMATS else []
         stages.append(
             StageOut(
                 name=row["name"],
                 name_en=row["name_en"],
                 format=row["format"],
                 matches=matches,
-                standings=brackets.standings(matches) if row["format"] == "round_robin" else [],
+                manual_standings=manual,
+                standings=manual or computed,
             )
         )
     results = [
@@ -213,6 +244,26 @@ def _replace_content(conn: psycopg.Connection, event_id: UUID, data: EventIn) ->
                         %(a_name)s, %(b_name)s, %(a_score)s, %(b_score)s, %(winner)s, %(is_bye)s)
                 """,
                 [{**match.model_dump(), "stage_id": row["id"]} for match in matches],
+            )
+        with conn.cursor() as cursor:
+            cursor.executemany(
+                """
+                INSERT INTO event_standings (stage_id, group_name, sort_order, name, played, wins,
+                                             draws, losses, score_for, score_against, points)
+                VALUES (%(stage_id)s, %(group_name)s, %(sort_order)s, %(name)s, %(played)s,
+                        %(wins)s, %(draws)s, %(losses)s, %(score_for)s, %(score_against)s,
+                        %(points)s)
+                """,
+                [
+                    {
+                        **line.model_dump(),
+                        "stage_id": row["id"],
+                        "group_name": table.group_name,
+                        "sort_order": rank,
+                    }
+                    for table in stage.manual_standings
+                    for rank, line in enumerate(table.rows, start=1)
+                ],
             )
     with conn.cursor() as cursor:
         cursor.executemany(

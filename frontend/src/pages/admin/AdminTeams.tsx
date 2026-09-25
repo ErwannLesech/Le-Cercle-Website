@@ -7,7 +7,7 @@ import { BrushUnderline } from "@/components/ink/Ink";
 import { Button } from "@/components/ui/button";
 import { adminDeleteTeam, adminListTeams, type TeamAdmin } from "@/data/teams";
 import { useAsync } from "@/hooks/useAsync";
-import { initialsOf } from "@/lib/format";
+import { TeamMark } from "@/components/teams/TeamMark";
 
 export function AdminTeams() {
   const { data, error, loading, reload } = useAsync(adminListTeams, []);
@@ -64,13 +64,7 @@ export function AdminTeams() {
         {teams.map((team) => (
           <li key={team.id} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <div className="flex min-w-0 items-center gap-4">
-              <span className="team-mark is-compact">
-                {team.logo_url ? (
-                  <img src={team.logo_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                ) : (
-                  <span className="font-display">{initialsOf(team.name)}</span>
-                )}
-              </span>
+              <TeamMark team={team} className="is-compact" />
               <div className="min-w-0">
                 <Link
                   to={`/admin/equipes/${team.id}`}

@@ -16,7 +16,8 @@ EVENT_TYPES: tuple[str, ...] = get_args(EventType)
 RegistrationStatus = Literal["soon", "open", "closed"]
 
 # Formats de phase (aligné sur la contrainte CHECK de `event_stages.format`).
-StageFormat = Literal["single_elimination", "double_elimination", "round_robin"]
+# « league » : championnat, tout le monde dans une seule poule (aller ou aller-retour).
+StageFormat = Literal["single_elimination", "double_elimination", "round_robin", "league"]
 STAGE_FORMATS: tuple[str, ...] = get_args(StageFormat)
 
 # Position d'un match dans une phase (cf. services/brackets.py) : tableau des vainqueurs,
@@ -26,7 +27,11 @@ ALLOWED_BRACKETS: dict[str, tuple[str, ...]] = {
     "single_elimination": ("winners",),
     "double_elimination": ("winners", "losers", "final"),
     "round_robin": ("group",),
+    "league": ("group",),
 }
+# Formats dont le classement se déduit des matchs ou se saisit à la main.
+TABLE_FORMATS: tuple[str, ...] = ("round_robin", "league")
+LEAGUE_GROUP = "A"
 
 # `upcoming` : pas commencé ; `ongoing` : en cours ; `past` : terminé (déduits des dates).
 Phase = Literal["upcoming", "ongoing", "past"]
@@ -34,6 +39,7 @@ Phase = Literal["upcoming", "ongoing", "past"]
 MAX_STAGES = 6
 MAX_MATCHES_PER_STAGE = 300
 MAX_RESULTS = 64
+MAX_PARTICIPANTS_PER_TABLE = 64
 MAX_IMAGES = 40
 
 
@@ -63,11 +69,38 @@ class Match(BaseModel):
         return (self.bracket, self.group_name, self.round_no, self.match_no)
 
 
+class StandingRow(BaseModel):
+    name: str = Field(max_length=80)
+    played: int = Field(ge=0, le=999)
+    wins: int = Field(ge=0, le=999)
+    draws: int = Field(ge=0, le=999)
+    losses: int = Field(ge=0, le=999)
+    score_for: int = Field(ge=0, le=9999)
+    score_against: int = Field(ge=0, le=9999)
+    points: int = Field(ge=0, le=9999)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("le nom est obligatoire")
+        return value
+
+
+class GroupStanding(BaseModel):
+    group_name: str = Field(max_length=40)
+    rows: list[StandingRow] = Field(max_length=MAX_PARTICIPANTS_PER_TABLE)
+
+
 class StageIn(BaseModel):
     name: str = Field(max_length=80)
     name_en: str | None = Field(default=None, max_length=80)
     format: StageFormat
     matches: list[Match] = Field(default_factory=list, max_length=MAX_MATCHES_PER_STAGE)
+    # Classement saisi à la main (compétition rétroactive : on ne retrace pas chaque match).
+    # Remplace le classement calculé quand il est renseigné ; poules et championnat seulement.
+    manual_standings: list[GroupStanding] = Field(default_factory=list, max_length=16)
 
     @field_validator("name")
     @classmethod
@@ -85,7 +118,20 @@ class StageIn(BaseModel):
     @model_validator(mode="after")
     def _matches_fit_format(self) -> "StageIn":
         check_matches(self.format, self.matches)
+        check_manual_standings(self.format, self.manual_standings)
         return self
+
+
+def check_manual_standings(fmt: str, standings: list[GroupStanding]) -> None:
+    if not standings:
+        return
+    if fmt not in TABLE_FORMATS:
+        raise ValueError("un classement saisi n'existe qu'en poules ou en championnat")
+    names = [standing.group_name for standing in standings]
+    if len(set(names)) != len(names):
+        raise ValueError("deux classements portent le même nom de poule")
+    if fmt == "league" and names != [LEAGUE_GROUP]:
+        raise ValueError("un championnat n'a qu'un seul classement")
 
 
 def check_matches(fmt: str, matches: list[Match]) -> None:
@@ -98,7 +144,7 @@ def check_matches(fmt: str, matches: list[Match]) -> None:
         if match.key in seen:
             raise ValueError("deux matchs occupent la même place dans la phase")
         seen.add(match.key)
-        if fmt == "round_robin" and not match.group_name:
+        if fmt in TABLE_FORMATS and not match.group_name:
             raise ValueError("un match de poule doit indiquer sa poule")
 
 
@@ -249,6 +295,8 @@ class BracketRequest(BaseModel):
     participants: list[str] = Field(max_length=64)
     # Poules : nombre de poules (phase en poules uniquement).
     groups: int = Field(default=1, ge=1, le=16)
+    # Poules et championnat : 1 = matchs aller, 2 = matchs aller et retour.
+    legs: Literal[1, 2] = 1
 
     @field_validator("participants", mode="before")
     @classmethod
@@ -278,22 +326,6 @@ class PropagateRequest(BaseModel):
 
 
 # --- Sorties ---
-
-
-class StandingRow(BaseModel):
-    name: str
-    played: int
-    wins: int
-    draws: int
-    losses: int
-    score_for: int
-    score_against: int
-    points: int
-
-
-class GroupStanding(BaseModel):
-    group_name: str
-    rows: list[StandingRow]
 
 
 class StageOut(StageIn):

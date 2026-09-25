@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppProviders } from "@/contexts/AppProviders";
 import { ToastProvider } from "@/components/feedback/Toast";
 import { SiteLayout } from "@/components/layout/SiteLayout";
+import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { Home } from "@/pages/Home";
 import { Ladder } from "@/pages/Ladder";
 import { NotFound } from "@/pages/NotFound";
@@ -34,6 +35,7 @@ function App() {
     <AppProviders>
       <ToastProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <SiteLayout>
             <Routes>
               <Route path="/" element={<Home />} />

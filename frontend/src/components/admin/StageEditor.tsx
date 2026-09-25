@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Sparkles, Trash2, Trophy } from "lucide-react";
 import { Field, inputClass } from "@/components/admin/Field";
+import { ManualStandings, type ManualRow } from "@/components/admin/ManualStandings";
 import { Button } from "@/components/ui/button";
 import {
   adminGenerateBracket,
   adminPropagateBracket,
   FORMAT_LABEL,
+  isTableFormat,
   STAGE_FORMATS,
   type BracketSide,
   type Match,
@@ -14,12 +16,13 @@ import {
 import { cn } from "@/lib/utils";
 
 /** Phase en cours de saisie (les champs facultatifs sont des chaînes, comme dans un formulaire). */
-export type StageForm = { name: string; name_en: string; format: StageFormat; matches: Match[] };
+export type StageForm = { name: string; name_en: string; format: StageFormat; matches: Match[]; standings: ManualRow[] };
 
 const FORMAT_HELP: Record<StageFormat, string> = {
   single_elimination: "Arbre classique : le perdant est éliminé. Effectif libre (les exempts sont placés pour toi).",
   double_elimination: "Winner bracket et loser bracket, puis grande finale. 4, 8, 16, 32 ou 64 participants exactement.",
   round_robin: "Chacun rencontre chacun dans sa poule ; le classement se calcule tout seul (3 points la victoire, 1 le nul).",
+  league: "Toutes les équipes dans une seule poule, en match aller ou aller-retour ; classement calculé. Tu peux aussi saisir le classement final directement.",
 };
 
 const sameMatch = (a: Match, b: Match) =>
@@ -27,9 +30,10 @@ const sameMatch = (a: Match, b: Match) =>
 
 /** Un emplacement est calculé (jamais saisi) s'il est alimenté par un match précédent. */
 const isFed = (format: StageFormat, match: Match) =>
-  format !== "round_robin" && !(match.bracket === "winners" && match.round_no === 1);
+  !isTableFormat(format) && !(match.bracket === "winners" && match.round_no === 1);
 
 function roundTitle(format: StageFormat, matches: Match[], match: Match): string {
+  if (format === "league") return `Journée ${match.round_no}`;
   if (format === "round_robin") return `Poule ${match.group_name} — ronde ${match.round_no}`;
   if (match.bracket === "final") return "Grande finale";
   if (match.bracket === "losers") return `Loser bracket — tour ${match.round_no}`;
@@ -167,6 +171,7 @@ export function StageEditor({
 }) {
   const [participants, setParticipants] = useState("");
   const [groups, setGroups] = useState("2");
+  const [legs, setLegs] = useState<1 | 2>(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -178,7 +183,7 @@ export function StageEditor({
     setBusy(true);
     setError(null);
     try {
-      onChange({ matches: await adminGenerateBracket({ format: stage.format, participants: names, groups: Number(groups) || 1 }) });
+      onChange({ matches: await adminGenerateBracket({ format: stage.format, participants: names, groups: Number(groups) || 1, legs }) });
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "La génération a échoué.");
     } finally {
@@ -261,13 +266,13 @@ export function StageEditor({
 
       <fieldset className="mt-4">
         <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Format</legend>
-        <div className="grid gap-1.5 sm:grid-cols-3">
+        <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
           {STAGE_FORMATS.map((format) => (
             <button
               key={format}
               type="button"
               aria-pressed={stage.format === format}
-              onClick={() => stage.format !== format && onChange({ format, matches: [] })}
+              onClick={() => stage.format !== format && onChange({ format, matches: [], standings: [] })}
               className="border border-border px-3 py-2 text-left text-sm font-medium transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-secondary"
             >
               {FORMAT_LABEL[format]}
@@ -306,6 +311,24 @@ export function StageEditor({
               />
             </Field>
           )}
+          {isTableFormat(stage.format) && (
+            <fieldset>
+              <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Rencontres</legend>
+              <div className="flex gap-1.5">
+                {([1, 2] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={legs === value}
+                    onClick={() => setLegs(value)}
+                    className="h-10 border border-border px-3 text-sm font-medium transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-secondary"
+                  >
+                    {value === 1 ? "Aller" : "Aller-retour"}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <Button type="button" variant="outline" disabled={busy || names.length < 2} onClick={generate}>
             <Sparkles />
             {busy ? "Génération…" : `Générer (${names.length} participant${names.length > 1 ? "s" : ""})`}
@@ -317,6 +340,10 @@ export function StageEditor({
           </p>
         )}
       </div>
+
+      {isTableFormat(stage.format) && (
+        <ManualStandings index={index} format={stage.format} rows={stage.standings} onChange={(standings) => onChange({ standings })} />
+      )}
 
       {stage.matches.length > 0 && (
         <div className="mt-6 space-y-6">

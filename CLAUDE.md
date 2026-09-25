@@ -66,6 +66,13 @@ avec le client puisque ça s'écarte du DAT signé.
   2026-09-22 : anneau des équipes (`/equipes`), fiche par équipe
   (`/equipes/<slug>` : composition par poste, palmarès, chronologie) et
   administration Équipes / Joueurs. Détail et écarts au DAT : `docs/equipes.md`.
+- Refonte de l'accueil — décision développeur du 2026-09-25, à valider avec le
+  client (ajout au DAT §4.1.1) : bandeau « dernière actu » sous le Hero, chiffres
+  clés calculés depuis la base (équipes, joueurs, événements, créateurs), section
+  « La structure » (manifeste, histoire, staff) dont le contenu est PROVISOIRE et
+  vit dans `frontend/src/data/about.ts` (aucune administration, Option A), et
+  aperçu réel du classement (podium équipes + top joueurs) à la place du tableau
+  factice. Animations au défilement sobres, `prefers-reduced-motion` respecté.
 - Actualités / Event / Partenaire (CMS minimal — Option A, voir n°4)
 - Créateurs (roster + statut live Twitch, cf. n°3)
 - Recrutement (formulaire public + liste admin, cf. n°6)
@@ -160,6 +167,10 @@ avec le client puisque ça s'écarte du DAT signé.
    Le bracket est repéré par coordonnées pour qu'un futur import (Challonge,
    start.gg…) écrive dans les mêmes tables. À valider avec le client (cf.
    `docs/evenements.md`).
+   Décision développeur du 2026-09-25, à valider avec le client : nouveau format
+   de phase « Championnat » (`league`, poule unique, aller ou aller-retour, aussi
+   proposé aux poules) et classement de poule/championnat saisissable à la main
+   (`event_standings`) pour les compétitions rétroactives — cf. `docs/evenements.md`.
    Ne pas construire un système de menu dynamique ni un CMS headless
    complet.
 
@@ -231,6 +242,12 @@ avec le client puisque ça s'écarte du DAT signé.
    d'une partie en cours (onglet « En ce moment ») ne sont, comme
    l'historique, jamais identifiés au-delà de nos propres comptes : champion,
    équipe et sorts seulement pour les adversaires (`riot_live_games`, RGPD).
+
+   Décision développeur du 2026-09-23, à valider avec le client : sans logo,
+   une équipe est représentée par la lettre grecque de son nom (`greekLetterOf`,
+   `frontend/src/lib/teamStyle.ts`) sur sa couleur ; sans bandeau, l'en-tête de
+   sa fiche est un aplat de cette couleur. L'encre (claire/sombre) est calculée
+   d'après la luminance du fond (`inkOn`) pour rester lisible dans les deux thèmes.
 
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 

@@ -130,7 +130,8 @@
 }
 
 .hero-grid {
-  min-height: min(820px, calc(100svh - 150px));
+  /* La bande « dernière actu » (~90 px) se loge sous le Hero, dans le premier écran. */
+  min-height: min(760px, calc(100svh - 240px));
 }
 
 .logo-enso {
@@ -140,6 +141,45 @@
 .hero-enso circle {
   stroke-dashoffset: 573;
   animation: enso-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+/*
+  Anneau serpent : le corps se trace (dashoffset 79 → 0 : 79 % du tour) pendant que la tête
+  tourne de la même quantité, avec la même durée et la même courbe, pour rester collée au bout.
+*/
+.snake-ring circle {
+  stroke-dasharray: 79 121;
+  stroke-dashoffset: 79;
+  animation: enso-draw 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.snake-head {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transform: rotate(var(--snake-sweep));
+  animation: snake-head-sweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes snake-head-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snake-ring circle {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .snake-head {
+    animation: none;
+  }
+}
+/* Logo de l'en-tête : une seule version à la fois, selon le thème (data-theme sur <html>). */
+.logo-dark {
+  display: none;
+}
+:root[data-theme="dark"] .logo-light {
+  display: none;
+}
+:root[data-theme="dark"] .logo-dark {
+  display: block;
 }
 .ink-wash {
   position: absolute;
@@ -358,6 +398,28 @@
   border-radius: 2px;
   font-size: 0.9em;
 }
+.prose-table-wrap {
+  overflow-x: auto;
+}
+.prose-cercle table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95em;
+  line-height: 1.5;
+}
+.prose-cercle th,
+.prose-cercle td {
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border);
+  text-align: left;
+  overflow-wrap: normal;
+}
+.prose-cercle th {
+  background: var(--secondary);
+  font-family: var(--font-display);
+  font-weight: 400;
+  white-space: nowrap;
+}
 .prose-cercle img {
   max-width: 100%;
   height: auto;
@@ -524,12 +586,21 @@
   position: absolute;
   transform: translate(-50%, -50%);
 }
+/* Le lien a la taille du médaillon : c'est lui qui est centré sur l'anneau, le nom pend dessous. */
 .team-seat-link {
+  position: relative;
   display: grid;
-  width: clamp(5.5rem, 11vw, 8.5rem);
+  width: clamp(3.5rem, 6.5vw, 5rem);
   justify-items: center;
-  gap: 0.5rem;
   text-align: center;
+}
+.team-seat-link .team-seat-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: clamp(5.5rem, 11vw, 8.5rem);
+  margin-top: 0.5rem;
+  transform: translateX(-50%);
 }
 .team-seat-link:focus-visible {
   outline: 2px solid var(--ring);
@@ -580,6 +651,24 @@
 .team-mark.is-compact {
   width: 3rem;
   font-size: 0.8rem;
+}
+/* Sans logo : la lettre grecque de l'équipe, sur sa couleur. Encre calculée (--team-ink). */
+.team-glyph {
+  font-family: var(--font-brush), "Times New Roman", serif;
+  font-size: 1.6em;
+  font-weight: 700;
+  line-height: 1;
+}
+.team-mark.has-team-color {
+  border-color: color-mix(in oklch, var(--team-ink) 35%, var(--team-color));
+  background: var(--team-color);
+  color: var(--team-ink);
+}
+.team-mark-lg .team-glyph {
+  font-size: 2em;
+}
+.team-mark.is-compact .team-glyph {
+  font-size: 1.5em;
 }
 .team-seat-link:hover .team-mark,
 .team-seat-link[data-active="true"] .team-mark {
@@ -783,6 +872,10 @@
 .roster-seat {
   flex: 0 0 auto;
 }
+/* Dans la colonne de gauche de la fiche d'équipe, la ligne prend toute la largeur disponible. */
+.team-split-roster .roster-line {
+  width: 100%;
+}
 
 /* --- Fiche détaillée d'un joueur --- */
 
@@ -860,6 +953,28 @@
 :root[data-theme="dark"] .team-banner {
   opacity: 0.22;
 }
+/* Bandeau neutre : aplat de la couleur de l'équipe, textes dans l'encre calculée. */
+.team-header.has-team-color {
+  border-color: var(--team-color);
+  background: var(--team-color);
+  color: var(--team-ink);
+}
+.team-header.has-team-color .team-header-kicker,
+.team-header.has-team-color .team-header-tagline,
+.team-header.has-team-color .team-header-enso {
+  color: var(--team-ink);
+}
+.team-header.has-team-color .team-header-tagline {
+  opacity: 0.85;
+}
+.team-mark-header {
+  width: clamp(3.5rem, 8vw, 5rem);
+  font-size: 1.25rem;
+}
+.team-header.has-team-color .team-mark-header {
+  border-color: var(--team-ink);
+  background: transparent;
+}
 .team-header-enso {
   position: absolute;
   right: -3.5rem;
@@ -906,6 +1021,26 @@
     transparent
   );
 }
+/*
+  Le trait rouge qui descend avec le défilement (`--timeline-fill`, en px, posé par
+  TeamTimeline). Il repart de zéro en haut de page : seule la première pastille est
+  atteinte. Centré sur le trait de fond (1 px, donc centre à +0,5 px).
+*/
+.timeline::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(1rem - 0.5px);
+  width: 2px;
+  height: var(--timeline-fill, 0px);
+  background: linear-gradient(180deg, var(--primary), color-mix(in oklch, var(--primary) 55%, transparent));
+  transition: height 0.12s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .timeline::after {
+    transition: none;
+  }
+}
 .timeline-item {
   position: relative;
   padding-bottom: 2.75rem;
@@ -916,14 +1051,20 @@
 }
 .timeline-dot {
   position: absolute;
-  left: 1rem;
+  /* Le trait fait 1 px : son centre est à 1rem + 0,5 px, celui du rond doit l'être aussi. */
+  left: calc(1rem + 0.5px);
   top: 0.3rem;
   height: 1.15rem;
   width: 1.15rem;
-  margin-left: -0.575rem;
+  transform: translateX(-50%);
   border: 2px solid var(--primary);
   border-radius: 999px;
   background: transparent;
+  transition: background-color 0.25s var(--ease-ink);
+}
+/* Le trait rouge l'a atteinte : la pastille se remplit. */
+.timeline-item[data-reached] .timeline-dot {
+  background: var(--primary);
 }
 .timeline-date {
   display: block;
@@ -975,6 +1116,9 @@
   .timeline:not(.is-compact)::before {
     left: 50%;
   }
+  .timeline:not(.is-compact)::after {
+    left: calc(50% - 0.5px);
+  }
   .timeline:not(.is-compact) .timeline-item {
     display: grid;
     grid-template-columns: 1fr 0 1fr;
@@ -982,7 +1126,7 @@
     padding-left: 0;
   }
   .timeline:not(.is-compact) .timeline-dot {
-    left: 50%;
+    left: calc(50% + 0.5px);
   }
   .timeline:not(.is-compact) .timeline-item[data-side="right"] .timeline-body {
     grid-column: 3;
@@ -1143,6 +1287,13 @@
   transition:
     filter 0.2s var(--ease-ink),
     transform 0.2s var(--ease-ink);
+}
+/* Thème sombre : le fond garde la couleur pleine de l'équipe (une teinte à 16 %
+   disparaîtrait sur un fond noir), le texte passe en blanc. */
+:root[data-theme="dark"] .team-badge {
+  border-color: var(--team-color, var(--color-fg-muted));
+  background: var(--team-color, var(--color-fg-muted));
+  color: #fff;
 }
 .team-badge:hover,
 .team-badge:focus-visible {

@@ -16,7 +16,7 @@ const loserName = (match: Match) => (match.winner === "a" ? match.b_name : match
  * dont tous les matchs ne sont pas terminés arrête le calcul : on ne classe que ce qui est acquis.
  */
 export function placementsFromBracket(format: StageFormat, matches: Match[]): Placement[] | null {
-  if (format === "round_robin") return null;
+  if (format === "round_robin" || format === "league") return null;
 
   const winnersRounds = matches.filter((m) => m.bracket === "winners").map((m) => m.round_no);
   if (winnersRounds.length === 0) return null;

@@ -23,7 +23,7 @@ SELECT_ACCOUNT = """
     SELECT a.id, a.discord_id, a.player_id, a.is_main, a.display_name, a.source, a.puuid,
            a.game_name, a.tag_line, a.platform, a.is_visible, a.is_verified, a.profile_icon_id,
            a.summoner_level, a.tier, a.division, a.league_points, a.wins, a.losses, a.streak,
-           a.recent_champions, a.is_in_game, a.live_game_id, a.live_queue_id, a.live_champion_id,
+           a.recent_champions, a.top_champions, a.is_in_game, a.live_game_id, a.live_queue_id, a.live_champion_id,
            a.live_started_at, a.live_checked_at, a.identity_refreshed_at, a.matches_refreshed_at,
            a.last_match_at, a.refreshed_at, a.refresh_error, a.created_at,
            p.handle AS player_handle, p.position AS player_position,
@@ -464,6 +464,14 @@ def save_identity(
         WHERE id = %s
         """,
         (game_name, tag_line, profile_icon_id, summoner_level, account_id),
+    )
+
+
+def save_top_champions(conn: psycopg.Connection, account_id: UUID, champions: list[dict[str, Any]]) -> None:
+    """Champions les plus maîtrisés du compte : [{ "id", "points" }, …], du plus au moins maîtrisé."""
+    conn.execute(
+        "UPDATE riot_accounts SET top_champions = %s WHERE id = %s",
+        (Jsonb(champions), account_id),
     )
 
 

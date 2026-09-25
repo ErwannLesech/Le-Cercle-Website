@@ -41,6 +41,7 @@ def account_row(**overrides: object) -> dict:
         "losses": 8,
         "streak": 3,
         "recent_champions": [{"id": 64, "name": "LeeSin", "games": 4}],
+        "top_champions": [{"id": 64, "points": 250000}],
         "is_in_game": False,
         "live_game_id": None,
         "live_queue_id": None,

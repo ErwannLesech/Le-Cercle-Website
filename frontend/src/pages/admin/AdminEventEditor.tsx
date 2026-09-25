@@ -19,6 +19,7 @@ import {
   REGISTRATION_LABEL,
   REGISTRATION_STATUSES,
   TYPE_LABEL,
+  isTableFormat,
   type EventAdmin,
   type EventInput,
   type EventSummary,
@@ -28,6 +29,7 @@ import {
 import { ApiError } from "@/data/http";
 import { useAsync } from "@/hooks/useAsync";
 import { toLocalInput } from "@/lib/format";
+import { manualRowsFromStandings, standingsFromManualRows } from "@/components/admin/ManualStandings";
 import { placementsFromBracket } from "@/lib/placements";
 import { isHttpUrl, isImageUrl } from "@/lib/validation";
 import { cn } from "@/lib/utils";
@@ -126,6 +128,7 @@ const fromEvent = (event: EventAdmin): Form => ({
     name_en: stage.name_en ?? "",
     format: stage.format,
     matches: stage.matches,
+    standings: manualRowsFromStandings(stage.manual_standings),
   })),
   results: event.results.map((r) => ({
     place: String(r.place),
@@ -162,7 +165,7 @@ function toInput(form: Form): EventInput {
     bracket_url: orNull(form.bracket_url),
     is_published: form.is_published,
     slug: orNull(form.slug),
-    stages: form.stages.map((s) => ({ name: s.name.trim(), name_en: orNull(s.name_en), format: s.format, matches: s.matches })),
+    stages: form.stages.map((s) => ({ name: s.name.trim(), name_en: orNull(s.name_en), format: s.format, matches: s.matches, manual_standings: standingsFromManualRows(s.format, s.standings) })),
     results: form.results.map((r) => ({
       place: Number(r.place),
       place_to: r.place_to.trim() ? Number(r.place_to) : null,
@@ -331,7 +334,7 @@ export function AdminEventEditor() {
     );
 
   // Dernière phase à élimination : c'est elle qui donne le classement final.
-  const placementSource = [...form.stages].reverse().find((stage) => stage.format !== "round_robin" && stage.matches.length > 0);
+  const placementSource = [...form.stages].reverse().find((stage) => !isTableFormat(stage.format) && stage.matches.length > 0);
   const prefillResults = () => {
     if (!placementSource) return;
     const placements = placementsFromBracket(placementSource.format, placementSource.matches);
@@ -751,7 +754,7 @@ export function AdminEventEditor() {
             onClick={() =>
               setForm((current) => ({
                 ...current,
-                stages: [...current.stages, { name: current.stages.length === 0 ? "Playoffs" : "", name_en: "", format: "single_elimination", matches: [] }],
+                stages: [...current.stages, { name: current.stages.length === 0 ? "Playoffs" : "", name_en: "", format: "single_elimination", matches: [], standings: [] }],
               }))
             }
           >
