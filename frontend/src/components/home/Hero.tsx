@@ -8,6 +8,7 @@ import { CreatorAvatar, LiveBadge } from "@/components/creators/CreatorCards";
 import { twitchUrl, type Creator } from "@/data/creators";
 import { useCreators } from "@/hooks/useCreators";
 import { HeroEvents } from "@/components/events/HeroEvents";
+import { LatestNews } from "./LatestNews";
 
 export function Hero() {
   const { t } = useI18n();
@@ -47,6 +48,7 @@ export function Hero() {
           {live && <LiveStrip creator={live} others={others} />}
         </div>
       </div>
+      <LatestNews />
     </section>
   );
 }
