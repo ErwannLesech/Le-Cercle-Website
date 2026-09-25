@@ -66,6 +66,13 @@ avec le client puisque ça s'écarte du DAT signé.
   2026-09-22 : anneau des équipes (`/equipes`), fiche par équipe
   (`/equipes/<slug>` : composition par poste, palmarès, chronologie) et
   administration Équipes / Joueurs. Détail et écarts au DAT : `docs/equipes.md`.
+- Refonte de l'accueil — décision développeur du 2026-09-25, à valider avec le
+  client (ajout au DAT §4.1.1) : bandeau « dernière actu » sous le Hero, chiffres
+  clés calculés depuis la base (équipes, joueurs, événements, créateurs), section
+  « La structure » (manifeste, histoire, staff) dont le contenu est PROVISOIRE et
+  vit dans `frontend/src/data/about.ts` (aucune administration, Option A), et
+  aperçu réel du classement (podium équipes + top joueurs) à la place du tableau
+  factice. Animations au défilement sobres, `prefers-reduced-motion` respecté.
 - Actualités / Event / Partenaire (CMS minimal — Option A, voir n°4)
 - Créateurs (roster + statut live Twitch, cf. n°3)
 - Recrutement (formulaire public + liste admin, cf. n°6)
@@ -160,6 +167,10 @@ avec le client puisque ça s'écarte du DAT signé.
    Le bracket est repéré par coordonnées pour qu'un futur import (Challonge,
    start.gg…) écrive dans les mêmes tables. À valider avec le client (cf.
    `docs/evenements.md`).
+   Décision développeur du 2026-09-25, à valider avec le client : nouveau format
+   de phase « Championnat » (`league`, poule unique, aller ou aller-retour, aussi
+   proposé aux poules) et classement de poule/championnat saisissable à la main
+   (`event_standings`) pour les compétitions rétroactives — cf. `docs/evenements.md`.
    Ne pas construire un système de menu dynamique ni un CMS headless
    complet.
 
