@@ -168,6 +168,12 @@ export function TeamDetail() {
                 <p className="mt-8 text-lg leading-relaxed text-muted-foreground">{content.description}</p>
               )}
 
+              <Reveal>
+                <Section id="roster" title={t.teams.rosterTitle} className="team-split-roster mt-12">
+                  <Roster players={team.players} onOpen={setOpen} />
+                </Section>
+              </Reveal>
+
               {honours(team.milestones).length > 0 && (
                 <Reveal>
                   <Section id="honours" title={t.teams.honoursTitle} className="mt-12">
@@ -177,18 +183,17 @@ export function TeamDetail() {
               )}
             </div>
 
+            {/* Le trait court sur toute la hauteur ; la frise, elle, reste collée sous
+                l'en-tête pendant qu'on parcourt l'effectif : peu ou beaucoup de jalons,
+                la colonne n'a jamais de vide à combler. */}
             <div className="min-w-0 lg:border-l lg:border-border lg:pl-10">
-              <Section id="timeline" title={t.teams.timelineTitle}>
-                <TeamTimeline milestones={team.milestones} compact />
-              </Section>
+              <div className="lg:sticky lg:top-24">
+                <Section id="timeline" title={t.teams.timelineTitle}>
+                  <TeamTimeline milestones={team.milestones} compact />
+                </Section>
+              </div>
             </div>
           </div>
-
-          <Reveal className="mt-16">
-            <Section id="roster" title={t.teams.rosterTitle}>
-              <Roster players={team.players} onOpen={setOpen} />
-            </Section>
-          </Reveal>
         </article>
       )}
 

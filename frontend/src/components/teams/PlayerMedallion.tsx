@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { Flag } from "@/components/teams/Flag";
 import { useI18n } from "@/contexts/AppProviders";
 import { mainAccount, type Player, type Position } from "@/data/teams";
 import { rankLabel } from "@/data/riot";
@@ -16,15 +17,6 @@ import { cn } from "@/lib/utils";
 */
 
 type Size = "sm" | "md" | "lg";
-
-/** Drapeau en emoji depuis un code pays ISO (« fr » → 🇫🇷). */
-function flagOf(country: string | null): string | null {
-  if (!country || country.length !== 2) return null;
-  const base = 0x1f1e6;
-  return Array.from(country.toUpperCase())
-    .map((letter) => String.fromCodePoint(base + letter.charCodeAt(0) - 65))
-    .join("");
-}
 
 export function positionLabel(position: string, labels: Record<string, string>) {
   return labels[position as Position] ?? labels.other;
@@ -70,7 +62,6 @@ export function PlayerMedallion({
   const { t } = useI18n();
   const account = mainAccount(player);
   const rank = account ? rankLabel(account, t.teams.tiers) : null;
-  const flag = flagOf(player.country);
   // Un médaillon sans récit reste cliquable (comptes de jeu, réseaux) : on le signale
   // seulement aux lecteurs d'écran quand il y a vraiment quelque chose à lire.
   const hasStory = Boolean(
@@ -94,7 +85,7 @@ export function PlayerMedallion({
       <span className="player-position">{positionLabel(player.position, t.teams.positions)}</span>
       <span className="player-handle font-display">{player.handle}</span>
       <span className="player-meta">
-        {flag && <span aria-hidden="true">{flag}</span>}
+        <Flag country={player.country} />
         {rank ?? (account ? t.teams.unranked : null)}
         {/* Le point rouge se lit au premier coup d'œil, l'info reste dite pour les lecteurs d'écran. */}
         {account?.is_in_game && <span className="sr-only">{t.teams.inGame}</span>}

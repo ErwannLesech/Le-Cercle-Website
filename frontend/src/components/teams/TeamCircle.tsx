@@ -55,7 +55,8 @@ function CircleCenter({ team }: { team: Team | null }) {
     );
   const { tagline } = localizedTeam(team, locale);
   return (
-    <div className="team-circle-center" aria-hidden="true">
+    // Cliquable : le lien du médaillon reste l'accès clavier, celui-ci n'est qu'un raccourci à la souris.
+    <Link to={`/equipes/${team.slug}`} className="team-circle-center" aria-hidden="true" tabIndex={-1}>
       <TeamMark team={team} className="team-mark-lg" />
       <p className="mt-3 font-display text-2xl leading-none sm:text-3xl">{team.name}</p>
       {tagline && <p className="mt-2 max-w-[17rem] font-brush text-sm text-muted-foreground">{tagline}</p>}
@@ -64,7 +65,7 @@ function CircleCenter({ team }: { team: Team | null }) {
         {t.teams.viewTeam}
         <ArrowUpRight className="size-3.5" />
       </span>
-    </div>
+    </Link>
   );
 }
 
@@ -75,19 +76,9 @@ export function TeamCircle({ teams }: { teams: Team[] }) {
 
   return (
     <div className="team-circle" onMouseLeave={() => setActive(null)}>
-      {/* Anneau ouvert (ensō) : décoratif, il ne porte aucune information. */}
+      {/* Anneau fermé : décoratif, il ne porte aucune information. Son rayon (160/400 = 40 %) est celui des médaillons. */}
       <svg aria-hidden="true" viewBox="0 0 400 400" className="team-circle-ring">
-        <circle
-          cx="200"
-          cy="200"
-          r="152"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeDasharray="920 35"
-          transform="rotate(-28 200 200)"
-        />
+        <circle cx="200" cy="200" r="160" fill="none" stroke="currentColor" strokeWidth="2" />
       </svg>
 
       <CircleCenter team={current} />

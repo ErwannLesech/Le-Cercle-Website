@@ -203,6 +203,19 @@ def summoner(puuid: str, *, platform: str | None = None) -> dict[str, Any]:
     )
 
 
+def top_masteries(
+    puuid: str, *, count: int = 3, platform: str | None = None
+) -> list[dict[str, Any]]:
+    """Champions les plus maîtrisés du compte, par points de maîtrise (champion-mastery-v4)."""
+    data = _get(
+        platform_of(platform),
+        f"/lol/champion-mastery/v4/champion-masteries/by-puuid/{puuid}/top",
+        method="champion-mastery-v4.top",
+        params={"count": count},
+    )
+    return list(data) if isinstance(data, list) else []
+
+
 def league_entries(puuid: str, *, platform: str | None = None) -> list[dict[str, Any]]:
     """
     Rangs du compte, TOUTES files classées confondues (league-v4).

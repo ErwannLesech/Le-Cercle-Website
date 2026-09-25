@@ -218,15 +218,17 @@ export const mainAccount = (player: Player): RiotAccount | null => player.accoun
 /**
  * Champions signature d'un joueur.
  *
- * Par défaut, ce sont ses champions les plus joués, repris du compte principal —
- * déjà triés par nombre de parties par la synchronisation Riot, donc rien à saisir.
+ * Par défaut, ce sont ses champions les plus maîtrisés (points de maîtrise) sur le
+ * compte principal, synchronisés depuis Riot : rien à saisir.
  * Une liste renseignée dans l'administration prime : elle sert de surcharge quand
  * le joueur veut montrer autre chose que sa SoloQ du moment.
  */
 export function signatureChampions(player: Player, limit = 3): SignatureChampion[] {
   if (player.signature_champions.length > 0) return player.signature_champions.slice(0, limit);
   const account = mainAccount(player);
-  return (account?.recent_champions ?? []).slice(0, limit).map((champion) => ({
+  // Maîtrise d'abord ; les champions récents ne servent que tant que la maîtrise n'est pas encore synchronisée.
+  const source = account?.top_champions?.length ? account.top_champions : (account?.recent_champions ?? []);
+  return source.slice(0, limit).map((champion) => ({
     label: championLabel(champion.name, String(champion.id)),
     icon_url: champion.icon_url,
   }));

@@ -2,6 +2,7 @@ import { useState, type ComponentType, type ReactNode } from "react";
 import { FaDiscord, FaInstagram, FaTiktok, FaTwitch, FaXTwitter, FaYoutube } from "react-icons/fa6";
 import { Globe } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Flag } from "@/components/teams/Flag";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
 import { useI18n } from "@/contexts/AppProviders";
 import {
@@ -22,7 +23,6 @@ import {
   type PlayerSocialNetwork,
 } from "@/data/teams";
 import { formatDate, initialsOf } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 /*
   Fiche détaillée d'un joueur, ouverte depuis son médaillon.
@@ -46,46 +46,46 @@ const SOCIAL_ICON: Record<PlayerSocialNetwork, ComponentType<{ className?: strin
 const QUEUE_LABEL: Record<RankedQueue, string> = { soloq: "SoloQ", flex: "Flex" };
 
 /**
- * Rang sur une file : emblème, palier et LP. Les deux files suivies sont montrées —
- * SoloQ et Flex arrivent dans le même appel Riot, les afficher toutes les deux ne
- * coûte aucune synchronisation de plus (le classement du site, lui, reste SoloQ).
+ * Rang sur une file : emblème, palier, LP, puis victoires / défaites et winrate de
+ * cette file. Les deux files sont toujours montrées côte à côte (SoloQ, Flex), même
+ * vides, pour que les comptes s'alignent d'une ligne à l'autre.
  */
 function QueueRank({
   queue,
   entry,
   tierNames,
+  unranked,
 }: {
   queue: RankedQueue;
-  entry: RankedEntry;
+  entry: RankedEntry | null;
   tierNames: Record<string, string>;
+  unranked: string;
 }) {
+  const winrate = entry ? winRatePercent(entry) : null;
   return (
-    <li className="queue-rank" data-queue={queue}>
-      {entry.emblem_url && <img src={entry.emblem_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
-      <span>
-        <span className="queue-rank-label">{QUEUE_LABEL[queue]}</span>
-        <br />
-        <b>{queueRankLabel(entry, tierNames)}</b>
-        <span className="text-muted-foreground"> · {entry.league_points} LP</span>
-      </span>
-    </li>
-  );
-}
-
-/** Les rangs d'un compte, file par file (rien s'il n'est classé nulle part). */
-function QueueRanks({ account, className }: { account: RiotAccount; className?: string }) {
-  const { t } = useI18n();
-  const entries = RANKED_QUEUES.flatMap((queue) => {
-    const entry = rankFor(account, queue);
-    return entry ? [{ queue, entry }] : [];
-  });
-  if (entries.length === 0) return null;
-  return (
-    <ul className={cn("flex flex-wrap items-center gap-2", className)} aria-label={t.teams.rankLabel}>
-      {entries.map(({ queue, entry }) => (
-        <QueueRank key={queue} queue={queue} entry={entry} tierNames={t.teams.tiers} />
-      ))}
-    </ul>
+    <div className="queue-rank flex-col !items-start" data-queue={queue}>
+      <span className="queue-rank-label">{QUEUE_LABEL[queue]}</span>
+      {entry ? (
+        <>
+          <div className="mt-1 flex items-center gap-2">
+            {entry.emblem_url && (
+              <img src={entry.emblem_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+            )}
+            <span>
+              <b>{queueRankLabel(entry, tierNames)}</b>
+              <span className="text-muted-foreground"> · {entry.league_points} LP</span>
+            </span>
+          </div>
+          {entry.wins + entry.losses > 0 && (
+            <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">
+              {entry.wins}V / {entry.losses}D · {winrate === null ? "—" : `${winrate} %`}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="mt-1 text-xs text-muted-foreground">{unranked}</p>
+      )}
+    </div>
   );
 }
 
@@ -114,44 +114,26 @@ function ChampionChip({ label, iconUrl }: { label: string; iconUrl: string | nul
   );
 }
 
-/** Un compte de jeu : rang, bilan, champions récents. */
+/** Un compte de jeu : identité, puis SoloQ et Flex en parallèle. */
 function AccountRow({ account }: { account: RiotAccount }) {
   const { t } = useI18n();
-  // Le bilan affiché est celui de la SoloQ quand on l'a ; à défaut, le cache du compte.
-  const soloq = rankFor(account, "soloq");
-  const record = soloq ?? account;
-  const winrate = winRatePercent(record);
   return (
     <li className="account-row">
       <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{account.riot_id}</p>
-          {account.ranks.length === 0 && <p className="text-xs text-muted-foreground">{t.teams.unranked}</p>}
-        </div>
+        <p className="min-w-0 flex-1 truncate text-sm font-medium">{account.riot_id}</p>
         {account.is_in_game && <span className="status-chip status-open shrink-0">{t.teams.inGame}</span>}
       </div>
-      <QueueRanks account={account} className="mt-2.5" />
-      {record.games > 0 && (
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">{t.teams.recordLabel}</dt>
-            <dd className="tabular-nums">
-              {record.wins} / {record.losses}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">{t.teams.winrateLabel}</dt>
-            <dd className="tabular-nums">{winrate === null ? "—" : `${winrate} %`}</dd>
-          </div>
-        </dl>
-      )}
-      {account.recent_champions.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={t.teams.recentChampions}>
-          {account.recent_champions.map((champion) => (
-            <ChampionChip key={champion.id} label={champion.name ?? String(champion.id)} iconUrl={champion.icon_url} />
-          ))}
-        </ul>
-      )}
+      <div className="mt-3 grid grid-cols-2 gap-4" aria-label={t.teams.rankLabel}>
+        {RANKED_QUEUES.map((queue) => (
+          <QueueRank
+            key={queue}
+            queue={queue}
+            entry={rankFor(account, queue) ?? null}
+            tierNames={t.teams.tiers}
+            unranked={t.teams.unranked}
+          />
+        ))}
+      </div>
     </li>
   );
 }
@@ -187,7 +169,10 @@ export function PlayerPanel({ player, onClose }: { player: Player | null; onClos
               )}
             </span>
             <div className="min-w-0">
-              <DialogTitle className="font-display text-3xl leading-none">{player.handle}</DialogTitle>
+              <DialogTitle className="font-display flex items-center gap-2.5 text-3xl leading-none">
+                {player.handle}
+                <Flag country={player.country} className="h-4 w-auto rounded-[2px]" />
+              </DialogTitle>
               <DialogDescription className="mt-1.5 text-xs uppercase tracking-[.12em]">{identity}</DialogDescription>
               {player.joined_on && (
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -253,7 +238,7 @@ export function PlayerPanel({ player, onClose }: { player: Player | null; onClos
 
           {player.accounts.length > 0 && (
             <Block title={t.teams.accountsTitle}>
-              <ul className={cn("grid gap-3", player.accounts.length > 1 && "sm:grid-cols-2")}>
+              <ul className="grid gap-3">
                 {player.accounts.map((account) => (
                   <AccountRow key={account.id} account={account} />
                 ))}

@@ -29,6 +29,8 @@ const APEX_TIERS = new Set<string>(["MASTER", "GRANDMASTER", "CHALLENGER"]);
 
 export type ChampionPlayed = { id: number; name: string | null; games: number; icon_url: string | null };
 
+export type ChampionMastery = { id: number; name: string | null; points: number; icon_url: string | null };
+
 /** Files classées suivies, dans l'ordre d'affichage : la SoloQ d'abord. */
 export const RANKED_QUEUES = ["soloq", "flex"] as const;
 export type RankedQueue = (typeof RANKED_QUEUES)[number];
@@ -118,6 +120,8 @@ export type RiotAccount = {
   streak: number;
   emblem_url: string | null;
   recent_champions: ChampionPlayed[];
+  /** 3 champions les plus maîtrisés (points de maîtrise décroissants). */
+  top_champions: ChampionMastery[];
   is_in_game: boolean;
   live: LiveGame | null;
   player: AccountPlayer | null;

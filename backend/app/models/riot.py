@@ -166,6 +166,25 @@ class ChampionPlayed(BaseModel):
         )
 
 
+class ChampionMastery(BaseModel):
+    """Champion parmi les plus maîtrisés du compte (cf. `riot_accounts.top_champions`)."""
+
+    id: int
+    name: str | None
+    points: int
+    icon_url: str | None
+
+    @classmethod
+    def from_entry(cls, entry: dict[str, Any]) -> "ChampionMastery":
+        name = riot_assets.champion_name(entry.get("id"))
+        return cls(
+            id=int(entry.get("id") or 0),
+            name=name,
+            points=int(entry.get("points") or 0),
+            icon_url=riot_assets.champion_icon_url(name),
+        )
+
+
 class RankOut(BaseModel):
     """Rang sur une file classée."""
 
@@ -287,6 +306,7 @@ def _public_fields(row: dict[str, Any]) -> dict[str, Any]:
         "recent_champions": [
             ChampionPlayed.from_entry(entry) for entry in row["recent_champions"]
         ],
+        "top_champions": [ChampionMastery.from_entry(entry) for entry in row["top_champions"]],
         "is_in_game": row["is_in_game"],
         "live": LiveGame.from_row(row),
         "player": AccountPlayer.from_row(row),
@@ -316,6 +336,7 @@ class RiotAccountOut(BaseModel):
     streak: int
     emblem_url: str | None
     recent_champions: list[ChampionPlayed]
+    top_champions: list[ChampionMastery]
     is_in_game: bool
     live: LiveGame | None
     player: AccountPlayer | None
