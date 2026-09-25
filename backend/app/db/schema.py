@@ -208,6 +208,8 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("streak", "smallint NOT NULL DEFAULT 0"),
         # 5 derniers champions joués : [{ "id": 64, "name": "LeeSin", "games": 3 }, …].
         ("recent_champions", "jsonb NOT NULL DEFAULT '[]'::jsonb"),
+        # 3 champions les plus maîtrisés (champion-mastery-v4) : [{ "id": 64, "points": 250000 }, …].
+        ("top_champions", "jsonb NOT NULL DEFAULT '[]'::jsonb"),
         # Partie en cours (spectator-v5), renseignée seulement quand `is_in_game`.
         ("is_in_game", "boolean NOT NULL DEFAULT false"),
         ("live_game_id", "varchar(32)"),
@@ -424,7 +426,7 @@ TABLES: dict[str, tuple[Column, ...]] = {
             "format",
             (
                 "varchar(20) NOT NULL CHECK (format IN "
-                "('single_elimination', 'double_elimination', 'round_robin'))"
+                "('single_elimination', 'double_elimination', 'round_robin', 'league'))"
             ),
         ),
     ),
@@ -451,6 +453,22 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("winner", "varchar(1) CHECK (winner IN ('a', 'b'))"),
         # Exempt : un seul adversaire, qualifié d'office (tableau à effectif non binaire).
         ("is_bye", "boolean NOT NULL DEFAULT false"),
+    ),
+    # Classement d'une poule / d'un championnat saisi à la main (compétition rétroactive : on
+    # ne retrace pas chaque match). Quand il existe, il remplace le classement calculé.
+    "event_standings": (
+        ("stage_id", "uuid NOT NULL REFERENCES event_stages(id) ON DELETE CASCADE"),
+        ("group_name", "varchar(40) NOT NULL"),
+        # Ordre d'affichage = rang.
+        ("sort_order", "smallint NOT NULL DEFAULT 1"),
+        ("name", "varchar(80) NOT NULL"),
+        ("played", "smallint NOT NULL DEFAULT 0"),
+        ("wins", "smallint NOT NULL DEFAULT 0"),
+        ("draws", "smallint NOT NULL DEFAULT 0"),
+        ("losses", "smallint NOT NULL DEFAULT 0"),
+        ("score_for", "integer NOT NULL DEFAULT 0"),
+        ("score_against", "integer NOT NULL DEFAULT 0"),
+        ("points", "integer NOT NULL DEFAULT 0"),
     ),
     # Podium / classement final saisi à la main (concours, compétition interne…).
     "event_results": (
@@ -531,6 +549,7 @@ INDEXES: tuple[str, ...] = (
     "CREATE INDEX IF NOT EXISTS ix_events_starts_at ON events (starts_at DESC)",
     "CREATE INDEX IF NOT EXISTS ix_event_stages_event_id ON event_stages (event_id)",
     "CREATE INDEX IF NOT EXISTS ix_event_matches_stage_id ON event_matches (stage_id)",
+    "CREATE INDEX IF NOT EXISTS ix_event_standings_stage_id ON event_standings (stage_id)",
     "CREATE INDEX IF NOT EXISTS ix_event_results_event_id ON event_results (event_id)",
     "CREATE INDEX IF NOT EXISTS ix_event_images_event_id ON event_images (event_id)",
     # « Mes comptes Riot » : retrouver les comptes d'un même propriétaire.

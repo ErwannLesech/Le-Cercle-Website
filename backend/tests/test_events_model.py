@@ -136,3 +136,30 @@ def test_recalcul_refuse_un_match_d_un_autre_format() -> None:
     with pytest.raises(ValidationError, match="même place"):
         twin = Match(round_no=1, match_no=1)
         PropagateRequest(format="single_elimination", matches=[twin, twin])
+
+
+def test_classement_saisi_a_la_main() -> None:
+    row = {
+        "name": "Kaelis",
+        "played": 7,
+        "wins": 5,
+        "draws": 0,
+        "losses": 2,
+        "score_for": 12,
+        "score_against": 5,
+        "points": 15,
+    }
+    stage = StageIn(
+        name="Championnat", format="league", manual_standings=[{"group_name": "A", "rows": [row]}]
+    )
+    assert stage.manual_standings[0].rows[0].points == 15
+    with pytest.raises(ValueError):
+        StageIn(
+            name="Playoffs",
+            format="single_elimination",
+            manual_standings=[{"group_name": "A", "rows": [row]}],
+        )
+    with pytest.raises(ValueError):
+        StageIn(
+            name="Ligue", format="league", manual_standings=[{"group_name": "B", "rows": [row]}]
+        )

@@ -79,7 +79,7 @@ def admin_create(data: EventIn, conn: Conn, _: AdminUser) -> EventAdmin:
 def admin_generate_bracket(request: BracketRequest, _: AdminUser) -> list[Match]:
     """Squelette d'une phase (matchs vides, têtes de série placées) à partir des participants."""
     try:
-        return brackets.generate(request.format, request.participants, request.groups)
+        return brackets.generate(request.format, request.participants, request.groups, request.legs)
     except brackets.BracketError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error)) from None
 

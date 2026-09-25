@@ -2,7 +2,7 @@
   Markdown « léger » pour le contenu des actualités, sans dépendance.
 
   Volontairement limité : titres (#, ##, ###), paragraphes, listes (- ou 1.),
-  citations (>), séparateur (---), image seule sur sa ligne (![alt](url)), et
+  citations (>), tableaux (| a | b | + ligne |---|---:|), séparateur (---), image seule sur sa ligne (![alt](url)), et
   en ligne : **gras**, *italique*, `code`, [lien](url).
 
   Ce module ne produit JAMAIS de HTML : il renvoie un arbre de données que
@@ -25,7 +25,10 @@ export type Block =
   | { type: "list"; ordered: boolean; items: Inline[][] }
   | { type: "quote"; children: Inline[] }
   | { type: "image"; src: string; alt: string }
+  | { type: "table"; align: TableAlign[]; header: Inline[][]; rows: Inline[][][] }
   | { type: "rule" };
+
+export type TableAlign = "left" | "center" | "right" | null;
 
 /** Adresse sûre pour un lien : http(s), mailto ou chemin interne ; sinon null. */
 export function safeLink(url: string): string | null {
@@ -84,6 +87,33 @@ const IMAGE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
 const BULLET = /^\s*[-*]\s+(.+)$/;
 const NUMBERED = /^\s*\d+[.)]\s+(.+)$/;
 const QUOTE = /^>\s?(.*)$/;
+const TABLE_SEPARATOR = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/;
+
+/** Découpe une ligne de tableau en cellules (les `\|` restent dans la cellule). */
+function splitRow(line: string): string[] {
+  const cells = line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim().replace(/\\\|/g, "|"));
+  return cells;
+}
+
+function isTableStart(header: string, separator: string | undefined): boolean {
+  if (separator === undefined || !header.includes("|")) return false;
+  const sep = separator.trim();
+  return sep.includes("-") && TABLE_SEPARATOR.test(sep) && splitRow(sep).length === splitRow(header).length;
+}
+
+function alignOf(cell: string): TableAlign {
+  const left = cell.startsWith(":");
+  const right = cell.endsWith(":");
+  if (left && right) return "center";
+  if (right) return "right";
+  if (left) return "left";
+  return null;
+}
 
 export function parseMarkdown(source: string): Block[] {
   const blocks: Block[] = [];
@@ -100,13 +130,29 @@ export function parseMarkdown(source: string): Block[] {
     list = null;
   };
 
-  for (const rawLine of source.replace(/\r\n?/g, "\n").split("\n")) {
-    const line = rawLine.trimEnd();
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n].trimEnd();
     const trimmed = line.trim();
     let match: RegExpMatchArray | null;
 
     if (!trimmed) flush();
-    else if ((match = trimmed.match(HEADING))) {
+    else if (isTableStart(trimmed, lines[n + 1])) {
+      flush();
+      const align = splitRow(lines[n + 1]).map(alignOf);
+      const width = align.length;
+      const cells = (row: string) => {
+        const parts = splitRow(row).slice(0, width);
+        while (parts.length < width) parts.push("");
+        return parts.map(parseInline);
+      };
+      const header = cells(trimmed);
+      const rows: Inline[][][] = [];
+      n += 2;
+      while (n < lines.length && lines[n].trim() && lines[n].includes("|")) rows.push(cells(lines[n++]));
+      n--;
+      blocks.push({ type: "table", align, header, rows });
+    } else if ((match = trimmed.match(HEADING))) {
       flush();
       blocks.push({ type: "heading", level: match[1].length >= 3 ? 3 : 2, children: parseInline(match[2]) });
     } else if (RULE.test(trimmed)) {

@@ -10,7 +10,7 @@ import { BrushUnderline } from "@/components/ink/Ink";
 import { RichText } from "@/components/news/RichText";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
-import { getEvent, localizedEventDetail, localizedStageName, type EventDetail as EventDetailData } from "@/data/events";
+import { getEvent, isTableFormat, localizedEventDetail, localizedStageName, type EventDetail as EventDetailData } from "@/data/events";
 import { ApiError } from "@/data/http";
 import { useNow } from "@/hooks/useEvents";
 import { usePageMeta } from "@/hooks/usePageMeta";
@@ -118,7 +118,7 @@ function EventPage({ event }: { event: EventDetailData }) {
   const content = localizedEventDetail(event, locale);
   usePageMeta(`${content.title} — Le Cercle`, content.summary ?? undefined);
 
-  const hasBracket = event.stages.some((stage) => stage.matches.length > 0);
+  const hasBracket = event.stages.some((stage) => stage.matches.length > 0 || stage.standings.length > 0);
   const available: Record<SectionKey, boolean> = {
     about: content.body.length > 0,
     bracket: hasBracket || event.bracket_url !== null,
@@ -206,13 +206,13 @@ function EventPage({ event }: { event: EventDetailData }) {
               <Section key={key} id={key} title={label[key]} action={bracketLink}>
                 <div className="space-y-12">
                   {event.stages
-                    .filter((stage) => stage.matches.length > 0)
+                    .filter((stage) => stage.matches.length > 0 || stage.standings.length > 0)
                     .map((stage, index) => (
                       <div key={`${stage.name}-${index}`}>
                         {event.stages.length > 1 && (
                           <h3 className="mb-5 font-display text-2xl">{localizedStageName(stage, locale)}</h3>
                         )}
-                        {stage.format === "round_robin" ? <GroupStage stage={stage} /> : <EliminationStage stage={stage} />}
+                        {isTableFormat(stage.format) ? <GroupStage stage={stage} /> : <EliminationStage stage={stage} />}
                       </div>
                     ))}
                 </div>

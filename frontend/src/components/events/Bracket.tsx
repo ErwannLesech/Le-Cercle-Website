@@ -210,18 +210,23 @@ function GroupMatches({ matches }: { matches: Match[] }) {
   );
 }
 
-/** Phase en poules : pour chaque poule, le classement puis les rencontres ronde par ronde. */
+/** Phase en poules ou en championnat : pour chaque poule, le classement puis les rencontres ronde par ronde. */
 export function GroupStage({ stage }: { stage: StageOut }) {
   const { t } = useI18n();
   return (
     <div className={cn("grid gap-6", stage.standings.length > 1 && "lg:grid-cols-2")}>
       {stage.standings.map((standing) => (
         <section key={standing.group_name} className="border border-border bg-surface">
-          <h4 className="px-4 pt-4 font-display text-2xl">{t.events.groupLabel.replace("%s", standing.group_name)}</h4>
+          {stage.format !== "league" && (
+            <h4 className="px-4 pt-4 font-display text-2xl">{t.events.groupLabel.replace("%s", standing.group_name)}</h4>
+          )}
           <div className="mt-2">
             <StandingsTable standing={standing} />
           </div>
-          <GroupMatches matches={stage.matches.filter((m) => (m.group_name ?? "") === standing.group_name)} />
+          {(() => {
+            const matches = stage.matches.filter((m) => (m.group_name ?? "") === standing.group_name);
+            return matches.length > 0 && <GroupMatches matches={matches} />;
+          })()}
         </section>
       ))}
     </div>
