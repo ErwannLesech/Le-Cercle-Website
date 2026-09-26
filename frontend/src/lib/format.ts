@@ -44,7 +44,8 @@ const sameDay = (a: Date, b: Date) =>
 
 /**
  * Quand a lieu un événement, dans le fuseau du visiteur : « sam. 3 oct. 2026 · 19:00 »,
- * « … · 19:00 – 22:00 » (même jour) ou « 3 oct. 2026, 19:00 → 5 oct. 2026, 22:00 » (plusieurs jours).
+ * « … · 19:00 – 22:00 » (même jour) ou « 3 – 5 oct. 2026 · 19:00 » (plusieurs jours : la date
+ * de début, les heures de fin ne comptent plus). La durée est à part : `formatEventDuration`.
  */
 export function formatEventWhen(startIso: string, endIso: string | null, locale: "fr" | "en"): string {
   const start = new Date(startIso);
@@ -55,7 +56,30 @@ export function formatEventWhen(startIso: string, endIso: string | null, locale:
   const time = new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit" });
   if (!end) return `${day.format(start)} · ${time.format(start)}`;
   if (sameDay(start, end)) return `${day.format(start)} · ${time.format(start)} – ${time.format(end)}`;
-  return `${shortDay.format(start)}, ${time.format(start)} → ${shortDay.format(end)}, ${time.format(end)}`;
+  // Même mois : « 3 – 5 oct. 2026 » ; sinon les deux dates en entier.
+  const sameMonth = start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth();
+  const range = sameMonth
+    ? `${start.getDate()} – ${shortDay.format(end)}`
+    : `${shortDay.format(start)} → ${shortDay.format(end)}`;
+  return `${range} · ${time.format(start)}`;
+}
+
+/** Durée d'un événement : « 45 min », « 4 h », « 1 h 30 » (même jour) ou « 3 jours » (plusieurs jours, inclus). */
+export function formatEventDuration(startIso: string, endIso: string | null, locale: "fr" | "en"): string | null {
+  if (!endIso) return null;
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+  if (end <= start) return null;
+  if (!sameDay(start, end)) {
+    const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((midnight(end) - midnight(start)) / 86_400_000) + 1;
+    return `${days} ${locale === "fr" ? "jours" : "days"}`;
+  }
+  const minutes = Math.round((end.getTime() - start.getTime()) / 60_000);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
 }
 
 /** Jour et mois abrégé d'une date, pour les pastilles de calendrier : { day: "03", month: "oct." }. */
