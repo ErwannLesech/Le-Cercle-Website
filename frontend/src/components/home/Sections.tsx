@@ -5,76 +5,15 @@ import { HOME_COPY, pick } from "@/data/about";
 import { useLadder, useTeamStandings } from "@/hooks/useLadder";
 import { TeamPodium } from "@/components/ladder/TeamPodium";
 import { TopPlayers } from "@/components/ladder/TopPlayers";
-import { useHighlights } from "@/hooks/useEvents";
-import { EventRow } from "@/components/events/EventCards";
 import { listPartners } from "@/data/partners";
-import { listPosts } from "@/data/posts";
 import { ROLE_KEYS } from "@/data/recruitment";
 import { useAsync } from "@/hooks/useAsync";
-import { useCreators } from "@/hooks/useCreators";
-import { CreatorCard } from "@/components/creators/CreatorCards";
 import { PartnerLogo } from "@/components/partners/PartnerCards";
-import { PostCard } from "@/components/news/PostCard";
-import { Hanko } from "@/components/ink/Ink";
 import { Button } from "@/components/ui/button";
+import { STAFF_POSITIONS } from "@/data/teams";
+import { useTeams } from "@/hooks/useTeams";
+import { TeamMark } from "@/components/teams/TeamMark";
 import { Reveal, SectionHeader } from "./HomeShared";
-
-const HOME_NEWS_COUNT = 3;
-// Chaque moitié du bandeau défilant doit dépasser la largeur d'écran, sinon la boucle laisse un vide.
-const MARQUEE_MIN_ITEMS = 8;
-
-export function NewsSection() {
-  const { t } = useI18n();
-  const { data, error, loading } = useAsync(() => listPosts({ limit: HOME_NEWS_COUNT }), []);
-  const items = data?.items ?? [];
-  return (
-    <Reveal>
-      <section className="site-section site-container">
-        <SectionHeader index="05" title={t.sections.news} viewAllHref="/actualites" />
-        {items.length > 0 ? (
-          <div className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
-            {items.map((post, i) => (
-              <PostCard key={post.id} post={post} index={i} />
-            ))}
-            {/* Cases vides : la grille reste pleine (sinon le fond de séparation apparaît). */}
-            {Array.from({ length: HOME_NEWS_COUNT - items.length }, (_, i) => (
-              <div key={`filler-${i}`} aria-hidden="true" className="hidden bg-background md:block" />
-            ))}
-          </div>
-        ) : (
-          !loading && (
-            <p className="border border-border p-8 text-center text-sm text-muted-foreground">
-              {error ? t.news.error : t.news.empty}
-            </p>
-          )
-        )}
-      </section>
-    </Reveal>
-  );
-}
-
-/** Nombre d'événements listés sur l'accueil ; le reste est sur la page Events. */
-const HOME_EVENTS = 4;
-
-export function EventsSection() {
-  const { t } = useI18n();
-  const { ongoing, upcoming, recent } = useHighlights();
-  const items = [...ongoing, ...upcoming, ...recent].slice(0, HOME_EVENTS);
-  // Aucun événement publié (ou API injoignable) : la section disparaît plutôt que d'afficher un vide.
-  if (items.length === 0) return null;
-  return (
-    <Reveal>
-      <section className="site-section site-container">
-        <SectionHeader index="04" title={t.sections.events} viewAllHref="/events" />
-        <div className="border-t border-border">
-          {items.map((event) => (
-            <EventRow key={event.id} event={event} />
-          ))}
-        </div>
-      </section>
-    </Reveal>
-  );
-}
 
 /**
  * Aperçu du classement : podium des équipes et top des joueurs, lus en base (mêmes blocs
@@ -112,101 +51,99 @@ export function LadderSection() {
   );
 }
 
-/** Nombre de créateurs montrés sur l'accueil (une rangée) ; le reste est sur la page Créateurs. */
-const HOME_CREATORS = 4;
+/** Nombre de logos de partenaires sur l'accueil ; le reste est sur la page Partenaires. */
+const HOME_PARTNERS = 6;
 
-export function CreatorsSection() {
-  const { t } = useI18n();
-  const { creators } = useCreators();
-  // Aucun créateur publié (ou API injoignable) : la section disparaît plutôt que d'afficher un vide.
-  if (!creators || creators.length === 0) return null;
+/** Les équipes du Cercle, en une rangée cliquable : chacune mène à sa fiche. */
+export function TeamsSection() {
+  const { locale } = useI18n();
+  const { teams } = useTeams();
+  if (!teams || teams.length === 0) return null;
+  const players = teams.flatMap((team) => team.players).filter((player) => !STAFF_POSITIONS.includes(player.position as never)).length;
   return (
     <Reveal>
       <section className="site-section site-container">
-        <SectionHeader index="03" title={t.sections.creators} viewAllHref="/createurs" />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Les créateurs en direct passent en premier (ordre de l'API). */}
-          {creators.slice(0, HOME_CREATORS).map((creator) => (
-            <CreatorCard key={creator.id} creator={creator} compact />
+        <SectionHeader index="01" title={pick(HOME_COPY.teams.title, locale)} viewAllHref="/equipes" />
+        <p className="-mt-3 mb-6 text-sm text-muted-foreground">
+          {teams.length} {pick(HOME_COPY.teams.count, locale)}
+          {players > 0 && ` · ${players} ${pick(HOME_COPY.figures.players, locale).toLowerCase()}`}
+        </p>
+        <ul className="grid grid-cols-2 gap-px overflow-hidden border border-border bg-border sm:grid-cols-4">
+          {teams.map((team) => (
+            <li key={team.id} className="bg-background">
+              <Link
+                to={`/equipes/${team.slug}`}
+                className="group flex h-full flex-col items-center gap-3 px-3 py-6 text-center hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                <TeamMark team={team} />
+                <span className="font-display text-xl leading-tight group-hover:text-primary">{team.name}</span>
+                {team.division && <span className="-mt-2 text-[11px] uppercase tracking-[.12em] text-muted-foreground">{team.division}</span>}
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
     </Reveal>
   );
 }
 
-export function PartnersSection() {
+/** Partenaires (logos) et appel au recrutement, côte à côte. */
+export function PartnersRecruitSection() {
   const { t } = useI18n();
   const { data } = useAsync(listPartners, []);
-  // Aucun partenaire publié (ou API injoignable) : la section disparaît plutôt
-  // que d'afficher un bandeau vide.
-  if (!data || data.length === 0) return null;
-  const half = Array.from({ length: Math.ceil(MARQUEE_MIN_ITEMS / data.length) }, () => data).flat();
-  return (
-    <Reveal>
-      <section className="site-section">
-        <div className="site-container">
-          <SectionHeader index="06" title={t.sections.partners} viewAllHref="/partenaires" />
-        </div>
-        <div className="marquee border-y border-border bg-surface py-7" aria-label={t.partnerLabel}>
-          <div className="marquee-track">
-            {[...half, ...half].map((partner, index) => {
-              // La seconde moitié ne sert qu'à la boucle : ignorée des lecteurs d'écran et du clavier.
-              const repeated = index >= half.length;
-              const className =
-                "partner-plate mx-3 grid h-16 w-44 shrink-0 place-items-center border border-border p-3 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-              const logo = <PartnerLogo partner={partner} wordmarkClassName="text-xl" />;
-              return partner.url ? (
-                <a
-                  key={index}
-                  href={partner.url}
-                  target="_blank"
-                  rel="noopener sponsored"
-                  aria-label={`${partner.name} — ${t.external}`}
-                  aria-hidden={repeated || undefined}
-                  tabIndex={repeated ? -1 : undefined}
-                  className={className}
-                >
-                  {logo}
-                </a>
-              ) : (
-                <div key={index} role="img" aria-label={partner.name} aria-hidden={repeated || undefined} className={className}>
-                  {logo}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-    </Reveal>
-  );
-}
-
-export function RecruitmentSection() {
-  const { t } = useI18n();
+  // Aucun partenaire publié (ou API injoignable) : le recrutement occupe toute la largeur.
+  const partners = (data ?? []).slice(0, HOME_PARTNERS);
   return (
     <Reveal>
       <section className="site-section site-container">
-        <SectionHeader index="07" title={t.sections.recruitment} viewAllHref="/recrutement" />
-        <div className="grid gap-8 border border-border bg-surface p-6 sm:p-9 lg:grid-cols-[auto_1fr_auto] lg:items-center">
-          <Hanko />
+        <div className={partners.length > 0 ? "grid gap-10 lg:grid-cols-2" : ""}>
+          {partners.length > 0 && (
+            <div>
+              <SectionHeader index="03" title={t.sections.partners} viewAllHref="/partenaires" />
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label={t.partnerLabel}>
+                {partners.map((partner) => {
+                  const className =
+                    "partner-plate grid h-20 place-items-center border border-border p-3 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+                  const logo = <PartnerLogo partner={partner} wordmarkClassName="text-xl" />;
+                  return (
+                    <li key={partner.id}>
+                      {partner.url ? (
+                        <a href={partner.url} target="_blank" rel="noopener sponsored" aria-label={`${partner.name} — ${t.external}`} className={className}>
+                          {logo}
+                        </a>
+                      ) : (
+                        <div role="img" aria-label={partner.name} className={className}>
+                          {logo}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
           <div>
-            <h3 className="font-display text-4xl">{t.recruitmentTitle}</h3>
-            <p className="mt-2 text-sm text-muted-foreground">{t.recruitmentCopy}</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {ROLE_KEYS.filter((key) => key !== "other").map((key) => (
-                <span key={key} className="rounded-sm border border-border px-2.5 py-1 text-xs">
-                  {t.recruitment.roles[key].label}
-                </span>
-              ))}
+            <SectionHeader index={partners.length > 0 ? "04" : "03"} title={t.sections.recruitment} viewAllHref="/recrutement" />
+            <div className="flex flex-col justify-between gap-6 border border-border bg-surface p-6 sm:p-8">
+              <div>
+                <h3 className="font-display text-3xl sm:text-4xl">{t.recruitmentTitle}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{t.recruitmentCopy}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {ROLE_KEYS.filter((key) => key !== "other").map((key) => (
+                    <span key={key} className="rounded-sm border border-border px-2.5 py-1 text-xs">
+                      {t.recruitment.roles[key].label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <Button asChild size="lg" className="self-start">
+                <Link to="/recrutement">
+                  {t.apply}
+                  <ArrowUpRight />
+                </Link>
+              </Button>
             </div>
           </div>
-          <Button asChild size="lg">
-            <Link to="/recrutement">
-              {t.apply}
-              <ArrowUpRight />
-            </Link>
-          </Button>
         </div>
       </section>
     </Reveal>

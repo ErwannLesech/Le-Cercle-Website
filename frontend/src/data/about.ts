@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/translations";
 
 /*
-  Contenu éditorial de l'accueil : manifeste, histoire, staff (décision développeur du
+  Contenu éditorial de l'accueil : valeurs, histoire, organigramme (décision développeur du
   2026-09-25, à valider avec le client — ajout au DAT, aucune administration : ce
   fichier fait foi, Option A du CMS). Les textes ci-dessous sont PROVISOIRES : à
   remplacer par ceux d'Aton. Une section sans contenu disparaît de l'accueil.
@@ -10,10 +10,14 @@ import type { Locale } from "@/i18n/translations";
 export type Bilingual = { fr: string; en: string };
 export const pick = (text: Bilingual, locale: Locale) => text[locale];
 
-export const MANIFESTO: Bilingual = {
-  fr: "Le Cercle n'est pas une ligne dans un tableau de résultats. C'est un endroit où l'on joue ensemble, où l'on progresse ensemble, et où chaque membre compte autant que le roster. Un cercle n'a ni début ni fin : il ne demande qu'à s'agrandir.",
-  en: "Le Cercle is not a line in a results table. It is a place where we play together, improve together, and where every member counts as much as the roster. A circle has no beginning and no end: it only asks to grow.",
-};
+export type Value = Bilingual;
+
+/** Les trois valeurs de la structure, en trois mots dans le Hero (à valider avec Aton). */
+export const VALUES: Value[] = [
+  { fr: "Focus", en: "Focus" },
+  { fr: "Respect", en: "Respect" },
+  { fr: "Détermination", en: "Determination" },
+];
 
 export type Chapter = {
   /** Repère facultatif (« 2024 », « Été 2025 »…) : affiché tel quel s'il est renseigné. */
@@ -53,30 +57,55 @@ export const HISTORY: Chapter[] = [
   },
 ];
 
-export type StaffMember = {
-  name: string;
+export type OrgMember = {
+  name?: string;
   role: Bilingual;
-  note?: Bilingual;
+  /** Poste à pourvoir : affiché en pointillés, avec un lien vers le recrutement. */
+  vacant?: boolean;
   /** Adresse d'une photo ; à défaut, les initiales. */
   avatar?: string;
 };
 
-export const STAFF: StaffMember[] = [
+export type OrgBranch = { title: Bilingual; members: OrgMember[] };
+
+/*
+  Organigramme (provisoire, à remplacer par celui d'Aton) : la tête, puis un pôle par
+  branche. Un pôle sans membre disparaît ; un poste `vacant` invite à candidater.
+*/
+export const ORG_HEAD: OrgMember = { name: "Aton", role: { fr: "Fondateur", en: "Founder" } };
+
+export const ORG_BRANCHES: OrgBranch[] = [
   {
-    name: "Aton",
-    role: { fr: "Fondateur", en: "Founder" },
-    note: { fr: "À l'origine du Cercle.", en: "Behind Le Cercle." },
+    title: { fr: "Sportif", en: "Sports" },
+    members: [
+      { role: { fr: "Manager", en: "Manager" }, vacant: true },
+      { role: { fr: "Coach", en: "Coach" }, vacant: true },
+    ],
   },
   {
-    name: "R-One",
-    role: { fr: "Développeur", en: "Developer" },
-    note: { fr: "Construit et fait vivre le site.", en: "Builds and runs the website." },
+    title: { fr: "Communauté", en: "Community" },
+    members: [{ role: { fr: "Community manager", en: "Community manager" }, vacant: true }],
+  },
+  {
+    title: { fr: "Technique", en: "Tech" },
+    members: [{ name: "R-One", role: { fr: "Développeur", en: "Developer" } }],
   },
 ];
 
 /** Libellés propres à l'accueil (le reste des textes du site est dans i18n/translations.ts). */
 export const HOME_COPY = {
   latestNews: { fr: "Dernière actu", en: "Latest news" },
+  spotlight: {
+    label: { fr: "À la une", en: "Spotlight" },
+    seeNews: { fr: "Lire l'actu", en: "Read the news" },
+    live: { fr: "Regarder le live", en: "Watch live" },
+    closeLive: { fr: "Fermer le lecteur", en: "Close player" },
+  },
+  values: { label: { fr: "Nos valeurs", en: "Our values" } },
+  teams: {
+    title: { fr: "Nos équipes", en: "Our teams" },
+    count: { fr: "équipes", en: "teams" },
+  },
   figures: {
     label: { fr: "Le Cercle en chiffres", en: "Le Cercle in numbers" },
     teams: { fr: "Équipes", en: "Teams" },
@@ -87,8 +116,9 @@ export const HOME_COPY = {
   about: {
     title: { fr: "La structure", en: "The structure" },
     history: { fr: "Notre histoire", en: "Our story" },
-    staff: { fr: "Le staff", en: "The staff" },
+    org: { fr: "Organigramme", en: "Organisation" },
     chapter: { fr: "Chapitre", en: "Chapter" },
+    vacant: { fr: "À pourvoir", en: "Open position" },
   },
   ladder: {
     inGame: { fr: "en partie", en: "in game" },

@@ -66,13 +66,19 @@ avec le client puisque ça s'écarte du DAT signé.
   2026-09-22 : anneau des équipes (`/equipes`), fiche par équipe
   (`/equipes/<slug>` : composition par poste, palmarès, chronologie) et
   administration Équipes / Joueurs. Détail et écarts au DAT : `docs/equipes.md`.
-- Refonte de l'accueil — décision développeur du 2026-09-25, à valider avec le
-  client (ajout au DAT §4.1.1) : bandeau « dernière actu » sous le Hero, chiffres
-  clés calculés depuis la base (équipes, joueurs, événements, créateurs), section
-  « La structure » (manifeste, histoire, staff) dont le contenu est PROVISOIRE et
-  vit dans `frontend/src/data/about.ts` (aucune administration, Option A), et
-  aperçu réel du classement (podium équipes + top joueurs) à la place du tableau
-  factice. Animations au défilement sobres, `prefers-reduced-motion` respecté.
+- Refonte de l'accueil — décisions développeur des 2026-09-25 (v1) et 2026-09-26 (v2),
+  à valider avec le client (ajout au DAT §4.1.1). Hero plein écran : texte + boutons
+  Discord / classement à gauche ; à droite un carrousel unique mêlant événements (en
+  cours, puis les 3 prochains) et 2 dernières actus (`HeroSpotlight.tsx`) ; sous lui,
+  le direct Twitch d'un créateur en première diapositive du même carrousel (image du live, lecteur chargé au clic seulement,
+  `parent` = domaine du site) ; sous les boutons, à gauche, les 3 valeurs en trois mots, comme une devise, Focus / Respect /
+  Détermination (`VALUES` dans `frontend/src/data/about.ts`, à valider avec Aton). Puis :
+  équipes, aperçu du classement, partenaires + recrutement côte à côte, et « La
+  structure » en dernier (chiffres sobres calculés en base, frise d'histoire,
+  organigramme provisoire `ORG_HEAD` / `ORG_BRANCHES` avec postes « à pourvoir » menant
+  au recrutement — aucune administration, Option A). Les sections Créateurs, Actualités
+  et Events ne sont plus sur l'accueil (elles vivent dans le Hero) ; le manifeste est
+  supprimé. Animations sobres, `prefers-reduced-motion` respecté.
 - Actualités / Event / Partenaire (CMS minimal — Option A, voir n°4)
 - Créateurs (roster + statut live Twitch, cf. n°3)
 - Recrutement (formulaire public + liste admin, cf. n°6)
