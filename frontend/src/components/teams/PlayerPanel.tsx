@@ -1,6 +1,6 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 import { FaDiscord, FaInstagram, FaTiktok, FaTwitch, FaXTwitter, FaYoutube } from "react-icons/fa6";
-import { Globe } from "lucide-react";
+import { Globe, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Flag } from "@/components/teams/Flag";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
@@ -114,14 +114,37 @@ function ChampionChip({ label, iconUrl }: { label: string; iconUrl: string | nul
   );
 }
 
-/** Un compte de jeu : identité, puis SoloQ et Flex en parallèle. Réutilisé par l'onglet Compte. */
-export function AccountRow({ account }: { account: RiotAccount }) {
+/**
+ * Un compte de jeu : identité, puis SoloQ et Flex en parallèle. Réutilisé par l'onglet
+ * Compte, avec `onRemove` en plus (bouton corbeille) — absent sur la fiche publique.
+ */
+export function AccountRow({
+  account,
+  onRemove,
+  removing,
+}: {
+  account: RiotAccount;
+  onRemove?: () => void;
+  removing?: boolean;
+}) {
   const { t } = useI18n();
   return (
     <li className="account-row">
       <div className="flex items-center gap-3">
         <p className="min-w-0 flex-1 truncate text-sm font-medium">{account.riot_id}</p>
         {account.is_in_game && <span className="status-chip status-open shrink-0">{t.teams.inGame}</span>}
+        {onRemove && (
+          <button
+            type="button"
+            onClick={onRemove}
+            disabled={removing}
+            aria-label={t.accountPage.removeAccount}
+            title={t.accountPage.removeAccount}
+            className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          >
+            <Trash2 className="size-4" />
+          </button>
+        )}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-4" aria-label={t.teams.rankLabel}>
         {RANKED_QUEUES.map((queue) => (

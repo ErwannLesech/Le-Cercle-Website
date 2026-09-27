@@ -248,6 +248,23 @@ def get_player_by_discord(conn: psycopg.Connection, discord_id: str) -> dict[str
     ).fetchone()
 
 
+def get_or_create_player_by_discord(
+    conn: psycopg.Connection, discord_id: str, *, default_handle: str
+) -> tuple[dict[str, Any], bool]:
+    """
+    Le joueur de ce Discord, retrouvé ou créé à la volée : jamais un compte Riot
+    orphelin, la fiche existe et se gère tout de suite en administration (bot du
+    classement `/lier`, page Compte du site). Renvoie `(player, created)`.
+    """
+    existing = get_player_by_discord(conn, discord_id)
+    if existing is not None:
+        return existing, False
+    player = create_player(
+        conn, PlayerIn(handle=default_handle, discord_id=discord_id, team_id=None, is_global_staff=False)
+    )
+    return player, True
+
+
 def _player_fields(data: PlayerIn) -> dict[str, Any]:
     return {
         **data.model_dump(),
