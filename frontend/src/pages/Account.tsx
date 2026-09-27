@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
+import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
+import { inputClass } from "@/components/admin/Field";
+import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline, Enso } from "@/components/ink/Ink";
 import { AccountRow } from "@/components/teams/PlayerPanel";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
@@ -8,18 +11,29 @@ import { Flag } from "@/components/teams/Flag";
 import { LanguageToggle, ThemeToggle } from "@/components/layout/Controls";
 import { Button } from "@/components/ui/button";
 import { useAuth, useI18n } from "@/contexts/AppProviders";
-import { fetchMyPlayer } from "@/data/teams";
+import { ApiError } from "@/data/http";
+import type { RiotAccount } from "@/data/riot";
+import { fetchMyPlayer, linkMyAccount, unlinkMyAccount, type Player } from "@/data/teams";
 import { useAsync } from "@/hooks/useAsync";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { cn } from "@/lib/utils";
 
 /*
   Onglet Compte (DAT §4.1.2, jusqu'ici pas construit) : identité, préférences,
   et un récap du profil joueur — retrouvé par le même identifiant Discord que
   le bot du classement (`/api/players/me`, cf. CLAUDE.md contrainte n°9 et
-  docs/discord-classement.md). Lier/délier un compte Riot reste l'affaire du
-  bot Discord : cette page ne fait que montrer où on en est, sans dupliquer ce
-  formulaire sur le site.
+  docs/discord-classement.md).
+
+  Décision développeur du 2026-09-27, à valider avec le client (écart à la
+  décision du 2026-09-27 sur cette même page) : lier ou délier un compte Riot
+  n'est plus réservé au bot Discord — un formulaire et un bouton corbeille
+  font ici la même chose que `/lier` et `/delier`, la fiche joueur restant la
+  même donnée des deux côtés (`riot_accounts.source = 'site'`, même plafond
+  partagé avec le bot, cf. `riot_accounts.count_self_service`).
 */
+
+/** « Pseudo#EUW » : mêmes règles que Riot (vérifié à nouveau par le serveur). */
+const RIOT_ID = /^[^#\s][^#]{1,14}[^#\s]#[A-Za-z0-9]{2,5}$/;
 
 export function Account() {
   const { t } = useI18n();
@@ -97,12 +111,83 @@ function Portrait({ avatarUrl, initials }: { avatarUrl: string | null; initials:
 
 function MyPlayer() {
   const { t } = useI18n();
-  const { data: player, loading } = useAsync(fetchMyPlayer, []);
+  const { notify } = useToast();
+  const { data, loading, reload } = useAsync(fetchMyPlayer, []);
+  const [player, setPlayer] = useState<Player | null>(null);
+  useEffect(() => setPlayer(data), [data]);
 
-  if (loading)
+  const [riotId, setRiotId] = useState("");
+  const [linking, setLinking] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [toRemove, setToRemove] = useState<RiotAccount | null>(null);
+
+  if (loading && !player)
     return (
       <div className="mt-4 h-24 animate-pulse border border-border bg-surface" role="status" aria-label={t.loading} />
     );
+
+  const submitLink = async (event: FormEvent) => {
+    event.preventDefault();
+    const value = riotId.trim();
+    if (!RIOT_ID.test(value)) {
+      setLinkError(t.accountPage.linkAccount.invalid);
+      return;
+    }
+    setLinkError(null);
+    setLinking(true);
+    try {
+      const updated = await linkMyAccount(value);
+      setPlayer(updated);
+      setRiotId("");
+      notify(t.accountPage.linkAccount.success);
+    } catch (failure) {
+      const status = failure instanceof ApiError ? failure.status : null;
+      setLinkError(
+        status === 404
+          ? t.accountPage.linkAccount.notFound
+          : status === 409
+            ? t.accountPage.linkAccount.conflict
+            : t.accountPage.linkAccount.failed,
+      );
+    } finally {
+      setLinking(false);
+    }
+  };
+
+  const linkForm = (
+    <form onSubmit={submitLink} className="mt-5 flex flex-wrap items-end gap-3">
+      <div className="min-w-0 flex-1">
+        <label htmlFor="riot-id" className="text-xs font-semibold uppercase tracking-[.1em]">
+          {t.accountPage.linkAccount.label}
+        </label>
+        <input
+          id="riot-id"
+          value={riotId}
+          maxLength={32}
+          placeholder={t.accountPage.linkAccount.placeholder}
+          autoCapitalize="none"
+          spellCheck={false}
+          onChange={(event) => {
+            setRiotId(event.target.value);
+            setLinkError(null);
+          }}
+          className={cn(inputClass, "mt-1.5 h-10")}
+          aria-invalid={linkError ? true : undefined}
+          aria-describedby="riot-id-message"
+        />
+      </div>
+      <Button type="submit" disabled={linking || !riotId.trim()}>
+        {linking ? t.accountPage.linkAccount.linking : t.accountPage.linkAccount.cta}
+      </Button>
+      <p
+        id="riot-id-message"
+        role={linkError ? "alert" : undefined}
+        className={cn("basis-full text-xs", linkError ? "text-primary" : "text-muted-foreground")}
+      >
+        {linkError ?? t.accountPage.linkAccount.hint}
+      </p>
+    </form>
+  );
 
   if (!player)
     return (
@@ -110,6 +195,7 @@ function MyPlayer() {
         <Enso className="size-8 text-primary" />
         <p className="mt-3 font-display text-xl">{t.accountPage.noPlayer.title}</p>
         <p className="mt-2 max-w-prose text-sm text-muted-foreground">{t.accountPage.noPlayer.body}</p>
+        {linkForm}
         <Button asChild variant="outline" className="mt-4">
           <Link to="/classement">
             {t.accountPage.noPlayer.cta}
@@ -136,14 +222,28 @@ function MyPlayer() {
       {player.accounts.length > 0 ? (
         <ul className="mt-5 grid gap-3">
           {player.accounts.map((account) => (
-            <AccountRow key={account.id} account={account} />
+            <AccountRow key={account.id} account={account} onRemove={() => setToRemove(account)} />
           ))}
         </ul>
       ) : (
         <p className="mt-4 text-sm text-muted-foreground">{t.accountPage.noPlayer.body}</p>
       )}
 
+      {linkForm}
+
       <p className="mt-5 text-xs text-muted-foreground">{t.accountPage.discordHint}</p>
+
+      <ConfirmDelete
+        title={toRemove?.riot_id ?? null}
+        question={t.accountPage.removeConfirm.question}
+        consequence={t.accountPage.removeConfirm.consequence}
+        onClose={() => setToRemove(null)}
+        onConfirm={async () => {
+          if (!toRemove) return;
+          await unlinkMyAccount(toRemove.id);
+          reload();
+        }}
+      />
     </div>
   );
 }

@@ -300,6 +300,16 @@ export const listPlayers = (withoutTeam = false) =>
 /** La fiche du compte connecté (retrouvée par son Discord), pour l'onglet Compte. */
 export const fetchMyPlayer = () => api<Player | null>("/api/players/me");
 
+/**
+ * Lier / délier un compte Riot depuis la page Compte — ce que fait `/lier` et
+ * `/delier` sur le Discord du classement (docs/discord-classement.md), en
+ * conservant la fiche joueur à jour en retour.
+ */
+export const linkMyAccount = (riotId: string) =>
+  api<Player>("/api/players/me/riot-accounts", { method: "POST", json: { riot_id: riotId } });
+export const unlinkMyAccount = (accountId: string) =>
+  api<void>(`/api/players/me/riot-accounts/${accountId}`, { method: "DELETE" });
+
 // --- Administration ---
 export const adminListTeams = () => api<TeamAdmin[]>("/api/admin/teams");
 export const adminGetTeam = (id: string) => api<TeamAdmin>(`/api/admin/teams/${id}`);

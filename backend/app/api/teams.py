@@ -14,8 +14,10 @@ import psycopg
 from fastapi import APIRouter, HTTPException, Response, status
 
 from app.api.deps import AdminUser, Conn, CurrentUser
+from app.core.config import settings
 from app.models.player import PlayerAdmin, PlayerIn, PlayerOut, TeamAdmin, TeamIn, TeamOut
-from app.services import riot_accounts, teams
+from app.models.riot import RiotAccountIn, RiotIdIn
+from app.services import riot_accounts, riot_api, riot_queue, riot_refresh, teams
 
 public_router = APIRouter(prefix="/api", tags=["équipes"])
 admin_router = APIRouter(prefix="/api/admin", tags=["administration"])
@@ -27,6 +29,10 @@ def _team_not_found() -> HTTPException:
 
 def _player_not_found() -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, "Joueur introuvable")
+
+
+def _account_not_found() -> HTTPException:
+    return HTTPException(status.HTTP_404_NOT_FOUND, "Compte introuvable")
 
 
 def _slug_conflict() -> HTTPException:
@@ -114,6 +120,93 @@ def read_my_player(user: CurrentUser, conn: Conn) -> PlayerOut | None:
     accounts = riot_accounts.list_for_player(conn, row["id"], visible_only=False)
     ranks = riot_accounts.ranks_for_accounts(conn, [account["id"] for account in accounts])
     return PlayerOut.from_row(row, accounts, ranks)
+
+
+def _require_login(user: CurrentUser) -> dict[str, Any]:
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Connexion requise")
+    return user
+
+
+def _my_player_out(conn: psycopg.Connection, player_id: UUID) -> PlayerOut:
+    row = teams.get_player(conn, player_id)
+    assert row is not None
+    accounts = riot_accounts.list_for_player(conn, player_id, visible_only=False)
+    ranks = riot_accounts.ranks_for_accounts(conn, [account["id"] for account in accounts])
+    return PlayerOut.from_row(row, accounts, ranks)
+
+
+@public_router.post("/players/me/riot-accounts", status_code=status.HTTP_201_CREATED)
+def link_my_account(data: RiotIdIn, user: CurrentUser, conn: Conn) -> PlayerOut:
+    """
+    Lie un compte Riot au joueur de la personne connectée, depuis la page Compte —
+    ce que fait `/lier` sur le Discord du classement (`docs/discord-classement.md`).
+    Même garde-fou de plafond, partagé entre les deux canaux
+    (`riot_accounts.count_self_service`) : voir CLAUDE.md contrainte n°9.
+    """
+    me = _require_login(user)
+    discord_id = me["discord_id"]
+    if not riot_api.is_configured():
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Aucune clé Riot configurée sur ce serveur."
+        )
+    linked = riot_accounts.count_self_service(conn, discord_id)
+    if linked >= settings.discord_ladder_max_accounts_per_person:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Tu as déjà {linked} compte(s) lié(s) (maximum "
+            f"{settings.discord_ladder_max_accounts_per_person}). Retire-en un avant d'en ajouter un autre.",
+        )
+    player, _created = teams.get_or_create_player_by_discord(
+        conn, discord_id, default_handle=me["display_name"]
+    )
+    # Compte principal seulement si le joueur n'en a encore aucun (jamais démettre
+    # un compte déjà rattaché à la main, structure ou communauté).
+    is_main = len(riot_accounts.list_for_player(conn, player["id"], visible_only=False)) == 0
+    account_in = RiotAccountIn(
+        riot_id=data.riot_id,
+        discord_id=discord_id,
+        player_id=player["id"],
+        is_main=is_main,
+        source="site",
+        is_visible=True,
+    )
+    try:
+        row = riot_refresh.add_account(conn, account_in)
+    except riot_api.RiotNotFound:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, f"Riot ID introuvable : {account_in.riot_id}"
+        ) from None
+    except riot_api.RiotAuthError as error:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(error)) from None
+    except riot_api.RiotError as error:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Riot : {error}") from None
+    except riot_accounts.DuplicateAccount:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Ce compte Riot est déjà enregistré."
+        ) from None
+    riot_queue.submit("full", account_ids=[row["id"]], force=True, label="page Compte")
+    return _my_player_out(conn, player["id"])
+
+
+@public_router.delete("/players/me/riot-accounts/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
+def unlink_my_account(account_id: UUID, user: CurrentUser, conn: Conn) -> Response:
+    """
+    Retire un compte Riot que la personne connectée a lié elle-même (bot ou site),
+    depuis la page Compte — ce que fait `/delier` sur Discord, restreint à un seul
+    compte. Ne touche jamais un compte qu'un administrateur a rattaché à la main,
+    même sur sa propre fiche. Supprime la fiche joueur si elle redevient vide et
+    n'est rattachée à aucune équipe ni cochée staff global (même règle que `/delier`).
+    """
+    me = _require_login(user)
+    discord_id = me["discord_id"]
+    player = teams.get_player_by_discord(conn, discord_id)
+    if player is None or not riot_accounts.delete_self_service(conn, discord_id, account_id=account_id):
+        raise _account_not_found()
+    remaining = riot_accounts.list_for_player(conn, player["id"], visible_only=False)
+    if not remaining and player["team_id"] is None and not player["is_global_staff"]:
+        teams.delete_player(conn, player["id"])
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @public_router.get("/players")

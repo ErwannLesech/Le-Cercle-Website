@@ -29,7 +29,7 @@ export function Hero() {
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">{t.heroTagline}</p>
           <div className="mt-9 flex flex-wrap gap-3">
             <Button asChild size="lg">
-              <a href="https://discord.gg/placeholder" target="_blank" rel="noreferrer">
+              <a href="https://discord.gg/u45cfYAa4v" target="_blank" rel="noreferrer">
                 <FaDiscord />
                 {t.joinDiscord}
               </a>

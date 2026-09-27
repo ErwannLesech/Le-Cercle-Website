@@ -144,6 +144,22 @@ class RiotAccountPatch(BaseModel):
         return clean(value)
 
 
+class RiotIdIn(BaseModel):
+    """
+    Riot ID saisi par la personne connectée, page Compte (« lier un compte », ce que
+    fait `/lier` sur Discord). Le reste (joueur, source, discord_id) est déduit du
+    compte connecté par le backend, jamais saisi.
+    """
+
+    riot_id: str = Field(max_length=32)
+
+    @field_validator("riot_id")
+    @classmethod
+    def _riot_id(cls, value: str) -> str:
+        game_name, tag_line = parse_riot_id(value)
+        return riot_id(game_name, tag_line)
+
+
 # --- Affichage --------------------------------------------------------------
 
 

@@ -112,7 +112,7 @@ export function AuthControl({ mobile = false }: { mobile?: boolean }) {
             <Link to="/compte">{t.account}</Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <a href="https://discord.gg/placeholder" target="_blank" rel="noreferrer">
+            <a href="https://discord.gg/u45cfYAa4v" target="_blank" rel="noreferrer">
               <FaDiscord />
               {t.circleDiscord}
             </a>

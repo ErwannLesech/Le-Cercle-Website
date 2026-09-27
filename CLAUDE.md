@@ -57,8 +57,9 @@ avec le client puisque ça s'écarte du DAT signé.
 - Compte / Paramètres (auth, lien Discord OAuth, lien Riot ID, langue
   FR/EN, mode jour/nuit). Connexion (bouton unique, cf. contrainte n°5) et
   premier onglet Compte (`/compte` : identité, langue/thème, récap du profil
-  joueur) livrés le 2026-09-27. Le lien Riot ID reste géré par le bot Discord
-  du classement (`/lier`, `/delier`), pas par un formulaire sur cette page.
+  joueur) livrés le 2026-09-27. Lier et délier un compte Riot (formulaire et
+  bouton corbeille, ajoutés le 2026-09-27) y font la même chose que `/lier` et
+  `/delier` sur le Discord du classement — cf. contrainte n°9.
 - Classement SoloQ (cf. contrainte critique n°1 ci-dessous). Page livrée le
   2026-09-23 (`/classement`) : podium d'équipes (LP SoloQ cumulés), recherche et
   filtres joueur/équipe, tableau (rang, rôle, équipe, palier, V/D, winrate, 5
@@ -200,10 +201,10 @@ avec le client puisque ça s'écarte du DAT signé.
    Compte (`/compte`, DAT §4.1.2) — identité, langue/thème, et un récap du profil
    joueur retrouvé par le même `discord_id` que le bot du classement
    (`GET /api/players/me`, contrainte n°9) : équipe et comptes Riot avec leur
-   rang, s'il y en a. Lier/délier un compte reste l'affaire du bot Discord
-   (`/lier`, `/delier`) : cette page ne fait que montrer où on en est, sans
-   dupliquer ce formulaire sur le site. Export/suppression des données restent
-   à construire (le modèle de données le permet déjà : `deletion_requested_at`).
+   rang, s'il y en a. Lier et délier un compte s'y fait maintenant aussi
+   directement (cf. contrainte n°9, même jour) : ce n'est plus réservé au bot
+   Discord. Export/suppression des données restent à construire (le modèle de
+   données le permet déjà : `deletion_requested_at`).
 
 6. **Recrutement → Créateurs** : une candidature « Créateur » validée
    par un administrateur doit alimenter directement la table utilisée
@@ -287,6 +288,20 @@ avec le client puisque ça s'écarte du DAT signé.
    invisible tant qu'un administrateur ne l'a pas coché ou rattaché à une
    équipe. Détail, garde-fous et mise en place pas à pas :
    `docs/discord-classement.md`.
+
+   Décision développeur du 2026-09-27, à valider avec le client : la page
+   Compte du site (`/compte`) offre maintenant le même geste que `/lier` et
+   `/delier` — un formulaire Riot ID et un bouton corbeille par compte
+   (`POST`/`DELETE /api/players/me/riot-accounts`), qui passent par les MÊMES
+   fonctions que le bot (`teams.get_or_create_player_by_discord`,
+   `riot_accounts.count_self_service` / `delete_self_service`), avec
+   `source = 'site'` plutôt que `'bot'`. Le plafond de comptes self-service
+   (`DISCORD_LADDER_MAX_ACCOUNTS_PER_PERSON`) est désormais PARTAGÉ entre les
+   deux canaux (compte les sources `bot` ET `site` ensemble) pour qu'on ne
+   puisse pas le contourner en mélangeant Discord et site ; `/delier` retire
+   du même coup les comptes liés depuis le site. Comme sur Discord, un compte
+   qu'un administrateur a rattaché à la main (`source = 'admin'`) n'est
+   jamais retirable depuis cette page. Détail : `docs/discord-classement.md`.
 
    Décision développeur du 2026-09-23, à valider avec le client : sans logo,
    une équipe est représentée par la lettre grecque de son nom (`greekLetterOf`,

@@ -111,16 +111,18 @@ tunnel pointe bien sur le port 8000). En production, c'est l'adresse du VPS.
   (« … réfléchit ») puis remplace son message une fois le compte traité.
   Garde-fous : un Riot ID déjà enregistré (le sien ou celui de quelqu'un
   d'autre) est refusé, de même qu'au-delà de
-  `DISCORD_LADDER_MAX_ACCOUNTS_PER_PERSON` comptes **ajoutés par le bot**
-  (`source='bot'`) pour la même personne — les comptes qu'un administrateur a
-  ajoutés à la main ne comptent pas dans ce plafond.
-- **`/delier`** — retire les comptes ajoutés **par cette commande** pour la
-  personne qui l'exécute (RGPD). Ne touche jamais un compte qu'un
-  administrateur a rattaché à la main (`source='admin'`), même si son
-  `discord_id` correspond. Si la fiche joueur redevient vide (plus aucun
-  compte Riot) ET qu'elle n'est rattachée à aucune équipe ni cochée « Staff
-  global », elle est supprimée avec ; sinon (joueur de la structure, staff)
-  elle est conservée, vide, en attendant un nouveau compte.
+  `DISCORD_LADDER_MAX_ACCOUNTS_PER_PERSON` comptes **self-service**
+  (`source` IN `('bot', 'site')`, cf. [page Compte du site](#page-compte-du-site)
+  plus bas) pour la même personne — les comptes qu'un administrateur a
+  ajoutés à la main (`source='admin'`) ne comptent pas dans ce plafond.
+- **`/delier`** — retire TOUS les comptes self-service (`source` IN
+  `('bot', 'site')`) de la personne qui exécute la commande, qu'ils aient été
+  liés par `/lier` ou depuis la page Compte du site (RGPD). Ne touche jamais
+  un compte qu'un administrateur a rattaché à la main (`source='admin'`),
+  même si son `discord_id` correspond. Si la fiche joueur redevient vide
+  (plus aucun compte Riot) ET qu'elle n'est rattachée à aucune équipe ni
+  cochée « Staff global », elle est supprimée avec ; sinon (joueur de la
+  structure, staff) elle est conservée, vide, en attendant un nouveau compte.
 - **`/rang`** — rang SoloQ de ses propres comptes liés. Réponse privée,
   lecture seule (aucun appel Riot : la donnée vient de la dernière
   synchronisation, comme la page Classement du site).
@@ -139,17 +141,49 @@ décoché par défaut — en particulier pour un joueur communauté créé par
 administrateur ne l'a pas explicitement coché ou rattaché à une équipe.
 L'administration, elle, voit toujours tout le monde, coché ou non.
 
+## Page Compte du site
+
+Décision développeur du 2026-09-27, à valider avec le client : la page Compte
+du site (`/compte`) fait maintenant la même chose que `/lier` et `/delier`,
+pour qui préfère un formulaire à une commande Discord — un champ Riot ID et,
+sous chaque compte déjà lié, un bouton corbeille.
+
+```
+Site (page Compte) ──► POST/DELETE /api/players/me/riot-accounts ──┬─► Riot (même limiteur/file)
+                                                                     └─► base de données (mêmes tables)
+```
+
+Mêmes fonctions, mêmes garde-fous que le bot — pas un second chemin parallèle :
+
+- `POST /api/players/me/riot-accounts` appelle
+  `teams.get_or_create_player_by_discord` (retrouve ou crée le joueur par
+  `discord_id`, comme `/lier`) puis `riot_refresh.add_account`, avec
+  `source='site'` au lieu de `source='bot'`.
+- `DELETE /api/players/me/riot-accounts/{id}` appelle
+  `riot_accounts.delete_self_service` restreint à UN compte — jamais un
+  compte `source='admin'`, même sur sa propre fiche — et supprime la fiche
+  joueur dans les mêmes conditions que `/delier` (vide, sans équipe, sans
+  « Staff global »).
+- Le plafond (`DISCORD_LADDER_MAX_ACCOUNTS_PER_PERSON`,
+  `riot_accounts.count_self_service`) est PARTAGÉ entre les deux canaux : lier
+  2 comptes par `/lier` puis en retenter un 3ᵉ sur le site (ou l'inverse) est
+  refusé de la même façon.
+- La personne doit être connectée au site (donc déjà passée par Discord OAuth,
+  cf. CLAUDE.md contrainte n°5) : son `discord_id` est celui de sa session,
+  jamais saisi.
+
 ## Ce qui reste à trancher avec le client
 
-- **Rate limits.** Chaque `/lier` ajoute un compte de plus à synchroniser :
-  avec une clé de développement, les tâches périodiques (ladder + live)
-  utilisent déjà ~88 % du budget (cf. `docs/joueurs-riot.md`). Un afflux de
-  demandes `/lier` peut dégrader la fraîcheur du classement de la structure. À
-  surveiller ; une clé de production lève largement cette contrainte.
-- **Usurpation.** Rien ne prouve que la personne qui tape `/lier` possède
-  réellement ce compte Riot — le pseudo est de toute façon public sur le
-  classement, et un administrateur peut supprimer un compte ou une fiche
-  joueur (`/admin/joueurs`) en cas d'abus.
+- **Rate limits.** Chaque compte lié (bot ou site) ajoute un compte de plus à
+  synchroniser : avec une clé de développement, les tâches périodiques
+  (ladder + live) utilisent déjà ~88 % du budget (cf. `docs/joueurs-riot.md`).
+  Un afflux de demandes de liaison peut dégrader la fraîcheur du classement de
+  la structure. À surveiller ; une clé de production lève largement cette
+  contrainte.
+- **Usurpation.** Rien ne prouve que la personne qui lie un compte (Discord ou
+  site) possède réellement ce compte Riot — le pseudo est de toute façon
+  public sur le classement, et un administrateur peut supprimer un compte ou
+  une fiche joueur (`/admin/joueurs`) en cas d'abus.
 - **Handle par défaut.** Un joueur communauté créé à la volée reprend le
   pseudo Discord tel quel (aucune vérification d'unicité ni de contenu au-delà
   des règles habituelles d'une fiche joueur) : à surveiller si des pseudos

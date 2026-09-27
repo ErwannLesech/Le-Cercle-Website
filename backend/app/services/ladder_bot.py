@@ -28,13 +28,9 @@ a pas de connexion « de requête » à réutiliser dans une tâche de fond.
 
 import logging
 from typing import Any
-from uuid import UUID
-
-import psycopg
 
 from app.core.config import settings
 from app.db import session
-from app.models.player import PlayerIn
 from app.models.riot import RiotAccountIn, parse_riot_id, riot_id
 from app.services import riot_accounts, riot_api, riot_queue, riot_refresh, teams
 
@@ -58,26 +54,6 @@ def _display(account: dict[str, Any]) -> str:
 # --- /lier --------------------------------------------------------------------
 
 
-def _resolve_player(
-    conn: psycopg.Connection, *, discord_id: str, display_name: str | None
-) -> tuple[UUID, bool]:
-    """
-    Le joueur de ce Discord, retrouvé par `players.discord_id` ou créé à la volée.
-
-    Renvoie `(player_id, created)` : `created` sert à choisir le message de
-    `/lier` (« créé » ou « rattaché à ta fiche existante »).
-    """
-    existing = teams.get_player_by_discord(conn, discord_id)
-    if existing is not None:
-        return existing["id"], False
-    handle = display_name or f"Discord {discord_id}"
-    player = teams.create_player(
-        conn,
-        PlayerIn(handle=handle, discord_id=discord_id, team_id=None, is_global_staff=False),
-    )
-    return player["id"], True
-
-
 def link_account(*, discord_id: str, raw_riot_id: str, display_name: str | None) -> str:
     """
     Rattache un compte Riot au joueur de `discord_id` (retrouvé ou créé, cf. module).
@@ -92,13 +68,18 @@ def link_account(*, discord_id: str, raw_riot_id: str, display_name: str | None)
         return f"❌ {error}"
 
     with session.connect() as conn:
-        linked = riot_accounts.count_by_discord_source(conn, discord_id, source="bot")
+        # Plafond partagé avec la page Compte du site (`riot_accounts.SELF_SERVICE_SOURCES`) :
+        # une même personne ne peut pas contourner la limite en mélangeant les deux canaux.
+        linked = riot_accounts.count_self_service(conn, discord_id)
         if linked >= settings.discord_ladder_max_accounts_per_person:
             return (
                 f"❌ Tu as déjà {linked} compte(s) lié(s) (maximum "
                 f"{settings.discord_ladder_max_accounts_per_person}). Utilise `/delier` pour en retirer un."
             )
-        player_id, created_player = _resolve_player(conn, discord_id=discord_id, display_name=display_name)
+        player, created_player = teams.get_or_create_player_by_discord(
+            conn, discord_id, default_handle=display_name or f"Discord {discord_id}"
+        )
+        player_id = player["id"]
         # Compte principal seulement si le joueur n'en a encore aucun (jamais démettre
         # un compte déjà rattaché à la main, structure ou communauté).
         is_main = len(riot_accounts.list_for_player(conn, player_id, visible_only=False)) == 0
@@ -136,9 +117,10 @@ def link_account(*, discord_id: str, raw_riot_id: str, display_name: str | None)
 
 
 def unlink_accounts(*, discord_id: str) -> str:
+    """Retire TOUS les comptes self-service de la personne, liés par `/lier` ou la page Compte."""
     with session.connect() as conn:
         player = teams.get_player_by_discord(conn, discord_id)
-        removed = riot_accounts.delete_by_discord_source(conn, discord_id, source="bot")
+        removed = riot_accounts.delete_self_service(conn, discord_id)
         if removed and player is not None:
             # La fiche ne disparaît que si elle redevient vide ET n'est rattachée à
             # AUCUNE équipe ni cochée staff global : un joueur de la structure ou du
@@ -147,7 +129,7 @@ def unlink_accounts(*, discord_id: str) -> str:
             if not remaining and player["team_id"] is None and not player["is_global_staff"]:
                 teams.delete_player(conn, player["id"])
     if removed == 0:
-        return "Tu n'as aucun compte lié par `/lier` à retirer."
+        return "Tu n'as aucun compte lié par `/lier` ou la page Compte du site à retirer."
     plural = "s" if removed > 1 else ""
     return f"✅ {removed} compte{plural} retiré{plural} du classement."
 

@@ -120,27 +120,40 @@ def list_by_discord(conn: psycopg.Connection, discord_id: str) -> list[dict[str,
     ).fetchall()
 
 
-def count_by_discord_source(conn: psycopg.Connection, discord_id: str, source: str) -> int:
-    """Comptes qu'une personne a ajoutés ELLE-MÊME par ce canal (garde-fou de `/lier`)."""
+# Canaux « self-service » : la personne a lié le compte elle-même (bot Discord
+# `/lier`, ou page Compte du site) — jamais un compte qu'un administrateur a
+# rattaché à la main (`source = 'admin'`), même sur sa propre fiche.
+SELF_SERVICE_SOURCES = ("bot", "site")
+
+
+def count_self_service(conn: psycopg.Connection, discord_id: str) -> int:
+    """Comptes que cette personne a liés elle-même, tous canaux confondus (garde-fou du plafond)."""
     row = conn.execute(
-        "SELECT count(*) AS n FROM riot_accounts WHERE discord_id = %s AND source = %s",
-        (discord_id, source),
+        "SELECT count(*) AS n FROM riot_accounts WHERE discord_id = %s AND source = ANY(%s)",
+        (discord_id, list(SELF_SERVICE_SOURCES)),
     ).fetchone()
     return row["n"] if row else 0
 
 
-def delete_by_discord_source(conn: psycopg.Connection, discord_id: str, source: str) -> int:
+def delete_self_service(
+    conn: psycopg.Connection, discord_id: str, *, account_id: UUID | None = None
+) -> int:
     """
-    Retire les comptes ajoutés par CE canal pour cette personne (`/delier`, RGPD).
+    Retire le(s) compte(s) que CETTE personne a liés elle-même (`/delier`, page
+    Compte : bouton de suppression, RGPD).
 
-    Se limite volontairement à `source` : un compte qu'un administrateur a
-    rattaché à la main (un joueur de la structure, par exemple) n'est jamais
-    supprimé par cette commande, même si son `discord_id` correspond.
+    Se limite volontairement aux canaux self-service : un compte qu'un
+    administrateur a rattaché à la main n'est jamais supprimé ici, même si son
+    `discord_id` correspond. `account_id` restreint à un seul compte (page
+    Compte) ; omis, retire tous les comptes self-service de la personne
+    (`/delier`).
     """
-    rows = conn.execute(
-        "DELETE FROM riot_accounts WHERE discord_id = %s AND source = %s RETURNING id",
-        (discord_id, source),
-    ).fetchall()
+    params: tuple[Any, ...] = (discord_id, list(SELF_SERVICE_SOURCES))
+    where = "discord_id = %s AND source = ANY(%s)"
+    if account_id is not None:
+        where = f"id = %s AND {where}"
+        params = (account_id, *params)
+    rows = conn.execute(f"DELETE FROM riot_accounts WHERE {where} RETURNING id", params).fetchall()
     conn.commit()
     return len(rows)
 
