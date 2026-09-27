@@ -233,6 +233,11 @@ class PlayerIn(BaseModel):
     joined_on: date | None = None
     sort_order: int = Field(default=0, ge=-10_000, le=10_000)
     is_visible: bool = True
+    # Staff global sans équipe (head coach, manager général, recruteur…), coché à la main :
+    # seuls ces joueurs sans équipe apparaissent dans la section « sans équipe » de la page
+    # publique Équipes. Un joueur communauté (créé par le bot Discord du classement) reste
+    # à false par défaut.
+    is_global_staff: bool = False
 
     @field_validator("handle")
     @classmethod
@@ -404,6 +409,7 @@ class PlayerAdmin(PlayerOut):
     discord_id: str | None
     sort_order: int
     is_visible: bool
+    is_global_staff: bool
     created_at: datetime
 
     @classmethod
@@ -423,6 +429,7 @@ class PlayerAdmin(PlayerOut):
             discord_id=row["discord_id"],
             sort_order=row["sort_order"],
             is_visible=row["is_visible"],
+            is_global_staff=row["is_global_staff"],
             created_at=row["created_at"],
         )
 

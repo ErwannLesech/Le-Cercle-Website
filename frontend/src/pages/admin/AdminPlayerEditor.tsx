@@ -90,6 +90,7 @@ type Form = {
   joined_on: string;
   sort_order: string;
   is_visible: boolean;
+  is_global_staff: boolean;
 };
 
 const LIMITS = { handle: 60, description: 500, quote: 200, story: 300, champion: 24 };
@@ -131,6 +132,7 @@ const blank = (): Form => ({
   joined_on: "",
   sort_order: "0",
   is_visible: true,
+  is_global_staff: false,
 });
 
 const fromPlayer = (player: PlayerAdmin): Form => ({
@@ -156,6 +158,7 @@ const fromPlayer = (player: PlayerAdmin): Form => ({
   joined_on: player.joined_on ?? "",
   sort_order: String(player.sort_order),
   is_visible: player.is_visible,
+  is_global_staff: player.is_global_staff,
 });
 
 /** Réseaux renseignés seulement (les champs vides sont ignorés). */
@@ -186,6 +189,7 @@ function toInput(form: Form): PlayerInput {
     joined_on: orNull(form.joined_on),
     sort_order: Number(form.sort_order.trim() || "0"),
     is_visible: form.is_visible,
+    is_global_staff: form.is_global_staff,
   };
 }
 
@@ -763,6 +767,21 @@ export function AdminPlayerEditor() {
             />
             Visible sur le site
           </label>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={form.is_global_staff}
+              onChange={(e) => update("is_global_staff", e.target.checked)}
+              className="size-4 accent-[var(--primary)]"
+            />
+            Staff global (sans équipe)
+          </label>
+          <p className="-mt-4 text-xs text-muted-foreground">
+            Sans équipe, seuls les joueurs cochés ici (head coach, manager général, recruteur…)
+            apparaissent sur la page publique Équipes. Un joueur du classement communauté
+            (ajouté via le bot Discord) reste décoché : géré ici, sans être public.
+          </p>
 
           {!isNew && (
             <Button type="button" variant="outline" className="w-full" onClick={() => setConfirmingDelete(true)}>

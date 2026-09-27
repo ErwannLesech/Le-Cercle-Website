@@ -32,10 +32,14 @@ MAX_LADDER_TOP = 25
 DEFAULT_LADDER_TOP = 10
 
 
-def _finish_link(interaction_token: str, *, discord_id: str, raw_riot_id: str) -> None:
+def _finish_link(
+    interaction_token: str, *, discord_id: str, raw_riot_id: str, display_name: str | None
+) -> None:
     """Tâche de fond de `/lier` : fait le travail, puis remplace la réponse différée."""
     try:
-        content = ladder_bot.link_account(discord_id=discord_id, raw_riot_id=raw_riot_id)
+        content = ladder_bot.link_account(
+            discord_id=discord_id, raw_riot_id=raw_riot_id, display_name=display_name
+        )
     except Exception:  # la réponse Discord doit être remplacée même si tout casse
         logger.exception("Bot classement : /lier en échec (discord_id=%s)", discord_id)
         content = "❌ Une erreur inattendue est survenue. Réessaie plus tard."
@@ -69,7 +73,14 @@ def _handle_command(interaction: dict, background: BackgroundTasks) -> dict[str,
         raw_riot_id = discord.option_value(data, "riot_id")
         if not raw_riot_id:
             return discord.message_response("❌ Le paramètre `riot_id` est obligatoire (`Pseudo#TAG`).")
-        background.add_task(_finish_link, token, discord_id=discord_id, raw_riot_id=str(raw_riot_id))
+        display_name = discord.invoker_display_name(interaction)
+        background.add_task(
+            _finish_link,
+            token,
+            discord_id=discord_id,
+            raw_riot_id=str(raw_riot_id),
+            display_name=display_name,
+        )
         return discord.message_response("", response_type=discord.DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE)
 
     if name == "delier":

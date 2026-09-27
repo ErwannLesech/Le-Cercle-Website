@@ -130,6 +130,13 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("joined_on", "date"),
         ("sort_order", "integer NOT NULL DEFAULT 0"),
         ("is_visible", "boolean NOT NULL DEFAULT true"),
+        # Coché à la main en administration pour le staff global sans équipe (head coach,
+        # manager général, recruteur…) : seuls CES joueurs sans équipe apparaissent dans la
+        # section « sans équipe » de la page publique Équipes. Un joueur communauté créé par
+        # le bot Discord du classement (team_id NULL, cf. décision développeur du 2026-09-27,
+        # docs/discord-classement.md) reste à false : géré en administration, jamais public
+        # tant qu'un administrateur ne l'a pas explicitement coché ou rattaché à une équipe.
+        ("is_global_staff", "boolean NOT NULL DEFAULT false"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),

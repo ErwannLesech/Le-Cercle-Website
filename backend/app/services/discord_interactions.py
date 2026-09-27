@@ -104,9 +104,25 @@ def option_value(data: dict[str, Any], name: str) -> Any:
     return None
 
 
+def _invoker_user(interaction: dict[str, Any]) -> dict[str, Any]:
+    member = interaction.get("member") or {}
+    return member.get("user") or interaction.get("user") or {}
+
+
 def invoker_id(interaction: dict[str, Any]) -> str | None:
     """Identifiant Discord de la personne qui a tapé la commande (membre de serveur ou MP)."""
-    member = interaction.get("member") or {}
-    user = member.get("user") or interaction.get("user") or {}
-    user_id = user.get("id")
+    user_id = _invoker_user(interaction).get("id")
     return str(user_id) if user_id else None
+
+
+def invoker_display_name(interaction: dict[str, Any]) -> str | None:
+    """
+    Pseudo affiché de la personne qui a tapé la commande : le nom d'affichage global
+    (« display name »), ou à défaut son identifiant Discord (« username »). Vient
+    directement de la charge Discord — aucun appel API supplémentaire.
+    """
+    user = _invoker_user(interaction)
+    name = user.get("global_name") or user.get("username")
+    if not name:
+        return None
+    return str(name).strip() or None

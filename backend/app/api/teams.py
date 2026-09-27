@@ -99,8 +99,15 @@ def read_team(slug: str, conn: Conn) -> TeamOut:
 
 @public_router.get("/players")
 def list_players(conn: Conn, without_team: bool = False) -> list[PlayerOut]:
-    """Tous les joueurs visibles ; `without_team` ne garde que ceux sans équipe (staff…)."""
-    return _players_out(conn, teams.list_players(conn, without_team=without_team))
+    """
+    Tous les joueurs visibles ; `without_team` ne garde que le STAFF GLOBAL sans équipe
+    (head coach, manager général, recruteur… coché en administration). Un joueur communauté
+    rattaché via le bot Discord du classement (sans équipe, non coché) n'y figure jamais :
+    il reste géré en administration jusqu'à ce qu'un administrateur l'y rattache ou le coche.
+    """
+    return _players_out(
+        conn, teams.list_players(conn, without_team=without_team, global_staff_only=without_team)
+    )
 
 
 # --- Équipes (administration) -----------------------------------------------

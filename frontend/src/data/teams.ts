@@ -124,6 +124,13 @@ export type PlayerAdmin = Player & {
   discord_id: string | null;
   sort_order: number;
   is_visible: boolean;
+  /**
+   * Staff global sans équipe (head coach, manager général, recruteur…) : seuls ces
+   * joueurs sans équipe apparaissent dans la section « sans équipe » de la page
+   * publique Équipes. Un joueur communauté (créé par le bot Discord du classement,
+   * cf. CLAUDE.md) reste à false : géré ici, jamais public tant que non coché.
+   */
+  is_global_staff: boolean;
   created_at: string;
 };
 

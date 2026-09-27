@@ -36,7 +36,7 @@ SELECT_PLAYER = """
     SELECT p.id, p.team_id, p.discord_id, p.handle, p.position, p.is_substitute, p.avatar_url,
            p.country, p.description, p.description_en, p.quote, p.quote_en,
            p.signature_champions, p.highlight, p.highlight_en, p.arrival, p.arrival_en,
-           p.socials, p.joined_on, p.sort_order, p.is_visible, p.created_at,
+           p.socials, p.joined_on, p.sort_order, p.is_visible, p.is_global_staff, p.created_at,
            t.name AS team_name
     FROM players p
     LEFT JOIN teams t ON t.id = p.team_id
@@ -196,10 +196,17 @@ def list_players(
     team_id: UUID | None = None,
     without_team: bool = False,
     visible_only: bool = True,
+    global_staff_only: bool = False,
 ) -> list[dict[str, Any]]:
     """
     Effectif. `team_id` restreint à une équipe, `without_team` aux joueurs sans équipe
     (staff, joueurs en pause), sinon tout le monde.
+
+    `global_staff_only` (avec `without_team`) : ne garde que le staff global explicitement
+    coché en administration (head coach, manager général, recruteur…) — c'est ce que la page
+    publique Équipes demande pour sa section « sans équipe ». Un joueur communauté créé par
+    le bot Discord du classement (`is_global_staff` à false) n'y figure donc jamais tant qu'un
+    administrateur ne l'a pas coché ; l'administration, elle, les voit tous (`global_staff_only=False`).
     """
     filters = []
     if visible_only:
@@ -208,6 +215,8 @@ def list_players(
         filters.append("p.team_id = %(team_id)s")
     elif without_team:
         filters.append("p.team_id IS NULL")
+        if global_staff_only:
+            filters.append("p.is_global_staff")
     where = f"WHERE {' AND '.join(filters)}" if filters else ""
     return conn.execute(
         f"{SELECT_PLAYER} {where} {PLAYER_ORDER}",
@@ -226,6 +235,19 @@ def get_player_by_handle(conn: psycopg.Connection, handle: str) -> dict[str, Any
     ).fetchone()
 
 
+def get_player_by_discord(conn: psycopg.Connection, discord_id: str) -> dict[str, Any] | None:
+    """
+    Le joueur déjà rattaché à ce Discord, s'il existe (bot du classement, `/lier`).
+
+    `discord_id` n'est pas une clé unique en base (rien n'empêche un administrateur de la
+    saisir deux fois par erreur) : la plus ancienne fiche fait foi, pour rester stable d'un
+    appel à l'autre.
+    """
+    return conn.execute(
+        f"{SELECT_PLAYER} WHERE p.discord_id = %s ORDER BY p.created_at LIMIT 1", (discord_id,)
+    ).fetchone()
+
+
 def _player_fields(data: PlayerIn) -> dict[str, Any]:
     return {
         **data.model_dump(),
@@ -240,12 +262,12 @@ def create_player(conn: psycopg.Connection, data: PlayerIn) -> dict[str, Any]:
         INSERT INTO players (team_id, discord_id, handle, position, is_substitute, avatar_url,
                              country, description, description_en, quote, quote_en,
                              signature_champions, highlight, highlight_en, arrival, arrival_en,
-                             socials, joined_on, sort_order, is_visible)
+                             socials, joined_on, sort_order, is_visible, is_global_staff)
         VALUES (%(team_id)s, %(discord_id)s, %(handle)s, %(position)s, %(is_substitute)s,
                 %(avatar_url)s, %(country)s, %(description)s, %(description_en)s, %(quote)s,
                 %(quote_en)s, %(signature_champions)s, %(highlight)s, %(highlight_en)s,
                 %(arrival)s, %(arrival_en)s, %(socials)s, %(joined_on)s, %(sort_order)s,
-                %(is_visible)s)
+                %(is_visible)s, %(is_global_staff)s)
         RETURNING id
         """,
         _player_fields(data),
@@ -270,7 +292,8 @@ def update_player(
             signature_champions = %(signature_champions)s, highlight = %(highlight)s,
             highlight_en = %(highlight_en)s, arrival = %(arrival)s, arrival_en = %(arrival_en)s,
             socials = %(socials)s, joined_on = %(joined_on)s,
-            sort_order = %(sort_order)s, is_visible = %(is_visible)s, updated_at = now()
+            sort_order = %(sort_order)s, is_visible = %(is_visible)s,
+            is_global_staff = %(is_global_staff)s, updated_at = now()
         WHERE id = %(id)s
         RETURNING id
         """,
