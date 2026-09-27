@@ -21,7 +21,13 @@ l'anneau — nom, devise, division, effectif, dernier résultat ; un clic ouvre 
   flux à la fois, donc une seule est atteignable au clavier.
 - Le centre de l'anneau est décoratif (`aria-hidden`) : tout ce qu'il montre est
   répété dans le lien de chaque équipe pour les lecteurs d'écran.
-- Sous l'anneau : le **staff sans équipe** (`/api/players?without_team=true`).
+- Sous l'anneau : le **staff sans équipe** (`/api/players?without_team=true`) —
+  décision développeur du 2026-09-27 : uniquement les joueurs cochés
+  `is_global_staff` en administration (head coach, manager général,
+  recruteur…), pas tous les joueurs sans équipe. Un joueur communauté créé par
+  le bot Discord du classement (`/lier`, cf. `docs/discord-classement.md`) est
+  aussi sans équipe mais n'y apparaît pas tant qu'un administrateur ne l'a pas
+  coché ou rattaché à une équipe.
 
 ### `/equipes/<slug>` — la fiche d'une équipe
 

@@ -2,14 +2,14 @@
 
 Décision développeur du 2026-09-27, à valider avec le client (ajout au DAT) :
 ouvre le classement à la communauté du serveur Discord, sans compte sur le
-site. Une commande Discord ajoute un compte Riot **communauté**
-(`riot_accounts.player_id` NULL, cf. CLAUDE.md contrainte n°9) : il apparaît au
-classement du site, jamais sur une fiche joueur — les deux notions restent
-distinctes.
+site. `/lier` rattache le compte Riot à un **vrai joueur** (`players`), pas à
+un compte orphelin : retrouvé par `discord_id` (stable, jamais le pseudo,
+qui peut changer) s'il existe déjà, sinon créé à la volée — la fiche se gère
+tout de suite en administration, comme n'importe quel joueur.
 
 ```
 Discord (/lier riot_id) ──► backend (Interactions Endpoint) ──┬─► Riot (1 appel, limiteur)
-                                                                └─► base de données (riot_accounts)
+                                                                └─► base de données (players, riot_accounts)
 ```
 
 Contrairement au bot de recrutement (`docs/notifications-recrutement.md`), ce
@@ -91,29 +91,53 @@ tunnel pointe bien sur le port 8000). En production, c'est l'adresse du VPS.
 
 ## Les commandes
 
-- **`/lier riot_id:Pseudo#TAG`** — ajoute un compte Riot au classement
-  communauté (`source='bot'`, `player_id` NULL). Réponse **privée** (visible
-  par la seule personne qui tape la commande). Un seul appel Riot synchrone
-  (résoudre le Riot ID, comme l'ajout par l'administration), puis un
-  rafraîchissement complet est déposé dans la file habituelle
-  (`app/services/riot_queue.py`) : jamais d'appel Riot hors du
+- **`/lier riot_id:Pseudo#TAG`** — rattache un compte Riot au joueur de la
+  personne qui tape la commande :
+  - un joueur existe déjà pour son `discord_id` (un joueur de la structure qui
+    lie ses comptes, ou un joueur communauté d'un précédent `/lier`) → le
+    compte s'y ajoute, jamais de doublon ;
+  - sinon, un nouveau joueur **communauté** est créé (`team_id` NULL,
+    `is_global_staff` false, pseudo Discord par défaut) — visible et éditable
+    tout de suite en administration, mais invisible sur la page publique
+    Équipes tant qu'un administrateur ne l'a pas rattaché à une équipe ou coché
+    « Staff global » (cf. plus bas).
+
+  Réponse **privée** (visible par la seule personne qui tape la commande). Un
+  seul appel Riot synchrone (résoudre le Riot ID, comme l'ajout par
+  l'administration), puis un rafraîchissement complet est déposé dans la file
+  habituelle (`app/services/riot_queue.py`) : jamais d'appel Riot hors du
   limiteur centralisé (CLAUDE.md contrainte n°1). Discord n'accordant que 3
   secondes pour répondre, la commande accuse réception tout de suite
   (« … réfléchit ») puis remplace son message une fois le compte traité.
   Garde-fous : un Riot ID déjà enregistré (le sien ou celui de quelqu'un
   d'autre) est refusé, de même qu'au-delà de
-  `DISCORD_LADDER_MAX_ACCOUNTS_PER_PERSON` comptes pour la même personne.
+  `DISCORD_LADDER_MAX_ACCOUNTS_PER_PERSON` comptes **ajoutés par le bot**
+  (`source='bot'`) pour la même personne — les comptes qu'un administrateur a
+  ajoutés à la main ne comptent pas dans ce plafond.
 - **`/delier`** — retire les comptes ajoutés **par cette commande** pour la
   personne qui l'exécute (RGPD). Ne touche jamais un compte qu'un
   administrateur a rattaché à la main (`source='admin'`), même si son
-  `discord_id` correspond : un compte de la structure n'est jamais supprimé
-  par une commande publique.
+  `discord_id` correspond. Si la fiche joueur redevient vide (plus aucun
+  compte Riot) ET qu'elle n'est rattachée à aucune équipe ni cochée « Staff
+  global », elle est supprimée avec ; sinon (joueur de la structure, staff)
+  elle est conservée, vide, en attendant un nouveau compte.
 - **`/rang`** — rang SoloQ de ses propres comptes liés. Réponse privée,
   lecture seule (aucun appel Riot : la donnée vient de la dernière
   synchronisation, comme la page Classement du site).
 - **`/classement top:10`** — le haut du classement (10 par défaut, 25 au
   maximum). Réponse **publique** dans le salon : c'est le but recherché
   (« se comparer »), contrairement à `/lier`/`/delier`/`/rang`.
+
+## Staff global (`players.is_global_staff`)
+
+Un joueur sans équipe (`team_id` NULL) n'apparaît sur la page publique
+Équipes, section « sans équipe », que si cette case est cochée en
+administration (fiche joueur, panneau de droite). Coché pour le staff qui
+n'appartient à aucune équipe (head coach, manager général, recruteur…) ;
+décoché par défaut — en particulier pour un joueur communauté créé par
+`/lier`, qui reste géré en administration sans être public tant qu'un
+administrateur ne l'a pas explicitement coché ou rattaché à une équipe.
+L'administration, elle, voit toujours tout le monde, coché ou non.
 
 ## Ce qui reste à trancher avec le client
 
@@ -124,9 +148,9 @@ tunnel pointe bien sur le port 8000). En production, c'est l'adresse du VPS.
   surveiller ; une clé de production lève largement cette contrainte.
 - **Usurpation.** Rien ne prouve que la personne qui tape `/lier` possède
   réellement ce compte Riot — le pseudo est de toute façon public sur le
-  classement, et un administrateur peut supprimer un compte
-  (`/api/admin/riot/accounts/{id}`) en cas d'abus.
-- **Onglet des joueurs.** Un compte communauté figure au classement mais n'a
-  pas de fiche joueur (CLAUDE.md contrainte n°9) : à ce stade, il n'apparaît
-  que dans la recherche/le tableau du classement, pas de filtre dédié
-  « Structure / Communauté » côté site — à ajouter si le client le souhaite.
+  classement, et un administrateur peut supprimer un compte ou une fiche
+  joueur (`/admin/joueurs`) en cas d'abus.
+- **Handle par défaut.** Un joueur communauté créé à la volée reprend le
+  pseudo Discord tel quel (aucune vérification d'unicité ni de contenu au-delà
+  des règles habituelles d'une fiche joueur) : à surveiller si des pseudos
+  déplacés apparaissent en administration.

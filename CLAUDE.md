@@ -252,11 +252,21 @@ avec le client puisque ça s'écarte du DAT signé.
    Décision développeur du 2026-09-27, à valider avec le client : le classement
    s'ouvre à la communauté du Discord via un bot (`/lier`, `/delier`, `/rang`,
    `/classement`, Interactions Endpoint HTTP — pas de connexion gateway,
-   toujours un seul processus backend). `/lier` ajoute un compte COMMUNAUTÉ
-   (`player_id` NULL, `source='bot'`) après un seul appel Riot passé par le
-   même limiteur/la même file que le reste ; `/delier` ne retire jamais un
-   compte qu'un administrateur a rattaché à la main. Détail, garde-fous et
-   mise en place pas à pas : `docs/discord-classement.md`.
+   toujours un seul processus backend). `/lier` rattache le compte Riot (un
+   seul appel Riot, même limiteur/même file que le reste) à un VRAI joueur
+   (`players`), retrouvé par `discord_id` (stable, jamais le pseudo) ou créé à
+   la volée (`team_id` NULL, `is_global_staff` false, pseudo Discord par
+   défaut) — jamais un compte orphelin : la fiche existe et se gère tout de
+   suite en administration. `/delier` ne retire jamais un compte qu'un
+   administrateur a rattaché à la main, et ne supprime la fiche que si elle
+   redevient vide ET n'est rattachée à aucune équipe ni cochée staff global.
+   `players` gagne un champ `is_global_staff` (ajout au DAT) : coché à la main
+   pour le staff sans équipe (head coach, manager général, recruteur…) — seuls
+   ces joueurs-là apparaissent dans la section « sans équipe » de la page
+   publique Équipes ; un joueur communauté (`is_global_staff` false) y reste
+   invisible tant qu'un administrateur ne l'a pas coché ou rattaché à une
+   équipe. Détail, garde-fous et mise en place pas à pas :
+   `docs/discord-classement.md`.
 
    Décision développeur du 2026-09-23, à valider avec le client : sans logo,
    une équipe est représentée par la lettre grecque de son nom (`greekLetterOf`,
