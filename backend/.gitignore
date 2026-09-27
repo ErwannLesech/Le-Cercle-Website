@@ -1,0 +1,11 @@
+# Environnement virtuel local créé directement dans backend/ (python -m venv .) :
+# ne concerne que cette machine, jamais commité. Avant ce fichier, l'ancien
+# contenu ("*" seul) ignorait TOUT le dossier, y compris le code de l'application.
+Include/
+Lib/
+Scripts/
+pyvenv.cfg
+build/
+*.egg-info/
+__pycache__/
+uploads/

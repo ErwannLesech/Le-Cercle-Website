@@ -249,6 +249,15 @@ avec le client puisque ça s'écarte du DAT signé.
    l'historique, jamais identifiés au-delà de nos propres comptes : champion,
    équipe et sorts seulement pour les adversaires (`riot_live_games`, RGPD).
 
+   Décision développeur du 2026-09-27, à valider avec le client : le classement
+   s'ouvre à la communauté du Discord via un bot (`/lier`, `/delier`, `/rang`,
+   `/classement`, Interactions Endpoint HTTP — pas de connexion gateway,
+   toujours un seul processus backend). `/lier` ajoute un compte COMMUNAUTÉ
+   (`player_id` NULL, `source='bot'`) après un seul appel Riot passé par le
+   même limiteur/la même file que le reste ; `/delier` ne retire jamais un
+   compte qu'un administrateur a rattaché à la main. Détail, garde-fous et
+   mise en place pas à pas : `docs/discord-classement.md`.
+
    Décision développeur du 2026-09-23, à valider avec le client : sans logo,
    une équipe est représentée par la lettre grecque de son nom (`greekLetterOf`,
    `frontend/src/lib/teamStyle.ts`) sur sa couleur ; sans bandeau, l'en-tête de
