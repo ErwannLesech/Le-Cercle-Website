@@ -48,9 +48,11 @@ def client(isolated_db_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[Te
 
 def sign_in(client: TestClient, monkeypatch: pytest.MonkeyPatch, discord_id: str, name: str) -> None:
     monkeypatch.setattr(discord, "fetch_profile", lambda code: discord.DiscordProfile(discord_id, name))
-    start = client.get("/api/auth/discord/login", params={"intent": "signup", "terms": "1"})
+    start = client.get("/api/auth/discord/login")
     nonce = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
-    client.get("/api/auth/discord/callback", params={"code": "c", "state": nonce})
+    back = client.get("/api/auth/discord/callback", params={"code": "c", "state": nonce})
+    if back.headers["location"] == "/connexion?pending=1":  # Discord jamais vu
+        client.get("/api/auth/discord/complete-signup")
 
 
 @pytest.fixture(autouse=True)
