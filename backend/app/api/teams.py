@@ -13,7 +13,7 @@ from uuid import UUID
 import psycopg
 from fastapi import APIRouter, HTTPException, Response, status
 
-from app.api.deps import AdminUser, Conn
+from app.api.deps import AdminUser, Conn, CurrentUser
 from app.models.player import PlayerAdmin, PlayerIn, PlayerOut, TeamAdmin, TeamIn, TeamOut
 from app.services import riot_accounts, teams
 
@@ -95,6 +95,25 @@ def read_team(slug: str, conn: Conn) -> TeamOut:
         _players_out(conn, teams.list_players(conn, team_id=row["id"])),
         teams.list_milestones(conn, team_id=row["id"]),
     )
+
+
+@public_router.get("/players/me")
+def read_my_player(user: CurrentUser, conn: Conn) -> PlayerOut | None:
+    """
+    Le joueur du compte connecté (retrouvé par son `discord_id`, comme le bot
+    Discord du classement — cf. CLAUDE.md contrainte n°9 et `docs/discord-classement.md`),
+    pour l'onglet Compte. `None` si visiteur non connecté ou si personne n'a
+    encore lié de compte Riot à ce Discord (`/lier`, ou une fiche joueur
+    classique). Masqué (`is_visible` false) inclus : c'est sa propre fiche.
+    """
+    if user is None:
+        return None
+    row = teams.get_player_by_discord(conn, user["discord_id"])
+    if row is None:
+        return None
+    accounts = riot_accounts.list_for_player(conn, row["id"], visible_only=False)
+    ranks = riot_accounts.ranks_for_accounts(conn, [account["id"] for account in accounts])
+    return PlayerOut.from_row(row, accounts, ranks)
 
 
 @public_router.get("/players")

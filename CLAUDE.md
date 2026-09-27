@@ -55,7 +55,10 @@ avec le client puisque ça s'écarte du DAT signé.
 ## Pages / modules du Lot 1
 - Accueil
 - Compte / Paramètres (auth, lien Discord OAuth, lien Riot ID, langue
-  FR/EN, mode jour/nuit)
+  FR/EN, mode jour/nuit). Connexion (bouton unique, cf. contrainte n°5) et
+  premier onglet Compte (`/compte` : identité, langue/thème, récap du profil
+  joueur) livrés le 2026-09-27. Le lien Riot ID reste géré par le bot Discord
+  du classement (`/lier`, `/delier`), pas par un formulaire sur cette page.
 - Classement SoloQ (cf. contrainte critique n°1 ci-dessous). Page livrée le
   2026-09-23 (`/classement`) : podium d'équipes (LP SoloQ cumulés), recherche et
   filtres joueur/équipe, tableau (rang, rôle, équipe, palier, V/D, winrate, 5
@@ -184,6 +187,23 @@ avec le client puisque ça s'écarte du DAT signé.
    minimal dès le départ : consentement explicite à l'inscription,
    mot de passe hashé (jamais en clair), et prévoir dès le modèle de
    données la possibilité d'export/suppression des données sur demande.
+
+   Décision développeur du 2026-09-27, à valider avec le client : connexion et
+   inscription ne sont plus deux chemins choisis AVANT de passer par Discord
+   (choix impossible à faire sans savoir si un compte existe déjà) mais un seul
+   bouton — le backend découvre après coup, au retour de Discord, s'il faut
+   créer le compte. S'il le faut, le profil Discord est mis de côté le temps
+   d'une confirmation RGPD explicite (`lc_pending_signup`, jeton signé, 10 min) ;
+   rien n'est créé sans ce geste. Détail : `app/api/auth.py`.
+
+   Décision développeur du 2026-09-27, à valider avec le client : premier onglet
+   Compte (`/compte`, DAT §4.1.2) — identité, langue/thème, et un récap du profil
+   joueur retrouvé par le même `discord_id` que le bot du classement
+   (`GET /api/players/me`, contrainte n°9) : équipe et comptes Riot avec leur
+   rang, s'il y en a. Lier/délier un compte reste l'affaire du bot Discord
+   (`/lier`, `/delier`) : cette page ne fait que montrer où on en est, sans
+   dupliquer ce formulaire sur le site. Export/suppression des données restent
+   à construire (le modèle de données le permet déjà : `deletion_requested_at`).
 
 6. **Recrutement → Créateurs** : une candidature « Créateur » validée
    par un administrateur doit alimenter directement la table utilisée

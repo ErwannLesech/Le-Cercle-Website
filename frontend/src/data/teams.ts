@@ -297,6 +297,8 @@ export const listTeams = () => api<Team[]>("/api/teams");
 export const getTeam = (slug: string) => api<Team>(`/api/teams/${slug}`);
 export const listPlayers = (withoutTeam = false) =>
   api<Player[]>(`/api/players${withoutTeam ? "?without_team=true" : ""}`);
+/** La fiche du compte connecté (retrouvée par son Discord), pour l'onglet Compte. */
+export const fetchMyPlayer = () => api<Player | null>("/api/players/me");
 
 // --- Administration ---
 export const adminListTeams = () => api<TeamAdmin[]>("/api/admin/teams");

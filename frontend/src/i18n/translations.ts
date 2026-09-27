@@ -340,10 +340,9 @@ export const dictionaries = {
     auth: {
       title: "Connexion",
       intro: "Rejoins le Cercle avec ton compte Discord.",
-      tabLogin: "Se connecter",
-      tabSignup: "Créer un compte",
-      loginCopy: "Utilise le compte Discord avec lequel tu t’es inscrit sur le site.",
-      signupCopy: "Ton compte est créé à partir de ton identité Discord : aucun mot de passe à retenir.",
+      copy: "Que tu aies déjà un compte ou non, tout se passe par le même bouton : on te propose de créer ton compte seulement si tu n’en as pas encore.",
+      continueWithDiscord: "Continuer avec Discord",
+      newAccountNote: "Nouveau sur Le Cercle ? Ton compte est créé à la volée, avec ton accord — aucun mot de passe à retenir.",
       collected: "Ce que nous enregistrons",
       collectedList: [
         "Ton identifiant Discord",
@@ -353,16 +352,31 @@ export const dictionaries = {
       notCollected: "Ni email, ni mot de passe, ni accès à tes serveurs ou à tes messages.",
       consent:
         "J’accepte que Le Cercle enregistre mon identifiant, mon pseudo, ma photo de profil et ma bannière Discord pour créer mon compte, et j’ai pris connaissance des conditions d’utilisation et de la politique de confidentialité.",
-      continueLogin: "Se connecter avec Discord",
-      continueSignup: "Créer mon compte avec Discord",
       signedInAs: "Tu es connecté avec le compte",
+      pending: {
+        greeting: "Bonjour, %s !",
+        intro: "Dernière étape avant de rejoindre Le Cercle :",
+        create: "Créer mon compte",
+        expired: "Cette confirmation a expiré (ou le lien n’est plus valable). Recommence la connexion.",
+        restart: "Recommencer",
+      },
       errors: {
-        terms_required: "Tu dois accepter les conditions pour créer un compte.",
-        no_account: "Aucun compte n’est lié à ce Discord. Crée d’abord ton compte.",
         state_invalid: "La connexion a expiré ou n’a pas pu être vérifiée. Réessaie.",
         discord_denied: "Tu as refusé l’autorisation chez Discord. Rien n’a été enregistré.",
         discord_unavailable: "Discord est momentanément injoignable. Réessaie dans un instant.",
         pending_approval: "Ton compte est en attente de validation par l’équipe du Cercle.",
+      },
+    },
+    accountPage: {
+      prefsTitle: "Préférences",
+      playerTitle: "Mon profil joueur",
+      team: "Équipe",
+      noTeam: "Aucune équipe pour l’instant",
+      discordHint: "Ajoute ou retire des comptes avec /lier et /delier sur le Discord du Cercle.",
+      noPlayer: {
+        title: "Pas encore de fiche joueur",
+        body: "Rejoins le classement communauté du Cercle en tapant /lier riot_id:Pseudo#TAG sur le Discord.",
+        cta: "Voir le classement",
       },
     },
     recruitment: {
@@ -781,10 +795,9 @@ export const dictionaries = {
     auth: {
       title: "Log in",
       intro: "Join Le Cercle with your Discord account.",
-      tabLogin: "Log in",
-      tabSignup: "Create an account",
-      loginCopy: "Use the Discord account you signed up with on this site.",
-      signupCopy: "Your account is created from your Discord identity: no password to remember.",
+      copy: "Whether you already have an account or not, it's the same button — we only offer to create one if you don't have one yet.",
+      continueWithDiscord: "Continue with Discord",
+      newAccountNote: "New to Le Cercle? Your account is created on the spot, with your consent — no password to remember.",
       collected: "What we store",
       collectedList: [
         "Your Discord ID",
@@ -794,16 +807,31 @@ export const dictionaries = {
       notCollected: "No email, no password, and no access to your servers or messages.",
       consent:
         "I agree that Le Cercle stores my Discord ID, username, profile picture and banner to create my account, and I have read the terms of use and the privacy policy.",
-      continueLogin: "Log in with Discord",
-      continueSignup: "Create my account with Discord",
       signedInAs: "You are signed in as",
+      pending: {
+        greeting: "Hi, %s!",
+        intro: "One last step before joining Le Cercle:",
+        create: "Create my account",
+        expired: "This confirmation has expired (or the link is no longer valid). Start over.",
+        restart: "Start over",
+      },
       errors: {
-        terms_required: "You must accept the terms to create an account.",
-        no_account: "No account is linked to this Discord yet. Create your account first.",
         state_invalid: "The login expired or couldn’t be verified. Please try again.",
         discord_denied: "You declined access on Discord. Nothing was saved.",
         discord_unavailable: "Discord is temporarily unreachable. Please try again shortly.",
         pending_approval: "Your account is awaiting approval from the Le Cercle team.",
+      },
+    },
+    accountPage: {
+      prefsTitle: "Preferences",
+      playerTitle: "My player profile",
+      team: "Team",
+      noTeam: "No team yet",
+      discordHint: "Add or remove accounts with /lier and /delier on Le Cercle's Discord.",
+      noPlayer: {
+        title: "No player profile yet",
+        body: "Join Le Cercle's community ladder by typing /lier riot_id:Nickname#TAG on Discord.",
+        cta: "See the ladder",
       },
     },
     recruitment: {

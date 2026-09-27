@@ -193,6 +193,25 @@ def test_joueurs_sans_equipe(admin: TestClient) -> None:
     assert alone[0]["team_name"] is None
 
 
+def test_mon_joueur_retrouve_par_discord_id(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`/api/players/me` — l'onglet Compte du site (décision développeur du 2026-09-27)."""
+    assert client.get("/api/players/me").json() is None  # visiteur non connecté
+
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")  # pour créer la fiche
+    create_player(client, handle="R-One", discord_id=MEMBER_ID)
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, MEMBER_ID, "R-One (Discord)")
+    mine = client.get("/api/players/me").json()
+    assert mine is not None and mine["handle"] == "R-One"
+
+    client.post("/api/auth/logout")
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")  # Discord sans fiche joueur
+    assert client.get("/api/players/me").json() is None
+
+
 def test_fiche_d_equipe_par_adresse(admin: TestClient) -> None:
     team = create_team(admin, name="Le Cercle Académie")
     create_player(admin, team_id=team["id"])
