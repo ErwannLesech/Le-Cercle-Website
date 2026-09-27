@@ -156,8 +156,22 @@ def unlink_accounts(*, discord_id: str) -> str:
 
 
 def show_rank(*, discord_id: str) -> str:
+    """
+    TOUS les comptes du joueur de ce Discord, pas seulement ceux ajoutés par `/lier` :
+    un joueur de la structure a le plus souvent des comptes rattachés à la main par un
+    administrateur (`riot_accounts.discord_id` alors vide, seul `players.discord_id`
+    l'identifie). `riot_accounts.list_by_discord` reste un repli pour un compte dont le
+    `discord_id` est renseigné sans qu'aucun joueur n'ait encore été retrouvé/créé pour
+    lui (ne devrait plus arriver depuis que `/lier` résout toujours un joueur, mais ne
+    fait pas de mal).
+    """
     with session.connect() as conn:
-        accounts = riot_accounts.list_by_discord(conn, discord_id)
+        player = teams.get_player_by_discord(conn, discord_id)
+        accounts = (
+            riot_accounts.list_for_player(conn, player["id"])
+            if player is not None
+            else riot_accounts.list_by_discord(conn, discord_id)
+        )
     if not accounts:
         return "Aucun compte lié. Utilise `/lier riot_id:Pseudo#TAG` pour rejoindre le classement."
     lines = [f"**{_display(account)}** — {_rank_line(account)}" for account in accounts]
