@@ -1,16 +1,13 @@
 import { AboutSection } from "@/components/home/About";
 import { Hero } from "@/components/home/Hero";
-import { KeyFigures } from "@/components/home/KeyFigures";
-import {
-  CreatorsSection,
-  EventsSection,
-  LadderSection,
-  NewsSection,
-  PartnersSection,
-  RecruitmentSection,
-} from "@/components/home/Sections";
+import { LadderSection, PartnersRecruitSection, TeamsSection } from "@/components/home/Sections";
 import { usePageMeta } from "@/hooks/usePageMeta";
 
+/*
+  Accueil : le Hero (encart à la une, directs, valeurs) donne accès aux actualités, aux
+  événements et aux créateurs ; le reste renvoie vers les équipes, le classement, les
+  partenaires et le recrutement, puis « La structure » en dernier.
+*/
 export function Home() {
   usePageMeta(
     "Le Cercle — Structure esport & communauté",
@@ -19,14 +16,10 @@ export function Home() {
   return (
     <main id="main-content">
       <Hero />
-      <KeyFigures />
-      <AboutSection />
+      <TeamsSection />
       <LadderSection />
-      <CreatorsSection />
-      <EventsSection />
-      <NewsSection />
-      <PartnersSection />
-      <RecruitmentSection />
+      <PartnersRecruitSection />
+      <AboutSection />
     </main>
   );
 }

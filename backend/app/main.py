@@ -10,6 +10,7 @@ from app.api import (
     applications,
     auth,
     creators,
+    discord_interactions,
     events,
     health,
     media,
@@ -103,5 +104,6 @@ app.include_router(riot.admin_router)
 app.include_router(twitch.router)
 app.include_router(media.admin_router)
 app.include_router(applications.router)
+app.include_router(discord_interactions.router)
 # Images envoyées depuis l'administration (cf. app/services/media.py).
 app.mount("/media", StaticFiles(directory=media_service.UPLOADS_DIR), name="media")

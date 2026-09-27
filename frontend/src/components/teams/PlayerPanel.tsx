@@ -114,8 +114,8 @@ function ChampionChip({ label, iconUrl }: { label: string; iconUrl: string | nul
   );
 }
 
-/** Un compte de jeu : identité, puis SoloQ et Flex en parallèle. */
-function AccountRow({ account }: { account: RiotAccount }) {
+/** Un compte de jeu : identité, puis SoloQ et Flex en parallèle. Réutilisé par l'onglet Compte. */
+export function AccountRow({ account }: { account: RiotAccount }) {
   const { t } = useI18n();
   return (
     <li className="account-row">

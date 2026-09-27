@@ -73,10 +73,15 @@ def client(isolated_db_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[Te
 def sign_in(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, discord_id: str, name: str
 ) -> None:
-    """Ouvre une session en simulant le parcours Discord."""
+    """
+    Ouvre une session en simulant le parcours Discord : un premier Discord inconnu
+    passe par la confirmation d'inscription (`pending=1`), comme un vrai navigateur.
+    """
     monkeypatch.setattr(
         discord, "fetch_profile", lambda code: discord.DiscordProfile(discord_id, name)
     )
-    start = client.get("/api/auth/discord/login", params={"intent": "signup", "terms": "1"})
+    start = client.get("/api/auth/discord/login")
     nonce = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
-    client.get("/api/auth/discord/callback", params={"code": "c", "state": nonce})
+    callback = client.get("/api/auth/discord/callback", params={"code": "c", "state": nonce})
+    if "pending=1" in callback.headers["location"]:
+        client.get("/api/auth/discord/complete-signup")

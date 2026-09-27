@@ -29,3 +29,13 @@ class UserOut(BaseModel):
 class MeOut(BaseModel):
     # None = visiteur non connecté (réponse 200, pas d'erreur dans la console du navigateur).
     user: UserOut | None
+
+
+class PendingSignupOut(BaseModel):
+    """
+    Profil Discord en attente de consentement (cf. app/core/security.py) : juste de
+    quoi personnaliser la page de confirmation (« Bonjour, … »), rien d'autre.
+    """
+
+    display_name: str
+    avatar_url: str | None

@@ -3,7 +3,7 @@ import { Enso } from "@/components/ink/Ink";
 import { LiveBadge } from "@/components/creators/CreatorCards";
 import { useI18n } from "@/contexts/AppProviders";
 import { type EventSummary } from "@/data/events";
-import { countdownParts, formatEventWhen } from "@/lib/format";
+import { countdownParts, formatEventDuration, formatEventWhen } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Statut de l'événement : « En cours » (pastille rouge qui bat), « À venir », « Terminé » ou « Annulé ». */
@@ -43,11 +43,14 @@ export function EventMeta({ event, className }: { event: Pick<EventSummary, "typ
   );
 }
 
+/** Date, heures et durée d'un événement ; la durée est plus discrète que la date. */
 export function EventWhen({ event, className }: { event: Pick<EventSummary, "starts_at" | "ends_at">; className?: string }) {
   const { locale } = useI18n();
+  const duration = formatEventDuration(event.starts_at, event.ends_at, locale);
   return (
     <time dateTime={event.starts_at} className={cn("tabular-nums", className)}>
       {formatEventWhen(event.starts_at, event.ends_at, locale)}
+      {duration && <span className="ml-2 font-normal opacity-60">· {duration}</span>}
     </time>
   );
 }
@@ -87,23 +90,31 @@ export function EventCover({
   );
 }
 
-/** Compte à rebours jours / heures / minutes jusqu'à `startsAt`. */
+/**
+ * Temps avant le début, en une phrase plutôt qu'en tableau : « Début dans 3 j 4 h ». On ne garde
+ * que les deux unités utiles (jours + heures, puis heures + minutes, puis minutes), les chiffres
+ * en grand et les unités en discret.
+ */
 export function Countdown({ startsAt, now, className }: { startsAt: string; now: number; className?: string }) {
   const { t } = useI18n();
   const { days, hours, minutes } = countdownParts(new Date(startsAt).getTime() - now);
-  const cells = [
-    [days, t.days],
-    [hours, t.hours],
-    [minutes, t.minutes],
-  ] as const;
+  const parts: [number, string][] =
+    days > 0
+      ? [[days, t.days], [hours, t.hours]]
+      : hours > 0
+        ? [[hours, t.hours], [minutes, t.minutes]]
+        : [[minutes, t.minutes]];
   return (
-    <div className={cn("grid grid-cols-3 border-y border-border py-4 text-center tabular-nums", className)}>
-      {cells.map(([value, label], index) => (
-        <div key={label} className={index === 1 ? "border-x border-border" : undefined}>
-          <b className="font-display text-3xl">{String(value).padStart(2, "0")}</b>
-          <small className="block text-muted-foreground">{label}</small>
-        </div>
-      ))}
-    </div>
+    <p className={cn("flex flex-wrap items-baseline gap-x-4 gap-y-1", className)}>
+      <span className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">{t.events.startsIn}</span>
+      <span className="flex items-baseline gap-3 tabular-nums">
+        {parts.map(([value, label]) => (
+          <span key={label} className="flex items-baseline gap-1">
+            <b className="font-display text-3xl font-normal leading-none">{value}</b>
+            <span className="text-sm text-muted-foreground">{label}</span>
+          </span>
+        ))}
+      </span>
+    </p>
   );
 }

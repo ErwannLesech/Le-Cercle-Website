@@ -158,6 +158,8 @@ export function AdminPlayers() {
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
                     <span>{POSITION_LABEL[player.position as Position] ?? player.position}</span>
                     {player.team_name && <span>{player.team_name}</span>}
+                    {!player.team_name && player.is_global_staff && <span className="status-chip">Staff global</span>}
+                    {!player.team_name && !player.is_global_staff && <span className="status-chip">Communauté</span>}
                     {player.is_substitute && <span className="status-chip">Remplaçant</span>}
                     {!player.is_visible && <span className="status-chip">Masqué</span>}
                     {account ? <span>{account.riot_id}</span> : <span className="status-chip">Sans compte Riot</span>}

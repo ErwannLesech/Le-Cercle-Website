@@ -90,9 +90,7 @@ export function AuthControl({ mobile = false }: { mobile?: boolean }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60 overflow-hidden p-0">
-        {/* Carte de profil façon Discord : bannière en fond, avatar en débord. En
-            attendant une page « Compte » dédiée, c'est l'endroit le plus visible
-            une fois connecté. */}
+        {/* Carte de profil façon Discord : bannière en fond, avatar en débord. */}
         <div className="relative">
           <div
             className={cn(
@@ -110,7 +108,9 @@ export function AuthControl({ mobile = false }: { mobile?: boolean }) {
               <Link to="/admin/actualites">{t.adminLink}</Link>
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem disabled>{t.account}</DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/compte">{t.account}</Link>
+          </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <a href="https://discord.gg/placeholder" target="_blank" rel="noreferrer">
               <FaDiscord />

@@ -15,6 +15,7 @@ import { TeamDetail } from "@/pages/TeamDetail";
 import { Events } from "@/pages/Events";
 import { EventDetail } from "@/pages/EventDetail";
 import { Login } from "@/pages/Login";
+import { Account } from "@/pages/Account";
 import { Recruitment } from "@/pages/Recruitment";
 import { AdminLayout } from "@/pages/admin/AdminLayout";
 import { AdminPosts } from "@/pages/admin/AdminPosts";
@@ -42,6 +43,7 @@ function App() {
               <Route path="/actualites" element={<News />} />
               <Route path="/actualites/:slug" element={<NewsDetail />} />
               <Route path="/connexion" element={<Login />} />
+              <Route path="/compte" element={<Account />} />
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<Navigate to="actualites" replace />} />
                 <Route path="actualites" element={<AdminPosts />} />

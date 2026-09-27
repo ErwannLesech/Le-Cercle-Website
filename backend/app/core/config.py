@@ -113,6 +113,27 @@ class Settings(BaseSettings):
     application_max_per_ip_per_hour: int = 5
     application_max_per_hour: int = 40
 
+    # --- Bot Discord du classement : /lier /delier /rang /classement ------------
+    # Décision développeur du 2026-09-27, à valider avec le client (ajout au DAT) :
+    # ouvre le classement à la communauté du Discord, sans compte sur le site.
+    # Application Discord séparée de celle du recrutement (cf. discord_bot_token
+    # ci-dessus) : isole les accès, un jeton qui fuit ne compromet que ce bot.
+    # « Interactions Endpoint » (HTTP pur, aucune connexion gateway) : le backend
+    # reste un seul processus, comme le reste du projet (CLAUDE.md contrainte n°1).
+    discord_ladder_app_id: str = ""
+    # Clé publique Ed25519 de l'application (portail développeur, General
+    # Information) : vérifie que chaque requête vient bien de Discord.
+    discord_ladder_public_key: str = ""
+    # Jeton du bot : sert uniquement à enregistrer les commandes (script CLI) et à
+    # modifier la réponse différée (webhooks/{app_id}/{token}, lui, n'en a pas besoin).
+    discord_ladder_bot_token: str = ""
+    # Commandes enregistrées pour CE serveur seulement (instantané), plutôt que
+    # globalement (jusqu'à une heure de propagation chez Discord).
+    discord_ladder_guild_id: str = ""
+    # Garde-fou : nombre de comptes Riot qu'une même personne (discord_id) peut
+    # ajouter au classement communauté par /lier.
+    discord_ladder_max_accounts_per_person: int = 2
+
     class Config:
         # Un seul .env.example de référence, à la racine du dépôt : en Docker
         # (usage documenté), les variables réelles injectées par

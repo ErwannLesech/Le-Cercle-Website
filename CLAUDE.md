@@ -55,7 +55,10 @@ avec le client puisque ça s'écarte du DAT signé.
 ## Pages / modules du Lot 1
 - Accueil
 - Compte / Paramètres (auth, lien Discord OAuth, lien Riot ID, langue
-  FR/EN, mode jour/nuit)
+  FR/EN, mode jour/nuit). Connexion (bouton unique, cf. contrainte n°5) et
+  premier onglet Compte (`/compte` : identité, langue/thème, récap du profil
+  joueur) livrés le 2026-09-27. Le lien Riot ID reste géré par le bot Discord
+  du classement (`/lier`, `/delier`), pas par un formulaire sur cette page.
 - Classement SoloQ (cf. contrainte critique n°1 ci-dessous). Page livrée le
   2026-09-23 (`/classement`) : podium d'équipes (LP SoloQ cumulés), recherche et
   filtres joueur/équipe, tableau (rang, rôle, équipe, palier, V/D, winrate, 5
@@ -66,13 +69,19 @@ avec le client puisque ça s'écarte du DAT signé.
   2026-09-22 : anneau des équipes (`/equipes`), fiche par équipe
   (`/equipes/<slug>` : composition par poste, palmarès, chronologie) et
   administration Équipes / Joueurs. Détail et écarts au DAT : `docs/equipes.md`.
-- Refonte de l'accueil — décision développeur du 2026-09-25, à valider avec le
-  client (ajout au DAT §4.1.1) : bandeau « dernière actu » sous le Hero, chiffres
-  clés calculés depuis la base (équipes, joueurs, événements, créateurs), section
-  « La structure » (manifeste, histoire, staff) dont le contenu est PROVISOIRE et
-  vit dans `frontend/src/data/about.ts` (aucune administration, Option A), et
-  aperçu réel du classement (podium équipes + top joueurs) à la place du tableau
-  factice. Animations au défilement sobres, `prefers-reduced-motion` respecté.
+- Refonte de l'accueil — décisions développeur des 2026-09-25 (v1) et 2026-09-26 (v2),
+  à valider avec le client (ajout au DAT §4.1.1). Hero plein écran : texte + boutons
+  Discord / classement à gauche ; à droite un carrousel unique mêlant événements (en
+  cours, puis les 3 prochains) et 2 dernières actus (`HeroSpotlight.tsx`) ; sous lui,
+  le direct Twitch d'un créateur en première diapositive du même carrousel (image du live, lecteur chargé au clic seulement,
+  `parent` = domaine du site) ; sous les boutons, à gauche, les 3 valeurs en trois mots, comme une devise, Focus / Respect /
+  Détermination (`VALUES` dans `frontend/src/data/about.ts`, à valider avec Aton). Puis :
+  équipes, aperçu du classement, partenaires + recrutement côte à côte, et « La
+  structure » en dernier (chiffres sobres calculés en base, frise d'histoire,
+  organigramme provisoire `ORG_HEAD` / `ORG_BRANCHES` avec postes « à pourvoir » menant
+  au recrutement — aucune administration, Option A). Les sections Créateurs, Actualités
+  et Events ne sont plus sur l'accueil (elles vivent dans le Hero) ; le manifeste est
+  supprimé. Animations sobres, `prefers-reduced-motion` respecté.
 - Actualités / Event / Partenaire (CMS minimal — Option A, voir n°4)
 - Créateurs (roster + statut live Twitch, cf. n°3)
 - Recrutement (formulaire public + liste admin, cf. n°6)
@@ -179,6 +188,23 @@ avec le client puisque ça s'écarte du DAT signé.
    mot de passe hashé (jamais en clair), et prévoir dès le modèle de
    données la possibilité d'export/suppression des données sur demande.
 
+   Décision développeur du 2026-09-27, à valider avec le client : connexion et
+   inscription ne sont plus deux chemins choisis AVANT de passer par Discord
+   (choix impossible à faire sans savoir si un compte existe déjà) mais un seul
+   bouton — le backend découvre après coup, au retour de Discord, s'il faut
+   créer le compte. S'il le faut, le profil Discord est mis de côté le temps
+   d'une confirmation RGPD explicite (`lc_pending_signup`, jeton signé, 10 min) ;
+   rien n'est créé sans ce geste. Détail : `app/api/auth.py`.
+
+   Décision développeur du 2026-09-27, à valider avec le client : premier onglet
+   Compte (`/compte`, DAT §4.1.2) — identité, langue/thème, et un récap du profil
+   joueur retrouvé par le même `discord_id` que le bot du classement
+   (`GET /api/players/me`, contrainte n°9) : équipe et comptes Riot avec leur
+   rang, s'il y en a. Lier/délier un compte reste l'affaire du bot Discord
+   (`/lier`, `/delier`) : cette page ne fait que montrer où on en est, sans
+   dupliquer ce formulaire sur le site. Export/suppression des données restent
+   à construire (le modèle de données le permet déjà : `deletion_requested_at`).
+
 6. **Recrutement → Créateurs** : une candidature « Créateur » validée
    par un administrateur doit alimenter directement la table utilisée
    par la page Créateurs (pas de double saisie, pas deux modèles de
@@ -242,6 +268,25 @@ avec le client puisque ça s'écarte du DAT signé.
    d'une partie en cours (onglet « En ce moment ») ne sont, comme
    l'historique, jamais identifiés au-delà de nos propres comptes : champion,
    équipe et sorts seulement pour les adversaires (`riot_live_games`, RGPD).
+
+   Décision développeur du 2026-09-27, à valider avec le client : le classement
+   s'ouvre à la communauté du Discord via un bot (`/lier`, `/delier`, `/rang`,
+   `/classement`, Interactions Endpoint HTTP — pas de connexion gateway,
+   toujours un seul processus backend). `/lier` rattache le compte Riot (un
+   seul appel Riot, même limiteur/même file que le reste) à un VRAI joueur
+   (`players`), retrouvé par `discord_id` (stable, jamais le pseudo) ou créé à
+   la volée (`team_id` NULL, `is_global_staff` false, pseudo Discord par
+   défaut) — jamais un compte orphelin : la fiche existe et se gère tout de
+   suite en administration. `/delier` ne retire jamais un compte qu'un
+   administrateur a rattaché à la main, et ne supprime la fiche que si elle
+   redevient vide ET n'est rattachée à aucune équipe ni cochée staff global.
+   `players` gagne un champ `is_global_staff` (ajout au DAT) : coché à la main
+   pour le staff sans équipe (head coach, manager général, recruteur…) — seuls
+   ces joueurs-là apparaissent dans la section « sans équipe » de la page
+   publique Équipes ; un joueur communauté (`is_global_staff` false) y reste
+   invisible tant qu'un administrateur ne l'a pas coché ou rattaché à une
+   équipe. Détail, garde-fous et mise en place pas à pas :
+   `docs/discord-classement.md`.
 
    Décision développeur du 2026-09-23, à valider avec le client : sans logo,
    une équipe est représentée par la lettre grecque de son nom (`greekLetterOf`,

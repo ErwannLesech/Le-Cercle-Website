@@ -111,6 +111,40 @@ def get_by_puuid(conn: psycopg.Connection, puuid: str) -> dict[str, Any] | None:
     return conn.execute(f"{SELECT_ACCOUNT} WHERE a.puuid = %s", (puuid,)).fetchone()
 
 
+def list_by_discord(conn: psycopg.Connection, discord_id: str) -> list[dict[str, Any]]:
+    """Comptes visibles d'une même personne (bot Discord du classement, `/rang`)."""
+    return conn.execute(
+        f"{SELECT_ACCOUNT} WHERE a.discord_id = %s AND a.is_visible "
+        "ORDER BY a.is_main DESC, a.created_at",
+        (discord_id,),
+    ).fetchall()
+
+
+def count_by_discord_source(conn: psycopg.Connection, discord_id: str, source: str) -> int:
+    """Comptes qu'une personne a ajoutés ELLE-MÊME par ce canal (garde-fou de `/lier`)."""
+    row = conn.execute(
+        "SELECT count(*) AS n FROM riot_accounts WHERE discord_id = %s AND source = %s",
+        (discord_id, source),
+    ).fetchone()
+    return row["n"] if row else 0
+
+
+def delete_by_discord_source(conn: psycopg.Connection, discord_id: str, source: str) -> int:
+    """
+    Retire les comptes ajoutés par CE canal pour cette personne (`/delier`, RGPD).
+
+    Se limite volontairement à `source` : un compte qu'un administrateur a
+    rattaché à la main (un joueur de la structure, par exemple) n'est jamais
+    supprimé par cette commande, même si son `discord_id` correspond.
+    """
+    rows = conn.execute(
+        "DELETE FROM riot_accounts WHERE discord_id = %s AND source = %s RETURNING id",
+        (discord_id, source),
+    ).fetchall()
+    conn.commit()
+    return len(rows)
+
+
 def ranks(conn: psycopg.Connection, account_id: UUID) -> list[dict[str, Any]]:
     """Rangs du compte, toutes files classées ; la SoloQ d'abord."""
     return conn.execute(

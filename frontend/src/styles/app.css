@@ -129,10 +129,6 @@
   backdrop-filter: blur(14px);
 }
 
-.hero-grid {
-  /* La bande « dernière actu » (~90 px) se loge sous le Hero, dans le premier écran. */
-  min-height: min(760px, calc(100svh - 240px));
-}
 
 .logo-enso {
   width: 2rem;
@@ -206,7 +202,14 @@
   line-height: 1;
 }
 .hero-section {
+  display: flex;
+  flex-direction: column;
+  /* Le Hero remplit le premier écran (moins l'en-tête) ; les valeurs en occupent le pied. */
+  min-height: calc(100svh - 4.5rem);
   background: linear-gradient(145deg, var(--background), var(--surface));
+}
+.hero-section .hero-grid {
+  flex: 1;
 }
 .status-chip {
   border: 1px solid var(--border);
@@ -284,6 +287,72 @@
 .marquee:hover .marquee-track,
 .marquee:focus-within .marquee-track {
   animation-play-state: paused;
+}
+/*
+  Organigramme de l'accueil : sur mobile, les pôles s'empilent sous la tête ; dès 768 px,
+  la tête au centre, un trait vertical, une barre horizontale et un montant par pôle.
+*/
+.org-head {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 1.5rem;
+}
+.org-head::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 1.5rem;
+  border-left: 1px solid var(--border);
+}
+.org-branches {
+  display: grid;
+  gap: 1.5rem;
+}
+.org-branch {
+  position: relative;
+  padding-top: 1.5rem;
+}
+.org-branch::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 1.5rem;
+  border-left: 1px solid var(--border);
+}
+@media (min-width: 768px) {
+  .org-branches {
+    grid-template-columns: repeat(var(--org-cols, 3), minmax(0, 1fr));
+  }
+  .org-branches[data-count="1"] {
+    --org-cols: 1;
+  }
+  .org-branches[data-count="2"] {
+    --org-cols: 2;
+  }
+  .org-branches[data-count="4"] {
+    --org-cols: 4;
+  }
+  /* La barre horizontale : du milieu du premier pôle au milieu du dernier. */
+  .org-branch::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -0.75rem;
+    right: -0.75rem;
+    border-top: 1px solid var(--border);
+  }
+  .org-branch:first-child::after {
+    left: 50%;
+  }
+  .org-branch:last-child::after {
+    right: 50%;
+  }
+  .org-branch:only-child::after {
+    display: none;
+  }
 }
 .hanko + div {
   min-width: 0;

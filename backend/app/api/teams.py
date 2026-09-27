@@ -13,7 +13,7 @@ from uuid import UUID
 import psycopg
 from fastapi import APIRouter, HTTPException, Response, status
 
-from app.api.deps import AdminUser, Conn
+from app.api.deps import AdminUser, Conn, CurrentUser
 from app.models.player import PlayerAdmin, PlayerIn, PlayerOut, TeamAdmin, TeamIn, TeamOut
 from app.services import riot_accounts, teams
 
@@ -97,10 +97,36 @@ def read_team(slug: str, conn: Conn) -> TeamOut:
     )
 
 
+@public_router.get("/players/me")
+def read_my_player(user: CurrentUser, conn: Conn) -> PlayerOut | None:
+    """
+    Le joueur du compte connecté (retrouvé par son `discord_id`, comme le bot
+    Discord du classement — cf. CLAUDE.md contrainte n°9 et `docs/discord-classement.md`),
+    pour l'onglet Compte. `None` si visiteur non connecté ou si personne n'a
+    encore lié de compte Riot à ce Discord (`/lier`, ou une fiche joueur
+    classique). Masqué (`is_visible` false) inclus : c'est sa propre fiche.
+    """
+    if user is None:
+        return None
+    row = teams.get_player_by_discord(conn, user["discord_id"])
+    if row is None:
+        return None
+    accounts = riot_accounts.list_for_player(conn, row["id"], visible_only=False)
+    ranks = riot_accounts.ranks_for_accounts(conn, [account["id"] for account in accounts])
+    return PlayerOut.from_row(row, accounts, ranks)
+
+
 @public_router.get("/players")
 def list_players(conn: Conn, without_team: bool = False) -> list[PlayerOut]:
-    """Tous les joueurs visibles ; `without_team` ne garde que ceux sans équipe (staff…)."""
-    return _players_out(conn, teams.list_players(conn, without_team=without_team))
+    """
+    Tous les joueurs visibles ; `without_team` ne garde que le STAFF GLOBAL sans équipe
+    (head coach, manager général, recruteur… coché en administration). Un joueur communauté
+    rattaché via le bot Discord du classement (sans équipe, non coché) n'y figure jamais :
+    il reste géré en administration jusqu'à ce qu'un administrateur l'y rattache ou le coche.
+    """
+    return _players_out(
+        conn, teams.list_players(conn, without_team=without_team, global_staff_only=without_team)
+    )
 
 
 # --- Équipes (administration) -----------------------------------------------
