@@ -1,9 +1,8 @@
 # Déploiement en production (VPS OVH)
 
-Guide pas à pas pour mettre en ligne le site (backend, frontend, bot Discord)
-sur un VPS, avec la base PostgreSQL confiée à l'offre managée d'OVH. Décisions
-développeur du 2026-09-28, à valider avec le client — cf. le résumé en fin de
-document.
+Guide pas à pas pour mettre en ligne le site (backend, frontend, bot Discord,
+base PostgreSQL) sur un seul VPS. Décisions développeur du 2026-09-28, à
+valider avec le client — cf. le résumé en fin de document.
 
 ## Vue d'ensemble
 
@@ -24,16 +23,21 @@ document.
           |    process     |
           +----------------+
                    |
-        (réseau, hors du VPS)
+          (réseau Docker interne, jamais exposé)
                    |
-        PostgreSQL managée OVH
+          +----------------+
+          |   PostgreSQL   |  conteneur, sur le même VPS
+          +----------------+
 ```
 
 Points clés, cohérents avec `CLAUDE.md` :
 
-- **Pas de conteneur `db`** : la base est hébergée par OVH, en dehors du VPS
-  (Public Cloud Databases). `docker-compose.prod.yml` n'a donc que deux
-  services : `backend` et `caddy`.
+- **PostgreSQL tourne en conteneur, sur le même VPS** — décision développeur
+  du 2026-09-28 : l'offre de base de données managée d'OVH (Public Cloud
+  Databases) a été écartée pour son coût, jugé trop élevé pour ce projet.
+  Conséquence directe : le VPS devient l'**unique copie des données** ; les
+  sauvegardes (section dédiée plus bas) ne sont plus un filet de sécurité en
+  plus de celui de l'hébergeur, elles sont le seul filet.
 - **Pas de conteneur « bot Discord »** : les commandes `/lier`, `/delier`,
   `/rang`, `/classement` arrivent en HTTP (Interactions Endpoint) sur le
   backend, comme le reste de l'API (contrainte n°9). Les notifications de
@@ -52,9 +56,9 @@ Points clés, cohérents avec `CLAUDE.md` :
   client ou une reprise du projet le préfère.
 
 Ce guide suppose un VPS Debian/Ubuntu chez OVH, mais rien n'y est spécifique
-à OVH hormis la base managée et le fournisseur du nom de domaine : le reste
-(Docker Compose, Caddy) fonctionne sur n'importe quel VPS, conformément au
-choix d'hébergement agnostique du DAT.
+à OVH hormis le fournisseur du nom de domaine : le reste (Docker Compose,
+Caddy, PostgreSQL en conteneur) fonctionne sur n'importe quel VPS, conformément
+au choix d'hébergement agnostique du DAT.
 
 ---
 
@@ -82,9 +86,10 @@ choix d'hébergement agnostique du DAT.
    sudo ufw enable
    ```
 
-   Le port 8000 (backend) n'a **jamais** à être ouvert : `docker-compose.prod.yml`
-   l'expose seulement au réseau Docker interne (`expose`, pas `ports`), Caddy
-   seul y accède.
+   Le port 8000 (backend) et le port 5432 (PostgreSQL) n'ont **jamais** à
+   être ouverts : `docker-compose.prod.yml` les expose seulement au réseau
+   Docker interne (`expose`, pas `ports`) — Caddy seul atteint le backend, et
+   le backend seul atteint la base.
 
 5. Cloner le dépôt sur le VPS, dans le compte non-root :
 
@@ -95,31 +100,39 @@ choix d'hébergement agnostique du DAT.
 
 ---
 
-## Étape 2 — La base PostgreSQL managée (OVH)
+## Étape 2 — PostgreSQL (conteneur, sur le VPS)
 
-1. Dans le manager OVH, créer une instance **Public Cloud Databases →
-   PostgreSQL** (une offre distincte du VPS lui-même). Choisir une version
-   PostgreSQL 16 pour rester aligné avec l'image `postgres:16-alpine`
-   utilisée en développement.
-2. **Restreindre l'accès réseau** de la base à l'IP publique du VPS (liste
-   d'IP autorisées, dans les réglages de l'instance) — ne jamais l'ouvrir à
-   `0.0.0.0/0`.
-3. Créer une base et un utilisateur dédiés à ce projet (pas l'utilisateur
-   admin de l'instance).
-4. Récupérer la chaîne de connexion fournie par OVH et la reformater au
-   format attendu par le backend (`psycopg`), avec SSL exigé :
+Le service `db` de `docker-compose.prod.yml` reprend l'image
+`postgres:16-alpine` déjà utilisée en développement, avec un volume nommé
+(`db_data`) pour la persistance des données entre redémarrages/mises à jour.
 
-   ```
-   DATABASE_URL=postgresql://<utilisateur>:<mot de passe>@<hôte>:<port>/<base>?sslmode=require
-   ```
-
-5. Le backend crée lui-même les tables manquantes à son démarrage
+1. Dans `.env` (étape 4), définir `POSTGRES_USER`, `POSTGRES_PASSWORD` et
+   `POSTGRES_DB` avec une **vraie valeur générée** pour le mot de passe
+   (jamais `changeme`, la valeur de développement) — par exemple
+   `openssl rand -base64 24`.
+2. `DATABASE_URL` garde le même format qu'en développement
+   (`postgresql://<user>:<mot de passe>@db:5432/<base>`), `db` étant le nom
+   du service dans le réseau Docker interne — à adapter seulement si
+   `POSTGRES_USER`/`POSTGRES_DB` changent de valeur.
+3. Le backend crée lui-même les tables manquantes à son démarrage
    (`DB_AUTO_INIT=true`, pas d'outil de migration dans ce projet) : rien à
    exécuter à la main sur une base neuve.
-6. Si la base existe déjà depuis une version antérieure à l'extension à 9
+4. Si la base existe déjà depuis une version antérieure à l'extension à 9
    rôles de candidature, appliquer la correction SQL décrite dans
    `docs/README.md` / le `README.md` du backend avant d'ouvrir le formulaire
    de recrutement (cf. aussi `mise-en-production-recrutement.md`).
+
+Aucun port n'est publié vers l'hôte : pour une inspection ponctuelle
+(`psql`), passer par le conteneur lui-même plutôt que d'ouvrir 5432 :
+
+```bash
+docker compose -f docker-compose.prod.yml exec db psql -U "$POSTGRES_USER" "$POSTGRES_DB"
+```
+
+Compromis assumé de ce choix (coût contre exploitation) : contrairement à une
+offre managée, les sauvegardes, les mises à jour de sécurité de PostgreSQL et
+la capacité disque du VPS deviennent la responsabilité de l'équipe — cf. la
+section Sauvegardes plus bas, désormais critique.
 
 ---
 
@@ -155,7 +168,8 @@ documentées dans `.env.example` :
 
 | Variable | Valeur en production |
 | --- | --- |
-| `DATABASE_URL` | La chaîne OVH de l'étape 2, avec `sslmode=require` |
+| `POSTGRES_PASSWORD` | Une vraie valeur générée (étape 2), jamais `changeme` |
+| `DATABASE_URL` | Même format qu'en développement, avec ce mot de passe (étape 2) |
 | `DOMAIN` | Le nom de domaine de l'étape 3 |
 | `ACME_EMAIL` | Une adresse mail suivie (alertes Let's Encrypt) |
 | `SESSION_COOKIE_SECURE` | `true` (le site est en HTTPS) |
@@ -178,10 +192,11 @@ docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml logs -f
 ```
 
-Au premier démarrage, Caddy demande son certificat à Let's Encrypt (quelques
-secondes si le DNS est déjà propagé). Le backend crée les tables
-(`DB_AUTO_INIT`) puis démarre ses tâches périodiques (classement, « en ce
-moment »).
+Au premier démarrage : PostgreSQL s'initialise (`db`), le backend attend
+qu'il soit prêt (`depends_on: condition: service_healthy`) puis crée les
+tables (`DB_AUTO_INIT`) et démarre ses tâches périodiques (classement, « en
+ce moment ») ; Caddy demande en parallèle son certificat à Let's Encrypt
+(quelques secondes si le DNS est déjà propagé).
 
 Ensuite, une seule fois :
 
@@ -207,27 +222,17 @@ docker compose -f docker-compose.prod.yml exec backend python -m app.cli.registe
 
 ## Sauvegardes
 
-Deux niveaux, volontairement indépendants l'un de l'autre :
+Avec une base en conteneur sur le VPS, il n'y a **plus de filet de sécurité
+côté hébergeur** : contrairement à une offre managée, rien n'est sauvegardé
+tant que ce qui suit n'est pas en place. Sur ce projet, `deploy/backup-postgres.sh`
+**est** la sauvegarde, pas un complément.
 
-### 1. Sauvegardes automatiques du service managé OVH
+### 1. Sauvegarde locale automatisée
 
-À activer dans les réglages de l'instance Public Cloud Databases : OVH prend
-des sauvegardes régulières de la base et permet une restauration à un point
-dans le temps, sur une fenêtre de rétention qui dépend du plan choisi. C'est
-la première ligne de défense, à vérifier (pas seulement supposer active) dans
-la console OVH — et à noter dans un endroit accessible à l'équipe : la
-fenêtre de rétention exacte du plan choisi.
-
-### 2. Sauvegarde complémentaire, indépendante du compte OVH
-
-Ne pas dépendre d'un seul prestataire pour ses sauvegardes : si l'accès au
-compte OVH est un jour compromis ou suspendu, une copie qui vit ailleurs
-évite de tout perdre en même temps que l'original. `deploy/backup-postgres.sh`
-fait un `pg_dump` de la base (format `custom`, compressé) vers
+Le script fait un `pg_dump` de la base, via le conteneur `db` lui-même
+(format `custom`, compressé, restaurable en tout ou en partie), vers
 `/var/backups/le-cercle` sur le VPS, et purge les sauvegardes de plus de 14
-jours (réglable, `BACKUP_KEEP_DAYS`). Il ne nécessite rien d'installé sur
-l'hôte : il réutilise l'image `postgres:16-alpine` (déjà utilisée en
-développement) juste pour son `pg_dump`.
+jours (réglable, `BACKUP_KEEP_DAYS`). Rien de plus à installer sur l'hôte.
 
 Mise en place :
 
@@ -243,25 +248,40 @@ Ajouter, par exemple pour une sauvegarde quotidienne à 3h du matin :
 0 3 * * * /opt/le-cercle/deploy/backup-postgres.sh >> /var/log/le-cercle-backup.log 2>&1
 ```
 
-Le VPS lui-même reste un point de défaillance unique pour cette copie tant
-qu'elle n'est pas descendue ailleurs. Amélioration facultative, à ajouter
-plus tard si besoin (pas de nouvelle dépendance pour l'instant) : synchroniser
-`/var/backups/le-cercle` vers un stockage objet (OVH Object Storage ou
-équivalent) avec `rclone`, ou vers une autre machine avec `rsync`/`scp` par
-cron.
+### 2. Copie hors du VPS — à ne pas repousser
+
+Tant que les sauvegardes ne vivent que dans `/var/backups/le-cercle`, **une
+panne ou une perte du VPS emporte la base et ses sauvegardes en même temps.**
+Ce n'est pas une amélioration facultative avec cette architecture : c'est ce
+qui rend les sauvegardes ci-dessus utiles en cas de vrai incident. Deux
+options simples, sans nouvelle dépendance de code (outils VPS, pas des
+paquets du projet) :
+
+- **`rsync`/`scp`** vers une autre machine (poste personnel, autre VPS),
+  déclenché par cron juste après le script de sauvegarde.
+- **Stockage objet** (OVH Object Storage ou équivalent, S3-compatible,
+  facturé au Go stocké — nettement moins cher qu'une base managée pour ce
+  seul usage) synchronisé avec `rclone`.
+
+Choisir une des deux options et la mettre en place avant l'ouverture au
+public, pas après.
 
 ### Tester une restauration
 
 Une sauvegarde qui n'a jamais été restaurée n'est qu'une hypothèse. À faire
-au moins une fois après la mise en place, puis périodiquement :
+au moins une fois après la mise en place, puis périodiquement — sur une base
+de test, **jamais** sur celle de production :
 
 ```bash
-# Sur une base de test, jamais sur la base de production
-docker run --rm -i postgres:16-alpine \
+docker run --rm -i --network <réseau-du-projet> postgres:16-alpine \
   pg_restore --no-owner --clean --if-exists \
-  --dbname="postgresql://<utilisateur>:<mdp>@<hôte-test>:<port>/<base-test>?sslmode=require" \
+  --dbname="postgresql://<utilisateur>:<mdp>@<hôte-test>:5432/<base-test>" \
   < /var/backups/le-cercle/le-cercle-<horodatage>.dump
 ```
+
+Le plus simple pour un test local : lancer un second conteneur PostgreSQL
+jetable (`docker run --rm -e POSTGRES_PASSWORD=test -p 5433:5432 postgres:16-alpine`)
+et y restaurer, plutôt que de risquer la base réelle.
 
 ---
 
@@ -322,8 +342,12 @@ Cette checklist complète celle de `mise-en-production-recrutement.md`
 - [ ] Callbacks Discord OAuth, Interactions Endpoint et Twitch EventSub mis à
       jour avec le domaine de production (étape 3).
 - [ ] Commandes Discord enregistrées (`register_discord_commands`).
-- [ ] Sauvegardes OVH vérifiées actives ; script complémentaire installé et
-      testé (restauration comprise).
+- [ ] `POSTGRES_PASSWORD` remplacé par une vraie valeur générée (jamais
+      `changeme`).
+- [ ] Script de sauvegarde installé (cron) et **testé** (restauration
+      comprise, pas seulement l'exécution du `pg_dump`).
+- [ ] Copie des sauvegardes descendue hors du VPS (`rsync` ou stockage
+      objet), pas seulement dans `/var/backups/le-cercle`.
 - [ ] Checklist de `mise-en-production-recrutement.md` passée en revue.
 
 ---
@@ -332,16 +356,19 @@ Cette checklist complète celle de `mise-en-production-recrutement.md`
 
 Ajouts au DAT (hébergement §3, non détaillé au niveau de ces choix) :
 
-1. **Base de données confiée à l'offre managée OVH** (Public Cloud
-   Databases) plutôt qu'un conteneur PostgreSQL sur le VPS — sauvegardes et
-   mises à jour de sécurité gérées par l'hébergeur, cohérent avec le choix
-   d'un hébergement agnostique du provider (le code ne dépend que d'une URL
-   PostgreSQL standard, remplaçable par n'importe quel autre PostgreSQL
-   managé ou auto-hébergé).
+1. **PostgreSQL en conteneur sur le VPS**, plutôt que l'offre managée OVH
+   (Public Cloud Databases) envisagée initialement — écartée pour son coût,
+   jugé trop élevé pour ce projet. Reste cohérent avec le choix d'un
+   hébergement agnostique du provider (le code ne dépend que d'une URL
+   PostgreSQL standard). Contrepartie assumée : les sauvegardes et les mises
+   à jour de sécurité de PostgreSQL deviennent la responsabilité de l'équipe,
+   plus celle de l'hébergeur — cf. `deploy/backup-postgres.sh` et la section
+   Sauvegardes, qui n'est plus un filet secondaire mais le seul.
 2. **Caddy comme reverse proxy / terminaison TLS**, pour un HTTPS automatique
    sans certificat à renouveler à la main.
 3. **Bot Discord non externalisé** : confirmé qu'il n'y a rien à isoler,
    ses commandes passant déjà par l'API HTTP du backend (contrainte n°9),
    jamais par une connexion « gateway » séparée.
-4. **Sauvegarde complémentaire indépendante d'OVH** (`deploy/backup-postgres.sh`,
-   cron quotidien) en plus des sauvegardes automatiques du service managé.
+4. **Copie des sauvegardes hors du VPS** (`rsync` ou stockage objet, cf.
+   section Sauvegardes) à mettre en place avant l'ouverture au public : sans
+   elle, une panne du VPS emporterait la base et ses sauvegardes ensemble.
