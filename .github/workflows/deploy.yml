@@ -33,7 +33,7 @@ jobs:
           ssh -i ~/.ssh/id_ed25519 -p "${{ secrets.VPS_SSH_PORT || '22' }}" \
             "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             set -e
-            cd /Le-Cercle-Website
+            cd Le-Cercle-Website/
             git fetch origin main
             git merge --ff-only origin/main
             docker compose -f docker-compose.prod.yml build
