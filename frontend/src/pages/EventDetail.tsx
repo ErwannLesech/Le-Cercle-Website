@@ -140,7 +140,7 @@ function StageTabs({ stages }: { stages: EventDetailData["stages"] }) {
 
   return (
     <div>
-      <div role="tablist" className="-mx-1 flex overflow-x-auto border-b border-border px-1">
+      <div role="tablist" className="flex flex-wrap border-b border-border">
         {stages.map((item, index) => (
           <button
             key={`${item.name}-${index}`}
@@ -156,7 +156,7 @@ function StageTabs({ stages }: { stages: EventDetailData["stages"] }) {
             onClick={() => setSelected(index)}
             onKeyDown={onKeyDown}
             className={cn(
-              "relative shrink-0 whitespace-nowrap px-4 py-3 font-display text-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "relative px-4 py-3 font-display text-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               index === current ? "text-primary" : "text-muted-foreground hover:text-foreground",
             )}
           >
