@@ -287,6 +287,12 @@ et y restaurer, plutôt que de risquer la base réelle.
 
 ## Mises à jour (déploiement continu)
 
+Décision développeur du 2026-09-29, à valider avec le client : ces commandes
+sont désormais rejouées automatiquement par `.github/workflows/deploy.yml` à
+chaque push sur `main` (cf. section CI/CD ci-dessous) — la procédure manuelle
+reste valable en secours (panne du runner GitHub, déploiement ponctuel hors
+`main`, diagnostic) :
+
 ```bash
 cd /opt/le-cercle
 git pull
@@ -308,6 +314,49 @@ touche que le backend) :
 ```bash
 docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps backend
 ```
+
+### CI/CD — déploiement automatique depuis GitHub Actions
+
+Décision développeur du 2026-09-29, à valider avec le client (ajout au DAT,
+hébergement §3) : `.github/workflows/deploy.yml` se connecte en SSH au VPS à
+chaque push sur `main` et rejoue exactement les commandes ci-dessus (`git
+pull` en réalité `git fetch` + `merge --ff-only`, `build`, `up -d`, puis
+`docker image prune -f`). Rien d'autre ne change : pas de nouveau service, pas
+de nouvelle dépendance de code — seul un utilisateur SSH dédié apparaît sur le
+VPS. Deux déploiements ne se chevauchent jamais (`concurrency` du workflow),
+cohérent avec la contrainte n°1 (un seul processus backend).
+
+**Mise en place, à faire une fois (aucune de ces valeurs n'a besoin d'être
+communiquée à Claude Code : secrets GitHub et clé du VPS uniquement) :**
+
+1. Sur le VPS, générer une paire de clés SSH dédiée au déploiement (pas la
+   clé personnelle utilisée pour l'étape 1) :
+
+   ```bash
+   ssh-keygen -t ed25519 -C "deploy-github-actions" -f ~/.ssh/deploy_github -N ""
+   cat ~/.ssh/deploy_github.pub >> ~/.ssh/authorized_keys
+   ```
+
+2. Dans le dépôt GitHub : **Settings → Secrets and variables → Actions →
+   New repository secret**, ajouter :
+
+   | Secret | Valeur |
+   | --- | --- |
+   | `VPS_HOST` | IP publique ou domaine du VPS |
+   | `VPS_USER` | L'utilisateur non-root créé à l'étape 1 (ex. `deploy`) |
+   | `VPS_SSH_PRIVATE_KEY` | Contenu de `~/.ssh/deploy_github` (la clé **privée**, générée à l'étape précédente) |
+   | `VPS_SSH_PORT` | Uniquement si le SSH du VPS n'écoute pas sur le port 22 |
+
+3. Vérifier que l'utilisateur `VPS_USER` peut lancer `docker compose` sans
+   `sudo` (membre du groupe `docker`, cf. étape 1) et que `/opt/le-cercle` lui
+   appartient (ou lui est accessible en écriture).
+4. Pousser sur `main` : l'onglet **Actions** du dépôt GitHub affiche le
+   déploiement (`Déploiement VPS`) et son résultat.
+
+Limite assumée : un `.env` modifié sur le VPS ne redémarre pas seul le
+service concerné (`docker compose up -d` ne recrée que les images changées,
+pas la configuration d'environnement) — après une modification de `.env`,
+relancer à la main la commande `--force-recreate --no-deps` ci-dessus.
 
 ---
 
@@ -349,6 +398,9 @@ Cette checklist complète celle de `mise-en-production-recrutement.md`
 - [ ] Copie des sauvegardes descendue hors du VPS (`rsync` ou stockage
       objet), pas seulement dans `/var/backups/le-cercle`.
 - [ ] Checklist de `mise-en-production-recrutement.md` passée en revue.
+- [ ] CI/CD : clé SSH dédiée générée sur le VPS, secrets `VPS_HOST` /
+      `VPS_USER` / `VPS_SSH_PRIVATE_KEY` renseignés dans GitHub Actions,
+      un push de test sur `main` vérifié dans l'onglet **Actions**.
 
 ---
 
@@ -372,3 +424,11 @@ Ajouts au DAT (hébergement §3, non détaillé au niveau de ces choix) :
 4. **Copie des sauvegardes hors du VPS** (`rsync` ou stockage objet, cf.
    section Sauvegardes) à mettre en place avant l'ouverture au public : sans
    elle, une panne du VPS emporterait la base et ses sauvegardes ensemble.
+
+## Décision développeur du 2026-09-29, à valider avec le client
+
+**Déploiement continu par GitHub Actions** (`.github/workflows/deploy.yml`) :
+un push sur `main` déclenche automatiquement, par SSH, exactement les
+commandes déjà documentées dans « Mises à jour » — aucun nouveau service, pas
+de nouvelle dépendance de code, un seul utilisateur SSH dédié en plus sur le
+VPS. Détail et mise en place : section « CI/CD » ci-dessus.
