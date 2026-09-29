@@ -1537,10 +1537,10 @@
   display: inline-grid;
   flex-shrink: 0;
   vertical-align: -0.12em;
-  width: 1.05em;
-  height: 1.05em;
-  min-width: 14px;
-  min-height: 14px;
+  width: 0.6em;
+  height: 0.6em;
+  min-width: 12px;
+  min-height: 12px;
   place-items: center;
   color: var(--color-accent-red);
   cursor: help;

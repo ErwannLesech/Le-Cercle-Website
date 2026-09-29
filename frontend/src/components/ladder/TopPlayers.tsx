@@ -1,5 +1,4 @@
 import type { CSSProperties, ElementType } from "react";
-import { CertifiedBadge } from "@/components/teams/CertifiedBadge";
 import { Link } from "react-router-dom";
 import { Crown } from "lucide-react";
 import { useI18n } from "@/contexts/AppProviders";
@@ -67,7 +66,6 @@ export function TopPlayers({ accounts }: { accounts: RiotAccount[] }) {
                 </span>
                 <p className="line-clamp-2 font-display text-lg leading-tight sm:text-xl">
                   {player?.handle ?? account.display_name}
-                  {player?.is_approved && <CertifiedBadge className="ml-1.5" />}
                 </p>
               </div>
               <p className="mt-2 truncate text-xs font-semibold tabular-nums text-muted-foreground">
@@ -96,9 +94,8 @@ export function TopPlayers({ accounts }: { accounts: RiotAccount[] }) {
                     )}
                     {account.is_in_game && <span className="player-live" aria-hidden="true" />}
                   </span>
-                  <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium">
-                    <span className="truncate">{player?.handle ?? account.display_name}</span>
-                    {player?.is_approved && <CertifiedBadge />}
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                    {player?.handle ?? account.display_name}
                   </span>
                   <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                     {rank ?? t.teams.unranked} · {account.league_points} {t.lp}

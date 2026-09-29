@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { ChevronDown, Search } from "lucide-react";
 import { RoleGlyph } from "@/components/ladder/RoleGlyph";
 import { TeamBadge } from "@/components/ladder/TeamBadge";
-import { CertifiedBadge } from "@/components/teams/CertifiedBadge";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
 import {
   DropdownMenu,
@@ -334,9 +333,8 @@ export function LadderTable({
                         <div className="min-w-0">
                           {/* Première ligne : le pseudo du joueur rattaché (le même pour tous ses comptes),
                               à défaut le nom du compte ; le Riot ID reste en seconde ligne. */}
-                          <p className={cn("flex items-center gap-1.5 font-semibold", ladderRank.accent)}>
-                            <span className="truncate">{player?.handle ?? account.display_name}</span>
-                            {player?.is_approved && <CertifiedBadge />}
+                          <p className={cn("truncate font-semibold", ladderRank.accent)}>
+                            {player?.handle ?? account.display_name}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">{account.riot_id}</p>
                         </div>

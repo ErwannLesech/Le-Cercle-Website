@@ -314,8 +314,8 @@ avec le client puisque ça s'écarte du DAT signé.
    le même pour tous ses comptes Riot), à défaut le nom du compte ; le Riot ID reste en
    seconde ligne. (2) `players` gagne `is_approved` (faux par défaut, ajout au DAT) :
    coché à la main en administration, il affiche une coche « certifié par Le Cercle »
-   (`CertifiedBadge`, sceau d'encre + infobulle) au classement, sur les médaillons, la
-   fiche joueur et la page Compte — pour distinguer la structure et sa communauté proche
+   (`CertifiedBadge`, sceau d'encre + infobulle) UNIQUEMENT dans la modale de détail du
+   joueur (pas de coche partout ailleurs, retour du 2026-09-29) — pour distinguer la structure et sa communauté proche
    de n'importe qui ayant lié un compte. Ne pas confondre avec `users.is_approved`
    (validation d'un compte du site) ; le joueur ne peut jamais le cocher lui-même.
    (3) Le panneau « Récit » de l'administration (phrase signature, champions, moment
