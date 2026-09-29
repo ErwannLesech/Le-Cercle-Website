@@ -57,6 +57,14 @@ function RecentGames({ matches }: { matches: Match[] }) {
   );
 }
 
+/** Habillage du rang : or (1-3), argent (4-10), bronze (11-20), puis la couleur par défaut. */
+function rankAccentClass(rank: number) {
+  if (rank <= 3) return "text-[var(--color-medal-gold)]";
+  if (rank <= 10) return "text-[var(--color-medal-silver)]";
+  if (rank <= 20) return "text-[var(--color-medal-bronze)]";
+  return "text-muted-foreground";
+}
+
 function SortIndicator({ active, dir }: { active: boolean; dir: SortDir }) {
   return (
     <ChevronDown
@@ -310,7 +318,7 @@ export function LadderTable({
                     }
                     className={cn("ladder-row border-t border-border", clickable && "cursor-pointer hover:bg-secondary/40")}
                   >
-                    <td className="px-3 py-3 font-display text-lg tabular-nums text-muted-foreground">
+                    <td className={cn("px-3 py-3 font-display text-lg tabular-nums", rankAccentClass(rankById.get(account.id) ?? 0))}>
                       {String(rankById.get(account.id) ?? 0).padStart(2, "0")}
                     </td>
                     <td className="px-3 py-3">
