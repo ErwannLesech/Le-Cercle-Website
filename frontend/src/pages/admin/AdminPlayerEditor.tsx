@@ -8,7 +8,7 @@ import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/data/http";
-import { adminCreateAccount, adminUpdateAccount, type RiotAccount } from "@/data/riot";
+import { adminCreateAccount, adminDeleteAccount, adminUpdateAccount, type RiotAccount } from "@/data/riot";
 import {
   adminCreatePlayer,
   adminDeletePlayer,
@@ -305,12 +305,14 @@ export function AdminPlayerEditor() {
       return;
 
     const failures: Record<string, string> = {};
-    // Effacés : détachés, pas supprimés — ils restent au classement sans joueur.
+    // Effacés : supprimés, pas seulement détachés — sinon le compte reste au
+    // classement sans joueur et sans aucun moyen, ensuite, de le retrouver ou
+    // de l'effacer (aucune page d'administration ne liste les comptes orphelins).
     for (const account of current.filter((entry) => !wanted.some((value) => same(value, entry.riot_id)))) {
       try {
-        await adminUpdateAccount(account.id, { player_id: null, is_main: false, is_visible: true });
+        await adminDeleteAccount(account.id);
       } catch (failure) {
-        failures.riot_id_0 = messageOf(failure, `« ${account.riot_id} » n’a pas pu être détaché.`);
+        failures.riot_id_0 = messageOf(failure, `« ${account.riot_id} » n’a pas pu être supprimé.`);
       }
     }
     for (const [index, riotId] of wanted.entries()) {
@@ -695,7 +697,7 @@ export function AdminPlayerEditor() {
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Effacer un Riot ID détache le compte (il reste au classement). Supprimer le joueur supprime ses comptes.
+              Effacer un Riot ID supprime le compte, y compris du classement. Supprimer le joueur supprime ses comptes.
             </p>
             </>
           )}

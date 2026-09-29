@@ -315,6 +315,15 @@ avec le client puisque ça s'écarte du DAT signé.
    sa fiche est un aplat de cette couleur. L'encre (claire/sombre) est calculée
    d'après la luminance du fond (`inkOn`) pour rester lisible dans les deux thèmes.
 
+   Correctif du 2026-09-27 : effacer un Riot ID dans la fiche joueur (admin)
+   supprimait le compte (`riot_accounts.player_id = NULL`) plutôt que de le
+   détacher réellement — il restait donc au classement sans fiche, sans
+   qu'aucune page d'administration permette de le retrouver ni de l'effacer
+   ensuite. Le bouton supprime désormais le compte pour de bon
+   (`AdminPlayerEditor.tsx`, `syncAccounts`). Le modèle (`player_id` nullable,
+   compte de communauté sans fiche) reste inchangé — seul ce point d'entrée,
+   le seul à produire un orphelin, est corrigé.
+
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le
