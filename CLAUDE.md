@@ -48,9 +48,15 @@ avec le client puisque ça s'écarte du DAT signé.
 - Backend : Python + FastAPI
 - Base de données : PostgreSQL
 - Orchestration : Docker Compose (dev et prod)
-- Hébergement cible : VPS (fournisseur non encore choisi — prévoir un
-  déploiement agnostique du provider, pas de dépendance à un service
-  propriétaire type Vercel/Render)
+- Hébergement cible : VPS OVH (déploiement agnostique du provider malgré ce
+  choix : pas de dépendance à un service propriétaire type Vercel/Render).
+  Décision développeur du 2026-09-28, à valider avec le client : PostgreSQL
+  tourne en conteneur sur le VPS (l'offre managée d'OVH envisagée d'abord a
+  été écartée, jugée trop coûteuse — contrepartie : sauvegardes et copie hors
+  du VPS à la charge de l'équipe, cf. `deploy/backup-postgres.sh`), reverse
+  proxy Caddy pour le HTTPS automatique, bot Discord non externalisé (ses
+  commandes passent déjà par l'API HTTP du backend, contrainte n°9 — rien à
+  isoler). Guide pas à pas, y compris les sauvegardes : `docs/deploiement-vps.md`.
 
 ## Pages / modules du Lot 1
 - Accueil
