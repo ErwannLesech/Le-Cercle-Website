@@ -269,6 +269,11 @@ avec le client puisque ça s'écarte du DAT signé.
    (RGPD). Écarts au DAT à valider avec le client : cf. la fin de
    `docs/joueurs-riot.md`.
 
+   Décision développeur du 2026-09-29, à valider avec le client : sous les podiums du
+   classement, un bloc « meilleurs par poste » (`RoleLeaders.tsx`) montre le compte le mieux classé
+   de chaque poste (top → support) ; et la page d'un événement affiche ses phases en onglets
+   (`StageTabs`, `EventDetail.tsx`) au lieu de les empiler.
+
    Décision développeur du 2026-09-23 : `teams` gagne un champ `color` (hex,
    facultatif) — ajout au DAT, à valider avec le client — qui liseré la ligne
    d'une équipe au classement et son bloc au podium. Les 10 participants

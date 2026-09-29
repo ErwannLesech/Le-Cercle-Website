@@ -1,7 +1,8 @@
 import { Link, useParams } from "react-router-dom";
 import { FaTwitch } from "react-icons/fa6";
 import { ArrowLeft, ArrowUpRight, CalendarDays, Gamepad2, MapPin, Trophy } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { EliminationStage, GroupStage } from "@/components/events/Bracket";
 import { Countdown, EventCover, EventWhen, PhaseBadge, TypeBadge } from "@/components/events/EventBits";
 import { RegistrationChip } from "@/components/events/EventCards";
@@ -113,6 +114,65 @@ function InfoBar({ event, prize }: { event: EventDetailData; prize: string | nul
   );
 }
 
+/**
+ * Une phase à la fois (poules, bracket, playoffs…) derrière des onglets de gauche à droite,
+ * dans l'ordre de la compétition, plutôt que toutes empilées. Une phase unique s'affiche seule.
+ */
+function StageTabs({ stages }: { stages: EventDetailData["stages"] }) {
+  const { locale } = useI18n();
+  const [selected, setSelected] = useState(0);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const current = Math.min(selected, stages.length - 1);
+  const stage = stages[current];
+  if (!stage) return null;
+
+  const content = isTableFormat(stage.format) ? <GroupStage stage={stage} /> : <EliminationStage stage={stage} />;
+  if (stages.length === 1) return content;
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const next = (current + step + stages.length) % stages.length;
+    setSelected(next);
+    tabs.current[next]?.focus();
+  }
+
+  return (
+    <div>
+      <div role="tablist" className="flex flex-wrap border-b border-border">
+        {stages.map((item, index) => (
+          <button
+            key={`${item.name}-${index}`}
+            ref={(node) => {
+              tabs.current[index] = node;
+            }}
+            id={`stage-tab-${index}`}
+            type="button"
+            role="tab"
+            aria-selected={index === current}
+            aria-controls="stage-panel"
+            tabIndex={index === current ? 0 : -1}
+            onClick={() => setSelected(index)}
+            onKeyDown={onKeyDown}
+            className={cn(
+              "relative px-4 py-3 font-display text-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              index === current ? "text-primary" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {localizedStageName(item, locale)}
+            {index === current && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-primary" aria-hidden="true" />}
+          </button>
+        ))}
+      </div>
+      <div id="stage-panel" role="tabpanel" aria-labelledby={`stage-tab-${current}`} className="mt-8">
+        <h3 className="sr-only">{localizedStageName(stage, locale)}</h3>
+        {content}
+      </div>
+    </div>
+  );
+}
+
 function EventPage({ event }: { event: EventDetailData }) {
   const { t, locale } = useI18n();
   const content = localizedEventDetail(event, locale);
@@ -204,18 +264,7 @@ function EventPage({ event }: { event: EventDetailData }) {
           if (key === "bracket")
             return (
               <Section key={key} id={key} title={label[key]} action={bracketLink}>
-                <div className="space-y-12">
-                  {event.stages
-                    .filter((stage) => stage.matches.length > 0 || stage.standings.length > 0)
-                    .map((stage, index) => (
-                      <div key={`${stage.name}-${index}`}>
-                        {event.stages.length > 1 && (
-                          <h3 className="mb-5 font-display text-2xl">{localizedStageName(stage, locale)}</h3>
-                        )}
-                        {isTableFormat(stage.format) ? <GroupStage stage={stage} /> : <EliminationStage stage={stage} />}
-                      </div>
-                    ))}
-                </div>
+                <StageTabs stages={event.stages.filter((stage) => stage.matches.length > 0 || stage.standings.length > 0)} />
               </Section>
             );
           if (key === "results")
