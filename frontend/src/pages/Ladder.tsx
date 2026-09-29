@@ -3,6 +3,7 @@ import { BrushUnderline } from "@/components/ink/Ink";
 import { LadderFreshness } from "@/components/ladder/LadderFreshness";
 import { LadderTable } from "@/components/ladder/LadderTable";
 import { LiveTiles } from "@/components/ladder/LiveTiles";
+import { RoleLeaders } from "@/components/ladder/RoleLeaders";
 import { TeamPodium } from "@/components/ladder/TeamPodium";
 import { TopPlayers } from "@/components/ladder/TopPlayers";
 import { Button } from "@/components/ui/button";
@@ -106,10 +107,13 @@ export function Ladder() {
             <div className="mt-8">
               {tab === "ladder" && <LadderTable accounts={accounts} onOpenLive={openLive} />}
               {tab === "podium" && (
-                <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-                  {standings && <TeamPodium standings={standings} />}
-                  <TopPlayers accounts={accounts} />
-                </div>
+                <>
+                  <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+                    {standings && <TeamPodium standings={standings} />}
+                    <TopPlayers accounts={accounts} />
+                  </div>
+                  <RoleLeaders accounts={accounts} />
+                </>
               )}
               {tab === "live" && <LiveTiles games={games ?? []} />}
             </div>
