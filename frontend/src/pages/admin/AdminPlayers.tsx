@@ -1,3 +1,4 @@
+import { CertifiedBadge } from "@/components/teams/CertifiedBadge";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
@@ -160,6 +161,7 @@ export function AdminPlayers() {
                     {player.team_name && <span>{player.team_name}</span>}
                     {!player.team_name && player.is_global_staff && <span className="status-chip">Staff global</span>}
                     {!player.team_name && !player.is_global_staff && <span className="status-chip">Communauté</span>}
+                    {player.is_approved && <CertifiedBadge />}
                     {player.is_substitute && <span className="status-chip">Remplaçant</span>}
                     {!player.is_visible && <span className="status-chip">Masqué</span>}
                     {account ? <span>{account.riot_id}</span> : <span className="status-chip">Sans compte Riot</span>}

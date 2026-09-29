@@ -203,21 +203,17 @@ class TeamIn(BaseModel):
 # --- Joueurs ----------------------------------------------------------------
 
 
-class PlayerIn(BaseModel):
-    """Fiche joueur ou staff saisie par un administrateur."""
+class PlayerStoryIn(BaseModel):
+    """
+    Le récit d'une fiche joueur : phrase signature, champions fétiches, moment marquant,
+    arrivée au Cercle, réseaux. TOUT est facultatif — une fiche sans rien de tout cela reste
+    complète à l'affichage.
 
-    handle: str = Field(max_length=60)
-    # None = joueur sans équipe (staff, joueur en pause).
-    team_id: UUID | None = None
-    position: Position = "other"
-    is_substitute: bool = False
-    avatar_url: str | None = Field(default=None, max_length=500)
-    # Code pays ISO 3166-1 alpha-2 (« fr »), pour le drapeau.
-    country: str | None = Field(default=None, max_length=2)
-    description: str | None = Field(default=None, max_length=500)
-    description_en: str | None = Field(default=None, max_length=500)
-    # Récit : phrase signature, champions fétiches, moment marquant, arrivée au Cercle.
-    # TOUT est facultatif — une fiche sans rien de tout cela reste complète à l'affichage.
+    C'est aussi ce qu'un joueur modifie lui-même depuis sa page Compte (panneau « Récit » de
+    l'administration, décision développeur du 2026-09-29) : équipe, poste, visibilité et
+    certification restent réservés à l'administration (`PlayerIn`).
+    """
+
     quote: str | None = Field(default=None, max_length=200)
     quote_en: str | None = Field(default=None, max_length=200)
     signature_champions: list[str] = Field(
@@ -228,39 +224,12 @@ class PlayerIn(BaseModel):
     arrival: str | None = Field(default=None, max_length=300)
     arrival_en: str | None = Field(default=None, max_length=300)
     socials: dict[PlayerSocialNetwork, str] = Field(default_factory=dict)
-    # Compte Discord de la personne, s'il est connu (aucune obligation).
-    discord_id: str | None = Field(default=None, max_length=20)
-    joined_on: date | None = None
-    sort_order: int = Field(default=0, ge=-10_000, le=10_000)
-    is_visible: bool = True
-    # Staff global sans équipe (head coach, manager général, recruteur…), coché à la main :
-    # seuls ces joueurs sans équipe apparaissent dans la section « sans équipe » de la page
-    # publique Équipes. Un joueur communauté (créé par le bot Discord du classement) reste
-    # à false par défaut.
-    is_global_staff: bool = False
-
-    @field_validator("handle")
-    @classmethod
-    def _handle(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("le pseudo est obligatoire")
-        return value
 
     @field_validator(
-        "description",
-        "description_en",
-        "quote",
-        "quote_en",
-        "highlight",
-        "highlight_en",
-        "arrival",
-        "arrival_en",
-        "discord_id",
-        mode="before",
+        "quote", "quote_en", "highlight", "highlight_en", "arrival", "arrival_en", mode="before"
     )
     @classmethod
-    def _optional_text(cls, value: str | None) -> str | None:
+    def _story_text(cls, value: str | None) -> str | None:
         return clean(value)
 
     @field_validator("signature_champions", mode="before")
@@ -281,6 +250,65 @@ class PlayerIn(BaseModel):
                 result.append(label)
         return result
 
+    @field_validator("socials")
+    @classmethod
+    def _socials(cls, value: dict[str, str]) -> dict[str, str]:
+        result: dict[str, str] = {}
+        for network in PLAYER_SOCIAL_NETWORKS:  # ordre stable, quel que soit celui de la saisie
+            try:
+                link = http_url(value.get(network))
+            except ValueError:
+                raise ValueError(f"{network} : doit être une adresse http(s) valide") from None
+            if link:
+                result[network] = link
+        return result
+
+
+class PlayerIn(PlayerStoryIn):
+    """Fiche joueur ou staff saisie par un administrateur."""
+
+    handle: str = Field(max_length=60)
+    # None = joueur sans équipe (staff, joueur en pause).
+    team_id: UUID | None = None
+    position: Position = "other"
+    is_substitute: bool = False
+    avatar_url: str | None = Field(default=None, max_length=500)
+    # Code pays ISO 3166-1 alpha-2 (« fr »), pour le drapeau.
+    country: str | None = Field(default=None, max_length=2)
+    description: str | None = Field(default=None, max_length=500)
+    description_en: str | None = Field(default=None, max_length=500)
+    # Compte Discord de la personne, s'il est connu (aucune obligation).
+    discord_id: str | None = Field(default=None, max_length=20)
+    joined_on: date | None = None
+    sort_order: int = Field(default=0, ge=-10_000, le=10_000)
+    is_visible: bool = True
+    # Staff global sans équipe (head coach, manager général, recruteur…), coché à la main :
+    # seuls ces joueurs sans équipe apparaissent dans la section « sans équipe » de la page
+    # publique Équipes. Un joueur communauté (créé par le bot Discord du classement) reste
+    # à false par défaut.
+    is_global_staff: bool = False
+    # Certifié par le Cercle (coche « à la Twitter » sur la fiche publique). Faux par défaut :
+    # seul un administrateur le coche, jamais le joueur lui-même.
+    is_approved: bool = False
+
+    @field_validator("handle")
+    @classmethod
+    def _handle(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("le pseudo est obligatoire")
+        return value
+
+    @field_validator(
+        "description",
+        "description_en",
+        "discord_id",
+        mode="before",
+    )
+    @classmethod
+    def _optional_text(cls, value: str | None) -> str | None:
+        return clean(value)
+
     @field_validator("avatar_url", mode="before")
     @classmethod
     def _optional_avatar(cls, value: str | None) -> str | None:
@@ -295,19 +323,6 @@ class PlayerIn(BaseModel):
         if not COUNTRY_CODE.fullmatch(value):
             raise ValueError("code pays sur 2 lettres (ex. « fr »)")
         return value.lower()
-
-    @field_validator("socials")
-    @classmethod
-    def _socials(cls, value: dict[str, str]) -> dict[str, str]:
-        result: dict[str, str] = {}
-        for network in PLAYER_SOCIAL_NETWORKS:  # ordre stable, quel que soit celui de la saisie
-            try:
-                link = http_url(value.get(network))
-            except ValueError:
-                raise ValueError(f"{network} : doit être une adresse http(s) valide") from None
-            if link:
-                result[network] = link
-        return result
 
 
 # --- Affichage --------------------------------------------------------------
@@ -353,6 +368,7 @@ def _player_fields(row: dict[str, Any]) -> dict[str, Any]:
         "joined_on": row["joined_on"],
         "team_id": row["team_id"],
         "team_name": row.get("team_name"),
+        "is_approved": row["is_approved"],
     }
 
 
@@ -381,6 +397,8 @@ class PlayerOut(BaseModel):
     joined_on: date | None
     team_id: UUID | None
     team_name: str | None
+    # Certifié par le Cercle : la coche de la fiche publique.
+    is_approved: bool
     # Comptes Riot visibles du joueur, compte principal en premier : le premier
     # élément porte le rang à afficher sur sa fiche. Vide pour un membre du staff.
     accounts: list[RiotAccountOut]

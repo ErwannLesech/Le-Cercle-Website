@@ -2,6 +2,7 @@ import { useState, type ComponentType, type ReactNode } from "react";
 import { FaDiscord, FaInstagram, FaTiktok, FaTwitch, FaXTwitter, FaYoutube } from "react-icons/fa6";
 import { Globe, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CertifiedBadge } from "@/components/teams/CertifiedBadge";
 import { Flag } from "@/components/teams/Flag";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
 import { useI18n } from "@/contexts/AppProviders";
@@ -114,6 +115,22 @@ function ChampionChip({ label, iconUrl }: { label: string; iconUrl: string | nul
   );
 }
 
+/** Icône d'invocateur du compte Riot, la preuve que le compte a bien été retrouvé chez Riot. */
+function SummonerIcon({ url }: { url: string | null }) {
+  const [failed, setFailed] = useState(false);
+  if (!url || failed) return null;
+  return (
+    <img
+      src={url}
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="size-10 shrink-0 rounded-full border border-border bg-secondary object-cover"
+    />
+  );
+}
+
 /**
  * Un compte de jeu : identité, puis SoloQ et Flex en parallèle. Réutilisé par l'onglet
  * Compte, avec `onRemove` en plus (bouton corbeille) — absent sur la fiche publique.
@@ -131,7 +148,15 @@ export function AccountRow({
   return (
     <li className="account-row">
       <div className="flex items-center gap-3">
-        <p className="min-w-0 flex-1 truncate text-sm font-medium">{account.riot_id}</p>
+        <SummonerIcon url={account.profile_icon_url} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{account.riot_id}</p>
+          {account.summoner_level != null && (
+            <p className="text-[11px] tabular-nums text-muted-foreground">
+              {t.teams.level.replace("%s", String(account.summoner_level))}
+            </p>
+          )}
+        </div>
         {account.is_in_game && <span className="status-chip status-open shrink-0">{t.teams.inGame}</span>}
         {onRemove && (
           <button
@@ -194,6 +219,7 @@ export function PlayerPanel({ player, onClose }: { player: Player | null; onClos
             <div className="min-w-0">
               <DialogTitle className="font-display flex items-center gap-2.5 text-3xl leading-none">
                 {player.handle}
+                {player.is_approved && <CertifiedBadge />}
                 <Flag country={player.country} className="h-4 w-auto rounded-[2px]" />
               </DialogTitle>
               <DialogDescription className="mt-1.5 text-xs uppercase tracking-[.12em]">{identity}</DialogDescription>

@@ -212,6 +212,56 @@ def test_mon_joueur_retrouve_par_discord_id(
     assert client.get("/api/players/me").json() is None
 
 
+def test_joueur_non_certifie_par_defaut_puis_certifie_par_l_admin(admin: TestClient) -> None:
+    """`is_approved` : faux par défaut, coché à la main, exposé publiquement."""
+    player = create_player(admin, handle="R-One")
+    assert player["is_approved"] is False
+
+    updated = admin.put(
+        f"/api/admin/players/{player['id']}", json={"handle": "R-One", "is_approved": True}
+    )
+    assert updated.status_code == 200
+    assert updated.json()["is_approved"] is True
+    assert admin.get("/api/players").json()[0]["is_approved"] is True
+
+
+def test_joueur_modifie_son_recit_sans_toucher_au_reste(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`PUT /api/players/me/story` : récit seul, jamais équipe ni certification."""
+    assert client.put("/api/players/me/story", json={}).status_code == 401
+
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    create_player(client, handle="R-One", discord_id=MEMBER_ID, position="mid")
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")  # Discord sans fiche
+    assert client.put("/api/players/me/story", json={}).status_code == 404
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, MEMBER_ID, "R-One (Discord)")
+    response = client.put(
+        "/api/players/me/story",
+        json={
+            "quote": "  Focus  ",
+            "signature_champions": ["lee sin", "Lee Sin", "Viego"],
+            "socials": {"twitch": "https://www.twitch.tv/rone"},
+            "is_approved": True,  # ignoré : pas un champ du récit
+            "position": "top",  # idem
+        },
+    )
+    assert response.status_code == 200, response.text
+    mine = response.json()
+    assert mine["quote"] == "Focus"
+    assert [c["label"] for c in mine["signature_champions"]] == ["lee sin", "Viego"]
+    assert mine["socials"] == {"twitch": "https://www.twitch.tv/rone"}
+    assert mine["is_approved"] is False
+    assert mine["position"] == "mid"
+
+    invalid = client.put("/api/players/me/story", json={"socials": {"x": "pas-une-url"}})
+    assert invalid.status_code == 422
+
+
 def test_fiche_d_equipe_par_adresse(admin: TestClient) -> None:
     team = create_team(admin, name="Le Cercle Académie")
     create_player(admin, team_id=team["id"])

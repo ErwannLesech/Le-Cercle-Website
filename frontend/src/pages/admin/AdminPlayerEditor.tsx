@@ -91,6 +91,7 @@ type Form = {
   sort_order: string;
   is_visible: boolean;
   is_global_staff: boolean;
+  is_approved: boolean;
 };
 
 const LIMITS = { handle: 60, description: 500, quote: 200, story: 300, champion: 24 };
@@ -133,6 +134,7 @@ const blank = (): Form => ({
   sort_order: "0",
   is_visible: true,
   is_global_staff: false,
+  is_approved: false,
 });
 
 const fromPlayer = (player: PlayerAdmin): Form => ({
@@ -159,6 +161,7 @@ const fromPlayer = (player: PlayerAdmin): Form => ({
   sort_order: String(player.sort_order),
   is_visible: player.is_visible,
   is_global_staff: player.is_global_staff,
+  is_approved: player.is_approved,
 });
 
 /** Réseaux renseignés seulement (les champs vides sont ignorés). */
@@ -190,6 +193,7 @@ function toInput(form: Form): PlayerInput {
     sort_order: Number(form.sort_order.trim() || "0"),
     is_visible: form.is_visible,
     is_global_staff: form.is_global_staff,
+    is_approved: form.is_approved,
   };
 }
 
@@ -781,6 +785,21 @@ export function AdminPlayerEditor() {
             Sans équipe, seuls les joueurs cochés ici (head coach, manager général, recruteur…)
             apparaissent sur la page publique Équipes. Un joueur du classement communauté
             (ajouté via le bot Discord) reste décoché : géré ici, sans être public.
+          </p>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={form.is_approved}
+              onChange={(e) => update("is_approved", e.target.checked)}
+              className="size-4 accent-[var(--primary)]"
+            />
+            Certifié par Le Cercle
+          </label>
+          <p className="-mt-4 text-xs text-muted-foreground">
+            Affiche une coche à côté du pseudo (classement, équipes, fiche) pour distinguer les
+            joueurs du Cercle et de sa communauté proche de n’importe qui ayant lié un compte.
+            Décoché par défaut ; le joueur ne peut pas le cocher lui-même.
           </p>
 
           {!isNew && (

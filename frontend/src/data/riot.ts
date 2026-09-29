@@ -70,6 +70,8 @@ export type AccountPlayer = {
   position: string;
   position_icon_url: string | null;
   avatar_url: string | null;
+  /** Certifié par le Cercle (coche à côté du pseudo). */
+  is_approved: boolean;
   team_id: string | null;
   team_slug: string | null;
   team_name: string | null;

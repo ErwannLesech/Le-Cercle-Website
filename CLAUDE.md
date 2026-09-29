@@ -309,6 +309,22 @@ avec le client puisque ça s'écarte du DAT signé.
    qu'un administrateur a rattaché à la main (`source = 'admin'`) n'est
    jamais retirable depuis cette page. Détail : `docs/discord-classement.md`.
 
+   Décision développeur du 2026-09-29, à valider avec le client : (1) au classement,
+   la première ligne d'un compte est le pseudo du JOUEUR rattaché (`players.handle`,
+   le même pour tous ses comptes Riot), à défaut le nom du compte ; le Riot ID reste en
+   seconde ligne. (2) `players` gagne `is_approved` (faux par défaut, ajout au DAT) :
+   coché à la main en administration, il affiche une coche « certifié par Le Cercle »
+   (`CertifiedBadge`, sceau d'encre + infobulle) au classement, sur les médaillons, la
+   fiche joueur et la page Compte — pour distinguer la structure et sa communauté proche
+   de n'importe qui ayant lié un compte. Ne pas confondre avec `users.is_approved`
+   (validation d'un compte du site) ; le joueur ne peut jamais le cocher lui-même.
+   (3) Le panneau « Récit » de l'administration (phrase signature, champions, moment
+   marquant, arrivée, réseaux) est modifiable par le joueur lui-même depuis `/compte`
+   (`PUT /api/players/me/story`, `PlayerStoryIn`, retrouvé par `discord_id`) ; rien
+   d'autre n'est ouvert (équipe, poste, visibilité, certification restent admin).
+   (4) L'icône d'invocateur et le niveau de chaque compte Riot s'affichent sur la
+   page Compte et la fiche joueur (déjà récupérés par la synchronisation Riot).
+
    Décision développeur du 2026-09-23, à valider avec le client : sans logo,
    une équipe est représentée par la lettre grecque de son nom (`greekLetterOf`,
    `frontend/src/lib/teamStyle.ts`) sur sa couleur ; sans bandeau, l'en-tête de

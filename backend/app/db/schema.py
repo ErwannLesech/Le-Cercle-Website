@@ -137,6 +137,11 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # docs/discord-classement.md) reste à false : géré en administration, jamais public
         # tant qu'un administrateur ne l'a pas explicitement coché ou rattaché à une équipe.
         ("is_global_staff", "boolean NOT NULL DEFAULT false"),
+        # « Certifié par le Cercle » (décision développeur du 2026-09-29) : coché à la main en
+        # administration pour distinguer les joueurs de la structure et de la communauté proche
+        # de n'importe qui ayant lié un compte (bot, page Compte). Faux par défaut ; ne pas
+        # confondre avec `users.is_approved` (validation d'un COMPTE du site).
+        ("is_approved", "boolean NOT NULL DEFAULT false"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),

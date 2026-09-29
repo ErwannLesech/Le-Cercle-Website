@@ -18,7 +18,7 @@ import psycopg
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
-from app.models.player import PLAYER_POSITIONS, MilestoneIn, PlayerIn, TeamIn
+from app.models.player import PLAYER_POSITIONS, MilestoneIn, PlayerIn, PlayerStoryIn, TeamIn
 from app.services.posts import candidate_slug, slugify
 
 MAX_SLUG_ATTEMPTS = 20
@@ -36,7 +36,7 @@ SELECT_PLAYER = """
     SELECT p.id, p.team_id, p.discord_id, p.handle, p.position, p.is_substitute, p.avatar_url,
            p.country, p.description, p.description_en, p.quote, p.quote_en,
            p.signature_champions, p.highlight, p.highlight_en, p.arrival, p.arrival_en,
-           p.socials, p.joined_on, p.sort_order, p.is_visible, p.is_global_staff, p.created_at,
+           p.socials, p.joined_on, p.sort_order, p.is_visible, p.is_global_staff, p.is_approved, p.created_at,
            t.name AS team_name
     FROM players p
     LEFT JOIN teams t ON t.id = p.team_id
@@ -279,12 +279,13 @@ def create_player(conn: psycopg.Connection, data: PlayerIn) -> dict[str, Any]:
         INSERT INTO players (team_id, discord_id, handle, position, is_substitute, avatar_url,
                              country, description, description_en, quote, quote_en,
                              signature_champions, highlight, highlight_en, arrival, arrival_en,
-                             socials, joined_on, sort_order, is_visible, is_global_staff)
+                             socials, joined_on, sort_order, is_visible, is_global_staff,
+                             is_approved)
         VALUES (%(team_id)s, %(discord_id)s, %(handle)s, %(position)s, %(is_substitute)s,
                 %(avatar_url)s, %(country)s, %(description)s, %(description_en)s, %(quote)s,
                 %(quote_en)s, %(signature_champions)s, %(highlight)s, %(highlight_en)s,
                 %(arrival)s, %(arrival_en)s, %(socials)s, %(joined_on)s, %(sort_order)s,
-                %(is_visible)s, %(is_global_staff)s)
+                %(is_visible)s, %(is_global_staff)s, %(is_approved)s)
         RETURNING id
         """,
         _player_fields(data),
@@ -310,11 +311,40 @@ def update_player(
             highlight_en = %(highlight_en)s, arrival = %(arrival)s, arrival_en = %(arrival_en)s,
             socials = %(socials)s, joined_on = %(joined_on)s,
             sort_order = %(sort_order)s, is_visible = %(is_visible)s,
-            is_global_staff = %(is_global_staff)s, updated_at = now()
+            is_global_staff = %(is_global_staff)s, is_approved = %(is_approved)s,
+            updated_at = now()
         WHERE id = %(id)s
         RETURNING id
         """,
         {**_player_fields(data), "id": player_id},
+    ).fetchone()
+    conn.commit()
+    return get_player(conn, row["id"]) if row else None
+
+
+def update_player_story(
+    conn: psycopg.Connection, player_id: UUID, data: PlayerStoryIn
+) -> dict[str, Any] | None:
+    """
+    Le récit seul (page Compte, par le joueur lui-même) : aucune autre colonne n'est
+    touchée, donc ni équipe, ni visibilité, ni certification.
+    """
+    row = conn.execute(
+        """
+        UPDATE players
+        SET quote = %(quote)s, quote_en = %(quote_en)s,
+            signature_champions = %(signature_champions)s, highlight = %(highlight)s,
+            highlight_en = %(highlight_en)s, arrival = %(arrival)s, arrival_en = %(arrival_en)s,
+            socials = %(socials)s, updated_at = now()
+        WHERE id = %(id)s
+        RETURNING id
+        """,
+        {
+            **data.model_dump(),
+            "socials": Jsonb(data.socials),
+            "signature_champions": Jsonb(data.signature_champions),
+            "id": player_id,
+        },
     ).fetchone()
     conn.commit()
     return get_player(conn, row["id"]) if row else None

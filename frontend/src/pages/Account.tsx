@@ -5,6 +5,8 @@ import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { inputClass } from "@/components/admin/Field";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline, Enso } from "@/components/ink/Ink";
+import { MyStoryForm } from "@/components/account/MyStoryForm";
+import { CertifiedBadge } from "@/components/teams/CertifiedBadge";
 import { AccountRow } from "@/components/teams/PlayerPanel";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
 import { Flag } from "@/components/teams/Flag";
@@ -212,6 +214,7 @@ function MyPlayer() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="font-display text-2xl leading-none">{player.handle}</span>
+          {player.is_approved && <CertifiedBadge className="text-xl" />}
           <Flag country={player.country} className="h-4 w-auto rounded-[2px]" />
         </div>
         <span className="text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">
@@ -232,6 +235,8 @@ function MyPlayer() {
       {linkForm}
 
       <p className="mt-5 text-xs text-muted-foreground">{t.accountPage.discordHint}</p>
+
+      <MyStoryForm player={player} onSaved={setPlayer} />
 
       <ConfirmDelete
         title={toRemove?.riot_id ?? null}

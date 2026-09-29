@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { CertifiedBadge } from "@/components/teams/CertifiedBadge";
 import { Flag } from "@/components/teams/Flag";
 import { useI18n } from "@/contexts/AppProviders";
 import { mainAccount, type Player, type Position } from "@/data/teams";
@@ -83,7 +84,10 @@ export function PlayerMedallion({
         {account?.is_in_game && <span className="player-live" aria-hidden="true" />}
       </span>
       <span className="player-position">{positionLabel(player.position, t.teams.positions)}</span>
-      <span className="player-handle font-display">{player.handle}</span>
+      <span className="player-handle font-display">
+        {player.handle}
+        {player.is_approved && <CertifiedBadge className="ml-1" />}
+      </span>
       <span className="player-meta">
         <Flag country={player.country} />
         {rank ?? (account ? t.teams.unranked : null)}

@@ -47,6 +47,7 @@ def player_row(**overrides: object) -> dict:
         "joined_on": date(2026, 1, 15),
         "sort_order": 0,
         "is_visible": True,
+        "is_approved": False,
         "created_at": NOW,
     }
     return {**row, **overrides}
@@ -262,3 +263,9 @@ def test_natures_de_jalon_alignees_sur_la_base() -> None:
 def test_twitch_fait_partie_des_reseaux_d_un_joueur() -> None:
     """Contrairement aux créateurs, dont la chaîne Twitch est une colonne à part."""
     assert "twitch" in PLAYER_SOCIAL_NETWORKS
+
+
+def test_joueur_non_certifie_par_defaut() -> None:
+    assert PlayerIn(handle="R-One").is_approved is False
+    assert PlayerOut.from_row(player_row(), []).is_approved is False
+    assert PlayerOut.from_row(player_row(is_approved=True), []).is_approved is True

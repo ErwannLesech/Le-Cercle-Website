@@ -15,7 +15,15 @@ from fastapi import APIRouter, HTTPException, Response, status
 
 from app.api.deps import AdminUser, Conn, CurrentUser
 from app.core.config import settings
-from app.models.player import PlayerAdmin, PlayerIn, PlayerOut, TeamAdmin, TeamIn, TeamOut
+from app.models.player import (
+    PlayerAdmin,
+    PlayerIn,
+    PlayerOut,
+    PlayerStoryIn,
+    TeamAdmin,
+    TeamIn,
+    TeamOut,
+)
 from app.models.riot import RiotAccountIn, RiotIdIn
 from app.services import riot_accounts, riot_api, riot_queue, riot_refresh, teams
 
@@ -134,6 +142,22 @@ def _my_player_out(conn: psycopg.Connection, player_id: UUID) -> PlayerOut:
     accounts = riot_accounts.list_for_player(conn, player_id, visible_only=False)
     ranks = riot_accounts.ranks_for_accounts(conn, [account["id"] for account in accounts])
     return PlayerOut.from_row(row, accounts, ranks)
+
+
+@public_router.put("/players/me/story")
+def update_my_story(data: PlayerStoryIn, user: CurrentUser, conn: Conn) -> PlayerOut:
+    """
+    Le récit du joueur (phrase signature, champions, moment marquant, arrivée, réseaux),
+    modifié par la personne connectée depuis sa page Compte : le panneau « Récit » de
+    l'administration, retrouvé par `discord_id`. Rien d'autre n'est modifiable ici
+    (équipe, poste, visibilité, certification : administration seulement).
+    """
+    me = _require_login(user)
+    player = teams.get_player_by_discord(conn, me["discord_id"])
+    if player is None:
+        raise _player_not_found()
+    teams.update_player_story(conn, player["id"], data)
+    return _my_player_out(conn, player["id"])
 
 
 @public_router.post("/players/me/riot-accounts", status_code=status.HTTP_201_CREATED)

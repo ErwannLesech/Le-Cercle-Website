@@ -277,6 +277,8 @@ class AccountPlayer(BaseModel):
     position: str
     position_icon_url: str | None
     avatar_url: str | None
+    # Certifié par le Cercle (`players.is_approved`) : la coche à côté du pseudo.
+    is_approved: bool
     team_id: UUID | None
     team_slug: str | None
     team_name: str | None
@@ -292,6 +294,7 @@ class AccountPlayer(BaseModel):
             position=row["player_position"],
             position_icon_url=riot_assets.position_icon_url(row["player_position"]),
             avatar_url=row["player_avatar_url"],
+            is_approved=row["player_is_approved"],
             team_id=row["team_id"],
             team_slug=row["team_slug"],
             team_name=row["team_name"],

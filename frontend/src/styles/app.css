@@ -1529,3 +1529,72 @@
 .honour-place[data-place="3"] {
   --medal: var(--color-medal-bronze);
 }
+
+/* Coche « certifié par Le Cercle » : sceau d'encre (cercle rouge, trait de pinceau blanc).
+   L'infobulle est en CSS pour suivre aussi le focus clavier. */
+.certified-badge {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  vertical-align: -0.12em;
+  width: 1.05em;
+  height: 1.05em;
+  min-width: 14px;
+  min-height: 14px;
+  place-items: center;
+  color: var(--color-accent-red);
+  cursor: help;
+}
+.certified-badge svg {
+  width: 100%;
+  height: 100%;
+}
+.certified-badge circle {
+  fill: currentColor;
+}
+.certified-badge path {
+  fill: none;
+  stroke: var(--background);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.certified-badge::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  z-index: 30;
+  transform: translate(-50%, 0.25rem);
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--foreground);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans, inherit);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.2;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+.certified-badge:hover::after,
+.certified-badge:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.certified-badge:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .certified-badge::after {
+    transition: none;
+  }
+}

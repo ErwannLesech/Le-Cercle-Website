@@ -53,6 +53,7 @@ def account_row(**overrides: object) -> dict:
         "player_handle": None,
         "player_position": None,
         "player_avatar_url": None,
+        "player_is_approved": False,
         "team_id": None,
         "team_name": None,
     }
