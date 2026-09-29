@@ -5,6 +5,7 @@ import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { inputClass } from "@/components/admin/Field";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline, Enso } from "@/components/ink/Ink";
+import { MyStoryForm } from "@/components/account/MyStoryForm";
 import { AccountRow } from "@/components/teams/PlayerPanel";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
 import { Flag } from "@/components/teams/Flag";
@@ -232,6 +233,8 @@ function MyPlayer() {
       {linkForm}
 
       <p className="mt-5 text-xs text-muted-foreground">{t.accountPage.discordHint}</p>
+
+      <MyStoryForm player={player} onSaved={setPlayer} />
 
       <ConfirmDelete
         title={toRemove?.riot_id ?? null}

@@ -116,6 +116,8 @@ export type Player = {
   joined_on: string | null;
   team_id: string | null;
   team_name: string | null;
+  /** Certifié par le Cercle : cochée à la main en administration, jamais par le joueur. */
+  is_approved: boolean;
   /** Comptes Riot visibles, compte principal en tête (vide pour le staff). */
   accounts: RiotAccount[];
 };
@@ -307,6 +309,13 @@ export const fetchMyPlayer = () => api<Player | null>("/api/players/me");
  */
 export const linkMyAccount = (riotId: string) =>
   api<Player>("/api/players/me/riot-accounts", { method: "POST", json: { riot_id: riotId } });
+/** Ce qu'un joueur modifie lui-même : le panneau « Récit » de l'administration. */
+export type PlayerStoryInput = Pick<
+  PlayerInput,
+  "quote" | "quote_en" | "signature_champions" | "highlight" | "highlight_en" | "arrival" | "arrival_en" | "socials"
+>;
+export const updateMyStory = (input: PlayerStoryInput) =>
+  api<Player>("/api/players/me/story", { method: "PUT", json: input });
 export const unlinkMyAccount = (accountId: string) =>
   api<void>(`/api/players/me/riot-accounts/${accountId}`, { method: "DELETE" });
 

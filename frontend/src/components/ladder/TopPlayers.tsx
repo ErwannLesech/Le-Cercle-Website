@@ -64,7 +64,9 @@ export function TopPlayers({ accounts }: { accounts: RiotAccount[] }) {
                   )}
                   {account.is_in_game && <span className="player-live" aria-hidden="true" />}
                 </span>
-                <p className="line-clamp-2 font-display text-lg leading-tight sm:text-xl">{account.display_name}</p>
+                <p className="line-clamp-2 font-display text-lg leading-tight sm:text-xl">
+                  {player?.handle ?? account.display_name}
+                </p>
               </div>
               <p className="mt-2 truncate text-xs font-semibold tabular-nums text-muted-foreground">
                 {rank ?? t.teams.unranked} · {account.league_points} {t.lp}
@@ -92,7 +94,9 @@ export function TopPlayers({ accounts }: { accounts: RiotAccount[] }) {
                     )}
                     {account.is_in_game && <span className="player-live" aria-hidden="true" />}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{account.display_name}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                    {player?.handle ?? account.display_name}
+                  </span>
                   <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                     {rank ?? t.teams.unranked} · {account.league_points} {t.lp}
                   </span>

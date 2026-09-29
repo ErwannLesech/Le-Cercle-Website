@@ -331,7 +331,11 @@ export function LadderTable({
                           )}
                         </span>
                         <div className="min-w-0">
-                          <p className={cn("truncate font-semibold", ladderRank.accent)}>{account.display_name}</p>
+                          {/* Première ligne : le pseudo du joueur rattaché (le même pour tous ses comptes),
+                              à défaut le nom du compte ; le Riot ID reste en seconde ligne. */}
+                          <p className={cn("truncate font-semibold", ladderRank.accent)}>
+                            {player?.handle ?? account.display_name}
+                          </p>
                           <p className="truncate text-xs text-muted-foreground">{account.riot_id}</p>
                         </div>
                         {account.is_in_game && (

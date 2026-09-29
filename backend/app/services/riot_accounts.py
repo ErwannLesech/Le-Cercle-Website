@@ -27,7 +27,8 @@ SELECT_ACCOUNT = """
            a.live_started_at, a.live_checked_at, a.identity_refreshed_at, a.matches_refreshed_at,
            a.last_match_at, a.refreshed_at, a.refresh_error, a.created_at,
            p.handle AS player_handle, p.position AS player_position,
-           p.avatar_url AS player_avatar_url, p.team_id, t.slug AS team_slug, t.name AS team_name,
+           p.avatar_url AS player_avatar_url, p.is_approved AS player_is_approved,
+           p.team_id, t.slug AS team_slug, t.name AS team_name,
            t.color AS team_color
     FROM riot_accounts a
     LEFT JOIN players p ON p.id = a.player_id
@@ -304,7 +305,8 @@ def live_games(conn: psycopg.Connection) -> list[dict[str, Any]]:
         SELECT a.id AS account_id, a.display_name, a.game_name, a.tag_line, a.platform,
                a.profile_icon_id, a.tier, a.division, a.league_points, a.player_id,
                p.handle AS player_handle, p.position AS player_position,
-               p.avatar_url AS player_avatar_url, t.id AS team_id, t.slug AS team_slug,
+               p.avatar_url AS player_avatar_url, p.is_approved AS player_is_approved,
+               t.id AS team_id, t.slug AS team_slug,
                t.name AS team_name, t.color AS team_color,
                g.game_id, g.queue_id, g.started_at, g.bans, g.participants, g.checked_at
         FROM riot_accounts a
