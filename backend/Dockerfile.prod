@@ -1,0 +1,20 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY pyproject.toml ./
+RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -e .
+
+COPY . .
+
+RUN useradd --create-home --uid 1000 app \
+    && mkdir -p /app/uploads \
+    && chown -R app:app /app
+USER app
+
+# Un seul processus, jamais --workers ni --reload : le limiteur Riot et le
+# verrou anti-rafraîchissement simultané (CLAUDE.md, contrainte n°1) vivent en
+# mémoire dans ce process. --forwarded-allow-ips=* : sans risque, ce port
+# n'est jamais exposé hors du réseau Docker (cf. docker-compose.prod.yml),
+# seul le reverse proxy interne peut l'appeler.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--forwarded-allow-ips=*"]

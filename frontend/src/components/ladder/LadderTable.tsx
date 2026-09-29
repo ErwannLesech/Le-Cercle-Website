@@ -57,6 +57,14 @@ function RecentGames({ matches }: { matches: Match[] }) {
   );
 }
 
+/** Habillage du rang : or (1-3), rouge vif (4-10), bronze (11-20), puis la couleur par défaut. */
+function rankAccentClass(rank: number) {
+  if (rank <= 3) return "text-[var(--color-medal-gold)]";
+  if (rank <= 10) return "text-[var(--color-rank-crimson)]";
+  if (rank <= 20) return "text-[var(--color-medal-bronze)]";
+  return "";
+}
+
 function SortIndicator({ active, dir }: { active: boolean; dir: SortDir }) {
   return (
     <ChevronDown
@@ -295,6 +303,8 @@ export function LadderTable({
                 const rank = rankLabel(account, t.teams.tiers);
                 const winRate = winRatePercent(account);
                 const clickable = Boolean(player?.team_slug);
+                const ladderPosition = rankById.get(account.id) ?? 0;
+                const ladderRank = { rank: ladderPosition, accent: rankAccentClass(ladderPosition) };
                 return (
                   <tr
                     key={account.id}
@@ -310,8 +320,8 @@ export function LadderTable({
                     }
                     className={cn("ladder-row border-t border-border", clickable && "cursor-pointer hover:bg-secondary/40")}
                   >
-                    <td className="px-3 py-3 font-display text-lg tabular-nums text-muted-foreground">
-                      {String(rankById.get(account.id) ?? 0).padStart(2, "0")}
+                    <td className={cn("px-3 py-3 font-display text-lg tabular-nums", ladderRank.accent || "text-muted-foreground")}>
+                      {String(ladderRank.rank).padStart(2, "0")}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-2.5">
@@ -321,7 +331,7 @@ export function LadderTable({
                           )}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate font-semibold">{account.display_name}</p>
+                          <p className={cn("truncate font-semibold", ladderRank.accent)}>{account.display_name}</p>
                           <p className="truncate text-xs text-muted-foreground">{account.riot_id}</p>
                         </div>
                         {account.is_in_game && (

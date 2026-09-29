@@ -32,6 +32,11 @@
   --color-medal-silver: #8b8f96;
   --color-medal-bronze: #a26a41;
 
+  /* Rang 4-10 du classement SoloQ : un rouge plus vif que l'accent principal
+     (celui-ci reste réservé aux liens/survols), pour distinguer ce palier
+     intermédiaire entre l'or et le bronze sans reprendre l'argent (trop terne). */
+  --color-rank-crimson: #b6323f;
+
   --color-live: #1f9d55;
   --color-overlay: rgba(16, 14, 12, 0.7);
 
@@ -82,6 +87,8 @@
 
   --color-medal-silver: #b5b9c0;
   --color-medal-bronze: #c48a5c;
+
+  --color-rank-crimson: #e0616d;
 
   --shadow-card: 0 12px 30px -16px rgba(0, 0, 0, 0.6);
 }

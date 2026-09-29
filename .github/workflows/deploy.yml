@@ -1,0 +1,41 @@
+name: Déploiement VPS
+
+# Automatise la section « Mises à jour (déploiement continu) » de
+# docs/deploiement-vps.md : à chaque push sur main, se connecte en SSH au VPS
+# et rejoue exactement les commandes qui y sont documentées. Ne remplace pas
+# la procédure manuelle (toujours valable en secours), l'automatise.
+
+on:
+  push:
+    branches: [main]
+
+# Empêche deux déploiements de se chevaucher (le backend reste un seul
+# processus, contrainte n°1 de CLAUDE.md) : un déploiement en cours n'est
+# jamais interrompu, le suivant attend son tour.
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "${{ secrets.VPS_SSH_PORT || '22' }}" -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: git pull + rebuild + redémarrage des conteneurs modifiés
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -p "${{ secrets.VPS_SSH_PORT || '22' }}" \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            cd /Le-Cercle-Website
+            git fetch origin main
+            git merge --ff-only origin/main
+            docker compose -f docker-compose.prod.yml build
+            docker compose -f docker-compose.prod.yml up -d
+            docker image prune -f
+          '

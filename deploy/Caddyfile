@@ -1,0 +1,29 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode gzip
+
+	# API et médias : le backend FastAPI. Un seul processus, jamais appelé
+	# directement depuis l'extérieur (CLAUDE.md, contrainte n°1) — c'est ce
+	# reverse proxy qui l'atteint sur le réseau Docker interne.
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+	handle /media/* {
+		reverse_proxy backend:8000
+	}
+
+	# Reste du site : le frontend statique (SPA React Router).
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
