@@ -69,15 +69,21 @@ def _twitch_thumbnail(video_url: str, client: httpx.Client) -> str | None:
     elif len(segments) >= 3 and segments[1] == "clip":
         slug = segments[2]
     if slug:
-        data = client.get(
-            "https://api.twitch.tv/helix/clips", params={"id": slug}, headers=headers
-        ).json().get("data", [])
+        data = (
+            client.get("https://api.twitch.tv/helix/clips", params={"id": slug}, headers=headers)
+            .json()
+            .get("data", [])
+        )
         return data[0]["thumbnail_url"] if data else None
 
     if len(segments) == 2 and segments[0] == "videos" and segments[1].isdigit():
-        data = client.get(
-            "https://api.twitch.tv/helix/videos", params={"id": segments[1]}, headers=headers
-        ).json().get("data", [])
+        data = (
+            client.get(
+                "https://api.twitch.tv/helix/videos", params={"id": segments[1]}, headers=headers
+            )
+            .json()
+            .get("data", [])
+        )
         template = data[0]["thumbnail_url"] if data else None
         if not template:
             return None

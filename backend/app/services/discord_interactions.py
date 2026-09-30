@@ -50,7 +50,9 @@ def is_configured() -> bool:
     )
 
 
-def verify_signature(*, public_key_hex: str, signature_hex: str, timestamp: str, body: bytes) -> bool:
+def verify_signature(
+    *, public_key_hex: str, signature_hex: str, timestamp: str, body: bytes
+) -> bool:
     """
     Discord signe `timestamp + body` en Ed25519 ; sans une signature valide, la
     requête n'est PAS de Discord (n'importe qui pourrait sinon appeler l'adresse

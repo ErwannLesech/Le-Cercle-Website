@@ -84,9 +84,7 @@ def test_classement_vide(client: TestClient) -> None:
     assert response.status_code == 200 and response.json() == []
 
 
-def test_classement_trie_par_rang(
-    admin: TestClient, db_conn: psycopg.Connection
-) -> None:
+def test_classement_trie_par_rang(admin: TestClient, db_conn: psycopg.Connection) -> None:
     gold = add_account(admin, "Gold#EUW")
     diamond = add_account(admin, "Diams#EUW")
     challenger = add_account(admin, "Chall#EUW")
@@ -148,9 +146,7 @@ def test_compte_inconnu(client: TestClient) -> None:
 # --- Bouton « Actualiser » --------------------------------------------------
 
 
-def test_le_bouton_depose_une_demande(
-    admin: TestClient, submitted: list[riot_queue.Job]
-) -> None:
+def test_le_bouton_depose_une_demande(admin: TestClient, submitted: list[riot_queue.Job]) -> None:
     account = add_account(admin)
     submitted.clear()  # l'ajout du compte en a déjà déposé une
 
