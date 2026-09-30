@@ -33,7 +33,7 @@ Administration → **Permissions** (administrateurs seulement), deux listes :
   même s'il ne s'est jamais connecté au site — le rôle s'applique dès sa première
   connexion avec ce Discord. Le formulaire joueur ne peut pas modifier ces rôles.
 - **Comptes du site** (`users.admin_roles`) : pour ceux qui n'ont pas de fiche.
-Les rôles effectifs sont l'union des deux. administrateur reste un geste hors interface (`ADMIN_DISCORD_IDS` ou `users.is_admin`).
+Les rôles effectifs sont l'union des deux. Passer quelqu'un administrateur reste un geste hors interface (`ADMIN_DISCORD_IDS` ou `users.is_admin`).
 
 ## Où ça se vérifie
 Côté API (`app/api/deps.py` : `require_permission`, `player_scope`) — l'interface
