@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     # (cf. app/db/init_db.py). Mettre DB_AUTO_INIT=false pour désactiver.
     db_auto_init: bool = True
 
+    # Durée de conservation du journal d'audit (jours) ; passé ce délai, les lignes sont
+    # purgées automatiquement (RGPD, cf. app/services/audit.py). Décision développeur du
+    # 2026-09-30 : 12 mois, à valider avec le client.
+    audit_retention_days: int = 365
+
     # --- Riot Games : classement SoloQ et profils des joueurs ---
     # Tout appel à l'API Riot passe par app/core/rate_limiter.py (CLAUDE.md,
     # contrainte n°1) : ces réglages décrivent le rythme autorisé, pas le code.

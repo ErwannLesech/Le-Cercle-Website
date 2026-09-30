@@ -1,0 +1,184 @@
+"""
+Journal d'audit (PostgreSQL requis, cf. TEST_DATABASE_URL) : ce qui est enregistré, avec le
+texte avant/après, qui peut le lire, la purge et l'anonymisation (RGPD).
+"""
+
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.config import settings
+from app.services import audit, riot_api, riot_queue
+
+from .conftest import ADMIN_ID, MEMBER_ID, requires_postgres, sign_in
+
+OTHER_ID = "333333333333333333"
+
+pytestmark = requires_postgres
+
+
+def test_diff_ne_garde_que_les_champs_modifies() -> None:
+    before = {"quote": "Focus", "highlight": None, "tags": ["a"]}
+    after = {"quote": "Autre", "highlight": "", "tags": ["a"]}
+    assert audit.diff(before, after, ("quote", "highlight", "tags")) == {
+        "quote": {"avant": "Focus", "apres": "Autre"}
+    }
+    assert audit.diff(None, {"quote": "x"}, ("quote",)) == {"quote": {"avant": None, "apres": "x"}}
+
+
+@pytest.fixture(autouse=True)
+def riot_simule(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "riot_api_key", "RGAPI-test")
+    monkeypatch.setattr(
+        riot_api,
+        "find_account",
+        lambda game_name, tag_line, **_: {
+            "puuid": f"puuid-{game_name.lower()}",
+            "gameName": game_name,
+            "tagLine": tag_line,
+        },
+    )
+    monkeypatch.setattr(
+        riot_queue,
+        "submit",
+        lambda scope, **kwargs: riot_queue.Job("test1234", scope, None, False, ""),
+    )
+
+
+def journal(client: TestClient, **params: Any) -> dict[str, Any]:
+    response = client.get("/api/admin/audit", params=params)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_le_journal_est_reserve_aux_administrateurs(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, db_conn
+) -> None:
+    assert client.get("/api/admin/audit").status_code == 401
+    sign_in(client, monkeypatch, MEMBER_ID, "Membre")
+    assert client.get("/api/admin/audit").status_code == 403
+    # Même un manager général (droits sur les équipes et joueurs) ne peut pas le lire.
+    db_conn.execute(
+        "INSERT INTO players (handle, discord_id, admin_roles) VALUES ('Staff', %s, %s)",
+        (MEMBER_ID, ["manager"]),
+    )
+    assert client.get("/api/admin/teams").status_code == 200
+    assert client.get("/api/admin/audit").status_code == 403
+
+
+def test_texte_vulgaire_du_recit_lisible_avant_apres(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Le cas de modération : un joueur change lui-même sa phrase signature."""
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    created = client.post(
+        "/api/admin/players", json={"handle": "R-One", "discord_id": MEMBER_ID, "quote": "Focus"}
+    )
+    assert created.status_code == 201
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, MEMBER_ID, "R-One (Discord)")
+    assert client.put("/api/players/me/story", json={"quote": "gros mot ici"}).status_code == 200
+    # Aucun changement réel : rien à journaliser de plus.
+    assert client.put("/api/players/me/story", json={"quote": "gros mot ici"}).status_code == 200
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    found = journal(client, q="gros mot")
+    assert found["total"] == 1
+    entry = found["items"][0]
+    assert (entry["actor_label"], entry["actor_role"]) == ("R-One (Discord)", "player")
+    assert (entry["action"], entry["entity_type"], entry["entity_label"]) == (
+        "update",
+        "player",
+        "R-One",
+    )
+    assert entry["changes"] == {"quote": {"avant": "Focus", "apres": "gros mot ici"}}
+    # Le total compte la création par l'administrateur et l'unique modification du joueur.
+    assert journal(client, entity_type="player")["total"] == 2
+    assert journal(client, action="create")["items"][0]["actor_role"] == "admin"
+
+
+def test_equipes_joueurs_et_rattachements_sont_journalises(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    team = client.post("/api/admin/teams", json={"name": "Alpha", "division": "LFL2"}).json()
+    client.put(f"/api/admin/teams/{team['id']}", json={"name": "Alpha", "division": "LFL"})
+    player = client.post("/api/admin/players", json={"handle": "Zed"}).json()
+    body = {"handle": "Zed", "team_id": team["id"], "position": "mid"}
+    assert client.put(f"/api/admin/players/{player['id']}", json=body).status_code == 200
+    account = client.post(
+        "/api/admin/riot/accounts", json={"riot_id": "Zed#EUW", "player_id": player["id"]}
+    ).json()
+    client.delete(f"/api/admin/riot/accounts/{account['id']}")
+    client.delete(f"/api/admin/players/{player['id']}")
+    client.delete(f"/api/admin/teams/{team['id']}")
+
+    items = journal(client)["items"]  # du plus récent au plus ancien
+    assert [(i["action"], i["entity_type"]) for i in items] == [
+        ("delete", "team"),
+        ("delete", "player"),
+        ("delete", "riot_account"),
+        ("link", "riot_account"),
+        ("update", "player"),
+        ("create", "player"),
+        ("update", "team"),
+        ("create", "team"),
+    ]
+    by_key = {(i["action"], i["entity_type"]): i for i in items}
+    assert by_key["update", "team"]["changes"] == {"division": {"avant": "LFL2", "apres": "LFL"}}
+    assert by_key["update", "player"]["changes"]["team_name"] == {"avant": None, "apres": "Alpha"}
+    assert by_key["link", "riot_account"]["changes"]["player_handle"] == {
+        "avant": None,
+        "apres": "Zed",
+    }
+
+
+def test_droits_accordes_et_admins_nommes_sont_journalises(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sign_in(client, monkeypatch, OTHER_ID, "Bob")
+    client.post("/api/auth/logout")
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    assert (
+        client.put(f"/api/admin/people/{OTHER_ID}/roles", json={"roles": ["editor"]}).status_code
+        == 200
+    )
+    assert (
+        client.put(f"/api/admin/people/{OTHER_ID}/admin", json={"is_admin": True}).status_code
+        == 200
+    )
+
+    items = journal(client, entity_type="permissions")["items"]
+    assert [i["action"] for i in items] == ["admin", "roles"]
+    assert items[1]["changes"] == {"roles": {"avant": [], "apres": ["editor"]}}
+    assert items[0]["changes"] == {"is_admin": {"avant": False, "apres": True}}
+    assert items[0]["entity_label"] == "Bob"
+
+
+def test_purge_et_anonymisation(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, db_conn
+) -> None:
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    client.post("/api/admin/teams", json={"name": "Alpha"})
+    user = db_conn.execute("SELECT id FROM users WHERE discord_id = %s", (ADMIN_ID,)).fetchone()
+
+    db_conn.execute("UPDATE audit_logs SET created_at = now() - interval '400 days'")
+    assert audit.purge_expired(db_conn) == 1  # 12 mois par défaut
+    assert journal(client)["total"] == 0
+
+    client.post("/api/admin/teams", json={"name": "Beta"})
+    assert audit.anonymize_actor(db_conn, user["id"]) == 1
+    entry = journal(client)["items"][0]
+    assert entry["actor_label"] == audit.ANONYMIZED_LABEL
+    assert entry["entity_label"] == "Beta"  # la trace de ce qui a changé reste
+
+
+def test_echec_du_journal_ne_fait_pas_echouer_laction(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, db_conn
+) -> None:
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    db_conn.execute("DROP TABLE audit_logs")
+    assert client.post("/api/admin/teams", json={"name": "Alpha"}).status_code == 201

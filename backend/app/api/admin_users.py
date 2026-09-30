@@ -17,7 +17,7 @@ from pydantic import BaseModel, field_validator
 
 from app.api.deps import AdminUser, Conn, RootUser
 from app.core.permissions import ROLE_KEYS, ROLES
-from app.services import teams, users
+from app.services import audit, teams, users
 
 router = APIRouter(prefix="/api/admin", tags=["administration"])
 
@@ -97,7 +97,7 @@ def search_people(
 
 
 @router.put("/people/{discord_id}/roles")
-def set_roles(discord_id: str, data: RolesIn, conn: Conn, _: AdminUser) -> PersonOut:
+def set_roles(discord_id: str, data: RolesIn, conn: Conn, admin: AdminUser) -> PersonOut:
     person = users.get_person(conn, discord_id)
     if person is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Personne introuvable")
@@ -110,11 +110,22 @@ def set_roles(discord_id: str, data: RolesIn, conn: Conn, _: AdminUser) -> Perso
     users.set_roles(conn, discord_id, data.roles)
     updated = users.get_person(conn, discord_id)
     assert updated is not None
+    audit.record(
+        conn,
+        admin,
+        "roles",
+        "permissions",
+        entity_id=discord_id,
+        entity_label=updated["handle"] or updated["display_name"],
+        changes=audit.diff(
+            {"roles": list(person["admin_roles"])}, {"roles": data.roles}, ("roles",)
+        ),
+    )
     return _person_out(updated)
 
 
 @router.put("/people/{discord_id}/admin")
-def set_admin(discord_id: str, data: AdminIn, conn: Conn, _: RootUser) -> PersonOut:
+def set_admin(discord_id: str, data: AdminIn, conn: Conn, root: RootUser) -> PersonOut:
     """
     Nomme ou retire un administrateur, sans toucher au `.env` ni redéployer. Réservé aux
     administrateurs principaux (`ADMIN_DISCORD_IDS`), qui eux-mêmes ne sont pas révocables.
@@ -132,4 +143,13 @@ def set_admin(discord_id: str, data: AdminIn, conn: Conn, _: RootUser) -> Person
     users.set_admin(conn, discord_id, data.is_admin)
     updated = users.get_person(conn, discord_id)
     assert updated is not None
+    audit.record(
+        conn,
+        root,
+        "admin",
+        "permissions",
+        entity_id=discord_id,
+        entity_label=updated["handle"] or updated["display_name"],
+        changes=audit.diff(person, updated, ("is_admin",)),
+    )
     return _person_out(updated)

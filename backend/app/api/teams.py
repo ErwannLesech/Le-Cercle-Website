@@ -34,10 +34,35 @@ from app.models.player import (
     TeamOut,
 )
 from app.models.riot import RiotAccountIn, RiotIdIn
-from app.services import riot_accounts, riot_api, riot_queue, riot_refresh, teams
+from app.services import audit, riot_accounts, riot_api, riot_queue, riot_refresh, teams
 
 public_router = APIRouter(prefix="/api", tags=["équipes"])
 admin_router = APIRouter(prefix="/api/admin", tags=["administration"])
+
+
+# Champs suivis par le journal d'audit (cf. app/services/audit.py). L'équipe d'un joueur est
+# journalisée par son NOM (`team_name`), plus parlant qu'un identifiant.
+TEAM_AUDIT_FIELDS = (
+    "name", "slug", "game", "division", "tagline", "tagline_en", "logo_url", "banner_url",
+    "description", "description_en", "color", "founded_on", "sort_order", "is_visible",
+)  # fmt: skip
+PLAYER_STORY_AUDIT_FIELDS = (
+    "quote", "quote_en", "signature_champions", "highlight", "highlight_en", "arrival",
+    "arrival_en", "socials",
+)  # fmt: skip
+PLAYER_AUDIT_FIELDS = (
+    "handle", "discord_id", "team_name", "position", "is_substitute", "avatar_url", "country",
+    "description", "description_en", *PLAYER_STORY_AUDIT_FIELDS, "joined_on", "sort_order",
+    "is_visible", "is_global_staff", "is_approved",
+)  # fmt: skip
+
+
+def _team_audit_view(conn: psycopg.Connection, row: dict[str, Any] | None) -> dict[str, Any] | None:
+    """La fiche d'équipe telle que le journal la compare : colonnes + chronologie en lignes."""
+    if row is None:
+        return None
+    milestones = teams.list_milestones(conn, team_id=row["id"], visible_only=False)
+    return {**row, "chronologie": audit.milestone_lines(milestones)}
 
 
 def _team_not_found() -> HTTPException:
@@ -165,7 +190,17 @@ def update_my_story(data: PlayerStoryIn, user: CurrentUser, conn: Conn) -> Playe
     player = teams.get_player_by_discord(conn, me["discord_id"])
     if player is None:
         raise _player_not_found()
-    teams.update_player_story(conn, player["id"], data)
+    updated = teams.update_player_story(conn, player["id"], data)
+    audit.record(
+        conn,
+        me,
+        "update",
+        "player",
+        entity_id=player["id"],
+        entity_label=player["handle"],
+        changes=audit.diff(player, updated, PLAYER_STORY_AUDIT_FIELDS),
+        role="player",
+    )
     return _my_player_out(conn, player["id"])
 
 
@@ -186,6 +221,16 @@ def update_my_position(data: PlayerPositionIn, user: CurrentUser, conn: Conn) ->
             status.HTTP_403_FORBIDDEN, "Ton poste est géré par l'administration du Cercle"
         )
     teams.update_player_position(conn, player["id"], data.position)
+    audit.record(
+        conn,
+        me,
+        "update",
+        "player",
+        entity_id=player["id"],
+        entity_label=player["handle"],
+        changes=audit.diff(player, {"position": data.position}, ("position",)),
+        role="player",
+    )
     return _my_player_out(conn, player["id"])
 
 
@@ -239,6 +284,16 @@ def link_my_account(data: RiotIdIn, user: CurrentUser, conn: Conn) -> PlayerOut:
             status.HTTP_409_CONFLICT, "Ce compte Riot est déjà enregistré."
         ) from None
     riot_queue.submit("full", account_ids=[row["id"]], force=True, label="page Compte")
+    audit.record(
+        conn,
+        me,
+        "link",
+        "riot_account",
+        entity_id=row["id"],
+        entity_label=f"{row['game_name']}#{row['tag_line']}",
+        changes={"joueur": {"avant": None, "apres": player["handle"]}},
+        role="player",
+    )
     return _my_player_out(conn, player["id"])
 
 
@@ -256,10 +311,21 @@ def unlink_my_account(account_id: UUID, user: CurrentUser, conn: Conn) -> Respon
     me = _require_login(user)
     discord_id = me["discord_id"]
     player = teams.get_player_by_discord(conn, discord_id)
+    account = riot_accounts.get(conn, account_id)
     if player is None or not riot_accounts.delete_self_service(
         conn, discord_id, account_id=account_id
     ):
         raise _account_not_found()
+    audit.record(
+        conn,
+        me,
+        "unlink",
+        "riot_account",
+        entity_id=account_id,
+        entity_label=f"{account['game_name']}#{account['tag_line']}" if account else None,
+        changes={"joueur": {"avant": player["handle"], "apres": None}},
+        role="player",
+    )
     remaining = riot_accounts.list_for_player(conn, player["id"], visible_only=False)
     if not remaining and player["team_id"] is None and not player["is_global_staff"]:
         teams.delete_player(conn, player["id"])
@@ -301,11 +367,23 @@ def admin_list_teams(conn: Conn, user: TeamsReader) -> list[TeamAdmin]:
 
 
 @admin_router.post("/teams", status_code=status.HTTP_201_CREATED)
-def admin_create_team(data: TeamIn, conn: Conn, _: TeamsUser) -> TeamAdmin:
+def admin_create_team(data: TeamIn, conn: Conn, user: TeamsUser) -> TeamAdmin:
     try:
-        return _team_admin(conn, teams.create_team(conn, data))
+        created = teams.create_team(conn, data)
     except teams.SlugTaken:
         raise _slug_conflict() from None
+    audit.record(
+        conn,
+        user,
+        "create",
+        "team",
+        entity_id=created["id"],
+        entity_label=created["name"],
+        changes=audit.diff(
+            None, _team_audit_view(conn, created), (*TEAM_AUDIT_FIELDS, "chronologie")
+        ),
+    )
+    return _team_admin(conn, created)
 
 
 @admin_router.get("/teams/{team_id}")
@@ -319,22 +397,44 @@ def admin_read_team(team_id: UUID, conn: Conn, user: TeamsReader) -> TeamAdmin:
 
 
 @admin_router.put("/teams/{team_id}")
-def admin_update_team(team_id: UUID, data: TeamIn, conn: Conn, _: TeamsUser) -> TeamAdmin:
+def admin_update_team(team_id: UUID, data: TeamIn, conn: Conn, user: TeamsUser) -> TeamAdmin:
     """La chronologie envoyée avec l'équipe REMPLACE l'ancienne (cf. services/teams.py)."""
+    before = _team_audit_view(conn, teams.get_team(conn, team_id))
     try:
         row = teams.update_team(conn, team_id, data)
     except teams.SlugTaken:
         raise _slug_conflict() from None
     if row is None:
         raise _team_not_found()
+    audit.record(
+        conn,
+        user,
+        "update",
+        "team",
+        entity_id=team_id,
+        entity_label=row["name"],
+        changes=audit.diff(
+            before, _team_audit_view(conn, row), (*TEAM_AUDIT_FIELDS, "chronologie")
+        ),
+    )
     return _team_admin(conn, row)
 
 
 @admin_router.delete("/teams/{team_id}", status_code=status.HTTP_204_NO_CONTENT)
-def admin_delete_team(team_id: UUID, conn: Conn, _: TeamsUser) -> Response:
+def admin_delete_team(team_id: UUID, conn: Conn, user: TeamsUser) -> Response:
     """Supprime l'équipe ; ses joueurs sont conservés, simplement sans équipe."""
+    before = teams.get_team(conn, team_id)
     if not teams.delete_team(conn, team_id):
         raise _team_not_found()
+    audit.record(
+        conn,
+        user,
+        "delete",
+        "team",
+        entity_id=team_id,
+        entity_label=before["name"] if before else None,
+        changes=audit.diff(before, None, TEAM_AUDIT_FIELDS),
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -374,7 +474,17 @@ def admin_create_player(data: PlayerIn, conn: Conn, user: PlayersUser) -> Player
         data = data.model_copy(
             update={"team_id": scope, "is_global_staff": False, "is_approved": False}
         )
-    return _player_admin(conn, teams.create_player(conn, data))
+    created = teams.create_player(conn, data)
+    audit.record(
+        conn,
+        user,
+        "create",
+        "player",
+        entity_id=created["id"],
+        entity_label=created["handle"],
+        changes=audit.diff(None, created, PLAYER_AUDIT_FIELDS),
+    )
+    return _player_admin(conn, created)
 
 
 @admin_router.get("/players/{player_id}")
@@ -403,12 +513,31 @@ def admin_update_player(
     row = teams.update_player(conn, player_id, data)
     if row is None:
         raise _player_not_found()
+    audit.record(
+        conn,
+        user,
+        "update",
+        "player",
+        entity_id=player_id,
+        entity_label=row["handle"],
+        changes=audit.diff(current, row, PLAYER_AUDIT_FIELDS),
+    )
     return _player_admin(conn, row)
 
 
 @admin_router.delete("/players/{player_id}", status_code=status.HTTP_204_NO_CONTENT)
 def admin_delete_player(player_id: UUID, conn: Conn, user: PlayersUser) -> Response:
     """Supprime la fiche ET ses comptes Riot (cf. services/teams.py)."""
-    if _scoped_player(conn, user, player_id) is None or not teams.delete_player(conn, player_id):
+    before = _scoped_player(conn, user, player_id)
+    if before is None or not teams.delete_player(conn, player_id):
         raise _player_not_found()
+    audit.record(
+        conn,
+        user,
+        "delete",
+        "player",
+        entity_id=player_id,
+        entity_label=before["handle"],
+        changes=audit.diff(before, None, PLAYER_AUDIT_FIELDS),
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
