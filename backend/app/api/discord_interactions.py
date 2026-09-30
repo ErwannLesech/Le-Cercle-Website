@@ -23,6 +23,7 @@ from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request, 
 from app.core.config import settings
 from app.services import discord_interactions as discord
 from app.services import ladder_bot
+from app.services.discord_embeds import error_reply
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -42,9 +43,9 @@ def _finish_link(
         )
     except Exception:  # la réponse Discord doit être remplacée même si tout casse
         logger.exception("Bot classement : /lier en échec (discord_id=%s)", discord_id)
-        content = "❌ Une erreur inattendue est survenue. Réessaie plus tard."
+        content = error_reply("Une erreur inattendue est survenue. Réessaie plus tard.")
     try:
-        discord.edit_original_response(interaction_token, content=content)
+        discord.edit_original_response(interaction_token, embeds=content["embeds"])
     except discord.DiscordInteractionError:
         logger.exception("Bot classement : réponse différée de /lier non envoyée")
 
@@ -54,11 +55,15 @@ def _finish_unlink(interaction_token: str, *, discord_id: str) -> None:
         content = ladder_bot.unlink_accounts(discord_id=discord_id)
     except Exception:
         logger.exception("Bot classement : /delier en échec (discord_id=%s)", discord_id)
-        content = "❌ Une erreur inattendue est survenue. Réessaie plus tard."
+        content = error_reply("Une erreur inattendue est survenue. Réessaie plus tard.")
     try:
-        discord.edit_original_response(interaction_token, content=content)
+        discord.edit_original_response(interaction_token, embeds=content["embeds"])
     except discord.DiscordInteractionError:
         logger.exception("Bot classement : réponse différée de /delier non envoyée")
+
+
+def _embed_response(content: dict[str, Any], *, ephemeral: bool = True) -> dict[str, Any]:
+    return discord.message_response(embeds=content["embeds"], ephemeral=ephemeral)
 
 
 def _handle_command(interaction: dict, background: BackgroundTasks) -> dict[str, Any]:
@@ -67,12 +72,14 @@ def _handle_command(interaction: dict, background: BackgroundTasks) -> dict[str,
     token = interaction["token"]
     discord_id = discord.invoker_id(interaction)
     if discord_id is None:
-        return discord.message_response("❌ Identité Discord introuvable.")
+        return _embed_response(error_reply("Identité Discord introuvable."))
 
     if name == "lier":
         raw_riot_id = discord.option_value(data, "riot_id")
         if not raw_riot_id:
-            return discord.message_response("❌ Le paramètre `riot_id` est obligatoire (`Pseudo#TAG`).")
+            return _embed_response(
+                error_reply("Le paramètre `riot_id` est obligatoire (`Pseudo#TAG`).")
+            )
         display_name = discord.invoker_display_name(interaction)
         background.add_task(
             _finish_link,
@@ -81,23 +88,23 @@ def _handle_command(interaction: dict, background: BackgroundTasks) -> dict[str,
             raw_riot_id=str(raw_riot_id),
             display_name=display_name,
         )
-        return discord.message_response("", response_type=discord.DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE)
+        return discord.message_response(response_type=discord.DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE)
 
     if name == "delier":
         background.add_task(_finish_unlink, token, discord_id=discord_id)
-        return discord.message_response("", response_type=discord.DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE)
+        return discord.message_response(response_type=discord.DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE)
 
     if name == "rang":
         # Lecture seule et rapide (aucun appel Riot) : pas besoin de différer la réponse.
-        return discord.message_response(ladder_bot.show_rank(discord_id=discord_id))
+        return _embed_response(ladder_bot.show_rank(discord_id=discord_id))
 
     if name == "classement":
         top_value = discord.option_value(data, "top")
         top = min(int(top_value), MAX_LADDER_TOP) if top_value else DEFAULT_LADDER_TOP
         # Publique (pas ephemeral) : le but est justement de se comparer dans le salon.
-        return discord.message_response(ladder_bot.show_ladder(top=top), ephemeral=False)
+        return _embed_response(ladder_bot.show_ladder(top=top), ephemeral=False)
 
-    return discord.message_response(f"❌ Commande inconnue : {name}")
+    return _embed_response(error_reply(f"Commande inconnue : {name}"))
 
 
 @router.post("/interactions", response_model=None)

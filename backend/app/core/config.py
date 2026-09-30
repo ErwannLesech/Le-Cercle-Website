@@ -98,8 +98,14 @@ class Settings(BaseSettings):
     # l'API REST (aucune connexion gateway) : il apparaît « hors ligne », c'est normal.
     discord_bot_token: str = ""
     discord_recruitment_channel_id: str = ""
-    # Rôle mentionné à chaque candidature (facultatif ; vide = aucune mention).
+    # Rôles mentionnés à chaque candidature (facultatifs ; vide = pas de mention) :
+    # « Recruteur » et « Chef recruteur ». Décision développeur du 2026-09-30, à
+    # valider avec le client : le second s'ajoute à l'unique rôle d'origine.
     discord_recruitment_role_id: str = ""
+    discord_recruitment_head_role_id: str = ""
+    # Adresse publique du site (https://<domaine>, sans « / » final) : sert aux liens
+    # des messages Discord et de l'email. Vide = ces messages n'ont simplement pas de lien.
+    site_url: str = ""
     # Email (SMTP). Actif seulement si smtp_host ET recruitment_email_to sont renseignés.
     smtp_host: str = ""
     smtp_port: int = 587
@@ -151,6 +157,17 @@ class Settings(BaseSettings):
     @property
     def admin_discord_id_set(self) -> frozenset[str]:
         return frozenset(part.strip() for part in self.admin_discord_ids.split(",") if part.strip())
+
+    @property
+    def recruitment_role_ids(self) -> list[str]:
+        """Rôles à mentionner (chef recruteur d'abord), identifiants valides seulement, sans doublon."""
+        ids = (self.discord_recruitment_head_role_id, self.discord_recruitment_role_id)
+        return list(dict.fromkeys(i.strip() for i in ids if i.strip().isdigit()))
+
+    @property
+    def public_site_url(self) -> str:
+        url = self.site_url.strip().rstrip("/")
+        return url if url.startswith(("https://", "http://")) else ""
 
     @property
     def recruitment_email_recipients(self) -> list[str]:
