@@ -15,6 +15,8 @@
 - `mise-en-production-recrutement.md` — feuille de route pour créer l'adresse
   mail du Cercle, envoyer depuis celle-ci, et checklist avant ouverture au public
 - `roles-administration.md` — rôles (rédacteur, manager, manager d'équipe) et page Permissions
+- `journal-audit.md` — journal des modifications pour la modération (texte avant/après),
+  périmètre, RGPD et conservation
 - `deploiement-vps.md` — mise en production sur un VPS : Docker Compose,
   base PostgreSQL managée OVH, reverse proxy Caddy (HTTPS), sauvegardes
 - `riot-legal-disclaimer.txt` — mention légale obligatoire à afficher

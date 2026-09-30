@@ -105,6 +105,12 @@ avec le client puisque ça s'écarte du DAT signé.
   (`ThemePreference`, `AppProviders.tsx`, stocké en localStorage) ; (4) le joueur déclare son
   rôle de jeu depuis `/compte` (`PUT /api/players/me/position`, postes de jeu seulement, un
   poste de staff posé par l'admin n'est pas modifiable).
+  Décision développeur du 2026-09-30, à valider avec le client : journal d'audit pour la
+  modération (rubrique « Journal », administrateurs seulement) — table `audit_logs`, qui a
+  changé quoi avec le texte avant/après (dont le récit modifié par le joueur lui-même),
+  écriture seule, sans IP, purge à 12 mois (`AUDIT_RETENTION_DAYS`), anonymisation de
+  l'acteur possible (`audit.anonymize_actor`). Couvre pour l'instant équipes, joueurs, comptes
+  Riot et permissions — cf. `docs/journal-audit.md` (RGPD, limites, suite).
 
 ## Contraintes d'architecture critiques
 

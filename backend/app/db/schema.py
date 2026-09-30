@@ -562,6 +562,28 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("purge_after", "timestamptz NOT NULL"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
+    # Journal des actions de l'administration et des modifications faites par les joueurs
+    # eux-mêmes (décision développeur du 2026-09-30, à valider avec le client) : sert à la
+    # modération, lisible par les administrateurs seulement. Écriture seule (aucune route ne
+    # modifie ni ne supprime une ligne), purge automatique passé `AUDIT_RETENTION_DAYS`,
+    # anonymisation à la suppression d'un compte (cf. app/services/audit.py, docs/journal-audit.md).
+    "audit_logs": (
+        # SET NULL : la ligne survit à la suppression du compte, `actor_label` est alors anonymisé.
+        ("actor_user_id", "uuid REFERENCES users (id) ON DELETE SET NULL"),
+        # Pseudo copié au moment de l'action : reste lisible même si le compte change de nom.
+        ("actor_label", "varchar(64) NOT NULL"),
+        # admin, manager, team_manager, editor, player (joueur sur son propre compte), bot.
+        ("actor_role", "varchar(30) NOT NULL"),
+        # create, update, delete, link, unlink, roles, admin…
+        ("action", "varchar(30) NOT NULL"),
+        # team, player, riot_account, permissions…
+        ("entity_type", "varchar(30) NOT NULL"),
+        ("entity_id", "varchar(64)"),
+        ("entity_label", "varchar(200)"),
+        # {"champ": {"avant": …, "apres": …}} : seulement les champs modifiés.
+        ("changes", "jsonb NOT NULL DEFAULT '{}'::jsonb"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
 }
 
 # Index en plus des contraintes UNIQUE déjà créées avec les colonnes.
@@ -591,6 +613,7 @@ INDEXES: tuple[str, ...] = (
         "ON riot_match_players (match_id, account_id)"
     ),
     "CREATE INDEX IF NOT EXISTS ix_riot_match_players_account ON riot_match_players (account_id)",
+    "CREATE INDEX IF NOT EXISTS ix_audit_logs_created_at ON audit_logs (created_at DESC)",
 )
 
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*")
