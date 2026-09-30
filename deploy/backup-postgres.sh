@@ -24,8 +24,14 @@ if [ ! -f "$ENV_FILE" ]; then
   exit 1
 fi
 
-# shellcheck disable=SC1090
-set -a; source "$ENV_FILE"; set +a
+# Pas de « source » : le .env est fait pour Docker Compose, pas pour bash (une
+# valeur avec <, >, ( ou des espaces non quotés casserait le script). On ne lit
+# que les deux variables utiles.
+read_env() {
+  grep -E "^$1=" "$ENV_FILE" | tail -n1 | cut -d= -f2- | tr -d '\r' | sed -E 's/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/'
+}
+POSTGRES_USER="$(read_env POSTGRES_USER)"
+POSTGRES_DB="$(read_env POSTGRES_DB)"
 
 if [ -z "${POSTGRES_USER:-}" ] || [ -z "${POSTGRES_DB:-}" ]; then
   echo "POSTGRES_USER/POSTGRES_DB manquants dans $ENV_FILE" >&2

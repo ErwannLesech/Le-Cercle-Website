@@ -94,8 +94,8 @@ au choix d'hébergement agnostique du DAT.
 5. Cloner le dépôt sur le VPS, dans le compte non-root :
 
    ```bash
-   git clone <url-du-dépôt> /opt/le-cercle
-   cd /opt/le-cercle
+   git clone <url-du-dépôt> /home/deploy/Le-Cercle-Website
+   cd /home/deploy/Le-Cercle-Website
    ```
 
 ---
@@ -186,7 +186,7 @@ inchangés en production, seules les adresses de callback changent (étape 3).
 ## Étape 5 — Premier déploiement
 
 ```bash
-cd /opt/le-cercle
+cd /home/deploy/Le-Cercle-Website
 docker compose -f docker-compose.prod.yml build
 docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml logs -f
@@ -245,7 +245,7 @@ crontab -e
 Ajouter, par exemple pour une sauvegarde quotidienne à 3h du matin :
 
 ```cron
-0 3 * * * /opt/le-cercle/deploy/backup-postgres.sh >> /var/log/le-cercle-backup.log 2>&1
+0 3 * * * /home/deploy/Le-Cercle-Website/deploy/backup-postgres.sh >> /var/log/le-cercle-backup.log 2>&1
 ```
 
 ### 2. Copie hors du VPS — à ne pas repousser
@@ -294,7 +294,7 @@ reste valable en secours (panne du runner GitHub, déploiement ponctuel hors
 `main`, diagnostic) :
 
 ```bash
-cd /opt/le-cercle
+cd /home/deploy/Le-Cercle-Website
 git pull
 docker compose -f docker-compose.prod.yml build
 docker compose -f docker-compose.prod.yml up -d
@@ -348,7 +348,7 @@ communiquée à Claude Code : secrets GitHub et clé du VPS uniquement) :**
    | `VPS_SSH_PORT` | Uniquement si le SSH du VPS n'écoute pas sur le port 22 |
 
 3. Vérifier que l'utilisateur `VPS_USER` peut lancer `docker compose` sans
-   `sudo` (membre du groupe `docker`, cf. étape 1) et que `/opt/le-cercle` lui
+   `sudo` (membre du groupe `docker`, cf. étape 1) et que `/home/deploy/Le-Cercle-Website` lui
    appartient (ou lui est accessible en écriture).
 4. Pousser sur `main` : l'onglet **Actions** du dépôt GitHub affiche le
    déploiement (`Déploiement VPS`) et son résultat.
