@@ -101,7 +101,7 @@ avec le client puisque ça s'écarte du DAT signé.
   accordés depuis Permissions s'appliquent sans reconnexion (session relue par le frontend
   toutes les minutes et au retour sur l'onglet) ; (2) `ADMIN_DISCORD_IDS` désigne les
   administrateurs principaux, seuls à nommer/retirer d'autres administrateurs depuis le site
-  (`users.is_admin`) ; (3) thème à trois choix, système / clair / sombre, système par défaut
+  (`users.is_admin`, ou `players.admin_invited` avant la première connexion) ; (3) thème à trois choix, système / clair / sombre, système par défaut
   (`ThemePreference`, `AppProviders.tsx`, stocké en localStorage) ; (4) le joueur déclare son
   rôle de jeu depuis `/compte` (`PUT /api/players/me/position`, postes de jeu seulement, un
   poste de staff posé par l'admin n'est pas modifiable).

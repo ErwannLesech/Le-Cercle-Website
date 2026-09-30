@@ -45,7 +45,7 @@ Les Discord de `ADMIN_DISCORD_IDS` sont les administrateurs **principaux** : adm
 chaque requête (plus seulement à la connexion), non révocables, et seuls à voir la case
 « Administrateur » de la page Permissions (`PUT /api/admin/people/<discord_id>/admin`). Ils
 nomment ou retirent les autres administrateurs (`users.is_admin`) sans toucher au `.env` ;
-la personne doit s'être connectée au moins une fois. Un administrateur nommé ainsi a toutes
+une personne pas encore connectée (fiche sans compte) est nommée d'avance (`players.admin_invited`) et devient administrateur à sa première connexion. Un administrateur nommé ainsi a toutes
 les rubriques et la page Permissions, mais ne peut pas nommer d'autres administrateurs.
 
 ### Sans reconnexion

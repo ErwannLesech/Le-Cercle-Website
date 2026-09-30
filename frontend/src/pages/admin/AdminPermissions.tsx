@@ -253,12 +253,12 @@ export function AdminPermissions() {
                 canManageAdmins && (
                   <label
                     className="inline-flex items-center gap-2 text-sm font-medium"
-                    title={!person.has_account ? "Cette personne doit d’abord se connecter au site." : undefined}
+                    title={!person.has_account ? "Pas encore connectée : elle sera administratrice dès sa première connexion." : undefined}
                   >
                     <input
                       type="checkbox"
                       checked={person.is_admin}
-                      disabled={!person.has_account || saving === person.discord_id}
+                      disabled={saving === person.discord_id}
                       onChange={(event) => void toggleAdmin(person, event.target.checked)}
                     />
                     Administrateur

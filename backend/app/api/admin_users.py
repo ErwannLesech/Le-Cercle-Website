@@ -6,7 +6,7 @@ Une PERSONNE = un Discord (`discord_id`) : son compte du site (connexion) et sa 
 joueur sont deux facettes reliées par cet identifiant, et les rôles vivent sur la fiche
 (`players.admin_roles`). Nommer quelqu'un qui n'a pas de fiche en crée une (sans équipe,
 invisible du site public), comme le font le bot Discord et la page Compte. Le statut
-d'administrateur se donne ou se retire d'ici, mais seulement par un administrateur « racine »
+d'administrateur se donne ou se retire d'ici (même avant la première connexion), mais seulement par un administrateur « racine »
 (son Discord figure dans `ADMIN_DISCORD_IDS`) ; ceux-là ne peuvent pas être retirés.
 """
 
@@ -118,7 +118,8 @@ def set_admin(discord_id: str, data: AdminIn, conn: Conn, _: RootUser) -> Person
     """
     Nomme ou retire un administrateur, sans toucher au `.env` ni redéployer. Réservé aux
     administrateurs principaux (`ADMIN_DISCORD_IDS`), qui eux-mêmes ne sont pas révocables.
-    Il faut que la personne se soit déjà connectée au site (elle a alors un compte).
+    Une personne pas encore connectée (fiche sans compte) est nommée d'avance : elle sera
+    administrateur à sa première connexion.
     """
     person = users.get_person(conn, discord_id)
     if person is None:
@@ -128,10 +129,7 @@ def set_admin(discord_id: str, data: AdminIn, conn: Conn, _: RootUser) -> Person
             status.HTTP_409_CONFLICT,
             "Administrateur principal : défini dans la configuration du serveur",
         )
-    if not users.set_admin(conn, discord_id, data.is_admin):
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "Cette personne doit d'abord se connecter au site"
-        )
+    users.set_admin(conn, discord_id, data.is_admin)
     updated = users.get_person(conn, discord_id)
     assert updated is not None
     return _person_out(updated)

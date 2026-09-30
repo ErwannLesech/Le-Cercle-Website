@@ -293,3 +293,19 @@ def test_only_root_admins_name_administrators(client, monkeypatch, db_conn) -> N
     assert (
         admin.put(f"/api/admin/people/{OTHER_ID}/admin", json={"is_admin": True}).status_code == 404
     )
+
+
+def test_administrator_named_before_first_login_is_promoted_at_login(
+    client, monkeypatch, db_conn
+) -> None:
+    admin = as_admin(client, monkeypatch)
+    admin.post("/api/admin/players", json={"handle": "Futur", "discord_id": MEMBER_ID})
+    named = admin.put(f"/api/admin/people/{MEMBER_ID}/admin", json={"is_admin": True})
+    assert named.status_code == 200 and named.json()["is_admin"] is True
+    assert named.json()["has_account"] is False
+    admin.cookies.clear()
+
+    sign_in(client, monkeypatch, MEMBER_ID, "Futur")
+    assert client.get("/api/auth/me").json()["user"]["is_admin"] is True
+    row = db_conn.execute("SELECT admin_invited FROM players").fetchone()
+    assert row["admin_invited"] is False  # invitation consommée
