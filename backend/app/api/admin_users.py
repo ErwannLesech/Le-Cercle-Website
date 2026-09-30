@@ -40,9 +40,21 @@ class AdminUserOut(UserOut):
     discord_id: str
 
 
+class LinkedPlayerOut(BaseModel):
+    """Fiche joueur liée à un Discord : peut recevoir des rôles avant même d'avoir un compte."""
+
+    id: UUID
+    handle: str
+    discord_id: str
+    team_name: str | None
+    admin_roles: list[str]
+    has_account: bool
+
+
 class PermissionsOut(BaseModel):
     roles: list[RoleOut]
     users: list[AdminUserOut]
+    players: list[LinkedPlayerOut]
 
 
 def _user_out(row: dict) -> AdminUserOut:
@@ -57,6 +69,7 @@ def list_roles(conn: Conn, _: AdminUser) -> PermissionsOut:
             for key, (label, description, perms) in ROLES.items()
         ],
         users=[_user_out(row) for row in users.list_all(conn)],
+        players=[LinkedPlayerOut(**row) for row in users.list_linked_players(conn)],
     )
 
 
@@ -66,3 +79,14 @@ def set_roles(user_id: UUID, data: RolesIn, conn: Conn, _: AdminUser) -> AdminUs
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Compte introuvable")
     return _user_out(row)
+
+
+@router.put("/players/{player_id}/roles")
+def set_player_roles(player_id: UUID, data: RolesIn, conn: Conn, _: AdminUser) -> LinkedPlayerOut:
+    """Rôles donnés via la fiche joueur (liée à un Discord), effectifs à la connexion."""
+    row = users.set_player_roles(conn, str(player_id), data.roles)
+    if row is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Fiche joueur introuvable ou sans Discord lié"
+        )
+    return LinkedPlayerOut(**row)

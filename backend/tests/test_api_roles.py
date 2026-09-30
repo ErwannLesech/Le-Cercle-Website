@@ -182,3 +182,39 @@ def test_editor_can_upload_media_but_plain_member_cannot(client, monkeypatch, db
     db_conn.execute("UPDATE users SET admin_roles = '{editor}' WHERE discord_id = %s", (MEMBER_ID,))
     staff = client.post("/api/admin/media", files={"file": ("a.png", b"x", "image/png")})
     assert staff.status_code != 403
+
+
+def test_role_given_on_player_sheet_applies_at_login(client, monkeypatch, db_conn) -> None:
+    admin = as_admin(client, monkeypatch)
+    sheet = admin.post(
+        "/api/admin/players", json={"handle": "Futur", "discord_id": MEMBER_ID}
+    ).json()
+    page = admin.get("/api/admin/roles").json()
+    linked = next(p for p in page["players"] if p["id"] == sheet["id"])
+    assert linked["has_account"] is False and linked["admin_roles"] == []
+    done = admin.put(f"/api/admin/players/{sheet['id']}/roles", json={"roles": ["editor"]})
+    assert done.status_code == 200 and done.json()["admin_roles"] == ["editor"]
+    assert (
+        admin.put(f"/api/admin/players/{sheet['id']}/roles", json={"roles": ["roi"]}).status_code
+        == 422
+    )
+    client.cookies.clear()
+
+    # Première connexion de la personne : le rôle de sa fiche s'applique déjà.
+    sign_in(client, monkeypatch, MEMBER_ID, "Futur")
+    me = client.get("/api/auth/me").json()["user"]
+    assert me["admin_roles"] == ["editor"]
+    assert client.get("/api/admin/posts").status_code == 200
+    assert client.get("/api/admin/partners").status_code == 403
+    # La fiche ne peut pas s'auto-promouvoir par le formulaire joueur.
+    assert client.put(f"/api/admin/players/{sheet['id']}", json={"handle": "X"}).status_code == 403
+
+
+def test_player_form_cannot_set_roles(client, monkeypatch) -> None:
+    admin = as_admin(client, monkeypatch)
+    sheet = admin.post(
+        "/api/admin/players",
+        json={"handle": "Pirate", "discord_id": MEMBER_ID, "admin_roles": ["manager"]},
+    ).json()
+    page = admin.get("/api/admin/roles").json()
+    assert next(p for p in page["players"] if p["id"] == sheet["id"])["admin_roles"] == []

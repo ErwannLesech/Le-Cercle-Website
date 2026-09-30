@@ -12,14 +12,38 @@ USER_COLUMNS = (
 )
 
 
+def _with_player_roles(
+    conn: psycopg.Connection, row: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """
+    Ajoute aux rôles du compte ceux de la fiche joueur liée au même Discord
+    (`players.admin_roles`) : c'est cette valeur fusionnée que lisent les droits d'accès.
+    """
+    if row is None:
+        return None
+    extra = conn.execute(
+        "SELECT unnest(admin_roles) AS role FROM players WHERE discord_id = %s",
+        (row["discord_id"],),
+    ).fetchall()
+    row["admin_roles"] = list(
+        dict.fromkeys([*(row["admin_roles"] or []), *(r["role"] for r in extra)])
+    )
+    return row
+
+
 def get_by_id(conn: psycopg.Connection, user_id: str) -> dict[str, Any] | None:
-    return conn.execute(f"SELECT {USER_COLUMNS} FROM users WHERE id = %s", (user_id,)).fetchone()
+    return _with_player_roles(
+        conn, conn.execute(f"SELECT {USER_COLUMNS} FROM users WHERE id = %s", (user_id,)).fetchone()
+    )
 
 
 def get_by_discord_id(conn: psycopg.Connection, discord_id: str) -> dict[str, Any] | None:
-    return conn.execute(
-        f"SELECT {USER_COLUMNS} FROM users WHERE discord_id = %s", (discord_id,)
-    ).fetchone()
+    return _with_player_roles(
+        conn,
+        conn.execute(
+            f"SELECT {USER_COLUMNS} FROM users WHERE discord_id = %s", (discord_id,)
+        ).fetchone(),
+    )
 
 
 def sign_in(
@@ -68,7 +92,7 @@ def sign_in(
         },
     ).fetchone()
     conn.commit()
-    return row
+    return _with_player_roles(conn, row)
 
 
 def list_all(conn: psycopg.Connection) -> list[dict[str, Any]]:
@@ -88,3 +112,29 @@ def set_admin_roles(
     ).fetchone()
     conn.commit()
     return row
+
+
+def list_linked_players(conn: psycopg.Connection) -> list[dict[str, Any]]:
+    """Fiches joueur liées à un Discord (page Permissions), avec l'existence d'un compte."""
+    return conn.execute(
+        """
+        SELECT p.id, p.handle, p.discord_id, p.admin_roles, t.name AS team_name,
+               EXISTS (SELECT 1 FROM users u WHERE u.discord_id = p.discord_id) AS has_account
+        FROM players p LEFT JOIN teams t ON t.id = p.team_id
+        WHERE p.discord_id IS NOT NULL
+        ORDER BY lower(p.handle)
+        """
+    ).fetchall()
+
+
+def set_player_roles(
+    conn: psycopg.Connection, player_id: str, roles: list[str]
+) -> dict[str, Any] | None:
+    updated = conn.execute(
+        "UPDATE players SET admin_roles = %s WHERE id = %s AND discord_id IS NOT NULL RETURNING id",
+        (roles, player_id),
+    ).fetchone()
+    conn.commit()
+    if updated is None:
+        return None
+    return next((p for p in list_linked_players(conn) if str(p["id"]) == player_id), None)
