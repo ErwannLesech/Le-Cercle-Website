@@ -37,8 +37,7 @@ COMMUNITY_DRAGON_CRESTS = (
 # Icônes de rôle (svg) — même CDN, confirmées présentes sous ces noms. La Faille a
 # cinq postes ; les autres (coach, manager…) n'ont pas d'icône de jeu.
 COMMUNITY_DRAGON_POSITIONS = (
-    "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets"
-    "/global/default/svg"
+    "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/svg"
 )
 POSITION_ICON_NAMES: dict[str, str] = {
     "top": "position-top",

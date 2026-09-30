@@ -46,8 +46,12 @@ def client(isolated_db_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[Te
         app.dependency_overrides.clear()
 
 
-def sign_in(client: TestClient, monkeypatch: pytest.MonkeyPatch, discord_id: str, name: str) -> None:
-    monkeypatch.setattr(discord, "fetch_profile", lambda code: discord.DiscordProfile(discord_id, name))
+def sign_in(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, discord_id: str, name: str
+) -> None:
+    monkeypatch.setattr(
+        discord, "fetch_profile", lambda code: discord.DiscordProfile(discord_id, name)
+    )
     start = client.get("/api/auth/discord/login")
     nonce = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
     back = client.get("/api/auth/discord/callback", params={"code": "c", "state": nonce})
@@ -64,13 +68,19 @@ def _clean_uploads() -> Iterator[None]:
 
 
 def test_upload_refuse_sans_connexion(client: TestClient) -> None:
-    response = client.post("/api/admin/media", files={"file": ("cover.png", PNG_BYTES, "image/png")})
+    response = client.post(
+        "/api/admin/media", files={"file": ("cover.png", PNG_BYTES, "image/png")}
+    )
     assert response.status_code == 401
 
 
-def test_upload_refuse_a_un_simple_membre(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_upload_refuse_a_un_simple_membre(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     sign_in(client, monkeypatch, MEMBER_ID, "Nova")
-    response = client.post("/api/admin/media", files={"file": ("cover.png", PNG_BYTES, "image/png")})
+    response = client.post(
+        "/api/admin/media", files={"file": ("cover.png", PNG_BYTES, "image/png")}
+    )
     assert response.status_code == 403
 
 
@@ -78,7 +88,9 @@ def test_upload_reussi_enregistre_le_fichier_et_renvoie_son_url(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sign_in(client, monkeypatch, ADMIN_ID, "Aton")
-    response = client.post("/api/admin/media", files={"file": ("cover.png", PNG_BYTES, "image/png")})
+    response = client.post(
+        "/api/admin/media", files={"file": ("cover.png", PNG_BYTES, "image/png")}
+    )
     assert response.status_code == 201
     url = response.json()["url"]
     assert url.startswith("/media/") and url.endswith(".png")
@@ -100,5 +112,7 @@ def test_upload_refuse_un_fichier_trop_volumineux(
 ) -> None:
     sign_in(client, monkeypatch, ADMIN_ID, "Aton")
     oversized = b"\0" * (media.MAX_UPLOAD_BYTES + 1)
-    response = client.post("/api/admin/media", files={"file": ("cover.png", oversized, "image/png")})
+    response = client.post(
+        "/api/admin/media", files={"file": ("cover.png", oversized, "image/png")}
+    )
     assert response.status_code == 413

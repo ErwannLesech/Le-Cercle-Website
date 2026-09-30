@@ -5,6 +5,7 @@ import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { inputClass } from "@/components/admin/Field";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline, Enso } from "@/components/ink/Ink";
+import { MyProfileForm } from "@/components/account/MyProfileForm";
 import { MyStoryForm } from "@/components/account/MyStoryForm";
 import { AccountRow } from "@/components/teams/PlayerPanel";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
@@ -128,13 +129,12 @@ function RoleField({ player, onSaved }: { player: Player; onSaved: (player: Play
   const [saving, setSaving] = useState(false);
   const text = t.accountPage.role;
   const locked = ["coach", "manager", "analyst"].includes(player.position);
-  const current = (SELF_POSITIONS as readonly string[]).includes(player.position) ? player.position : "";
 
-  const choose = async (value: string) => {
-    if (!value) return;
+  const choose = async (value: (typeof SELF_POSITIONS)[number]) => {
+    if (value === player.position) return;
     setSaving(true);
     try {
-      onSaved(await updateMyPosition(value as (typeof SELF_POSITIONS)[number]));
+      onSaved(await updateMyPosition(value));
       notify(text.saved);
     } catch {
       notify(text.failed, "error");
@@ -145,39 +145,30 @@ function RoleField({ player, onSaved }: { player: Player; onSaved: (player: Play
 
   return (
     <div className="mt-5">
-      <label htmlFor="my-role" className="text-xs font-semibold uppercase tracking-[.1em]">
+      <span id="my-role" className="text-xs font-semibold uppercase tracking-[.1em]">
         {text.label}
-      </label>
+      </span>
       {locked ? (
         <p className="mt-1.5 text-sm">
           {positionLabel(player.position, t.teams.positions)}
           <span className="ml-2 text-xs text-muted-foreground">{text.locked}</span>
         </p>
       ) : (
-        <>
-          <select
-            id="my-role"
-            value={current}
-            disabled={saving}
-            onChange={(event) => void choose(event.target.value)}
-            className={cn(inputClass, "mt-1.5 h-10 sm:max-w-xs")}
-            aria-describedby="my-role-hint"
-          >
-            {!current && (
-              <option value="" disabled>
-                {text.unset}
-              </option>
-            )}
-            {SELF_POSITIONS.map((position) => (
-              <option key={position} value={position}>
-                {positionLabel(position, t.teams.positions)}
-              </option>
-            ))}
-          </select>
-          <p id="my-role-hint" className="mt-1.5 text-xs text-muted-foreground">
-            {text.hint}
-          </p>
-        </>
+        <div role="radiogroup" aria-labelledby="my-role" className="mt-2 flex flex-wrap gap-1.5">
+          {SELF_POSITIONS.map((position) => (
+            <button
+              key={position}
+              type="button"
+              role="radio"
+              aria-checked={player.position === position}
+              disabled={saving}
+              onClick={() => void choose(position)}
+              className="h-8 rounded-full border border-border px-3.5 text-sm text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background"
+            >
+              {positionLabel(position, t.teams.positions)}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -292,6 +283,8 @@ function MyPlayer() {
           {player.team_name ? identity : t.accountPage.noTeam}
         </span>
       </div>
+
+      <MyProfileForm player={player} onSaved={setPlayer} />
 
       <RoleField player={player} onSaved={setPlayer} />
 

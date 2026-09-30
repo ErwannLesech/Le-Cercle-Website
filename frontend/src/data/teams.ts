@@ -123,6 +123,8 @@ export type Player = {
 };
 
 export type PlayerAdmin = Player & {
+  /** Photo saisie à la main ; `avatar_url` est la photo effective (repli sur l'avatar Discord). */
+  custom_avatar_url: string | null;
   discord_id: string | null;
   sort_order: number;
   is_visible: boolean;
@@ -186,7 +188,7 @@ export type TeamInput = Omit<TeamAdmin, "id" | "slug" | "player_count" | "create
   slug: string | null;
   milestones: MilestoneInput[];
 };
-export type PlayerInput = Omit<PlayerAdmin, "id" | "accounts" | "created_at" | "team_name" | "signature_champions"> & {
+export type PlayerInput = Omit<PlayerAdmin, "id" | "accounts" | "created_at" | "team_name" | "signature_champions" | "custom_avatar_url"> & {
   /** À la saisie, ce ne sont que des libellés : le backend y ajoute les vignettes. */
   signature_champions: string[];
 };
@@ -316,6 +318,10 @@ export type PlayerStoryInput = Pick<
 >;
 export const updateMyStory = (input: PlayerStoryInput) =>
   api<Player>("/api/players/me/story", { method: "PUT", json: input });
+/** Pseudo, pays et date d'arrivée : ce que le joueur règle lui-même depuis sa page Compte. */
+export type PlayerProfileInput = { handle: string; country: string | null; joined_on: string | null };
+export const updateMyProfile = (input: PlayerProfileInput) =>
+  api<Player>("/api/players/me/profile", { method: "PUT", json: input });
 /** Rôles de jeu qu'un joueur peut se donner lui-même (le staff reste posé par l'administration). */
 export const SELF_POSITIONS = ["top", "jungle", "mid", "adc", "support", "fill"] as const;
 export const updateMyPosition = (position: (typeof SELF_POSITIONS)[number]) =>

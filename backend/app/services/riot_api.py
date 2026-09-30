@@ -164,9 +164,7 @@ def _get(subdomain: str, path: str, *, method: str, params: dict[str, Any] | Non
         if attempt < len(RETRY_BACKOFF_SECONDS):
             time.sleep(RETRY_BACKOFF_SECONDS[attempt])
 
-    raise RiotUnavailable(
-        f"Riot {method} : échec après {MAX_ATTEMPTS} tentatives"
-    ) from last_error
+    raise RiotUnavailable(f"Riot {method} : échec après {MAX_ATTEMPTS} tentatives") from last_error
 
 
 # --- Compte (account-v1, par région) ---
