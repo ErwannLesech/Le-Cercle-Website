@@ -12,13 +12,22 @@ export type Person = {
   name: string;
   team_name: string | null;
   is_admin: boolean;
+  /** Administrateur principal (ADMIN_DISCORD_IDS) : non révocable depuis le site. */
+  is_root: boolean;
   has_account: boolean;
   roles: string[];
 };
-export type PermissionsPage = { roles: Role[]; people: Person[] };
+export type PermissionsPage = {
+  roles: Role[];
+  people: Person[];
+  /** Le compte connecté est un administrateur principal : il nomme les autres. */
+  can_manage_admins: boolean;
+};
 
 export const adminListRoles = () => api<PermissionsPage>("/api/admin/roles");
 export const adminSearchPeople = (query: string) =>
   api<Person[]>(`/api/admin/people?q=${encodeURIComponent(query)}`);
 export const adminSetPersonRoles = (discordId: string, roles: string[]) =>
   api<Person>(`/api/admin/people/${discordId}/roles`, { method: "PUT", json: { roles } });
+export const adminSetPersonAdmin = (discordId: string, isAdmin: boolean) =>
+  api<Person>(`/api/admin/people/${discordId}/admin`, { method: "PUT", json: { is_admin: isAdmin } });

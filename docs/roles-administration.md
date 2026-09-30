@@ -38,8 +38,19 @@ Administration → **Permissions** (administrateurs seulement) :
   l'ajoute à la liste, avant de cocher ses rôles ;
 - le rôle s'applique dès la première connexion au site avec ce Discord ; décocher tous
   les rôles retire la personne de la liste au rechargement.
-Le formulaire joueur ne peut pas modifier ces rôles. Passer quelqu'un administrateur reste
-un geste hors interface (`ADMIN_DISCORD_IDS` ou `users.is_admin`).
+Le formulaire joueur ne peut pas modifier ces rôles.
+
+### Nommer un administrateur (décision développeur du 2026-09-30)
+Les Discord de `ADMIN_DISCORD_IDS` sont les administrateurs **principaux** : administrateurs à
+chaque requête (plus seulement à la connexion), non révocables, et seuls à voir la case
+« Administrateur » de la page Permissions (`PUT /api/admin/people/<discord_id>/admin`). Ils
+nomment ou retirent les autres administrateurs (`users.is_admin`) sans toucher au `.env` ;
+la personne doit s'être connectée au moins une fois. Un administrateur nommé ainsi a toutes
+les rubriques et la page Permissions, mais ne peut pas nommer d'autres administrateurs.
+
+### Sans reconnexion
+Le backend relit les droits en base à chaque requête ; le frontend relit la session (`/api/auth/me`)
+au retour sur l'onglet et toutes les minutes : un rôle accordé apparaît sans se déconnecter.
 
 ## Où ça se vérifie
 Côté API (`app/api/deps.py` : `require_permission`, `player_scope`) — l'interface

@@ -259,3 +259,37 @@ def test_player_form_cannot_set_roles(client, monkeypatch) -> None:
     )
     page = admin.get("/api/admin/roles").json()
     assert MEMBER_ID not in {p["discord_id"] for p in page["people"]}
+
+
+def test_only_root_admins_name_administrators(client, monkeypatch, db_conn) -> None:
+    sign_in(client, monkeypatch, MEMBER_ID, "Nova")
+    client.cookies.clear()
+    admin = as_admin(client, monkeypatch)  # ADMIN_ID figure dans ADMIN_DISCORD_IDS
+    assert admin.get("/api/admin/roles").json()["can_manage_admins"] is True
+    url = f"/api/admin/people/{MEMBER_ID}/admin"
+
+    named = admin.put(url, json={"is_admin": True})
+    assert named.status_code == 200 and named.json()["is_admin"] is True
+    assert named.json()["is_root"] is False
+    # Effet immédiat : le nouvel administrateur n'a pas à se reconnecter.
+    admin.cookies.clear()
+    sign_in(client, monkeypatch, MEMBER_ID, "Nova")
+    me = client.get("/api/auth/me").json()["user"]
+    assert me["is_admin"] is True and "posts" in me["permissions"]
+    # Administrateur, mais pas principal : il ne nomme personne et ne voit pas le réglage.
+    assert client.get("/api/admin/roles").json()["can_manage_admins"] is False
+    assert (
+        client.put(f"/api/admin/people/{OTHER_ID}/admin", json={"is_admin": True}).status_code
+        == 403
+    )
+
+    client.cookies.clear()
+    admin = as_admin(client, monkeypatch)
+    assert admin.put(url, json={"is_admin": False}).json()["is_admin"] is False
+    assert (
+        admin.put(f"/api/admin/people/{ADMIN_ID}/admin", json={"is_admin": False}).status_code
+        == 409
+    )
+    assert (
+        admin.put(f"/api/admin/people/{OTHER_ID}/admin", json={"is_admin": True}).status_code == 404
+    )

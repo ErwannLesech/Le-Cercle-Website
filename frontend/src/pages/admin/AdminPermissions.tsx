@@ -4,7 +4,13 @@ import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { inputClass } from "@/components/admin/Field";
 import { Button } from "@/components/ui/button";
-import { adminListRoles, adminSearchPeople, adminSetPersonRoles, type Person } from "@/data/adminUsers";
+import {
+  adminListRoles,
+  adminSearchPeople,
+  adminSetPersonAdmin,
+  adminSetPersonRoles,
+  type Person,
+} from "@/data/adminUsers";
 import { useAsync } from "@/hooks/useAsync";
 import { cn } from "@/lib/utils";
 
@@ -14,8 +20,9 @@ import { cn } from "@/lib/utils";
   site public). La liste ne montre que les personnes qui ont DÉJÀ des droits ; pour en
   nommer une autre, on la cherche par pseudo puis on l'ajoute, comme un contact, avant de
   cocher ses rôles. Les rôles sont des préréglages définis côté backend
-  (app/core/permissions.py) ; le statut d'administrateur n'est pas modifiable d'ici
-  (ADMIN_DISCORD_IDS ou base).
+  (app/core/permissions.py). Le statut d'administrateur se donne d'ici aussi, mais seulement
+  aux administrateurs principaux (Discord dans ADMIN_DISCORD_IDS), qui ne sont pas révocables.
+  Tout s'applique sans reconnexion : le site relit la session de la personne régulièrement.
 */
 type Filter = "all" | "admin" | string;
 
@@ -55,6 +62,7 @@ export function AdminPermissions() {
   }, [query]);
 
   const roles = data?.roles ?? [];
+  const canManageAdmins = data?.can_manage_admins ?? false;
   const matches = (person: Person, key: Filter) =>
     key === "all" ? true : key === "admin" ? person.is_admin : person.roles.includes(key);
   const filters: { key: Filter; label: string }[] = [
@@ -70,6 +78,19 @@ export function AdminPermissions() {
     setQuery("");
     setResults([]);
     setFilter("all");
+  }
+
+  async function toggleAdmin(person: Person, checked: boolean) {
+    setSaving(person.discord_id);
+    try {
+      const saved = await adminSetPersonAdmin(person.discord_id, checked);
+      setRows((previous) => previous.map((row) => (row.discord_id === saved.discord_id ? saved : row)));
+      notify(checked ? `${saved.name} est maintenant administrateur.` : `${saved.name} n’est plus administrateur.`);
+    } catch (failure) {
+      notify(failure instanceof Error ? failure.message : "Enregistrement impossible.", "error");
+    } finally {
+      setSaving(null);
+    }
   }
 
   async function toggle(person: Person, role: string, checked: boolean) {
@@ -94,9 +115,12 @@ export function AdminPermissions() {
       </header>
 
       <p className="mt-6 max-w-2xl text-sm text-muted-foreground">
-        Chaque rôle ouvre certaines rubriques de l’administration. Les administrateurs ont tout et ne se modifient pas
-        ici. Pour nommer quelqu’un, recherche son pseudo puis ajoute-le : les rôles s’appliquent dès sa connexion au
-        site avec son Discord.
+        Chaque rôle ouvre certaines rubriques de l’administration. Les administrateurs ont tout.
+        {canManageAdmins
+          ? " Tu peux aussi nommer des administrateurs, une fois qu’ils se sont connectés au site."
+          : " Seuls les administrateurs principaux peuvent en nommer d’autres."}{" "}
+        Pour nommer quelqu’un, recherche son pseudo puis ajoute-le : les droits s’appliquent aussitôt, sans que la
+        personne ait à se reconnecter.
       </p>
 
       {roles.length > 0 && (
@@ -190,30 +214,54 @@ export function AdminPermissions() {
                 {person.name}
               </p>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                {person.is_admin && <span className="status-chip">Administrateur</span>}
+                {person.is_admin && (
+                  <span className="status-chip">{person.is_root ? "Administrateur principal" : "Administrateur"}</span>
+                )}
                 <span>{person.team_name ?? "Sans équipe"}</span>
                 <span className={cn(!person.has_account && "italic")}>
                   {person.has_account ? "Compte du site" : "Pas encore connecté"}
                 </span>
               </p>
             </div>
-            {person.is_admin ? (
-              <p className="text-xs text-muted-foreground">Toutes les rubriques</p>
-            ) : (
-              <fieldset className="flex flex-wrap gap-x-5 gap-y-2" disabled={saving === person.discord_id}>
-                <legend className="sr-only">Rôles de {person.name}</legend>
-                {roles.map((role) => (
-                  <label key={role.key} className="inline-flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={person.roles.includes(role.key)}
-                      onChange={(event) => void toggle(person, role.key, event.target.checked)}
-                    />
-                    {role.label}
-                  </label>
-                ))}
-              </fieldset>
-            )}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              {person.is_admin ? (
+                <p className="text-xs text-muted-foreground">Toutes les rubriques</p>
+              ) : (
+                <fieldset className="flex flex-wrap gap-x-5 gap-y-2" disabled={saving === person.discord_id}>
+                  <legend className="sr-only">Rôles de {person.name}</legend>
+                  {roles.map((role) => (
+                    <label key={role.key} className="inline-flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={person.roles.includes(role.key)}
+                        onChange={(event) => void toggle(person, role.key, event.target.checked)}
+                      />
+                      {role.label}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {canManageAdmins && (
+                <label
+                  className={cn("inline-flex items-center gap-2 text-sm font-medium", person.is_root && "opacity-60")}
+                  title={
+                    person.is_root
+                      ? "Administrateur principal : défini dans la configuration du serveur."
+                      : !person.has_account
+                        ? "Cette personne doit d’abord se connecter au site."
+                        : undefined
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    checked={person.is_admin}
+                    disabled={person.is_root || !person.has_account || saving === person.discord_id}
+                    onChange={(event) => void toggleAdmin(person, event.target.checked)}
+                  />
+                  Administrateur
+                </label>
+              )}
+            </div>
           </li>
         ))}
       </ul>

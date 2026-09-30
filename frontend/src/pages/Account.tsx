@@ -9,12 +9,19 @@ import { MyStoryForm } from "@/components/account/MyStoryForm";
 import { AccountRow } from "@/components/teams/PlayerPanel";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
 import { Flag } from "@/components/teams/Flag";
-import { LanguageToggle, ThemeToggle } from "@/components/layout/Controls";
+import { LanguageToggle, ThemeChoice } from "@/components/layout/Controls";
 import { Button } from "@/components/ui/button";
 import { useAuth, useI18n } from "@/contexts/AppProviders";
 import { ApiError } from "@/data/http";
 import type { RiotAccount } from "@/data/riot";
-import { fetchMyPlayer, linkMyAccount, unlinkMyAccount, type Player } from "@/data/teams";
+import {
+  fetchMyPlayer,
+  linkMyAccount,
+  SELF_POSITIONS,
+  unlinkMyAccount,
+  updateMyPosition,
+  type Player,
+} from "@/data/teams";
 import { useAsync } from "@/hooks/useAsync";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { cn } from "@/lib/utils";
@@ -77,7 +84,7 @@ export function Account() {
         </h2>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <LanguageToggle />
-          <ThemeToggle />
+          <ThemeChoice />
         </div>
       </section>
 
@@ -107,6 +114,72 @@ function Portrait({ avatarUrl, initials }: { avatarUrl: string | null; initials:
     <span className="grid size-14 shrink-0 place-items-center rounded-full bg-secondary font-display text-lg">
       {initials}
     </span>
+  );
+}
+
+/**
+ * Le rôle de jeu (top, jungle…) : une fiche créée par le bot ou le site n'en a pas
+ * (« staff » par défaut), on le déclare ici. Enregistré dès le choix. Un poste de staff
+ * posé par l'administration (coach, manager, analyste) n'est pas modifiable.
+ */
+function RoleField({ player, onSaved }: { player: Player; onSaved: (player: Player) => void }) {
+  const { t } = useI18n();
+  const { notify } = useToast();
+  const [saving, setSaving] = useState(false);
+  const text = t.accountPage.role;
+  const locked = ["coach", "manager", "analyst"].includes(player.position);
+  const current = (SELF_POSITIONS as readonly string[]).includes(player.position) ? player.position : "";
+
+  const choose = async (value: string) => {
+    if (!value) return;
+    setSaving(true);
+    try {
+      onSaved(await updateMyPosition(value as (typeof SELF_POSITIONS)[number]));
+      notify(text.saved);
+    } catch {
+      notify(text.failed, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mt-5">
+      <label htmlFor="my-role" className="text-xs font-semibold uppercase tracking-[.1em]">
+        {text.label}
+      </label>
+      {locked ? (
+        <p className="mt-1.5 text-sm">
+          {positionLabel(player.position, t.teams.positions)}
+          <span className="ml-2 text-xs text-muted-foreground">{text.locked}</span>
+        </p>
+      ) : (
+        <>
+          <select
+            id="my-role"
+            value={current}
+            disabled={saving}
+            onChange={(event) => void choose(event.target.value)}
+            className={cn(inputClass, "mt-1.5 h-10 sm:max-w-xs")}
+            aria-describedby="my-role-hint"
+          >
+            {!current && (
+              <option value="" disabled>
+                {text.unset}
+              </option>
+            )}
+            {SELF_POSITIONS.map((position) => (
+              <option key={position} value={position}>
+                {positionLabel(position, t.teams.positions)}
+              </option>
+            ))}
+          </select>
+          <p id="my-role-hint" className="mt-1.5 text-xs text-muted-foreground">
+            {text.hint}
+          </p>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -219,6 +292,8 @@ function MyPlayer() {
           {player.team_name ? identity : t.accountPage.noTeam}
         </span>
       </div>
+
+      <RoleField player={player} onSaved={setPlayer} />
 
       {player.accounts.length > 0 ? (
         <ul className="mt-5 grid gap-3">

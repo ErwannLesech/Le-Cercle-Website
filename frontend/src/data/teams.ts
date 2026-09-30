@@ -316,6 +316,10 @@ export type PlayerStoryInput = Pick<
 >;
 export const updateMyStory = (input: PlayerStoryInput) =>
   api<Player>("/api/players/me/story", { method: "PUT", json: input });
+/** Rôles de jeu qu'un joueur peut se donner lui-même (le staff reste posé par l'administration). */
+export const SELF_POSITIONS = ["top", "jungle", "mid", "adc", "support", "fill"] as const;
+export const updateMyPosition = (position: (typeof SELF_POSITIONS)[number]) =>
+  api<Player>("/api/players/me/position", { method: "PUT", json: { position } });
 export const unlinkMyAccount = (accountId: string) =>
   api<void>(`/api/players/me/riot-accounts/${accountId}`, { method: "DELETE" });
 

@@ -97,6 +97,14 @@ avec le client puisque ça s'écarte du DAT signé.
   (rédacteur, manager général, manager d'équipe) et page Permissions réservée aux
   administrateurs. Un champ ajouté (`players.admin_roles`, une personne = un Discord, fiche et compte reliés par `discord_id`), rôles définis en code
   (`app/core/permissions.py`) — cf. `docs/roles-administration.md`.
+  Ajustements du 2026-09-30 (même décision, à valider avec le client) : (1) les droits
+  accordés depuis Permissions s'appliquent sans reconnexion (session relue par le frontend
+  toutes les minutes et au retour sur l'onglet) ; (2) `ADMIN_DISCORD_IDS` désigne les
+  administrateurs principaux, seuls à nommer/retirer d'autres administrateurs depuis le site
+  (`users.is_admin`) ; (3) thème à trois choix, système / clair / sombre, système par défaut
+  (`ThemePreference`, `AppProviders.tsx`, stocké en localStorage) ; (4) le joueur déclare son
+  rôle de jeu depuis `/compte` (`PUT /api/players/me/position`, postes de jeu seulement, un
+  poste de staff posé par l'admin n'est pas modifiable).
 
 ## Contraintes d'architecture critiques
 

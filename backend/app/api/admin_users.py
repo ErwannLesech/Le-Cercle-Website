@@ -6,7 +6,8 @@ Une PERSONNE = un Discord (`discord_id`) : son compte du site (connexion) et sa 
 joueur sont deux facettes reliées par cet identifiant, et les rôles vivent sur la fiche
 (`players.admin_roles`). Nommer quelqu'un qui n'a pas de fiche en crée une (sans équipe,
 invisible du site public), comme le font le bot Discord et la page Compte. Le statut
-d'administrateur, lui, ne se change pas d'ici : `ADMIN_DISCORD_IDS` ou `users.is_admin`.
+d'administrateur se donne ou se retire d'ici, mais seulement par un administrateur « racine »
+(son Discord figure dans `ADMIN_DISCORD_IDS`) ; ceux-là ne peuvent pas être retirés.
 """
 
 from typing import Any
@@ -14,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, field_validator
 
-from app.api.deps import AdminUser, Conn
+from app.api.deps import AdminUser, Conn, RootUser
 from app.core.permissions import ROLE_KEYS, ROLES
 from app.services import teams, users
 
@@ -40,11 +41,17 @@ class RolesIn(BaseModel):
         return [role for role in ROLE_KEYS if role in value]  # sans doublon, ordre stable
 
 
+class AdminIn(BaseModel):
+    is_admin: bool
+
+
 class PersonOut(BaseModel):
     discord_id: str
     name: str
     team_name: str | None
     is_admin: bool
+    # Administrateur principal (ADMIN_DISCORD_IDS) : non révocable depuis le site.
+    is_root: bool
     has_account: bool
     roles: list[str]
 
@@ -53,6 +60,8 @@ class PermissionsOut(BaseModel):
     roles: list[RoleOut]
     # Les personnes qui ont déjà des droits (administrateurs et titulaires d'un rôle).
     people: list[PersonOut]
+    # Le compte connecté peut-il nommer ou retirer des administrateurs ?
+    can_manage_admins: bool
 
 
 def _person_out(row: dict[str, Any]) -> PersonOut:
@@ -61,19 +70,21 @@ def _person_out(row: dict[str, Any]) -> PersonOut:
         name=row["handle"] or row["display_name"],
         team_name=row["team_name"],
         is_admin=row["is_admin"],
+        is_root=row["is_root"],
         has_account=row["has_account"],
         roles=list(row["admin_roles"]),
     )
 
 
 @router.get("/roles")
-def list_roles(conn: Conn, _: AdminUser) -> PermissionsOut:
+def list_roles(conn: Conn, admin: AdminUser) -> PermissionsOut:
     return PermissionsOut(
         roles=[
             RoleOut(key=key, label=label, description=description, permissions=sorted(perms))
             for key, (label, description, perms) in ROLES.items()
         ],
         people=[_person_out(row) for row in users.list_people(conn, listed_only=True)],
+        can_manage_admins=bool(admin.get("is_root")),
     )
 
 
@@ -97,6 +108,30 @@ def set_roles(discord_id: str, data: RolesIn, conn: Conn, _: AdminUser) -> Perso
             conn, discord_id, default_handle=person["display_name"]
         )
     users.set_roles(conn, discord_id, data.roles)
+    updated = users.get_person(conn, discord_id)
+    assert updated is not None
+    return _person_out(updated)
+
+
+@router.put("/people/{discord_id}/admin")
+def set_admin(discord_id: str, data: AdminIn, conn: Conn, _: RootUser) -> PersonOut:
+    """
+    Nomme ou retire un administrateur, sans toucher au `.env` ni redéployer. Réservé aux
+    administrateurs principaux (`ADMIN_DISCORD_IDS`), qui eux-mêmes ne sont pas révocables.
+    Il faut que la personne se soit déjà connectée au site (elle a alors un compte).
+    """
+    person = users.get_person(conn, discord_id)
+    if person is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Personne introuvable")
+    if person["is_root"]:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Administrateur principal : défini dans la configuration du serveur",
+        )
+    if not users.set_admin(conn, discord_id, data.is_admin):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Cette personne doit d'abord se connecter au site"
+        )
     updated = users.get_person(conn, discord_id)
     assert updated is not None
     return _person_out(updated)

@@ -46,6 +46,18 @@ def require_admin(user: CurrentUser) -> dict[str, Any]:
 AdminUser = Annotated[dict[str, Any], Depends(require_admin)]
 
 
+def require_root(user: AdminUser) -> dict[str, Any]:
+    """Administrateur « racine » : son Discord figure dans ADMIN_DISCORD_IDS (nomme les autres)."""
+    if not user.get("is_root"):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Réservé aux administrateurs principaux du site"
+        )
+    return user
+
+
+RootUser = Annotated[dict[str, Any], Depends(require_root)]
+
+
 def require_permission(*needed: str) -> Callable[..., dict[str, Any]]:
     """Dépendance : compte connecté détenant AU MOINS une des permissions (admin : toutes)."""
 
