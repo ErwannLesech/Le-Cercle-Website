@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { UserPlus } from "lucide-react";
+import { Check, UserPlus } from "lucide-react";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { inputClass } from "@/components/admin/Field";
@@ -241,25 +241,29 @@ export function AdminPermissions() {
                   ))}
                 </fieldset>
               )}
-              {canManageAdmins && (
-                <label
-                  className={cn("inline-flex items-center gap-2 text-sm font-medium", person.is_root && "opacity-60")}
-                  title={
-                    person.is_root
-                      ? "Administrateur principal : défini dans la configuration du serveur."
-                      : !person.has_account
-                        ? "Cette personne doit d’abord se connecter au site."
-                        : undefined
-                  }
+              {person.is_root ? (
+                <span
+                  className="inline-flex items-center gap-2 text-sm font-medium"
+                  title="Administrateur principal : défini dans la configuration du serveur, non modifiable ici."
                 >
-                  <input
-                    type="checkbox"
-                    checked={person.is_admin}
-                    disabled={person.is_root || !person.has_account || saving === person.discord_id}
-                    onChange={(event) => void toggleAdmin(person, event.target.checked)}
-                  />
-                  Administrateur
-                </label>
+                  <Check className="size-4 text-primary" aria-hidden="true" />
+                  Administrateur principal
+                </span>
+              ) : (
+                canManageAdmins && (
+                  <label
+                    className="inline-flex items-center gap-2 text-sm font-medium"
+                    title={!person.has_account ? "Cette personne doit d’abord se connecter au site." : undefined}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={person.is_admin}
+                      disabled={!person.has_account || saving === person.discord_id}
+                      onChange={(event) => void toggleAdmin(person, event.target.checked)}
+                    />
+                    Administrateur
+                  </label>
+                )
               )}
             </div>
           </li>
