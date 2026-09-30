@@ -32,6 +32,7 @@ import { AdminEvents } from "@/pages/admin/AdminEvents";
 import { AdminEventEditor } from "@/pages/admin/AdminEventEditor";
 import { AdminHome } from "@/pages/admin/AdminHome";
 import { AdminPermissions } from "@/pages/admin/AdminPermissions";
+import { AdminAudit } from "@/pages/admin/AdminAudit";
 
 function App() {
   return (
@@ -49,6 +50,7 @@ function App() {
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<AdminHome />} />
                 <Route path="permissions" element={<AdminPermissions />} />
+                <Route path="journal" element={<AdminAudit />} />
                 <Route path="actualites" element={<AdminPosts />} />
                 <Route path="actualites/nouveau" element={<AdminPostEditor />} />
                 <Route path="actualites/:id" element={<AdminPostEditor />} />

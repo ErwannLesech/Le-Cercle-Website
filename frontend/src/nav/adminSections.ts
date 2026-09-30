@@ -1,4 +1,14 @@
-import { CalendarDays, Handshake, KeyRound, Newspaper, Shield, UserRound, Video, type LucideIcon } from "lucide-react";
+import {
+  CalendarDays,
+  Handshake,
+  KeyRound,
+  Newspaper,
+  ScrollText,
+  Shield,
+  UserRound,
+  Video,
+  type LucideIcon,
+} from "lucide-react";
 
 /*
   Rubriques de l'administration et permission qui ouvre chacune (cf. les rôles dans
@@ -21,6 +31,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { to: "/admin/partenaires", label: "Partenaires", icon: Handshake, permissions: ["partners"] },
   { to: "/admin/createurs", label: "Créateurs", icon: Video, permissions: ["creators"] },
   { to: "/admin/permissions", label: "Permissions", icon: KeyRound },
+  { to: "/admin/journal", label: "Journal", icon: ScrollText },
 ];
 
 /** Rubriques ouvertes à ce compte (un administrateur a toutes les permissions). */

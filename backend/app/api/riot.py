@@ -33,7 +33,7 @@ from app.models.riot import (
     RiotAccountPatch,
     TeamStanding,
 )
-from app.services import riot_accounts, riot_api, riot_queue, riot_refresh
+from app.services import audit, riot_accounts, riot_api, riot_queue, riot_refresh
 
 public_router = APIRouter(prefix="/api/ladder", tags=["classement"])
 admin_router = APIRouter(prefix="/api/admin/riot", tags=["administration"])
@@ -42,6 +42,16 @@ ONE_HOUR_SECONDS = 3600
 _per_ip = SlidingWindowLimiter(ONE_HOUR_SECONDS)
 # Mini-frise du classement : 5 dernières games SoloQ (demandé pour la page Classement).
 LADDER_RECENT_MATCHES = 5
+
+
+# Champs d'un compte suivis par le journal d'audit (le joueur par son pseudo).
+ACCOUNT_AUDIT_FIELDS = (
+    "display_name", "player_handle", "is_main", "discord_id", "is_visible", "is_verified",
+)  # fmt: skip
+
+
+def _account_label(row: dict[str, Any]) -> str:
+    return f"{row['game_name']}#{row['tag_line']}"
 
 
 class SyncRequest(BaseModel):
@@ -223,6 +233,15 @@ def admin_create(data: RiotAccountIn, conn: Conn, user: PlayersUser) -> RiotAcco
             status.HTTP_409_CONFLICT, "Ce compte Riot est déjà enregistré."
         ) from None
     _submit("full", account_ids=[row["id"]], force=True, label="nouveau compte")
+    audit.record(
+        conn,
+        user,
+        "link" if row["player_id"] else "create",
+        "riot_account",
+        entity_id=row["id"],
+        entity_label=_account_label(row),
+        changes=audit.diff(None, row, ACCOUNT_AUDIT_FIELDS),
+    )
     return RiotAccountAdmin.from_row(row)
 
 
@@ -247,6 +266,21 @@ def admin_update(
     row = riot_accounts.update(conn, account_id, data)
     if row is None:
         raise _not_found()
+    changes = audit.diff(current, row, ACCOUNT_AUDIT_FIELDS)
+    # Rattacher ou détacher un compte d'un joueur est l'événement à repérer : action dédiée.
+    moved = "player_handle" in changes
+    action = "update"
+    if moved:
+        action = "link" if row["player_id"] else "unlink"
+    audit.record(
+        conn,
+        user,
+        action,
+        "riot_account",
+        entity_id=account_id,
+        entity_label=_account_label(row),
+        changes=changes,
+    )
     return RiotAccountAdmin.from_row(row)
 
 
@@ -258,6 +292,16 @@ def admin_delete(account_id: UUID, conn: Conn, user: PlayersUser) -> Response:
         ensure_player_in_scope(conn, user, current["player_id"])
     if not riot_accounts.delete(conn, account_id):
         raise _not_found()
+    if current is not None:
+        audit.record(
+            conn,
+            user,
+            "delete",
+            "riot_account",
+            entity_id=account_id,
+            entity_label=_account_label(current),
+            changes=audit.diff(current, None, ACCOUNT_AUDIT_FIELDS),
+        )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

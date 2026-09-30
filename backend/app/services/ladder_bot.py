@@ -32,7 +32,7 @@ from typing import Any
 from app.core.config import settings
 from app.db import session
 from app.models.riot import RiotAccountIn, parse_riot_id, riot_id
-from app.services import riot_accounts, riot_api, riot_queue, riot_refresh, teams
+from app.services import audit, riot_accounts, riot_api, riot_queue, riot_refresh, teams
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -105,6 +105,18 @@ def link_account(*, discord_id: str, raw_riot_id: str, display_name: str | None)
     # Rafraîchissement complet (rangs, partie en cours, historique) : mis en file
     # comme un ajout depuis l'administration, jamais d'appel Riot hors de la file/limiteur.
     riot_queue.submit("full", account_ids=[row["id"]], force=True, label="/lier Discord")
+    with session.connect() as conn:
+        audit.record(
+            conn,
+            None,
+            "link",
+            "riot_account",
+            entity_id=row["id"],
+            entity_label=riot_id(row["game_name"], row["tag_line"]),
+            changes={"joueur": {"avant": None, "apres": player["handle"]}},
+            actor_label=display_name or f"Discord {discord_id}",
+            role="bot",
+        )
     fiche = "Fiche joueur créée." if created_player else "Ajouté à ta fiche joueur existante."
     return (
         f"✅ **{riot_id(row['game_name'], row['tag_line'])}** lié. {fiche}\n"
@@ -120,8 +132,28 @@ def unlink_accounts(*, discord_id: str) -> str:
     """Retire TOUS les comptes self-service de la personne, liés par `/lier` ou la page Compte."""
     with session.connect() as conn:
         player = teams.get_player_by_discord(conn, discord_id)
+        linked = (
+            [
+                riot_id(a["game_name"], a["tag_line"])
+                for a in riot_accounts.list_for_player(conn, player["id"], visible_only=False)
+                if a["source"] in riot_accounts.SELF_SERVICE_SOURCES
+                and a["discord_id"] == discord_id
+            ]
+            if player is not None
+            else []
+        )
         removed = riot_accounts.delete_self_service(conn, discord_id)
         if removed and player is not None:
+            audit.record(
+                conn,
+                None,
+                "unlink",
+                "riot_account",
+                entity_label=", ".join(linked) or None,
+                changes={"joueur": {"avant": player["handle"], "apres": None}},
+                actor_label=player["handle"],
+                role="bot",
+            )
             # La fiche ne disparaît que si elle redevient vide ET n'est rattachée à
             # AUCUNE équipe ni cochée staff global : un joueur de la structure ou du
             # staff garde sa fiche même sans plus aucun compte Riot.
