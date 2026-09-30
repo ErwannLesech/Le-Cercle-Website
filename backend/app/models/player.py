@@ -11,7 +11,7 @@ classement SoloQ), un joueur existe sans compte Riot (staff, coach).
 """
 
 import re
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any, Literal, get_args
 from uuid import UUID
 
@@ -32,9 +32,7 @@ PLAYER_POSITIONS: tuple[str, ...] = get_args(Position)
 
 # Réseaux d'une fiche joueur, dans l'ordre d'affichage. Twitch y figure (un joueur
 # peut streamer sans être un « créateur » du roster, cf. app/models/creator.py).
-PlayerSocialNetwork = Literal[
-    "twitch", "youtube", "x", "instagram", "tiktok", "discord", "website"
-]
+PlayerSocialNetwork = Literal["twitch", "youtube", "x", "instagram", "tiktok", "discord", "website"]
 PLAYER_SOCIAL_NETWORKS: tuple[str, ...] = get_args(PlayerSocialNetwork)
 
 COUNTRY_CODE = re.compile(r"[A-Za-z]{2}")
@@ -89,9 +87,7 @@ class MilestoneIn(BaseModel):
             raise ValueError("le titre du jalon est obligatoire")
         return value
 
-    @field_validator(
-        "title_en", "detail", "detail_en", "competition", mode="before"
-    )
+    @field_validator("title_en", "detail", "detail_en", "competition", mode="before")
     @classmethod
     def _optional_text(cls, value: str | None) -> str | None:
         return clean(value)
@@ -216,9 +212,7 @@ class PlayerStoryIn(BaseModel):
 
     quote: str | None = Field(default=None, max_length=200)
     quote_en: str | None = Field(default=None, max_length=200)
-    signature_champions: list[str] = Field(
-        default_factory=list, max_length=MAX_SIGNATURE_CHAMPIONS
-    )
+    signature_champions: list[str] = Field(default_factory=list, max_length=MAX_SIGNATURE_CHAMPIONS)
     highlight: str | None = Field(default=None, max_length=300)
     highlight_en: str | None = Field(default=None, max_length=300)
     arrival: str | None = Field(default=None, max_length=300)
@@ -271,6 +265,43 @@ class PlayerPositionIn(BaseModel):
     """
 
     position: Literal["top", "jungle", "mid", "adc", "support", "fill"]
+
+
+class PlayerProfileIn(BaseModel):
+    """
+    Ce que le joueur règle lui-même de son identité, depuis sa page Compte (décision
+    développeur du 2026-09-30) : pseudo, pays (code à 2 lettres) et date d'arrivée au Cercle.
+    Équipe, poste de staff, visibilité et certification restent à l'administration.
+    """
+
+    handle: str = Field(max_length=60)
+    country: str | None = Field(default=None, max_length=2)
+    joined_on: date | None = None
+
+    @field_validator("handle")
+    @classmethod
+    def _handle(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("le pseudo est obligatoire")
+        return value
+
+    @field_validator("country", mode="before")
+    @classmethod
+    def _country(cls, value: str | None) -> str | None:
+        value = clean(value)
+        if value is None:
+            return None
+        if not COUNTRY_CODE.fullmatch(value):
+            raise ValueError("code pays sur 2 lettres (ex. « fr »)")
+        return value.lower()
+
+    @field_validator("joined_on")
+    @classmethod
+    def _joined_on(cls, value: date | None) -> date | None:
+        if value is not None and value > datetime.now(UTC).date():
+            raise ValueError("la date d'arrivée ne peut pas être dans le futur")
+        return value
 
 
 class PlayerIn(PlayerStoryIn):
@@ -360,7 +391,10 @@ def _player_fields(row: dict[str, Any]) -> dict[str, Any]:
         "handle": row["handle"],
         "position": row["position"],
         "is_substitute": row["is_substitute"],
-        "avatar_url": row["avatar_url"],
+        # Photo choisie par l'administration, sinon celle du Discord de la personne (si elle
+        # s'est connectée au site) ; à défaut, l'affichage retombe sur l'icône du compte Riot
+        # principal. Décision développeur du 2026-09-30.
+        "avatar_url": row["avatar_url"] or row.get("discord_avatar_url"),
         "country": row["country"],
         "description": row["description"],
         "description_en": row["description_en"],
@@ -438,6 +472,9 @@ class PlayerAdmin(PlayerOut):
     is_visible: bool
     is_global_staff: bool
     created_at: datetime
+    # `avatar_url` (hérité) est la photo effective ; ce qui est saisi à la main reste
+    # dans `custom_avatar_url`, pour que le formulaire n'enregistre pas l'avatar Discord.
+    custom_avatar_url: str | None
 
     @classmethod
     def from_row(
@@ -449,6 +486,7 @@ class PlayerAdmin(PlayerOut):
         by_account = ranks or {}
         return cls(
             **_player_fields(row),
+            custom_avatar_url=row["avatar_url"],
             accounts=[
                 RiotAccountOut.from_row(account, by_account.get(account["id"]))
                 for account in accounts

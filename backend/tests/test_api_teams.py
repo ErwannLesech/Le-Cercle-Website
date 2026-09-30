@@ -120,9 +120,7 @@ def test_effectif_ordonne_par_poste(admin: TestClient) -> None:
     assert listed["players"][-1]["id"] == remplacant["id"]
 
 
-def test_rang_du_compte_principal_visible_sur_la_fiche(
-    admin: TestClient, db_conn: Any
-) -> None:
+def test_rang_du_compte_principal_visible_sur_la_fiche(admin: TestClient, db_conn: Any) -> None:
     team = create_team(admin)
     player = create_player(admin, team_id=team["id"], position="jungle")
     account = admin.post(
@@ -286,6 +284,39 @@ def test_joueur_declare_son_role_de_jeu(
     assert client.put("/api/players/me/position", json={"position": "top"}).status_code == 403
 
 
+def test_joueur_regle_son_profil(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`PUT /api/players/me/profile` : pseudo, pays, date d'arrivée — rien d'autre."""
+    body = {"handle": "R-One", "country": "CH", "joined_on": "2025-03-01"}
+    assert client.put("/api/players/me/profile", json=body).status_code == 401
+
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    create_player(client, handle="Ancien", discord_id=MEMBER_ID, is_approved=True)
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, MEMBER_ID, "R-One (Discord)")
+    response = client.put("/api/players/me/profile", json=body)
+    assert response.status_code == 200, response.text
+    mine = response.json()
+    assert (mine["handle"], mine["country"], mine["joined_on"]) == ("R-One", "ch", "2025-03-01")
+    assert mine["is_approved"] is True  # la certification n'a pas bougé
+    assert client.put("/api/players/me/profile", json={**body, "country": "fra"}).status_code == 422
+    assert client.put("/api/players/me/profile", json={**body, "handle": " "}).status_code == 422
+    future = {**body, "joined_on": "2999-01-01"}
+    assert client.put("/api/players/me/profile", json=future).status_code == 422
+
+
+def test_photo_du_joueur_repli_sur_discord(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Photo saisie > avatar Discord du compte connecté ; le formulaire admin garde la saisie."""
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton", avatar_url="https://cdn.example/avatar.png")
+    player = create_player(client, handle="R-One", discord_id=ADMIN_ID)
+    assert client.get("/api/players/me").json()["avatar_url"] == "https://cdn.example/avatar.png"
+    admin_view = client.get(f"/api/admin/players/{player['id']}").json()
+    assert admin_view["custom_avatar_url"] is None
+    assert admin_view["avatar_url"] == "https://cdn.example/avatar.png"
+
+
 def test_fiche_d_equipe_par_adresse(admin: TestClient) -> None:
     team = create_team(admin, name="Le Cercle Académie")
     create_player(admin, team_id=team["id"])
@@ -445,7 +476,9 @@ def test_suppression_d_un_joueur_epargne_les_comptes_de_la_communaute(admin: Tes
 
     assert admin.delete(f"/api/admin/players/{player['id']}").status_code == 204
 
-    assert [row["riot_id"] for row in admin.get("/api/admin/riot/accounts").json()] == ["Membre#EUW"]
+    assert [row["riot_id"] for row in admin.get("/api/admin/riot/accounts").json()] == [
+        "Membre#EUW"
+    ]
 
 
 def test_suppression_d_une_equipe_conserve_ses_joueurs(admin: TestClient) -> None:

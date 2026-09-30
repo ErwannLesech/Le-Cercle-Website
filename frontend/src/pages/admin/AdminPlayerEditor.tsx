@@ -144,7 +144,7 @@ const fromPlayer = (player: PlayerAdmin): Form => ({
   team_id: player.team_id ?? "",
   position: (POSITIONS as readonly string[]).includes(player.position) ? (player.position as Position) : "other",
   is_substitute: player.is_substitute,
-  avatar_url: player.avatar_url ?? "",
+  avatar_url: player.custom_avatar_url ?? "",
   country: player.country ?? "",
   description: player.description ?? "",
   description_en: player.description_en ?? "",

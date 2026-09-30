@@ -370,6 +370,13 @@ candidature : mention de deux rôles, chef recruteur et recruteur (`DISCORD_RECR
 en plus de `DISCORD_RECRUITMENT_ROLE_ID`) ; email en HTML avec repli texte brut ; `SITE_URL`
 ajoute les liens vers le site. Aucune dépendance ajoutée.
 
+Décision développeur du 2026-09-30, à valider avec le client : (1) photo d'un joueur =
+celle saisie en administration, sinon l'avatar Discord de son compte du site (`users.avatar_url`,
+même `discord_id`), sinon l'icône du compte Riot principal ; `PlayerOut.avatar_url` porte la
+photo effective, `PlayerAdmin.custom_avatar_url` seulement la saisie. (2) Depuis `/compte`, le
+joueur règle aussi son pseudo, son pays et sa date d'arrivée (`PUT /api/players/me/profile`,
+`PlayerProfileIn`, journalisé) ; le rôle de jeu devient une rangée de boutons, sans texte d'aide.
+
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le
