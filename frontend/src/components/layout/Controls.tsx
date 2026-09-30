@@ -103,7 +103,7 @@ export function AuthControl({ mobile = false }: { mobile?: boolean }) {
         </div>
         <p className="px-3 pb-2 pt-6 text-sm font-medium">{user.username}</p>
         <div className="p-1">
-          {user.isAdmin && (
+          {user.hasAdminAccess && (
             <DropdownMenuItem asChild>
               <Link to="/admin/actualites">{t.adminLink}</Link>
             </DropdownMenuItem>

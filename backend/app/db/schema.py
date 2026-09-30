@@ -142,6 +142,12 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # de n'importe qui ayant lié un compte (bot, page Compte). Faux par défaut ; ne pas
         # confondre avec `users.is_approved` (validation d'un COMPTE du site).
         ("is_approved", "boolean NOT NULL DEFAULT false"),
+        # Rôles d'administration de la PERSONNE (clés de ROLES dans app/core/permissions.py),
+        # effectifs dès qu'elle se connecte au site avec ce Discord : la fiche est la seule
+        # source des rôles (le compte du site n'est que son moyen de connexion, relié par
+        # `discord_id`), donc on peut nommer un membre avant sa première connexion. Jamais
+        # modifiable par le formulaire joueur (cf. PlayerIn), seulement par la page Permissions.
+        ("admin_roles", "text[] NOT NULL DEFAULT '{}'"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),

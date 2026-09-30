@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from app.core.permissions import permissions_of
+
 
 class UserOut(BaseModel):
     id: UUID
@@ -10,6 +12,10 @@ class UserOut(BaseModel):
     avatar_url: str | None
     banner_url: str | None
     is_admin: bool
+    # Rôles d'administration et permissions effectives (toutes pour un administrateur) :
+    # le frontend ne s'en sert que pour AFFICHER les rubriques, l'API refuse de toute façon.
+    admin_roles: list[str]
+    permissions: list[str]
     locale: str
     theme: str
 
@@ -21,6 +27,8 @@ class UserOut(BaseModel):
             avatar_url=row["avatar_url"],
             banner_url=row["banner_url"],
             is_admin=row["is_admin"],
+            admin_roles=list(row["admin_roles"] or []),
+            permissions=sorted(permissions_of(row)),
             locale=row["locale"],
             theme=row["theme"],
         )

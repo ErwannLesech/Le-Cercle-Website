@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Response, status
 
-from app.api.deps import AdminUser, Conn
+from app.api.deps import Conn, CreatorsUser
 from app.models.creator import CreatorAdmin, CreatorIn, CreatorOut, LiveState
 from app.services import creators, twitch
 
@@ -30,12 +30,12 @@ def list_creators(conn: Conn) -> list[CreatorOut]:
 
 
 @admin_router.get("")
-def admin_list(conn: Conn, _: AdminUser) -> list[CreatorAdmin]:
+def admin_list(conn: Conn, _: CreatorsUser) -> list[CreatorAdmin]:
     return [CreatorAdmin.from_row(row) for row in creators.list_admin(conn)]
 
 
 @admin_router.post("", status_code=status.HTTP_201_CREATED)
-def admin_create(data: CreatorIn, conn: Conn, _: AdminUser) -> CreatorAdmin:
+def admin_create(data: CreatorIn, conn: Conn, _: CreatorsUser) -> CreatorAdmin:
     try:
         row = creators.create(conn, data)
     except creators.DuplicateTwitchLogin:
@@ -44,7 +44,7 @@ def admin_create(data: CreatorIn, conn: Conn, _: AdminUser) -> CreatorAdmin:
 
 
 @admin_router.get("/{creator_id}")
-def admin_read(creator_id: UUID, conn: Conn, _: AdminUser) -> CreatorAdmin:
+def admin_read(creator_id: UUID, conn: Conn, _: CreatorsUser) -> CreatorAdmin:
     row = creators.get_admin(conn, creator_id)
     if row is None:
         raise _not_found()
@@ -52,7 +52,7 @@ def admin_read(creator_id: UUID, conn: Conn, _: AdminUser) -> CreatorAdmin:
 
 
 @admin_router.put("/{creator_id}")
-def admin_update(creator_id: UUID, data: CreatorIn, conn: Conn, _: AdminUser) -> CreatorAdmin:
+def admin_update(creator_id: UUID, data: CreatorIn, conn: Conn, _: CreatorsUser) -> CreatorAdmin:
     previous = creators.get_admin(conn, creator_id)
     if previous is None:
         raise _not_found()
@@ -68,7 +68,7 @@ def admin_update(creator_id: UUID, data: CreatorIn, conn: Conn, _: AdminUser) ->
 
 
 @admin_router.delete("/{creator_id}", status_code=status.HTTP_204_NO_CONTENT)
-def admin_delete(creator_id: UUID, conn: Conn, _: AdminUser) -> Response:
+def admin_delete(creator_id: UUID, conn: Conn, _: CreatorsUser) -> Response:
     row = creators.get_admin(conn, creator_id)
     if row is None:
         raise _not_found()
@@ -78,7 +78,7 @@ def admin_delete(creator_id: UUID, conn: Conn, _: AdminUser) -> Response:
 
 
 @admin_router.put("/{creator_id}/live")
-def admin_set_live(creator_id: UUID, state: LiveState, conn: Conn, _: AdminUser) -> CreatorAdmin:
+def admin_set_live(creator_id: UUID, state: LiveState, conn: Conn, _: CreatorsUser) -> CreatorAdmin:
     row = creators.set_live(conn, creator_id, state.is_live)
     if row is None:
         raise _not_found()
@@ -86,7 +86,7 @@ def admin_set_live(creator_id: UUID, state: LiveState, conn: Conn, _: AdminUser)
 
 
 @admin_router.post("/{creator_id}/twitch-sync")
-def admin_twitch_sync(creator_id: UUID, conn: Conn, _: AdminUser) -> CreatorAdmin:
+def admin_twitch_sync(creator_id: UUID, conn: Conn, _: CreatorsUser) -> CreatorAdmin:
     """Relance le suivi Twitch d'une chaîne, en remontant la cause si ça échoue."""
     row = creators.get_admin(conn, creator_id)
     if row is None:

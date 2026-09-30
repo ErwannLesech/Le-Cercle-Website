@@ -60,7 +60,7 @@ export function Account() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {user.isAdmin && (
+          {user.hasAdminAccess && (
             <Button asChild variant="outline" size="sm">
               <Link to="/admin">{t.adminLink}</Link>
             </Button>

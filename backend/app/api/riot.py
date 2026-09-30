@@ -20,7 +20,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 
-from app.api.deps import AdminUser, Conn
+from app.api.deps import AdminUser, Conn, PlayersUser, ensure_player_in_scope
 from app.core.config import settings
 from app.core.request_limit import SlidingWindowLimiter
 from app.models.riot import (
@@ -90,9 +90,7 @@ def list_ladder(conn: Conn) -> list[RiotAccountOut]:
     matches = riot_accounts.matches_for_accounts(
         conn, [row["id"] for row in rows], limit=LADDER_RECENT_MATCHES, queue_id=SOLO_QUEUE_ID
     )
-    return [
-        RiotAccountOut.from_row(row, recent_matches=matches.get(row["id"], [])) for row in rows
-    ]
+    return [RiotAccountOut.from_row(row, recent_matches=matches.get(row["id"], [])) for row in rows]
 
 
 @public_router.get("/sync")
@@ -198,11 +196,13 @@ def admin_list(conn: Conn, _: AdminUser) -> list[RiotAccountAdmin]:
 
 
 @admin_router.post("/accounts", status_code=status.HTTP_201_CREATED)
-def admin_create(data: RiotAccountIn, conn: Conn, _: AdminUser) -> RiotAccountAdmin:
+def admin_create(data: RiotAccountIn, conn: Conn, user: PlayersUser) -> RiotAccountAdmin:
     """
     Ajoute un compte : le Riot ID est vérifié auprès de Riot, puis le compte est
     enregistré et un premier rafraîchissement est déposé dans la file.
+    Un manager d'équipe ne peut le rattacher qu'à un joueur de son équipe.
     """
+    ensure_player_in_scope(conn, user, data.player_id)
     if not riot_api.is_configured():
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -227,17 +227,23 @@ def admin_create(data: RiotAccountIn, conn: Conn, _: AdminUser) -> RiotAccountAd
 
 
 @admin_router.get("/accounts/{account_id}")
-def admin_read(account_id: UUID, conn: Conn, _: AdminUser) -> RiotAccountAdmin:
+def admin_read(account_id: UUID, conn: Conn, user: PlayersUser) -> RiotAccountAdmin:
     row = riot_accounts.get(conn, account_id)
     if row is None:
         raise _not_found()
+    ensure_player_in_scope(conn, user, row["player_id"])
     return RiotAccountAdmin.from_row(row)
 
 
 @admin_router.put("/accounts/{account_id}")
 def admin_update(
-    account_id: UUID, data: RiotAccountPatch, conn: Conn, _: AdminUser
+    account_id: UUID, data: RiotAccountPatch, conn: Conn, user: PlayersUser
 ) -> RiotAccountAdmin:
+    current = riot_accounts.get(conn, account_id)
+    if current is None:
+        raise _not_found()
+    ensure_player_in_scope(conn, user, current["player_id"])
+    ensure_player_in_scope(conn, user, data.player_id)
     row = riot_accounts.update(conn, account_id, data)
     if row is None:
         raise _not_found()
@@ -245,8 +251,11 @@ def admin_update(
 
 
 @admin_router.delete("/accounts/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
-def admin_delete(account_id: UUID, conn: Conn, _: AdminUser) -> Response:
+def admin_delete(account_id: UUID, conn: Conn, user: PlayersUser) -> Response:
     """Supprime le compte, ses rangs et ses parties (suppression en cascade)."""
+    current = riot_accounts.get(conn, account_id)
+    if current is not None:
+        ensure_player_in_scope(conn, user, current["player_id"])
     if not riot_accounts.delete(conn, account_id):
         raise _not_found()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

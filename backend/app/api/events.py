@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
-from app.api.deps import AdminUser, Conn
+from app.api.deps import Conn, EventsUser
 from app.models.event import (
     BracketRequest,
     EventAdmin,
@@ -63,12 +63,12 @@ def read_event(slug: str, conn: Conn) -> EventDetail:
 
 
 @admin_router.get("")
-def admin_list(conn: Conn, _: AdminUser) -> list[EventAdminSummary]:
+def admin_list(conn: Conn, _: EventsUser) -> list[EventAdminSummary]:
     return [EventAdminSummary.from_row(row) for row in events.list_admin(conn)]
 
 
 @admin_router.post("", status_code=status.HTTP_201_CREATED)
-def admin_create(data: EventIn, conn: Conn, _: AdminUser) -> EventAdmin:
+def admin_create(data: EventIn, conn: Conn, _: EventsUser) -> EventAdmin:
     try:
         return _admin(conn, events.create(conn, data))
     except SlugTaken:
@@ -76,7 +76,7 @@ def admin_create(data: EventIn, conn: Conn, _: AdminUser) -> EventAdmin:
 
 
 @admin_router.post("/bracket")
-def admin_generate_bracket(request: BracketRequest, _: AdminUser) -> list[Match]:
+def admin_generate_bracket(request: BracketRequest, _: EventsUser) -> list[Match]:
     """Squelette d'une phase (matchs vides, têtes de série placées) à partir des participants."""
     try:
         return brackets.generate(request.format, request.participants, request.groups, request.legs)
@@ -85,14 +85,14 @@ def admin_generate_bracket(request: BracketRequest, _: AdminUser) -> list[Match]
 
 
 @admin_router.post("/bracket/propagate")
-def admin_propagate_bracket(request: PropagateRequest, _: AdminUser) -> list[Match]:
+def admin_propagate_bracket(request: PropagateRequest, _: EventsUser) -> list[Match]:
     """Recalcule un tableau saisi (vainqueurs, qualifiés) sans l'enregistrer : l'éditeur l'appelle
     dès qu'un match est renseigné, pour ne pas avoir à enregistrer l'événement à chaque score."""
     return brackets.propagate(request.format, request.matches)
 
 
 @admin_router.get("/{event_id}")
-def admin_read(event_id: UUID, conn: Conn, _: AdminUser) -> EventAdmin:
+def admin_read(event_id: UUID, conn: Conn, _: EventsUser) -> EventAdmin:
     row = events.get_admin(conn, event_id)
     if row is None:
         raise _not_found()
@@ -100,7 +100,7 @@ def admin_read(event_id: UUID, conn: Conn, _: AdminUser) -> EventAdmin:
 
 
 @admin_router.put("/{event_id}")
-def admin_update(event_id: UUID, data: EventIn, conn: Conn, _: AdminUser) -> EventAdmin:
+def admin_update(event_id: UUID, data: EventIn, conn: Conn, _: EventsUser) -> EventAdmin:
     try:
         row = events.update(conn, event_id, data)
     except SlugTaken:
@@ -111,7 +111,7 @@ def admin_update(event_id: UUID, data: EventIn, conn: Conn, _: AdminUser) -> Eve
 
 
 @admin_router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-def admin_delete(event_id: UUID, conn: Conn, _: AdminUser) -> Response:
+def admin_delete(event_id: UUID, conn: Conn, _: EventsUser) -> Response:
     if not events.delete(conn, event_id):
         raise _not_found()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.api import (
+    admin_users,
     applications,
     auth,
     creators,
@@ -103,6 +104,7 @@ app.include_router(riot.public_router)
 app.include_router(riot.admin_router)
 app.include_router(twitch.router)
 app.include_router(media.admin_router)
+app.include_router(admin_users.router)
 app.include_router(applications.router)
 app.include_router(discord_interactions.router)
 # Images envoyées depuis l'administration (cf. app/services/media.py).

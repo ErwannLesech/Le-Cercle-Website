@@ -41,7 +41,7 @@ export function Login() {
         <p className="mt-4 text-sm text-muted-foreground">{t.auth.intro}</p>
 
         {user ? (
-          <SignedIn username={user.username} isAdmin={user.isAdmin} />
+          <SignedIn username={user.username} isAdmin={user.hasAdminAccess} />
         ) : (
           <>
             {errorMessage && (

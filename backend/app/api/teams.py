@@ -13,8 +13,16 @@ from uuid import UUID
 import psycopg
 from fastapi import APIRouter, HTTPException, Response, status
 
-from app.api.deps import AdminUser, Conn, CurrentUser
+from app.api.deps import (
+    Conn,
+    CurrentUser,
+    PlayersUser,
+    TeamsReader,
+    TeamsUser,
+    player_scope,
+)
 from app.core.config import settings
+from app.core.permissions import has_any
 from app.models.player import (
     PlayerAdmin,
     PlayerIn,
@@ -213,7 +221,9 @@ def link_my_account(data: RiotIdIn, user: CurrentUser, conn: Conn) -> PlayerOut:
     return _my_player_out(conn, player["id"])
 
 
-@public_router.delete("/players/me/riot-accounts/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
+@public_router.delete(
+    "/players/me/riot-accounts/{account_id}", status_code=status.HTTP_204_NO_CONTENT
+)
 def unlink_my_account(account_id: UUID, user: CurrentUser, conn: Conn) -> Response:
     """
     Retire un compte Riot que la personne connectée a lié elle-même (bot ou site),
@@ -225,7 +235,9 @@ def unlink_my_account(account_id: UUID, user: CurrentUser, conn: Conn) -> Respon
     me = _require_login(user)
     discord_id = me["discord_id"]
     player = teams.get_player_by_discord(conn, discord_id)
-    if player is None or not riot_accounts.delete_self_service(conn, discord_id, account_id=account_id):
+    if player is None or not riot_accounts.delete_self_service(
+        conn, discord_id, account_id=account_id
+    ):
         raise _account_not_found()
     remaining = riot_accounts.list_for_player(conn, player["id"], visible_only=False)
     if not remaining and player["team_id"] is None and not player["is_global_staff"]:
@@ -257,16 +269,18 @@ def _team_admin(conn: psycopg.Connection, row: dict[str, Any]) -> TeamAdmin:
 
 
 @admin_router.get("/teams")
-def admin_list_teams(conn: Conn, _: AdminUser) -> list[TeamAdmin]:
+def admin_list_teams(conn: Conn, user: TeamsReader) -> list[TeamAdmin]:
+    """Un manager d'équipe ne voit que la sienne (liste déroulante de la fiche joueur)."""
     milestones = _milestones_by_team(conn, visible_only=False)
-    return [
-        TeamAdmin.from_row(row, milestones.get(row["id"], []))
-        for row in teams.list_teams(conn, visible_only=False)
-    ]
+    rows = teams.list_teams(conn, visible_only=False)
+    if not has_any(user, ("teams", "players")):
+        scope = player_scope(conn, user)
+        rows = [row for row in rows if row["id"] == scope]
+    return [TeamAdmin.from_row(row, milestones.get(row["id"], [])) for row in rows]
 
 
 @admin_router.post("/teams", status_code=status.HTTP_201_CREATED)
-def admin_create_team(data: TeamIn, conn: Conn, _: AdminUser) -> TeamAdmin:
+def admin_create_team(data: TeamIn, conn: Conn, _: TeamsUser) -> TeamAdmin:
     try:
         return _team_admin(conn, teams.create_team(conn, data))
     except teams.SlugTaken:
@@ -274,7 +288,9 @@ def admin_create_team(data: TeamIn, conn: Conn, _: AdminUser) -> TeamAdmin:
 
 
 @admin_router.get("/teams/{team_id}")
-def admin_read_team(team_id: UUID, conn: Conn, _: AdminUser) -> TeamAdmin:
+def admin_read_team(team_id: UUID, conn: Conn, user: TeamsReader) -> TeamAdmin:
+    if not has_any(user, ("teams", "players")) and team_id != player_scope(conn, user):
+        raise _team_not_found()
     row = teams.get_team(conn, team_id)
     if row is None:
         raise _team_not_found()
@@ -282,7 +298,7 @@ def admin_read_team(team_id: UUID, conn: Conn, _: AdminUser) -> TeamAdmin:
 
 
 @admin_router.put("/teams/{team_id}")
-def admin_update_team(team_id: UUID, data: TeamIn, conn: Conn, _: AdminUser) -> TeamAdmin:
+def admin_update_team(team_id: UUID, data: TeamIn, conn: Conn, _: TeamsUser) -> TeamAdmin:
     """La chronologie envoyée avec l'équipe REMPLACE l'ancienne (cf. services/teams.py)."""
     try:
         row = teams.update_team(conn, team_id, data)
@@ -294,7 +310,7 @@ def admin_update_team(team_id: UUID, data: TeamIn, conn: Conn, _: AdminUser) -> 
 
 
 @admin_router.delete("/teams/{team_id}", status_code=status.HTTP_204_NO_CONTENT)
-def admin_delete_team(team_id: UUID, conn: Conn, _: AdminUser) -> Response:
+def admin_delete_team(team_id: UUID, conn: Conn, _: TeamsUser) -> Response:
     """Supprime l'équipe ; ses joueurs sont conservés, simplement sans équipe."""
     if not teams.delete_team(conn, team_id):
         raise _team_not_found()
@@ -311,24 +327,38 @@ def _player_admin(conn: psycopg.Connection, row: dict[str, Any]) -> PlayerAdmin:
     )
 
 
+def _scoped_player(
+    conn: psycopg.Connection, user: dict[str, Any], player_id: UUID
+) -> dict[str, Any] | None:
+    """Le joueur, ou None s'il n'existe pas OU sort de l'équipe gérée (404 dans les deux cas)."""
+    row = teams.get_player(conn, player_id)
+    scope = player_scope(conn, user)
+    if row is not None and scope is not None and row["team_id"] != scope:
+        return None
+    return row
+
+
 @admin_router.get("/players")
-def admin_list_players(conn: Conn, _: AdminUser) -> list[PlayerAdmin]:
-    rows = teams.list_players(conn, visible_only=False)
-    accounts = riot_accounts.list_for_players(
-        conn, [row["id"] for row in rows], visible_only=False
-    )
+def admin_list_players(conn: Conn, user: PlayersUser) -> list[PlayerAdmin]:
+    rows = teams.list_players(conn, team_id=player_scope(conn, user), visible_only=False)
+    accounts = riot_accounts.list_for_players(conn, [row["id"] for row in rows], visible_only=False)
     ranks = _ranks_of(conn, accounts)
     return [PlayerAdmin.from_row(row, accounts.get(row["id"], []), ranks) for row in rows]
 
 
 @admin_router.post("/players", status_code=status.HTTP_201_CREATED)
-def admin_create_player(data: PlayerIn, conn: Conn, _: AdminUser) -> PlayerAdmin:
+def admin_create_player(data: PlayerIn, conn: Conn, user: PlayersUser) -> PlayerAdmin:
+    scope = player_scope(conn, user)
+    if scope is not None:  # manager d'équipe : sa seule équipe, aucune coche réservée
+        data = data.model_copy(
+            update={"team_id": scope, "is_global_staff": False, "is_approved": False}
+        )
     return _player_admin(conn, teams.create_player(conn, data))
 
 
 @admin_router.get("/players/{player_id}")
-def admin_read_player(player_id: UUID, conn: Conn, _: AdminUser) -> PlayerAdmin:
-    row = teams.get_player(conn, player_id)
+def admin_read_player(player_id: UUID, conn: Conn, user: PlayersUser) -> PlayerAdmin:
+    row = _scoped_player(conn, user, player_id)
     if row is None:
         raise _player_not_found()
     return _player_admin(conn, row)
@@ -336,8 +366,19 @@ def admin_read_player(player_id: UUID, conn: Conn, _: AdminUser) -> PlayerAdmin:
 
 @admin_router.put("/players/{player_id}")
 def admin_update_player(
-    player_id: UUID, data: PlayerIn, conn: Conn, _: AdminUser
+    player_id: UUID, data: PlayerIn, conn: Conn, user: PlayersUser
 ) -> PlayerAdmin:
+    current = _scoped_player(conn, user, player_id)
+    if current is None:
+        raise _player_not_found()
+    if player_scope(conn, user) is not None:  # manager d'équipe : ni équipe ni coches
+        data = data.model_copy(
+            update={
+                "team_id": current["team_id"],
+                "is_global_staff": current["is_global_staff"],
+                "is_approved": current["is_approved"],
+            }
+        )
     row = teams.update_player(conn, player_id, data)
     if row is None:
         raise _player_not_found()
@@ -345,8 +386,8 @@ def admin_update_player(
 
 
 @admin_router.delete("/players/{player_id}", status_code=status.HTTP_204_NO_CONTENT)
-def admin_delete_player(player_id: UUID, conn: Conn, _: AdminUser) -> Response:
+def admin_delete_player(player_id: UUID, conn: Conn, user: PlayersUser) -> Response:
     """Supprime la fiche ET ses comptes Riot (cf. services/teams.py)."""
-    if not teams.delete_player(conn, player_id):
+    if _scoped_player(conn, user, player_id) is None or not teams.delete_player(conn, player_id):
         raise _player_not_found()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
