@@ -2,6 +2,13 @@
 	email {$ACME_EMAIL}
 }
 
+# Domaine nu → www (le DNS OVH pointe déjà les deux vers le VPS ; sans ce bloc,
+# Caddy n'a ni site ni certificat pour le domaine nu). Si DOMAIN change,
+# adapter les deux adresses ci-dessous.
+le-cercle-esport.fr {
+	redir https://www.le-cercle-esport.fr{uri} permanent
+}
+
 {$DOMAIN} {
 	encode gzip
 
