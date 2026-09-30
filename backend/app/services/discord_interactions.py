@@ -64,19 +64,34 @@ def verify_signature(*, public_key_hex: str, signature_hex: str, timestamp: str,
         return False
 
 
+# Aucun texte affiché (pseudo, équipe…) ne doit jamais pouvoir mentionner quelqu'un.
+NO_MENTIONS: dict[str, Any] = {"parse": []}
+
+
 def message_response(
-    content: str, *, response_type: int = CHANNEL_MESSAGE_WITH_SOURCE, ephemeral: bool = True
+    content: str = "",
+    *,
+    embeds: list[dict[str, Any]] | None = None,
+    response_type: int = CHANNEL_MESSAGE_WITH_SOURCE,
+    ephemeral: bool = True,
 ) -> dict[str, Any]:
     """Corps JSON d'une réponse immédiate (ou de l'accusé « différé », sans `data`)."""
     if response_type == DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE:
         return {"type": response_type, "data": {"flags": EPHEMERAL if ephemeral else 0}}
     return {
         "type": response_type,
-        "data": {"content": content, "flags": EPHEMERAL if ephemeral else 0},
+        "data": {
+            "content": content,
+            "embeds": embeds or [],
+            "allowed_mentions": NO_MENTIONS,
+            "flags": EPHEMERAL if ephemeral else 0,
+        },
     }
 
 
-def edit_original_response(interaction_token: str, *, content: str) -> None:
+def edit_original_response(
+    interaction_token: str, *, content: str = "", embeds: list[dict[str, Any]] | None = None
+) -> None:
     """
     Modifie la réponse différée (après un `DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE`).
 
@@ -88,7 +103,10 @@ def edit_original_response(interaction_token: str, *, content: str) -> None:
     url = f"{DISCORD_API}/webhooks/{settings.discord_ladder_app_id}/{interaction_token}/messages/@original"
     try:
         response = httpx.patch(
-            url, json={"content": content}, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT_SECONDS
+            url,
+            json={"content": content, "embeds": embeds or [], "allowed_mentions": NO_MENTIONS},
+            headers={"User-Agent": USER_AGENT},
+            timeout=TIMEOUT_SECONDS,
         )
     except httpx.HTTPError as error:
         raise DiscordInteractionError("Discord injoignable") from error

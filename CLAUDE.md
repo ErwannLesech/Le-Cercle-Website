@@ -363,6 +363,13 @@ avec le client puisque ça s'écarte du DAT signé.
    compte de communauté sans fiche) reste inchangé — seul ce point d'entrée,
    le seul à produire un orphelin, est corrigé.
 
+Décision développeur du 2026-09-30, à valider avec le client : messages des bots Discord et
+email de candidature stylisés (DA du site). Bot classement : podium en trois cartes + tableau,
+cartes de rang, encarts de confirmation/erreur (`app/services/discord_embeds.py`). Bot
+candidature : mention de deux rôles, chef recruteur et recruteur (`DISCORD_RECRUITMENT_HEAD_ROLE_ID`
+en plus de `DISCORD_RECRUITMENT_ROLE_ID`) ; email en HTML avec repli texte brut ; `SITE_URL`
+ajoute les liens vers le site. Aucune dépendance ajoutée.
+
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le

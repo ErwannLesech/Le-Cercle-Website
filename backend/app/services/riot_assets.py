@@ -152,6 +152,13 @@ def rank_emblem_url(tier: str | None) -> str | None:
     return f"{COMMUNITY_DRAGON_CRESTS}/{tier.lower()}.svg"
 
 
+def rank_emblem_png_url(tier: str | None) -> str | None:
+    """Même emblème en PNG : Discord n'affiche pas le SVG, il lui faut une image raster."""
+    if not tier or tier.upper() == "UNRANKED":
+        return None
+    return f"{COMMUNITY_DRAGON_CRESTS}/{tier.lower()}.png"
+
+
 def position_icon_url(position: str | None) -> str | None:
     """Icône du poste (top/jungle/mid/adc/support). None pour le staff (pas de poste en jeu)."""
     name = POSITION_ICON_NAMES.get(position or "")

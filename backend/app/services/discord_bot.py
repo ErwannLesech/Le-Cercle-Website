@@ -26,6 +26,19 @@ EMBED_COLOR = 0x8C1F28
 # Discord répond 429 avec le délai à respecter : on réessaie une fois si l'attente est courte.
 MAX_RETRY_WAIT_SECONDS = 5.0
 
+# Pictogramme du poste visé dans le message (lecture rapide dans le salon).
+ROLE_EMOJIS: dict[str, str] = {
+    "player": "🎮",
+    "coach": "🧠",
+    "analyst": "📊",
+    "manager": "📋",
+    "staff": "🏛️",
+    "community_manager": "💬",
+    "creator": "🎥",
+    "design_video": "🎨",
+    "other": "✦",
+}
+
 
 class DiscordBotError(Exception):
     """Le message n'a pas pu être publié (jeton refusé, salon inaccessible, réseau…)."""
@@ -36,22 +49,36 @@ def is_configured() -> bool:
     return bool(settings.discord_bot_token and settings.discord_recruitment_channel_id.isdigit())
 
 
+def _quote(text: str) -> str:
+    """Le texte du candidat en citation : il se distingue nettement de la mise en forme du bot."""
+    return "\n".join(f"> {line}" if line.strip() else ">" for line in text.splitlines())
+
+
 def build_message(application: Mapping[str, Any]) -> dict[str, Any]:
-    """Corps de la requête Discord (un « embed » lisible, avec mention facultative d'un rôle)."""
+    """
+    Corps de la requête Discord : un « embed » aux couleurs du site, précédé de la
+    mention des rôles du recrutement (chef recruteur, recruteur) s'ils sont configurés.
+    """
+    role = application["role_sought"]
     fields = [
+        {
+            "name": "Poste visé",
+            "value": f"{ROLE_EMOJIS.get(role, '✦')} {ROLE_LABELS_FR[role]}",
+            "inline": True,
+        },
         {"name": "Pseudo", "value": application["handle"], "inline": True},
         {"name": "Contact", "value": application["contact"], "inline": True},
     ]
     if application["link"]:
         fields.append({"name": "Lien", "value": application["link"], "inline": False})
 
-    role_id = settings.discord_recruitment_role_id
-    ping = role_id if role_id.isdigit() else None
+    pings = settings.recruitment_role_ids
     message: dict[str, Any] = {
         "embeds": [
             {
-                "title": f"Nouvelle candidature — {ROLE_LABELS_FR[application['role_sought']]}",
-                "description": application["motivation"],
+                "author": {"name": "LE CERCLE · RECRUTEMENT"},
+                "title": f"Nouvelle candidature — {ROLE_LABELS_FR[role]}",
+                "description": _quote(application["motivation"]),
                 "color": EMBED_COLOR,
                 "fields": fields,
                 "footer": {"text": f"Candidature {str(application['id'])[:8]}"},
@@ -59,11 +86,12 @@ def build_message(application: Mapping[str, Any]) -> dict[str, Any]:
             }
         ],
         # Le texte du candidat ne doit JAMAIS pouvoir mentionner @everyone ou un rôle :
-        # seule la mention voulue (rôle du recrutement) est autorisée.
-        "allowed_mentions": {"parse": [], "roles": [ping] if ping else []},
+        # seules les mentions voulues (rôles du recrutement) sont autorisées.
+        "allowed_mentions": {"parse": [], "roles": pings},
     }
-    if ping:
-        message["content"] = f"<@&{ping}>"
+    if pings:
+        mentions = " ".join(f"<@&{role_id}>" for role_id in pings)
+        message["content"] = f"{mentions} — nouvelle candidature à examiner."
     return message
 
 

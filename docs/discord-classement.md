@@ -123,12 +123,26 @@ tunnel pointe bien sur le port 8000). En production, c'est l'adresse du VPS.
   (plus aucun compte Riot) ET qu'elle n'est rattachée à aucune équipe ni
   cochée « Staff global », elle est supprimée avec ; sinon (joueur de la
   structure, staff) elle est conservée, vide, en attendant un nouveau compte.
-- **`/rang`** — rang SoloQ de ses propres comptes liés. Réponse privée,
+- **`/rang`** — rang SoloQ de ses propres comptes liés, une carte par compte
+  (icône d'invocateur, emblème et jauge de LP, bilan, winrate). Réponse privée,
   lecture seule (aucun appel Riot : la donnée vient de la dernière
   synchronisation, comme la page Classement du site).
 - **`/classement top:10`** — le haut du classement (10 par défaut, 25 au
   maximum). Réponse **publique** dans le salon : c'est le but recherché
-  (« se comparer »), contrairement à `/lier`/`/delier`/`/rang`.
+  (« se comparer »), contrairement à `/lier`/`/delier`/`/rang`. Mise en forme
+  façon page Classement : **podium en trois cartes** (or, argent, bronze, avec
+  icône du joueur et emblème du rang) puis un tableau pour les places suivantes ;
+  un lien vers le site s'ajoute si `SITE_URL` est renseigné.
+
+## Mise en forme des réponses
+
+Toutes les réponses du bot sont des « embeds » Discord construits par
+`app/services/discord_embeds.py` (fonctions pures, sans réseau) : couleurs de
+la DA du site (rouge encre, doré, argent, bronze), erreurs en rouge, confirmations
+en doré. Les paliers sont en français (Fer… Challenger). Discord n'affiche pas
+le SVG : les emblèmes de rang viennent de la version PNG de Community Dragon
+(`riot_assets.rank_emblem_png_url`). Aucune réponse ne peut mentionner
+quelqu'un (`allowed_mentions: {parse: []}`), même si un pseudo contient `@everyone`.
 
 ## Staff global (`players.is_global_staff`)
 

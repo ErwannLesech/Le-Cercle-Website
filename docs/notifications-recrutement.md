@@ -133,13 +133,17 @@ Avec le mode développeur activé (étape 1) :
 - **Salon** : clic droit sur `#candidatures` → **Copier l'identifiant du
   salon** → c'est `DISCORD_RECRUITMENT_CHANNEL_ID` (un nombre de 17 à 20
   chiffres).
-- **Rôle à prévenir** *(facultatif)* : si le bot doit mentionner l'équipe à
-  chaque candidature (par ex. un rôle `@Recruteurs`), *Paramètres du serveur*
-  → **Rôles** → clic droit sur le rôle → **Copier l'identifiant du rôle** →
-  `DISCORD_RECRUITMENT_ROLE_ID`. Le rôle doit être **mentionnable** (option
-  « Autoriser tout le monde à @mentionner ce rôle » dans ses réglages), sinon
-  Discord ignore la mention. Sans cet identifiant, le bot poste sans mentionner
-  personne.
+- **Rôles à prévenir** *(facultatifs)* : le bot peut mentionner **deux** rôles à
+  chaque candidature — *Chef recruteur* et *Recruteur*. *Paramètres du
+  serveur* → **Rôles** → clic droit sur le rôle → **Copier l'identifiant du
+  rôle** → `DISCORD_RECRUITMENT_HEAD_ROLE_ID` (chef recruteur) et
+  `DISCORD_RECRUITMENT_ROLE_ID` (recruteur). Chacun est indépendant : un seul
+  renseigné = un seul rôle mentionné, aucun = pas de mention. Les rôles doivent
+  être **mentionnables** (option « Autoriser tout le monde à @mentionner ce
+  rôle » dans leurs réglages), sinon Discord ignore la mention.
+- **Adresse du site** *(facultatif)* : `SITE_URL` (`https://<domaine>`, sans
+  `/` final) ajoute un lien vers le site dans les messages Discord du
+  classement et dans l'email.
 
 ### Étape 7. Renseigner le fichier `.env`
 
@@ -148,8 +152,10 @@ Avec le mode développeur activé (étape 1) :
 ```env
 DISCORD_BOT_TOKEN=le_jeton_copié_à_l_étape_3
 DISCORD_RECRUITMENT_CHANNEL_ID=123456789012345678
-# Facultatif : rôle mentionné à chaque candidature (laisser vide sinon).
-DISCORD_RECRUITMENT_ROLE_ID=
+# Facultatif : rôles mentionnés à chaque candidature (laisser vide sinon).
+DISCORD_RECRUITMENT_HEAD_ROLE_ID=   # chef recruteur
+DISCORD_RECRUITMENT_ROLE_ID=        # recruteur
+SITE_URL=https://<domaine>
 ```
 
 Puis redémarrer le backend pour qu'il relise le fichier :
@@ -213,7 +219,7 @@ enregistrée en base).
 Un « embed » à la couleur du site (rouge encre) :
 
 ```
-@Recruteurs                       ← seulement si DISCORD_RECRUITMENT_ROLE_ID est renseigné
+@Chef recruteur @Recruteur — nouvelle candidature à examiner.   ← si les rôles sont renseignés
 ┃ Nouvelle candidature — Joueur
 ┃ Support depuis trois saisons, Diamant 2. Je cherche une structure
 ┃ sérieuse pour progresser en équipe.
@@ -229,7 +235,7 @@ Un « embed » à la couleur du site (rouge encre) :
 
 Le texte saisi par le candidat **ne peut jamais mentionner** `@everyone`,
 `@here` ni un rôle : le backend interdit toutes les mentions sauf celle du rôle
-de recrutement configuré.
+de recrutement configurés (chef recruteur, recruteur).
 
 ### Dépannage Discord
 
@@ -253,7 +259,11 @@ Le détail est dans les logs : `docker compose logs backend`, ligne
 ## B. L'email (SMTP)
 
 Le backend envoie l'email avec la bibliothèque standard Python : il suffit
-d'un compte d'envoi (SMTP). Le contenu est en **texte brut** ; si le candidat
+d'un compte d'envoi (SMTP). Le message est en **HTML aux couleurs du site** (fond crème, filet rouge encre, motivation
+en citation, boutons « Répondre » et « Voir le profil »), avec une version texte brut
+pour les clients qui n'affichent pas le HTML. Tout ce que saisit le candidat est échappé :
+aucun HTML injecté ne s'exécute, et un lien qui n'est pas en http(s) n'est jamais cliquable.
+Si le candidat
 a donné une adresse email comme moyen de contact, le bouton « Répondre » écrit
 directement à cette personne.
 

@@ -30,6 +30,8 @@ def _channels(monkeypatch: pytest.MonkeyPatch) -> None:
         "discord_bot_token": "jeton-secret",
         "discord_recruitment_channel_id": "123456789012345678",
         "discord_recruitment_role_id": "",
+        "discord_recruitment_head_role_id": "",
+        "site_url": "",
         "smtp_host": "smtp.example.com",
         "smtp_port": 587,
         "smtp_security": "starttls",
@@ -52,8 +54,13 @@ def test_message_discord_lisible_et_sans_mention_possible() -> None:
     message = discord_bot.build_message(APPLICATION)
     (embed,) = message["embeds"]
     assert embed["title"] == "Nouvelle candidature — Joueur"
-    assert embed["description"] == APPLICATION["motivation"]
+    # La motivation est citée ligne par ligne, saut de ligne vide compris.
+    assert embed["description"] == (
+        "> Support depuis trois saisons.\n>\n> Je cherche une structure sérieuse."
+    )
+    assert embed["author"]["name"] == "LE CERCLE · RECRUTEMENT"
     assert {f["name"]: f["value"] for f in embed["fields"]} == {
+        "Poste visé": "🎮 Joueur",
         "Pseudo": "Nova",
         "Contact": "nova@example.com",
         "Lien": "https://www.op.gg/summoners/euw/Nova-EUW",
@@ -67,14 +74,49 @@ def test_message_discord_lisible_et_sans_mention_possible() -> None:
 
 def test_lien_absent_pas_de_champ_lien() -> None:
     message = discord_bot.build_message({**APPLICATION, "link": None, "role_sought": "coach"})
-    assert [f["name"] for f in message["embeds"][0]["fields"]] == ["Pseudo", "Contact"]
+    assert [f["name"] for f in message["embeds"][0]["fields"]] == [
+        "Poste visé",
+        "Pseudo",
+        "Contact",
+    ]
 
 
 def test_role_a_mentionner_seule_mention_autorisee(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "discord_recruitment_role_id", "998877665544332211")
     message = discord_bot.build_message(APPLICATION)
-    assert message["content"] == "<@&998877665544332211>"
+    assert message["content"].startswith("<@&998877665544332211>")
     assert message["allowed_mentions"] == {"parse": [], "roles": ["998877665544332211"]}
+
+
+def test_chef_recruteur_et_recruteur_mentionnes_ensemble(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "discord_recruitment_head_role_id", "111111111111111111")
+    monkeypatch.setattr(settings, "discord_recruitment_role_id", "222222222222222222")
+    message = discord_bot.build_message(APPLICATION)
+    assert message["content"].startswith("<@&111111111111111111> <@&222222222222222222>")
+    assert message["allowed_mentions"] == {
+        "parse": [],
+        "roles": ["111111111111111111", "222222222222222222"],
+    }
+
+
+def test_un_seul_role_configure_ou_le_meme_deux_fois(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "discord_recruitment_head_role_id", "111111111111111111")
+    assert discord_bot.build_message(APPLICATION)["allowed_mentions"]["roles"] == [
+        "111111111111111111"
+    ]
+    monkeypatch.setattr(settings, "discord_recruitment_role_id", "111111111111111111")
+    assert discord_bot.build_message(APPLICATION)["allowed_mentions"]["roles"] == [
+        "111111111111111111"
+    ]
+
+
+def test_le_texte_du_candidat_ne_peut_pas_mentionner(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "discord_recruitment_head_role_id", "111111111111111111")
+    message = discord_bot.build_message(
+        {**APPLICATION, "motivation": "@everyone <@&999999999999999999> salut, vraiment"}
+    )
+    assert message["allowed_mentions"]["parse"] == []
+    assert message["allowed_mentions"]["roles"] == ["111111111111111111"]
 
 
 def test_identifiant_de_role_invalide_ignore(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -207,7 +249,7 @@ def test_email_complet_avec_repondre_a_quand_le_contact_est_un_email() -> None:
     assert message["From"] == "bot@example.com"  # à défaut de SMTP_FROM : l'identifiant SMTP
     assert message["To"] == "recrutement@example.com, aton@example.com"
     assert message["Reply-To"] == "nova@example.com"
-    body = message.get_content()
+    body = message.get_body(("plain",)).get_content()
     for expected in ("Rôle visé : Joueur", "Pseudo    : Nova", "op.gg/summoners", "trois saisons"):
         assert expected in body
     assert "20.09.2026 à 14:30 UTC" in body and "candidature 8f14e45f" in body
@@ -220,7 +262,52 @@ def test_pas_de_repondre_a_quand_le_contact_est_un_pseudo_discord(
     message = mailer.build_email({**APPLICATION, "contact": "nova#0001", "link": None})
     assert message["Reply-To"] is None
     assert message["From"] == "Le Cercle <recrutement@lecercle.example>"
-    assert "Lien" not in message.get_content()
+    assert "Lien" not in message.get_body(("plain",)).get_content()
+
+
+def test_email_html_en_plus_du_texte_brut() -> None:
+    message = mailer.build_email(APPLICATION)
+    assert message.get_content_type() == "multipart/alternative"
+    html = message.get_body(("html",)).get_content()
+    for expected in (
+        "Nouvelle candidature",
+        "Nova",
+        "Joueur",
+        "trois saisons",
+        'href="mailto:nova@example.com"',
+        'href="https://www.op.gg/summoners/euw/Nova-EUW"',
+        "candidature 8f14e45f",
+    ):
+        assert expected in html
+
+
+def test_email_html_echappe_tout_ce_que_saisit_le_candidat() -> None:
+    hostile = {
+        **APPLICATION,
+        "handle": "<script>alert(1)</script>",
+        "contact": '"><img src=x onerror=alert(1)>',
+        "motivation": "<b>gras</b> & <a href='javascript:alert(1)'>clic</a>\nligne 2",
+        "link": "javascript:alert(1)",
+    }
+    html = mailer.build_email(hostile).get_body(("html",)).get_content()
+    for forbidden in ("<script>", "<img", "<b>gras", "<a href='javascript"):
+        assert forbidden not in html
+    assert "&lt;script&gt;" in html and "&amp;" in html and "ligne 2" in html
+    # Un lien qui n'est pas en http(s) s'affiche mais n'est jamais cliquable.
+    assert 'href="javascript:' not in html
+
+
+def test_email_html_sans_lien_ni_email_pas_de_boutons() -> None:
+    html = mailer.build_html(
+        {**APPLICATION, "link": None, "contact": "nova#0001"}, "Coach", "20.09.2026 à 14:30 UTC"
+    )
+    assert "mailto:" not in html and "Répondre à" not in html
+
+
+def test_email_html_lien_du_site_si_configure(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "site_url", "https://lecercle.example/")
+    html = mailer.build_email(APPLICATION).get_body(("html",)).get_content()
+    assert 'href="https://lecercle.example"' in html
 
 
 def test_pseudo_avec_caracteres_speciaux_dans_l_objet() -> None:
