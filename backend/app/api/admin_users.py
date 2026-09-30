@@ -1,18 +1,22 @@
 """
-Page Permissions de l'administration : qui a quel rôle (`/api/admin/users`).
-Réservée aux administrateurs. Le statut d'administrateur lui-même ne se change pas
-d'ici : il vient de `ADMIN_DISCORD_IDS` ou de la base (cf. services/users.py).
+Page Permissions de l'administration : qui a quel rôle (`/api/admin/roles`, `/people`).
+Réservée aux administrateurs.
+
+Une PERSONNE = un Discord (`discord_id`) : son compte du site (connexion) et sa fiche
+joueur sont deux facettes reliées par cet identifiant, et les rôles vivent sur la fiche
+(`players.admin_roles`). Nommer quelqu'un qui n'a pas de fiche en crée une (sans équipe,
+invisible du site public), comme le font le bot Discord et la page Compte. Le statut
+d'administrateur, lui, ne se change pas d'ici : `ADMIN_DISCORD_IDS` ou `users.is_admin`.
 """
 
-from uuid import UUID
+from typing import Any
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, field_validator
 
 from app.api.deps import AdminUser, Conn
 from app.core.permissions import ROLE_KEYS, ROLES
-from app.models.user import UserOut
-from app.services import users
+from app.services import teams, users
 
 router = APIRouter(prefix="/api/admin", tags=["administration"])
 
@@ -36,29 +40,30 @@ class RolesIn(BaseModel):
         return [role for role in ROLE_KEYS if role in value]  # sans doublon, ordre stable
 
 
-class AdminUserOut(UserOut):
+class PersonOut(BaseModel):
     discord_id: str
-
-
-class LinkedPlayerOut(BaseModel):
-    """Fiche joueur liée à un Discord : peut recevoir des rôles avant même d'avoir un compte."""
-
-    id: UUID
-    handle: str
-    discord_id: str
+    name: str
     team_name: str | None
-    admin_roles: list[str]
+    is_admin: bool
     has_account: bool
+    roles: list[str]
 
 
 class PermissionsOut(BaseModel):
     roles: list[RoleOut]
-    users: list[AdminUserOut]
-    players: list[LinkedPlayerOut]
+    # Les personnes qui ont déjà des droits (administrateurs et titulaires d'un rôle).
+    people: list[PersonOut]
 
 
-def _user_out(row: dict) -> AdminUserOut:
-    return AdminUserOut(**UserOut.from_row(row).model_dump(), discord_id=row["discord_id"])
+def _person_out(row: dict[str, Any]) -> PersonOut:
+    return PersonOut(
+        discord_id=row["discord_id"],
+        name=row["handle"] or row["display_name"],
+        team_name=row["team_name"],
+        is_admin=row["is_admin"],
+        has_account=row["has_account"],
+        roles=list(row["admin_roles"]),
+    )
 
 
 @router.get("/roles")
@@ -68,25 +73,30 @@ def list_roles(conn: Conn, _: AdminUser) -> PermissionsOut:
             RoleOut(key=key, label=label, description=description, permissions=sorted(perms))
             for key, (label, description, perms) in ROLES.items()
         ],
-        users=[_user_out(row) for row in users.list_all(conn)],
-        players=[LinkedPlayerOut(**row) for row in users.list_linked_players(conn)],
+        people=[_person_out(row) for row in users.list_people(conn, listed_only=True)],
     )
 
 
-@router.put("/users/{user_id}/roles")
-def set_roles(user_id: UUID, data: RolesIn, conn: Conn, _: AdminUser) -> AdminUserOut:
-    row = users.set_admin_roles(conn, str(user_id), data.roles)
-    if row is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Compte introuvable")
-    return _user_out(row)
+@router.get("/people")
+def search_people(
+    conn: Conn, _: AdminUser, q: str = Query(min_length=2, max_length=60)
+) -> list[PersonOut]:
+    """Recherche d'une personne à nommer, par pseudo de fiche ou de compte."""
+    return [_person_out(row) for row in users.list_people(conn, query=q.strip())]
 
 
-@router.put("/players/{player_id}/roles")
-def set_player_roles(player_id: UUID, data: RolesIn, conn: Conn, _: AdminUser) -> LinkedPlayerOut:
-    """Rôles donnés via la fiche joueur (liée à un Discord), effectifs à la connexion."""
-    row = users.set_player_roles(conn, str(player_id), data.roles)
-    if row is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, "Fiche joueur introuvable ou sans Discord lié"
+@router.put("/people/{discord_id}/roles")
+def set_roles(discord_id: str, data: RolesIn, conn: Conn, _: AdminUser) -> PersonOut:
+    person = users.get_person(conn, discord_id)
+    if person is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Personne introuvable")
+    if person["player_id"] is None:
+        if not data.roles:  # rien à retirer à quelqu'un qui n'a pas de fiche
+            return _person_out(person)
+        teams.get_or_create_player_by_discord(
+            conn, discord_id, default_handle=person["display_name"]
         )
-    return LinkedPlayerOut(**row)
+    users.set_roles(conn, discord_id, data.roles)
+    updated = users.get_person(conn, discord_id)
+    assert updated is not None
+    return _person_out(updated)

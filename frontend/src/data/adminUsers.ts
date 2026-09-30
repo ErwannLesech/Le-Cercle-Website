@@ -1,22 +1,24 @@
 import { api } from "./http";
-import type { SessionUser } from "./auth";
 
 /** Rôles d'administration et permissions : cf. backend/app/core/permissions.py. */
 export type Role = { key: string; label: string; description: string; permissions: string[] };
-export type AdminUser = SessionUser & { discord_id: string };
-/** Fiche joueur liée à un Discord : reçoit des rôles même sans compte du site. */
-export type LinkedPlayer = {
-  id: string;
-  handle: string;
+
+/**
+ * Une personne = un Discord : son compte du site et sa fiche joueur sont deux facettes
+ * du même identifiant. Les rôles sont portés par la fiche (créée au besoin).
+ */
+export type Person = {
   discord_id: string;
+  name: string;
   team_name: string | null;
-  admin_roles: string[];
+  is_admin: boolean;
   has_account: boolean;
+  roles: string[];
 };
-export type PermissionsPage = { roles: Role[]; users: AdminUser[]; players: LinkedPlayer[] };
+export type PermissionsPage = { roles: Role[]; people: Person[] };
 
 export const adminListRoles = () => api<PermissionsPage>("/api/admin/roles");
-export const adminSetRoles = (userId: string, roles: string[]) =>
-  api<AdminUser>(`/api/admin/users/${userId}/roles`, { method: "PUT", json: { roles } });
-export const adminSetPlayerRoles = (playerId: string, roles: string[]) =>
-  api<LinkedPlayer>(`/api/admin/players/${playerId}/roles`, { method: "PUT", json: { roles } });
+export const adminSearchPeople = (query: string) =>
+  api<Person[]>(`/api/admin/people?q=${encodeURIComponent(query)}`);
+export const adminSetPersonRoles = (discordId: string, roles: string[]) =>
+  api<Person>(`/api/admin/people/${discordId}/roles`, { method: "PUT", json: { roles } });

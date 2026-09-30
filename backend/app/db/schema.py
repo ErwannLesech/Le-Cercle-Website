@@ -42,9 +42,6 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("avatar_url", "varchar(500)"),
         ("banner_url", "varchar(500)"),
         ("is_admin", "boolean NOT NULL DEFAULT false"),
-        # Rôles d'administration autres qu'administrateur (clés de ROLES dans
-        # app/core/permissions.py) : rédacteur, manager général, manager d'équipe.
-        ("admin_roles", "text[] NOT NULL DEFAULT '{}'"),
         # true = inscription libre ; passer le défaut à false pour une
         # validation manuelle (point ouvert du DAT, cf. CLAUDE.md).
         ("is_approved", "boolean NOT NULL DEFAULT true"),
@@ -145,9 +142,10 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # de n'importe qui ayant lié un compte (bot, page Compte). Faux par défaut ; ne pas
         # confondre avec `users.is_approved` (validation d'un COMPTE du site).
         ("is_approved", "boolean NOT NULL DEFAULT false"),
-        # Rôles d'administration donnés à la PERSONNE via sa fiche (clés de ROLES dans
-        # app/core/permissions.py), effectifs dès qu'elle se connecte au site avec ce
-        # Discord : permet de nommer un membre qui n'a pas encore de compte. Jamais
+        # Rôles d'administration de la PERSONNE (clés de ROLES dans app/core/permissions.py),
+        # effectifs dès qu'elle se connecte au site avec ce Discord : la fiche est la seule
+        # source des rôles (le compte du site n'est que son moyen de connexion, relié par
+        # `discord_id`), donc on peut nommer un membre avant sa première connexion. Jamais
         # modifiable par le formulaire joueur (cf. PlayerIn), seulement par la page Permissions.
         ("admin_roles", "text[] NOT NULL DEFAULT '{}'"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),

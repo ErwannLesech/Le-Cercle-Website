@@ -2,7 +2,8 @@
 Rôles et permissions de l'administration (décision développeur du 2026-09-30, à
 valider avec le client).
 
-Un seul champ en base : `users.admin_roles`, une liste de clés de rôle. Les rôles
+Un seul champ en base : `players.admin_roles`, une liste de clés de rôle portée par la
+fiche de la personne (le compte du site y est relié par `discord_id`). Les rôles
 sont des préréglages définis ICI (pas de table de rôles) : en ajouter ou en
 retoucher un ne demande aucune migration. `users.is_admin` reste le rôle
 « administrateur » : il donne toutes les permissions, dont la page Permissions.

@@ -12,6 +12,8 @@ from app.services import riot_api, riot_queue
 
 from .conftest import ADMIN_ID, MEMBER_ID, sign_in
 
+OTHER_ID = "333333333333333333"
+
 
 def test_role_permissions_are_known() -> None:
     for _, _, permissions in ROLES.values():
@@ -42,10 +44,26 @@ def riot_simule(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
+def give_roles(db_conn, discord_id: str, roles: list[str]) -> None:
+    """Les rôles vivent sur la fiche : on met à jour la plus ancienne, ou on en crée une."""
+    updated = db_conn.execute(
+        """
+        UPDATE players SET admin_roles = %s
+        WHERE id = (SELECT id FROM players WHERE discord_id = %s ORDER BY created_at LIMIT 1)
+        """,
+        (roles, discord_id),
+    )
+    if updated.rowcount == 0:
+        db_conn.execute(
+            "INSERT INTO players (handle, discord_id, admin_roles) VALUES ('Staff', %s, %s)",
+            (discord_id, roles),
+        )
+
+
 def make_staff(client, monkeypatch, db_conn, roles: list[str], discord_id: str = MEMBER_ID):
     """Ouvre une session pour un compte non admin, puis lui donne les rôles."""
     sign_in(client, monkeypatch, discord_id, "Staff")
-    db_conn.execute("UPDATE users SET admin_roles = %s WHERE discord_id = %s", (roles, discord_id))
+    give_roles(db_conn, discord_id, roles)
     return client
 
 
@@ -159,48 +177,71 @@ def test_team_manager_without_team_is_refused(client, monkeypatch, db_conn) -> N
 def test_permissions_page_is_admin_only(client, monkeypatch, db_conn) -> None:
     make_staff(client, monkeypatch, db_conn, ["manager"])
     assert client.get("/api/admin/roles").status_code == 403
+    assert client.get("/api/admin/people?q=st").status_code == 403
+    assert client.put(f"/api/admin/people/{MEMBER_ID}/roles", json={"roles": []}).status_code == 403
+
+
+def test_page_lists_only_people_with_rights_and_search_finds_the_others(
+    client, monkeypatch, db_conn
+) -> None:
+    make_staff(client, monkeypatch, db_conn, ["manager"])
+    client.cookies.clear()
+    sign_in(client, monkeypatch, OTHER_ID, "Simple")  # compte sans fiche ni rôle
     client.cookies.clear()
 
     admin = as_admin(client, monkeypatch)
     page = admin.get("/api/admin/roles").json()
     assert {r["key"] for r in page["roles"]} == set(ROLES)
-    member = next(u for u in page["users"] if u["discord_id"] == MEMBER_ID)
-    updated = admin.put(
-        f"/api/admin/users/{member['id']}/roles", json={"roles": ["editor", "editor"]}
-    )
-    assert updated.status_code == 200 and updated.json()["admin_roles"] == ["editor"]
-    assert (
-        admin.put(f"/api/admin/users/{member['id']}/roles", json={"roles": ["roi"]}).status_code
-        == 422
-    )
+    listed = {p["discord_id"]: p for p in page["people"]}
+    assert set(listed) == {ADMIN_ID, MEMBER_ID}  # l'admin et le manager, pas « Simple »
+    assert listed[ADMIN_ID]["is_admin"] and listed[MEMBER_ID]["roles"] == ["manager"]
+    found = admin.get("/api/admin/people", params={"q": "Simp"}).json()
+    assert [p["discord_id"] for p in found] == [OTHER_ID]
+    assert admin.get("/api/admin/people", params={"q": "a"}).status_code == 422
+
+
+def test_naming_an_account_creates_its_sheet_and_removing_all_roles_unlists_it(
+    client, monkeypatch, db_conn
+) -> None:
+    sign_in(client, monkeypatch, OTHER_ID, "Nova")
+    client.cookies.clear()
+    admin = as_admin(client, monkeypatch)
+    url = f"/api/admin/people/{OTHER_ID}/roles"
+
+    named = admin.put(url, json={"roles": ["editor", "editor"]})
+    assert named.status_code == 200 and named.json()["roles"] == ["editor"]
+    assert named.json()["name"] == "Nova"
+    sheet = db_conn.execute("SELECT team_id, is_global_staff FROM players").fetchall()
+    assert sheet == [{"team_id": None, "is_global_staff": False}]  # fiche discrète
+    assert OTHER_ID in {p["discord_id"] for p in admin.get("/api/admin/roles").json()["people"]}
+
+    assert admin.put(url, json={"roles": ["roi"]}).status_code == 422
+    assert admin.put("/api/admin/people/999/roles", json={"roles": []}).status_code == 404
+    assert admin.put(url, json={"roles": []}).json()["roles"] == []
+    assert OTHER_ID not in {p["discord_id"] for p in admin.get("/api/admin/roles").json()["people"]}
 
 
 def test_editor_can_upload_media_but_plain_member_cannot(client, monkeypatch, db_conn) -> None:
     make_staff(client, monkeypatch, db_conn, [])
     plain = client.post("/api/admin/media", files={"file": ("a.png", b"x", "image/png")})
     assert plain.status_code == 403
-    db_conn.execute("UPDATE users SET admin_roles = '{editor}' WHERE discord_id = %s", (MEMBER_ID,))
+    give_roles(db_conn, MEMBER_ID, ["editor"])
     staff = client.post("/api/admin/media", files={"file": ("a.png", b"x", "image/png")})
     assert staff.status_code != 403
 
 
-def test_role_given_on_player_sheet_applies_at_login(client, monkeypatch, db_conn) -> None:
+def test_role_given_before_first_login_applies_at_login(client, monkeypatch) -> None:
     admin = as_admin(client, monkeypatch)
+    # Membre du Discord lié par le bot : une fiche, pas encore de compte du site.
     sheet = admin.post(
         "/api/admin/players", json={"handle": "Futur", "discord_id": MEMBER_ID}
     ).json()
-    page = admin.get("/api/admin/roles").json()
-    linked = next(p for p in page["players"] if p["id"] == sheet["id"])
-    assert linked["has_account"] is False and linked["admin_roles"] == []
-    done = admin.put(f"/api/admin/players/{sheet['id']}/roles", json={"roles": ["editor"]})
-    assert done.status_code == 200 and done.json()["admin_roles"] == ["editor"]
-    assert (
-        admin.put(f"/api/admin/players/{sheet['id']}/roles", json={"roles": ["roi"]}).status_code
-        == 422
-    )
+    person = next(p for p in admin.get("/api/admin/people", params={"q": "Fut"}).json())
+    assert person["has_account"] is False
+    done = admin.put(f"/api/admin/people/{MEMBER_ID}/roles", json={"roles": ["editor"]})
+    assert done.status_code == 200 and done.json()["roles"] == ["editor"]
     client.cookies.clear()
 
-    # Première connexion de la personne : le rôle de sa fiche s'applique déjà.
     sign_in(client, monkeypatch, MEMBER_ID, "Futur")
     me = client.get("/api/auth/me").json()["user"]
     assert me["admin_roles"] == ["editor"]
@@ -212,9 +253,9 @@ def test_role_given_on_player_sheet_applies_at_login(client, monkeypatch, db_con
 
 def test_player_form_cannot_set_roles(client, monkeypatch) -> None:
     admin = as_admin(client, monkeypatch)
-    sheet = admin.post(
+    admin.post(
         "/api/admin/players",
         json={"handle": "Pirate", "discord_id": MEMBER_ID, "admin_roles": ["manager"]},
-    ).json()
+    )
     page = admin.get("/api/admin/roles").json()
-    assert next(p for p in page["players"] if p["id"] == sheet["id"])["admin_roles"] == []
+    assert MEMBER_ID not in {p["discord_id"] for p in page["people"]}
