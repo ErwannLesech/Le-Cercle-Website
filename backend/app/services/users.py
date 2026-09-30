@@ -26,6 +26,11 @@ def _with_player_roles(
         (row["discord_id"],),
     ).fetchone()
     row["admin_roles"] = list(sheet["admin_roles"]) if sheet else []
+    # Les administrateurs « racine » (ADMIN_DISCORD_IDS) le sont à chaque requête, sans
+    # attendre une reconnexion, et ne peuvent pas être destitués depuis le site : ce sont eux
+    # qui nomment les autres administrateurs (page Permissions).
+    row["is_root"] = row["discord_id"] in settings.admin_discord_id_set
+    row["is_admin"] = row["is_admin"] or row["is_root"]
     return row
 
 
@@ -62,7 +67,10 @@ def sign_in(
     - Compte inexistant : créé seulement si `create` (l'inscription exige que la
       personne ait explicitement accepté les conditions), sinon None.
     """
-    promote = discord_id in settings.admin_discord_id_set
+    invited = conn.execute(
+        "SELECT 1 FROM players WHERE discord_id = %s AND admin_invited LIMIT 1", (discord_id,)
+    ).fetchone()
+    promote = discord_id in settings.admin_discord_id_set or invited is not None
     if not create and get_by_discord_id(conn, discord_id) is None:
         return None
     # ON CONFLICT : deux connexions simultanées d'une même personne ne plantent pas.
@@ -89,6 +97,8 @@ def sign_in(
             "terms_version": settings.terms_version,
         },
     ).fetchone()
+    if invited:  # invitation consommée : `users.is_admin` prend le relais
+        conn.execute("UPDATE players SET admin_invited = false WHERE discord_id = %s", (discord_id,))
     conn.commit()
     return _with_player_roles(conn, row)
 
@@ -98,13 +108,16 @@ PEOPLE_SELECT = """
         SELECT discord_id FROM users
         UNION SELECT discord_id FROM players WHERE discord_id IS NOT NULL
     )
-    SELECT i.discord_id, u.display_name, COALESCE(u.is_admin, false) AS is_admin,
+    SELECT i.discord_id, u.display_name,
+           (COALESCE(u.is_admin, false) OR COALESCE(p.admin_invited, false)
+            OR i.discord_id = ANY(%(root_ids)s)) AS is_admin,
            u.id IS NOT NULL AS has_account, p.id AS player_id, p.handle,
-           COALESCE(p.admin_roles, '{}') AS admin_roles, t.name AS team_name
+           COALESCE(p.admin_roles, '{}') AS admin_roles, t.name AS team_name,
+           i.discord_id = ANY(%(root_ids)s) AS is_root
     FROM ids i
     LEFT JOIN users u ON u.discord_id = i.discord_id
     LEFT JOIN LATERAL (
-        SELECT id, handle, admin_roles, team_id FROM players
+        SELECT id, handle, admin_roles, admin_invited, team_id FROM players
         WHERE discord_id = i.discord_id ORDER BY created_at LIMIT 1
     ) p ON true
     LEFT JOIN teams t ON t.id = p.team_id
@@ -120,24 +133,47 @@ def list_people(
     un rôle) ; `query` = recherche par pseudo (fiche ou compte) parmi tout le monde.
     """
     where = ["true"]
-    params: dict[str, Any] = {}
+    params: dict[str, Any] = {"root_ids": sorted(settings.admin_discord_id_set)}
     if listed_only:
         where.append(
-            "(COALESCE(u.is_admin, false) OR cardinality(COALESCE(p.admin_roles, '{}')) > 0)"
+            "(COALESCE(u.is_admin, false) OR COALESCE(p.admin_invited, false)"
+            " OR i.discord_id = ANY(%(root_ids)s)"
+            " OR cardinality(COALESCE(p.admin_roles, '{}')) > 0)"
         )
     if query:
         where.append("(p.handle ILIKE %(q)s OR u.display_name ILIKE %(q)s)")
         params["q"] = f"%{query.replace('%', '').replace('_', '')}%"
     return conn.execute(
         f"{PEOPLE_SELECT} WHERE {' AND '.join(where)} "
-        "ORDER BY COALESCE(u.is_admin, false) DESC, lower(COALESCE(p.handle, u.display_name)) "
+        "ORDER BY (COALESCE(u.is_admin, false) OR COALESCE(p.admin_invited, false)"
+        " OR i.discord_id = ANY(%(root_ids)s)) DESC, lower(COALESCE(p.handle, u.display_name)) "
         "LIMIT 100",
         params,
     ).fetchall()
 
 
 def get_person(conn: psycopg.Connection, discord_id: str) -> dict[str, Any] | None:
-    return conn.execute(f"{PEOPLE_SELECT} WHERE i.discord_id = %s", (discord_id,)).fetchone()
+    return conn.execute(
+        f"{PEOPLE_SELECT} WHERE i.discord_id = %(discord_id)s",
+        {"discord_id": discord_id, "root_ids": sorted(settings.admin_discord_id_set)},
+    ).fetchone()
+
+
+def set_admin(conn: psycopg.Connection, discord_id: str, is_admin: bool) -> None:
+    """
+    Passe une personne administrateur ou non. Avec un compte du site : `users.is_admin`.
+    Sans compte (jamais connectée) : une invitation sur sa fiche (qui doit exister), appliquée
+    à la création du compte.
+    """
+    account = conn.execute(
+        "UPDATE users SET is_admin = %s, updated_at = now() WHERE discord_id = %s RETURNING id",
+        (is_admin, discord_id),
+    ).fetchone()
+    conn.execute(
+        "UPDATE players SET admin_invited = %s WHERE discord_id = %s",
+        (is_admin and account is None, discord_id),
+    )
+    conn.commit()
 
 
 def set_roles(conn: psycopg.Connection, discord_id: str, roles: list[str]) -> None:

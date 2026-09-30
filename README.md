@@ -91,8 +91,9 @@ renseigne `users.terms_accepted_at`). La session est un cookie HttpOnly.
    `DISCORD_REDIRECT_URI` et `VITE_API_PROXY_TARGET=http://backend:8000`.
 3. Devenir administrateur : mettre son identifiant Discord (mode développeur
    de Discord > clic droit sur son profil > « Copier l'identifiant ») dans
-   `ADMIN_DISCORD_IDS`. Le rôle est attribué à la connexion suivante ; le
-   retirer se fait en base (`users.is_admin`).
+   `ADMIN_DISCORD_IDS`. Ces « administrateurs principaux » le sont en
+   permanence (non révocables) et nomment ensuite les autres administrateurs
+   depuis l'administration → Permissions, sans toucher au `.env`.
 
 L'espace d'administration (`/admin`, actualités uniquement pour l'instant) est
 réservé aux comptes administrateurs : l'API refuse tout autre appel

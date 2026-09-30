@@ -27,6 +27,7 @@ from app.models.player import (
     PlayerAdmin,
     PlayerIn,
     PlayerOut,
+    PlayerPositionIn,
     PlayerStoryIn,
     TeamAdmin,
     TeamIn,
@@ -165,6 +166,26 @@ def update_my_story(data: PlayerStoryIn, user: CurrentUser, conn: Conn) -> Playe
     if player is None:
         raise _player_not_found()
     teams.update_player_story(conn, player["id"], data)
+    return _my_player_out(conn, player["id"])
+
+
+@public_router.put("/players/me/position")
+def update_my_position(data: PlayerPositionIn, user: CurrentUser, conn: Conn) -> PlayerOut:
+    """
+    Le rôle de jeu (top, jungle…) déclaré par la personne connectée depuis sa page Compte :
+    une fiche créée par le bot ou le site démarre à « staff » (`other`), donc sans poste.
+    Un poste de staff posé par l'administration (coach, manager, analyste) n'est pas modifiable
+    ici. Décision développeur du 2026-09-30, à valider avec le client.
+    """
+    me = _require_login(user)
+    player = teams.get_player_by_discord(conn, me["discord_id"])
+    if player is None:
+        raise _player_not_found()
+    if player["position"] in ("coach", "manager", "analyst"):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Ton poste est géré par l'administration du Cercle"
+        )
+    teams.update_player_position(conn, player["id"], data.position)
     return _my_player_out(conn, player["id"])
 
 

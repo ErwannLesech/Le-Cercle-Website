@@ -247,7 +247,9 @@ def test_visiteur_et_membre_n_accedent_pas_a_l_administration(
 def test_droit_retire_en_base_prend_effet_immediatement(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, db_conn: psycopg.Connection
 ) -> None:
-    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    # Administrateur nommé en base (pas dans ADMIN_DISCORD_IDS : ceux-là le restent toujours).
+    sign_in(client, monkeypatch, MEMBER_ID, "Nova")
+    db_conn.execute("UPDATE users SET is_admin = true")
     assert client.get("/api/admin/posts").status_code == 200
     db_conn.execute("UPDATE users SET is_admin = false")
     assert client.get("/api/admin/posts").status_code == 403

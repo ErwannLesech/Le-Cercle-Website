@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { FaDiscord } from "react-icons/fa6";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAuth, useI18n, useTheme } from "@/contexts/AppProviders";
+import { THEME_PREFERENCES, useAuth, useI18n, useTheme, type ThemePreference } from "@/contexts/AppProviders";
 import { cn } from "@/lib/utils";
 
 export function LanguageToggle({ className }: { className?: string }) {
@@ -32,19 +32,45 @@ export function LanguageToggle({ className }: { className?: string }) {
   );
 }
 
+const THEME_ICON = { system: Monitor, light: Sun, dark: Moon } as const;
+
+/** Un clic = le thème suivant : système (par défaut) → clair → sombre → système. */
 export function ThemeToggle() {
-  const { theme, toggleTheme } = useTheme();
+  const { themePreference, cycleTheme } = useTheme();
   const { t } = useI18n();
+  const next = THEME_PREFERENCES[(THEME_PREFERENCES.indexOf(themePreference) + 1) % THEME_PREFERENCES.length];
+  const label = { system: t.systemTheme, light: t.lightTheme, dark: t.darkTheme }[next];
+  const Icon = THEME_ICON[themePreference];
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={toggleTheme}
-      aria-label={theme === "dark" ? t.lightTheme : t.darkTheme}
-      className="size-9"
-    >
-      {theme === "dark" ? <Sun /> : <Moon />}
+    <Button variant="ghost" size="icon" onClick={cycleTheme} aria-label={label} title={label} className="size-9">
+      <Icon />
     </Button>
+  );
+}
+
+/** Choix explicite du thème (page Compte), même présentation que le sélecteur de langue. */
+export function ThemeChoice({ className }: { className?: string }) {
+  const { themePreference, setThemePreference } = useTheme();
+  const { t } = useI18n();
+  const options = t.accountPage.themeOptions as Record<ThemePreference, string>;
+  return (
+    <div className={cn("flex h-8 rounded-md border border-border p-0.5", className)} role="group" aria-label={t.accountPage.themeLabel}>
+      {THEME_PREFERENCES.map((preference) => {
+        const Icon = THEME_ICON[preference];
+        return (
+          <button
+            key={preference}
+            type="button"
+            onClick={() => setThemePreference(preference)}
+            aria-pressed={themePreference === preference}
+            className="inline-flex items-center gap-1.5 rounded-sm px-2 text-[11px] font-semibold text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-foreground aria-pressed:text-background"
+          >
+            <Icon className="size-3.5" aria-hidden="true" />
+            {options[preference]}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

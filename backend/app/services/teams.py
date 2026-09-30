@@ -350,6 +350,15 @@ def update_player_story(
     return get_player(conn, row["id"]) if row else None
 
 
+def update_player_position(conn: psycopg.Connection, player_id: UUID, position: str) -> None:
+    """Le poste seul (page Compte, par le joueur lui-même) : aucune autre colonne n'est touchée."""
+    conn.execute(
+        "UPDATE players SET position = %s, updated_at = now() WHERE id = %s",
+        (position, player_id),
+    )
+    conn.commit()
+
+
 def delete_player(conn: psycopg.Connection, player_id: UUID) -> bool:
     """
     Supprime la fiche ET ses comptes Riot (avec leurs rangs et leurs parties, en

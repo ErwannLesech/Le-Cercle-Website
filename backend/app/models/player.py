@@ -264,6 +264,15 @@ class PlayerStoryIn(BaseModel):
         return result
 
 
+class PlayerPositionIn(BaseModel):
+    """
+    Le rôle de jeu que le joueur déclare lui-même (page Compte, décision développeur du
+    2026-09-30) : les rôles de jeu seulement, coach/manager/analyste restent à l'administration.
+    """
+
+    position: Literal["top", "jungle", "mid", "adc", "support", "fill"]
+
+
 class PlayerIn(PlayerStoryIn):
     """Fiche joueur ou staff saisie par un administrateur."""
 

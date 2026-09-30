@@ -148,6 +148,9 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # `discord_id`), donc on peut nommer un membre avant sa première connexion. Jamais
         # modifiable par le formulaire joueur (cf. PlayerIn), seulement par la page Permissions.
         ("admin_roles", "text[] NOT NULL DEFAULT '{}'"),
+        # Administrateur nommé avant sa première connexion (page Permissions, décision
+        # développeur du 2026-09-30) : devient `users.is_admin` à la création de son compte.
+        ("admin_invited", "boolean NOT NULL DEFAULT false"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),

@@ -14,6 +14,8 @@ from app.services import riot_api, riot_queue
 
 from .conftest import ADMIN_ID, MEMBER_ID, requires_postgres, sign_in
 
+OTHER_ID = "333333333333333333"
+
 pytestmark = requires_postgres
 
 
@@ -260,6 +262,28 @@ def test_joueur_modifie_son_recit_sans_toucher_au_reste(
 
     invalid = client.put("/api/players/me/story", json={"socials": {"x": "pas-une-url"}})
     assert invalid.status_code == 422
+
+
+def test_joueur_declare_son_role_de_jeu(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`PUT /api/players/me/position` : rôle de jeu seul, hors postes de staff."""
+    assert client.put("/api/players/me/position", json={"position": "top"}).status_code == 401
+
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    create_player(client, handle="R-One", discord_id=MEMBER_ID, position="other")
+    create_player(client, handle="Coach", discord_id=OTHER_ID, position="coach")
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, MEMBER_ID, "R-One (Discord)")
+    response = client.put("/api/players/me/position", json={"position": "jungle"})
+    assert response.status_code == 200, response.text
+    assert response.json()["position"] == "jungle"
+    assert client.put("/api/players/me/position", json={"position": "coach"}).status_code == 422
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, OTHER_ID, "Coach (Discord)")  # poste de staff : admin seulement
+    assert client.put("/api/players/me/position", json={"position": "top"}).status_code == 403
 
 
 def test_fiche_d_equipe_par_adresse(admin: TestClient) -> None:
