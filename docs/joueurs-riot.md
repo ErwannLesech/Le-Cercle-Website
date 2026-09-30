@@ -164,7 +164,7 @@ docker compose exec backend python -m app.cli.riot_sync list
 Un cron du VPS peut appeler la même commande, par exemple toutes les 15 minutes :
 
 ```cron
-*/15 * * * * cd /srv/le-cercle && docker compose exec -T backend python -m app.cli.riot_sync sync --all >> /var/log/le-cercle-riot.log 2>&1
+*/15 * * * * cd /home/deploy/Le-Cercle-Website && docker compose exec -T backend python -m app.cli.riot_sync sync --all >> /var/log/le-cercle-riot.log 2>&1
 ```
 
 C'est l'alternative à `RIOT_SYNC_ENABLED=true` (tâche interne au backend), pas un complément :
