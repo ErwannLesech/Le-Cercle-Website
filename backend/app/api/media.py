@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
 
-from app.api.deps import AdminUser
+from app.api.deps import StaffUser
 from app.services import media
 
 admin_router = APIRouter(prefix="/api/admin/media", tags=["administration"])
@@ -16,7 +16,7 @@ class MediaOut(BaseModel):
 
 
 @admin_router.post("", status_code=status.HTTP_201_CREATED)
-async def upload_media(file: Annotated[UploadFile, File()], _: AdminUser) -> MediaOut:
+async def upload_media(file: Annotated[UploadFile, File()], _: StaffUser) -> MediaOut:
     try:
         url = await media.save_upload(file)
     except media.UploadTooLarge as error:

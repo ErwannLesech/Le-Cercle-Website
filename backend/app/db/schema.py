@@ -42,6 +42,9 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("avatar_url", "varchar(500)"),
         ("banner_url", "varchar(500)"),
         ("is_admin", "boolean NOT NULL DEFAULT false"),
+        # Rôles d'administration autres qu'administrateur (clés de ROLES dans
+        # app/core/permissions.py) : rédacteur, manager général, manager d'équipe.
+        ("admin_roles", "text[] NOT NULL DEFAULT '{}'"),
         # true = inscription libre ; passer le défaut à false pour une
         # validation manuelle (point ouvert du DAT, cf. CLAUDE.md).
         ("is_approved", "boolean NOT NULL DEFAULT true"),

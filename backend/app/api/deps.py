@@ -1,10 +1,13 @@
 """Dépendances communes des routes : compte connecté et droits d'administration."""
 
+from collections.abc import Callable
 from typing import Annotated, Any
+from uuid import UUID
 
 import psycopg
 from fastapi import Depends, HTTPException, Request, status
 
+from app.core.permissions import has_any
 from app.core.security import SESSION_COOKIE, read_session_token
 from app.db.session import get_conn
 from app.services import users
@@ -41,3 +44,80 @@ def require_admin(user: CurrentUser) -> dict[str, Any]:
 
 
 AdminUser = Annotated[dict[str, Any], Depends(require_admin)]
+
+
+def require_permission(*needed: str) -> Callable[..., dict[str, Any]]:
+    """Dépendance : compte connecté détenant AU MOINS une des permissions (admin : toutes)."""
+
+    def dependency(user: CurrentUser) -> dict[str, Any]:
+        if user is None:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Connexion requise")
+        if not has_any(user, needed):
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, "Droits insuffisants pour cette rubrique"
+            )
+        return user
+
+    return dependency
+
+
+# Une dépendance par rubrique de l'administration. Les partenaires, la page
+# Permissions et la synchronisation Riot restent sur `AdminUser`.
+PostsUser = Annotated[dict[str, Any], Depends(require_permission("posts"))]
+EventsUser = Annotated[dict[str, Any], Depends(require_permission("events"))]
+CreatorsUser = Annotated[dict[str, Any], Depends(require_permission("creators"))]
+TeamsUser = Annotated[dict[str, Any], Depends(require_permission("teams"))]
+# Joueurs : la rubrique entière ou seulement sa propre équipe (cf. `player_scope`).
+PlayersUser = Annotated[dict[str, Any], Depends(require_permission("players", "own_team_players"))]
+# Lecture des équipes (liste déroulante de la fiche joueur) : toute personne qui gère
+# des joueurs, en plus de celles qui gèrent les équipes.
+TeamsReader = Annotated[
+    dict[str, Any], Depends(require_permission("teams", "players", "own_team_players"))
+]
+# Envoi d'image : toute personne ayant une rubrique à alimenter.
+StaffUser = Annotated[
+    dict[str, Any],
+    Depends(
+        require_permission(
+            "posts", "events", "creators", "partners", "teams", "players", "own_team_players"
+        )
+    ),
+]
+
+
+def player_scope(conn: psycopg.Connection, user: dict[str, Any]) -> UUID | None:
+    """
+    None = accès à tous les joueurs (administrateur, manager général). Sinon
+    l'identifiant de l'UNIQUE équipe que la personne gère : celle de la fiche joueur
+    rattachée à son compte (`players.discord_id`). Sans équipe, 403 : rien à gérer.
+    """
+    if has_any(user, ("players",)):
+        return None
+    row = conn.execute(
+        "SELECT team_id FROM players WHERE discord_id = %s AND team_id IS NOT NULL "
+        "ORDER BY created_at LIMIT 1",
+        (user["discord_id"],),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Aucune équipe n'est rattachée à votre compte : demandez à un administrateur "
+            "de rattacher votre fiche joueur à votre équipe.",
+        )
+    return row["team_id"]
+
+
+def ensure_player_in_scope(
+    conn: psycopg.Connection, user: dict[str, Any], player_id: UUID | None
+) -> None:
+    """403 si le joueur (ou l'absence de joueur) sort du périmètre de l'équipe gérée."""
+    scope = player_scope(conn, user)
+    if scope is None:
+        return
+    row = (
+        conn.execute("SELECT team_id FROM players WHERE id = %s", (player_id,)).fetchone()
+        if player_id is not None
+        else None
+    )
+    if row is None or row["team_id"] != scope:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Ce joueur n'est pas dans votre équipe.")

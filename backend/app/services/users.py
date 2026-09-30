@@ -7,7 +7,8 @@ import psycopg
 from app.core.config import settings
 
 USER_COLUMNS = (
-    "id, discord_id, display_name, avatar_url, banner_url, is_admin, is_approved, locale, theme"
+    "id, discord_id, display_name, avatar_url, banner_url, is_admin, admin_roles, is_approved, "
+    "locale, theme"
 )
 
 
@@ -65,6 +66,25 @@ def sign_in(
             "promote": promote,
             "terms_version": settings.terms_version,
         },
+    ).fetchone()
+    conn.commit()
+    return row
+
+
+def list_all(conn: psycopg.Connection) -> list[dict[str, Any]]:
+    """Tous les comptes (page Permissions) : administrateurs d'abord, puis par pseudo."""
+    return conn.execute(
+        f"SELECT {USER_COLUMNS} FROM users ORDER BY is_admin DESC, lower(display_name)"
+    ).fetchall()
+
+
+def set_admin_roles(
+    conn: psycopg.Connection, user_id: str, roles: list[str]
+) -> dict[str, Any] | None:
+    row = conn.execute(
+        f"UPDATE users SET admin_roles = %s, updated_at = now() WHERE id = %s "
+        f"RETURNING {USER_COLUMNS}",
+        (roles, user_id),
     ).fetchone()
     conn.commit()
     return row

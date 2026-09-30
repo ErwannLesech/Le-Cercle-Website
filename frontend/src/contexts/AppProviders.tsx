@@ -18,6 +18,10 @@ type User = {
   username: string;
   initials: string;
   isAdmin: boolean;
+  /** Rubriques d'administration accessibles (toutes pour un administrateur). */
+  permissions: string[];
+  /** Au moins une rubrique : ouvre l'entrée « Administration ». */
+  hasAdminAccess: boolean;
   avatarUrl: string | null;
   bannerUrl: string | null;
 };
@@ -43,6 +47,8 @@ const toUser = (session: SessionUser): User => ({
   username: session.display_name,
   initials: initialsOf(session.display_name),
   isAdmin: session.is_admin,
+  permissions: session.permissions,
+  hasAdminAccess: session.permissions.length > 0,
   avatarUrl: session.avatar_url,
   bannerUrl: session.banner_url,
 });

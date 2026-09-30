@@ -6,6 +6,9 @@ export type SessionUser = {
   avatar_url: string | null;
   banner_url: string | null;
   is_admin: boolean;
+  /** Rôles d'administration (rédacteur, manager…) et permissions effectives. */
+  admin_roles: string[];
+  permissions: string[];
   locale: "fr" | "en";
   theme: "light" | "dark";
 };

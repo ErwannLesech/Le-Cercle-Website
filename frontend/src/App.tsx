@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppProviders } from "@/contexts/AppProviders";
 import { ToastProvider } from "@/components/feedback/Toast";
 import { SiteLayout } from "@/components/layout/SiteLayout";
@@ -30,6 +30,8 @@ import { AdminPlayerEditor } from "@/pages/admin/AdminPlayerEditor";
 import { AdminCreatorEditor } from "@/pages/admin/AdminCreatorEditor";
 import { AdminEvents } from "@/pages/admin/AdminEvents";
 import { AdminEventEditor } from "@/pages/admin/AdminEventEditor";
+import { AdminHome } from "@/pages/admin/AdminHome";
+import { AdminPermissions } from "@/pages/admin/AdminPermissions";
 
 function App() {
   return (
@@ -45,7 +47,8 @@ function App() {
               <Route path="/connexion" element={<Login />} />
               <Route path="/compte" element={<Account />} />
               <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<Navigate to="actualites" replace />} />
+                <Route index element={<AdminHome />} />
+                <Route path="permissions" element={<AdminPermissions />} />
                 <Route path="actualites" element={<AdminPosts />} />
                 <Route path="actualites/nouveau" element={<AdminPostEditor />} />
                 <Route path="actualites/:id" element={<AdminPostEditor />} />

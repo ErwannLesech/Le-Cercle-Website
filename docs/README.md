@@ -14,6 +14,7 @@
   l'email qui préviennent l'équipe à chaque candidature
 - `mise-en-production-recrutement.md` — feuille de route pour créer l'adresse
   mail du Cercle, envoyer depuis celle-ci, et checklist avant ouverture au public
+- `roles-administration.md` — rôles (rédacteur, manager, manager d'équipe) et page Permissions
 - `deploiement-vps.md` — mise en production sur un VPS : Docker Compose,
   base PostgreSQL managée OVH, reverse proxy Caddy (HTTPS), sauvegardes
 - `riot-legal-disclaimer.txt` — mention légale obligatoire à afficher

@@ -3,25 +3,15 @@
   Interface en français uniquement : outil interne de l'équipe, hors du
   périmètre du sélecteur FR/EN du site public.
   L'accès est vérifié ICI pour l'affichage, et surtout côté API : chaque route
-  /api/admin exige une session administrateur (401 / 403 sinon).
+  /api/admin exige la permission de sa rubrique (401 / 403 sinon) — administrateur,
+  rédacteur, manager…, cf. nav/adminSections.ts.
 */
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
-import { CalendarDays, Handshake, Newspaper, Shield, UserRound, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AppProviders";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { ADMIN_SECTIONS, allowedSections } from "@/nav/adminSections";
 import { cn } from "@/lib/utils";
-
-// Rubriques du CMS (Option A du DAT : actualités, événements, partenaires, créateurs),
-// plus les équipes et les joueurs de la structure (page Équipes).
-const sections = [
-  { to: "/admin/actualites", label: "Actualités", icon: Newspaper },
-  { to: "/admin/evenements", label: "Événements", icon: CalendarDays },
-  { to: "/admin/equipes", label: "Équipes", icon: Shield },
-  { to: "/admin/joueurs", label: "Joueurs", icon: UserRound },
-  { to: "/admin/partenaires", label: "Partenaires", icon: Handshake },
-  { to: "/admin/createurs", label: "Créateurs", icon: Video },
-];
 
 export function AdminLayout() {
   const { user, authReady } = useAuth();
@@ -38,18 +28,24 @@ export function AdminLayout() {
     const next = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/connexion?next=${next}`} replace />;
   }
-  if (!user.isAdmin)
+  if (!user.hasAdminAccess)
     return (
       <main id="main-content" className="site-container grid min-h-[50svh] place-items-center py-24 text-center">
         <div>
           <h1 className="font-display text-4xl">Accès réservé</h1>
-          <p className="mt-4 text-muted-foreground">Cet espace est réservé aux administrateurs du Cercle.</p>
+          <p className="mt-4 text-muted-foreground">Cet espace est réservé à l’équipe du Cercle.</p>
           <Button asChild variant="outline" className="mt-6">
             <Link to="/">Retour à l’accueil</Link>
           </Button>
         </div>
       </main>
     );
+
+  const sections = allowedSections(user);
+  // Rubrique connue mais non autorisée (adresse saisie à la main) : on l'explique plutôt
+  // que d'afficher une page qui échouerait sur des 403.
+  const current = ADMIN_SECTIONS.find((section) => location.pathname.startsWith(section.to));
+  const forbidden = current !== undefined && !sections.includes(current);
 
   return (
     <main id="main-content" className="site-container grid grid-cols-1 gap-8 py-10 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-12">
@@ -74,7 +70,16 @@ export function AdminLayout() {
         </nav>
       </aside>
       <div className="min-w-0">
-        <Outlet />
+        {forbidden ? (
+          <div role="alert" className="border border-border p-8 text-center">
+            <h1 className="font-display text-3xl">Rubrique non autorisée</h1>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Ton rôle ne donne pas accès à « {current.label} ». Demande à un administrateur si besoin.
+            </p>
+          </div>
+        ) : (
+          <Outlet />
+        )}
       </div>
     </main>
   );

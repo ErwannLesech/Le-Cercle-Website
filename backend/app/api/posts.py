@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
-from app.api.deps import AdminUser, Conn
+from app.api.deps import Conn, PostsUser
 from app.models.post import PostAdmin, PostDetail, PostFormat, PostIn, PostPage, PostSummary
 from app.services import posts
 from app.services.posts import Kind, SlugTaken, StatusFilter
@@ -51,14 +51,14 @@ def read_post(slug: str, conn: Conn) -> PostDetail:
 @admin_router.get("")
 def admin_list(
     conn: Conn,
-    _: AdminUser,
+    _: PostsUser,
     post_status: Annotated[StatusFilter, Query(alias="status")] = "all",
 ) -> list[PostAdmin]:
     return [PostAdmin.from_row(row) for row in posts.list_admin(conn, NEWS, post_status)]
 
 
 @admin_router.post("", status_code=status.HTTP_201_CREATED)
-def admin_create(data: PostIn, conn: Conn, admin: AdminUser) -> PostAdmin:
+def admin_create(data: PostIn, conn: Conn, admin: PostsUser) -> PostAdmin:
     try:
         return PostAdmin.from_row(posts.create(conn, NEWS, data, admin["id"]))
     except SlugTaken as error:
@@ -66,7 +66,7 @@ def admin_create(data: PostIn, conn: Conn, admin: AdminUser) -> PostAdmin:
 
 
 @admin_router.get("/{post_id}")
-def admin_read(post_id: UUID, conn: Conn, _: AdminUser) -> PostAdmin:
+def admin_read(post_id: UUID, conn: Conn, _: PostsUser) -> PostAdmin:
     row = posts.get_admin(conn, NEWS, post_id)
     if row is None:
         raise _not_found()
@@ -74,7 +74,7 @@ def admin_read(post_id: UUID, conn: Conn, _: AdminUser) -> PostAdmin:
 
 
 @admin_router.put("/{post_id}")
-def admin_update(post_id: UUID, data: PostIn, conn: Conn, _: AdminUser) -> PostAdmin:
+def admin_update(post_id: UUID, data: PostIn, conn: Conn, _: PostsUser) -> PostAdmin:
     try:
         row = posts.update(conn, NEWS, post_id, data)
     except SlugTaken as error:
@@ -85,7 +85,7 @@ def admin_update(post_id: UUID, data: PostIn, conn: Conn, _: AdminUser) -> PostA
 
 
 @admin_router.delete("/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
-def admin_delete(post_id: UUID, conn: Conn, _: AdminUser) -> Response:
+def admin_delete(post_id: UUID, conn: Conn, _: PostsUser) -> Response:
     if not posts.delete(conn, NEWS, post_id):
         raise _not_found()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

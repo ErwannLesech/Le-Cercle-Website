@@ -93,6 +93,10 @@ avec le client puisque ça s'écarte du DAT signé.
 - Créateurs (roster + statut live Twitch, cf. n°3)
 - Recrutement (formulaire public + liste admin, cf. n°6)
 - Espace d'administration (CMS minimal)
+  Décision développeur du 2026-09-30, à valider avec le client : rôles d'administration
+  (rédacteur, manager général, manager d'équipe) et page Permissions réservée aux
+  administrateurs. Un seul champ ajouté (`users.admin_roles`), rôles définis en code
+  (`app/core/permissions.py`) — cf. `docs/roles-administration.md`.
 
 ## Contraintes d'architecture critiques
 

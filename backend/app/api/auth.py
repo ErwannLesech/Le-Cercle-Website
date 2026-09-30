@@ -36,6 +36,7 @@ from fastapi.responses import RedirectResponse
 
 from app.api.deps import Conn, CurrentUser
 from app.core.config import settings
+from app.core.permissions import permissions_of
 from app.core.security import (
     OAUTH_STATE_COOKIE,
     OAUTH_STATE_MAX_AGE_SECONDS,
@@ -108,7 +109,9 @@ def discord_callback(
     if error:  # la personne a refusé l'autorisation chez Discord
         return _to_login_page("discord_denied")
     state_cookie = request.cookies.get(OAUTH_STATE_COOKIE)
-    ok, next_path = read_oauth_state(state_cookie, state) if state_cookie and state else (False, None)
+    ok, next_path = (
+        read_oauth_state(state_cookie, state) if state_cookie and state else (False, None)
+    )
     if not ok or not code:
         return _to_login_page("state_invalid")
 
@@ -118,10 +121,15 @@ def discord_callback(
         return _to_login_page("discord_unavailable")
 
     existing = users.sign_in(
-        conn, profile.discord_id, profile.display_name, profile.avatar_url, profile.banner_url, create=False
+        conn,
+        profile.discord_id,
+        profile.display_name,
+        profile.avatar_url,
+        profile.banner_url,
+        create=False,
     )
     if existing is not None:
-        default_target = "/admin" if existing["is_admin"] else "/"
+        default_target = "/admin" if permissions_of(existing) else "/"
         return _session_response(next_path or default_target, str(existing["id"]))
 
     # Aucun compte pour ce Discord : le profil est mis de côté le temps de la
@@ -181,7 +189,7 @@ def complete_signup(request: Request, conn: Conn) -> RedirectResponse:
         create=True,
     )
     assert user is not None  # create=True : sign_in ne renvoie jamais None
-    default_target = "/admin" if user["is_admin"] else "/"
+    default_target = "/admin" if permissions_of(user) else "/"
     return _session_response(pending["next"] or default_target, str(user["id"]))
 
 

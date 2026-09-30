@@ -1,0 +1,64 @@
+"""
+Rôles et permissions de l'administration (décision développeur du 2026-09-30, à
+valider avec le client).
+
+Un seul champ en base : `users.admin_roles`, une liste de clés de rôle. Les rôles
+sont des préréglages définis ICI (pas de table de rôles) : en ajouter ou en
+retoucher un ne demande aucune migration. `users.is_admin` reste le rôle
+« administrateur » : il donne toutes les permissions, dont la page Permissions.
+
+Permissions (clé = rubrique de l'administration) :
+- posts, events, creators, partners, teams, players : la rubrique entière ;
+- own_team_players : les joueurs de SA seule équipe (l'équipe de la fiche joueur
+  rattachée à son compte par `discord_id`) — cf. app/api/deps.py.
+La page Permissions et la synchronisation Riot restent réservées aux administrateurs.
+"""
+
+from collections.abc import Iterable, Mapping
+from typing import Any
+
+PERMISSIONS: tuple[str, ...] = (
+    "posts",
+    "events",
+    "creators",
+    "partners",
+    "teams",
+    "players",
+    "own_team_players",
+)
+
+# Clé de rôle → (libellé affiché, description, permissions accordées).
+ROLES: dict[str, tuple[str, str, frozenset[str]]] = {
+    "editor": (
+        "Rédacteur",
+        "Actualités, événements et créateurs.",
+        frozenset({"posts", "events", "creators"}),
+    ),
+    "manager": (
+        "Manager général",
+        "Toutes les équipes et tous les joueurs.",
+        frozenset({"teams", "players"}),
+    ),
+    "team_manager": (
+        "Manager d’équipe",
+        "Les joueurs de sa propre équipe (celle de sa fiche joueur).",
+        frozenset({"own_team_players"}),
+    ),
+}
+
+ROLE_KEYS: tuple[str, ...] = tuple(ROLES)
+
+
+def permissions_of(user: Mapping[str, Any]) -> frozenset[str]:
+    """Permissions effectives d'un compte : toutes pour un administrateur."""
+    if user["is_admin"]:
+        return frozenset(PERMISSIONS)
+    granted: set[str] = set()
+    for role in user.get("admin_roles") or ():
+        if role in ROLES:  # une clé retirée du code n'accorde plus rien
+            granted |= ROLES[role][2]
+    return frozenset(granted)
+
+
+def has_any(user: Mapping[str, Any], needed: Iterable[str]) -> bool:
+    return not permissions_of(user).isdisjoint(needed)
