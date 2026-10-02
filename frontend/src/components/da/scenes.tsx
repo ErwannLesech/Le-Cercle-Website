@@ -13,8 +13,9 @@ const at = (style: CSSProperties) => style;
 export function NewsScene() {
   return (
     <>
-      <img className="ly" src={img("a1")} alt="" data-speed="6" />
-      <div className="stage" data-speed="14" style={{ bottom: "-7vw" }}>
+      {/* Décor remonté comme sur Partenaires (il était rogné de 5 et 7 vw par le bas), 2026-10-02. */}
+      <img className="ly" src={img("a1")} alt="" data-speed="6" style={{ bottom: 0 }} />
+      <div className="stage" data-speed="14" style={{ bottom: 0 }}>
         <img className="base swell" src={img("a2")} alt="" />
         <img className="bob" src={img("boat")} alt="" style={at({ left: "44%", top: "66%", width: "10%" })} />
       </div>
@@ -38,14 +39,17 @@ export function EventsScene() {
   );
 }
 
+/** Décor remonté (le défaut de da.css est -5vw : le bas de l'image était rogné) ; décision développeur du 2026-10-02. */
+const TEAMS_BOTTOM = "-2vw";
+
 export function TeamsScene() {
   return (
     <>
-      <img className="ly" src={img("q1")} alt="" data-speed="4" />
+      <img className="ly" src={img("q1")} alt="" data-speed="4" style={{ bottom: TEAMS_BOTTOM }} />
       <div className="mist" style={{ bottom: "22vh" }} />
-      <img className="ly sway" src={img("q2")} alt="" data-speed="9" />
+      <img className="ly sway" src={img("q2")} alt="" data-speed="9" style={{ bottom: TEAMS_BOTTOM }} />
       <div className="mist b" style={{ bottom: "8vh", height: "14vh" }} />
-      <img className="ly sway" src={img("q3")} alt="" data-speed="15" style={{ animationDuration: "5s" }} />
+      <img className="ly sway" src={img("q3")} alt="" data-speed="15" style={{ animationDuration: "5s", bottom: TEAMS_BOTTOM }} />
     </>
   );
 }
@@ -107,9 +111,10 @@ export function CreatorsScene() {
 export function PartnersScene() {
   return (
     <>
-      <img className="ly" src={img("p1")} alt="" data-speed="5" />
+      {/* bottom: 0 plutôt que le -5vw par défaut : l'image entière est visible, plus rognée par le bas (2026-10-02). */}
+      <img className="ly" src={img("p1")} alt="" data-speed="5" style={{ bottom: 0 }} />
       <div className="mist b" style={{ bottom: "12vh" }} />
-      <div className="stage" data-speed="12">
+      <div className="stage" data-speed="12" style={{ bottom: 0 }}>
         <div className="sail" style={at({ left: "46%", top: "72%", width: "13%" })}>
           <img className="bob" src={img("boat_big")} alt="" style={{ width: "100%", display: "block" }} />
         </div>

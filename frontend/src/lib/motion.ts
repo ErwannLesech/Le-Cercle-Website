@@ -470,14 +470,15 @@ export function animateContent(root: HTMLElement | null): MotionHandle {
 
       const timeline = structure.querySelector<HTMLElement>("#timeline");
       if (timeline) {
-        gsap.set("#tlPath", { strokeDasharray: "1 1", strokeDashoffset: 1 });
-        gsap.to("#tlPath", {
-          strokeDashoffset: 0,
-          ease: "none",
-          scrollTrigger: { trigger: timeline, start: "top 80%", end: "bottom 55%", scrub: true },
-        });
-        gsap.from(all(timeline, ".chap"), { y: 50, autoAlpha: 0, duration: 0.9, stagger: 0.18, ease: "power3.out", scrollTrigger: at(timeline, "top 78%") });
-        gsap.from(all(timeline, ".chap .dot"), { scale: 0, duration: 0.7, stagger: 0.18, ease: "back.out(2.2)", scrollTrigger: at(timeline, "top 78%") });
+        // Le trait se remplit de gauche à droite pendant que la frise traverse l'écran.
+        gsap.fromTo(
+          all(timeline, ".tl-rail i"),
+          { scaleX: 0 },
+          { scaleX: 1, ease: "none", scrollTrigger: { trigger: timeline, start: "top 75%", end: "top 35%", scrub: true } },
+        );
+        // clearProps : rend la main au CSS (la pastille grossit au survol, ce que le transform inline de GSAP bloquerait).
+        gsap.from(all(timeline, ".chap"), { y: 50, autoAlpha: 0, duration: 0.9, stagger: 0.18, ease: "power3.out", clearProps: CLEAR, scrollTrigger: at(timeline, "top 78%") });
+        gsap.from(all(timeline, ".chap .dot"), { scale: 0, duration: 0.7, stagger: 0.18, ease: "back.out(2.2)", clearProps: CLEAR, scrollTrigger: at(timeline, "top 78%") });
       }
 
       const org = structure.querySelector<HTMLElement>("#org");

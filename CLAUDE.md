@@ -85,7 +85,8 @@ avec le client puisque ça s'écarte du DAT signé.
   Détermination (`VALUES` dans `frontend/src/data/about.ts`, à valider avec Aton). Puis :
   équipes, aperçu du classement, partenaires + recrutement côte à côte, et « La
   structure » en dernier (chiffres sobres calculés en base, frise d'histoire,
-  organigramme provisoire `ORG_HEAD` / `ORG_BRANCHES` avec postes « à pourvoir » menant
+  organigramme provisoire `ORG_HEADS` (Aton et Kerrigan, co-CEO) / `ORG_BRANCHES` (recrutement, management,
+  communauté ; pôle technique retiré le 2026-10-02) avec postes « à pourvoir » menant
   au recrutement — aucune administration, Option A). Les sections Créateurs, Actualités
   et Events ne sont plus sur l'accueil (elles vivent dans le Hero) ; le manifeste est
   supprimé. Animations sobres, `prefers-reduced-motion` respecté.

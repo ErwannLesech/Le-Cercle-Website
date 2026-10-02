@@ -1,13 +1,15 @@
-import type { CSSProperties } from "react";
+import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { LOGO_WHITE } from "@/components/brand/Logo";
 import { SectionHead } from "@/components/da/SectionHead";
 import { useI18n } from "@/contexts/AppProviders";
-import { HISTORY, HOME_COPY, ORG_BRANCHES, ORG_HEAD, pick, type OrgBranch, type OrgMember } from "@/data/about";
+import { HISTORY, HOME_COPY, ORG_BRANCHES, ORG_HEADS, pick, type OrgBranch, type OrgMember } from "@/data/about";
 import { useCreators } from "@/hooks/useCreators";
 import { useEvents } from "@/hooks/useEvents";
+import { useLadder } from "@/hooks/useLadder";
 import { useTeams } from "@/hooks/useTeams";
 import { initialsOf } from "@/lib/format";
+import { RM } from "@/lib/motion";
 import { playerCount } from "@/lib/teamFacts";
 import { cn } from "@/lib/utils";
 
@@ -19,70 +21,131 @@ import { cn } from "@/lib/utils";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
+/** Vitesse d'écriture du détail d'un chapitre (ms par caractère). */
+const TYPE_MS_PER_CHAR = 18;
+
 function Figures() {
   const { locale } = useI18n();
   const { teams } = useTeams();
   const { events } = useEvents();
   const { creators } = useCreators();
+  const { accounts } = useLadder();
   const copy = HOME_COPY.figures;
   const figures = [
-    { key: "teams", value: teams?.length, label: pick(copy.teams, locale) },
-    { key: "players", value: teams?.reduce((sum, team) => sum + playerCount(team), 0), label: pick(copy.players, locale) },
-    { key: "events", value: events?.length, label: pick(copy.events, locale) },
-    { key: "creators", value: creators?.length, label: pick(copy.creators, locale) },
-  ].filter((figure): figure is { key: string; value: number; label: string } => !!figure.value);
+    { key: "teams", value: teams?.length, label: pick(copy.teams, locale), hint: pick(copy.teamsHint, locale) },
+    {
+      key: "players",
+      value: teams?.reduce((sum, team) => sum + playerCount(team), 0),
+      label: pick(copy.players, locale),
+      hint: pick(copy.playersHint, locale),
+    },
+    { key: "accounts", value: accounts?.length, label: pick(copy.accounts, locale), hint: pick(copy.accountsHint, locale) },
+    { key: "events", value: events?.length, label: pick(copy.events, locale), hint: pick(copy.eventsHint, locale) },
+    { key: "creators", value: creators?.length, label: pick(copy.creators, locale), hint: pick(copy.creatorsHint, locale) },
+  ].filter((figure): figure is { key: string; value: number; label: string; hint: string } => !!figure.value);
   if (figures.length === 0) return null;
   return (
     <dl className="stats" aria-label={pick(copy.label, locale)} style={{ "--n": figures.length } as CSSProperties}>
       {figures.map((figure) => (
         <div key={figure.key} className="stat">
+          <dt>{figure.label}</dt>
           <dd>
             <b className="count" data-to={figure.value}>
               {figure.value}
             </b>
           </dd>
-          <dt>{figure.label}</dt>
+          <p>{figure.hint}</p>
         </div>
       ))}
     </dl>
   );
 }
 
-/** La frise d'histoire : un chapitre par colonne, un trait qui se dessine au scroll, le dernier chapitre encore ouvert. */
+/** Écrit `text` caractère par caractère à chaque changement de texte ; en « mouvement réduit », l'affiche d'un bloc. */
+function useTypewriter(text: string): string {
+  const [count, setCount] = useState(RM ? text.length : 0);
+  useEffect(() => {
+    if (RM) {
+      setCount(text.length);
+      return;
+    }
+    setCount(0);
+    const start = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const shown = Math.min(text.length, Math.floor((now - start) / TYPE_MS_PER_CHAR));
+      setCount(shown);
+      if (shown < text.length) frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [text]);
+  return text.slice(0, count);
+}
+
+/** Détail du chapitre survolé : le texte s'écrit ; une version complète reste lisible pour les lecteurs d'écran. */
+function ChapterDetail({ index }: { index: number | null }) {
+  const { locale } = useI18n();
+  const chapter = index === null ? undefined : HISTORY[index];
+  const full = chapter ? pick(chapter.text, locale) : "";
+  const typed = useTypewriter(full);
+  return (
+    <div className="chap-detail" id="chap-detail" aria-live="polite">
+      {chapter ? (
+        <>
+          <small>
+            {pick(HOME_COPY.about.chapter, locale)} {ROMAN[index!] ?? index! + 1}
+            {chapter.when && ` · ${chapter.when}`}
+          </small>
+          <h4>{pick(chapter.title, locale)}</h4>
+          <p className="sr">{full}</p>
+          <p aria-hidden="true">
+            {typed}
+            {typed.length < full.length && <span className="caret" />}
+          </p>
+        </>
+      ) : (
+        <p className="hint">{pick(HOME_COPY.about.historyHint, locale)}</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * La frise d'histoire : un trait droit qui passe par le centre des pastilles et se remplit au scroll ; seuls les
+ * titres des chapitres sont visibles, le détail du chapitre survolé (ou touché, ou au focus) s'écrit en dessous,
+ * un seul à la fois. Le dernier chapitre reste « ouvert » (pastille en pointillés).
+ */
 function History() {
   const { locale } = useI18n();
+  const [active, setActive] = useState<number | null>(null);
   if (HISTORY.length === 0) return null;
   return (
     <>
       <h3 className="sub-h">{pick(HOME_COPY.about.history, locale)}</h3>
-      <div className="story-timeline" id="timeline">
-        <svg className="tl-line" viewBox="0 0 1200 30" preserveAspectRatio="none" aria-hidden="true">
-          <path
-            id="tlPath"
-            pathLength="1"
-            d="M20 16 C 200 8 400 22 600 14 C 800 6 1000 20 1190 14"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        <ol className="chapters" style={{ "--n": HISTORY.length } as CSSProperties}>
+      <div className="story-timeline" id="timeline" style={{ "--n": HISTORY.length } as CSSProperties}>
+        <div className="tl-rail" aria-hidden="true">
+          <i />
+        </div>
+        <ol className="chapters">
           {HISTORY.map((chapter, index) => (
-            <li key={index} className={cn("chap", chapter.open && "open")}>
-              <span className="dot" aria-hidden="true">
-                {ROMAN[index] ?? index + 1}
-              </span>
-              <small>
-                {pick(HOME_COPY.about.chapter, locale)} {ROMAN[index] ?? index + 1}
-                {chapter.when && ` · ${chapter.when}`}
-              </small>
-              <h4>{pick(chapter.title, locale)}</h4>
-              <p>{pick(chapter.text, locale)}</p>
+            <li key={index} className={cn("chap", chapter.open && "open", active === index && "on")}>
+              <button
+                type="button"
+                className="chap-btn"
+                aria-expanded={active === index}
+                aria-controls="chap-detail"
+                onMouseEnter={() => setActive(index)}
+                onFocus={() => setActive(index)}
+                onClick={() => setActive(index)}
+              >
+                <span className="dot" aria-hidden="true">
+                  {ROMAN[index] ?? index + 1}
+                </span>
+                <span className="chap-title">{pick(chapter.title, locale)}</span>
+              </button>
             </li>
           ))}
         </ol>
+        <ChapterDetail index={active} />
       </div>
     </>
   );
@@ -109,11 +172,11 @@ function OrgNode({ member, head }: { member: OrgMember; head?: boolean }) {
     </>
   );
   return member.vacant ? (
-    <Link to="/recrutement" className="node open">
+    <Link to="/recrutement" className={cn("node open", member.lead && "lead")}>
       {content}
     </Link>
   ) : (
-    <div className="node">{content}</div>
+    <div className={cn("node", member.lead && "lead")}>{content}</div>
   );
 }
 
@@ -140,7 +203,13 @@ function Org() {
       <h3 className="sub-h">{pick(HOME_COPY.about.org, locale)}</h3>
       <div className="org" id="org">
         <div className="org-top">
-          <OrgNode member={ORG_HEAD} head />
+          {ORG_HEADS.map((member, index) => (
+            <Fragment key={index}>
+              {/* Le lien entre les deux têtes de la direction ; la verticale part de son milieu vers les pôles. */}
+              {index > 0 && <span className="org-bond" aria-hidden="true" />}
+              <OrgNode member={member} head={index === 0} />
+            </Fragment>
+          ))}
         </div>
         <svg className="org-svg" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
           {orgPaths(branches.length).map((d, index) => (
