@@ -1,95 +1,108 @@
 /*
-  Variables centralisées — palette DAT (fond clair / traits noirs / touche
-  d'encre de chine rouge). Décision du 2026-09-19 : l'accent principal passe
-  du doré au rouge profond (encre de chine), utilisé de façon discrète
-  (traits fins, survols, numéros, barre de l'onglet actif). Le doré reste
-  disponible ci-dessous comme accent secondaire ponctuel si besoin, mais
-  n'est plus la couleur d'accent par défaut. Ne pas coder de couleur en dur
-  dans les composants : passer par ces variables.
+  Variables centralisées — DA « Saison 1 : le sceau rouge » (kit d'intégration d'Aton, 2026-10-01).
+  Encre noire sur papier blanc, un seul accent de saison : le rouge. Les noms de variables du site
+  sont conservés (--color-bg, --color-fg, --color-accent-red…) : le kit redéfinit leurs valeurs et
+  en ajoute quelques-unes (--color-bg-2, --color-wash, --color-on-ink, --paper-rgb…). Ne pas coder
+  de couleur en dur dans les composants : passer par ces variables (contrainte n°7 du CLAUDE.md).
+
+  Changer de saison = changer --color-accent-red (et livrer les WebP recolorés du kit).
+  Écart assumé au kit : en thème sombre, le rouge des TEXTES est éclairci (#d9534c) pour tenir le
+  contraste AA (le #b3372b du kit n'atteint que 3,1:1 sur #111). Les images d'encre, elles, restent
+  rouges grâce au filtre `.ink` (cf. da.css).
 */
 :root {
-  /* Papier légèrement cassé plutôt que blanc pur, pour limiter l'éblouissement
-     tout en restant très proche de "fond blanc" (facilement ajustable en #ffffff). */
-  --color-bg: #faf7f2;
+  --color-bg: #ffffff;
   --color-bg-raised: #ffffff;
-  --color-fg: #100e0c;
-  --color-fg-muted: #57534d;
-  --color-border: rgba(16, 14, 12, 0.12);
+  --color-fg: #111111;
+  --color-fg-muted: #666666;
+  --color-border: #e6e6e6;
 
-  /* Accent principal — encre de chine rouge, profonde et discrète. */
-  --color-accent-red: #8c1f28;
-  --color-accent-red-soft: rgba(140, 31, 40, 0.14);
-  --color-accent-red-glow: rgba(140, 31, 40, 0.35);
+  /* Accent de SAISON (S1 = rouge). */
+  --color-accent-red: #b3372b;
+  --color-accent-red-soft: rgba(179, 55, 43, 0.12);
+  --color-accent-red-glow: rgba(179, 55, 43, 0.35);
 
-  /* Accent secondaire, disponible ponctuellement (ex. badge spécifique). */
-  --color-accent-gold: #b6913f;
-  --color-accent-gold-soft: rgba(182, 145, 63, 0.14);
-  --color-accent-gold-glow: rgba(182, 145, 63, 0.35);
+  /* Réservé au n°1 et aux récompenses. */
+  --color-accent-gold: #a8843a;
+  --color-accent-gold-soft: rgba(168, 132, 58, 0.14);
+  --color-accent-gold-glow: rgba(168, 132, 58, 0.35);
 
-  /* Podium des résultats : l'or reprend l'accent secondaire du thème ; argent et bronze sont
-     des tons sourds, à mi-chemin de l'encre, pour rester dans la DA. */
+  /* Podium des résultats : l'or reprend l'accent secondaire ; argent et bronze sont des tons sourds. */
   --color-medal-gold: var(--color-accent-gold);
   --color-medal-silver: #8b8f96;
   --color-medal-bronze: #a26a41;
 
-  /* Rang 4-10 du classement SoloQ : un rouge plus vif que l'accent principal
-     (celui-ci reste réservé aux liens/survols), pour distinguer ce palier
-     intermédiaire entre l'or et le bronze sans reprendre l'argent (trop terne). */
+  /* Rang 4-10 du classement SoloQ : un rouge un peu plus vif que l'accent. */
   --color-rank-crimson: #b6323f;
 
   --color-live: #1f9d55;
-  --color-overlay: rgba(16, 14, 12, 0.7);
+  --color-overlay: rgba(17, 17, 17, 0.7);
 
-  /* Plaque claire sur laquelle posent les logos des partenaires. Volontairement
-     identique dans les deux thèmes (pas redéfinie dans [data-theme="dark"]) :
-     les logos sont fournis pour un fond clair, un logo noir disparaîtrait
-     sur un fond sombre. */
+  /* Plaque claire des logos de partenaires/équipes : identique dans les deux thèmes (les logos sont
+     fournis pour un fond clair). */
   --color-logo-plate: #ffffff;
-  --color-logo-plate-ink: #100e0c;
+  --color-logo-plate-ink: #111111;
 
-  /* Pastille d'icône : toujours noir encre + icône blanche papier, dans les deux thèmes
-     (elle ne suit pas l'inversion clair/sombre des couleurs de texte). */
-  --color-tile: #100e0c;
-  --color-tile-fg: #faf7f2;
+  /* Pastille d'icône : toujours noir encre + icône blanche, dans les deux thèmes. */
+  --color-tile: #111111;
+  --color-tile-fg: #ffffff;
 
-  /* Titres d'impact (condensé, très grand) + petits libellés "encre" (serif JP) + texte courant. */
-  --font-display: "Anton", "Archivo Black", "Arial Narrow", sans-serif;
-  --font-brush: "Noto Serif JP", "Shippori Mincho", "Georgia", serif;
-  --font-base: "Inter", system-ui, sans-serif;
+  /* --- Ajouts de la DA (sans conflit avec les noms ci-dessus) --- */
+  --color-bg-2: #f6f6f6;
+  --color-fg-2: #2b2b2b;
+  --color-fg-light: #a9a9a9;
+  --color-wash: #ededed; /* gris de lavis */
+  --color-on-ink: #ffffff; /* texte posé sur un aplat d'encre */
+  --paper-rgb: 255, 255, 255; /* pour les brumes : rgba(var(--paper-rgb), a) */
+  --shadow-ink: 0 30px 60px -40px rgba(0, 0, 0, 0.45);
+
+  /* Titres capitales / éditorial et citations / texte courant. */
+  --font-display: "Anton", "Arial Narrow", sans-serif;
+  --font-brush: "Shippori Mincho B1", "Hiragino Mincho ProN", Georgia, serif;
+  --font-base: "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif;
 
   --shell-max-width: 1360px;
   --shell-gutter: clamp(16px, 3.4vw, 44px);
   --section-gap: clamp(4rem, 9vw, 7rem);
+  /* Gabarit des pages publiques (DA). */
+  --wrap: 1280px;
+  --gut: clamp(16px, 4vw, 48px);
 
   --radius-sm: 4px;
   --radius-md: 12px;
   --radius-lg: 20px;
 
-  --shadow-card: 0 12px 30px -18px rgba(16, 14, 12, 0.35);
+  --shadow-card: 0 12px 30px -18px rgba(17, 17, 17, 0.35);
 
   --ease-ink: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root[data-theme="dark"] {
-  --color-bg: #121011;
-  --color-bg-raised: #1a1717;
-  --color-fg: #f3efe9;
-  --color-fg-muted: #b8b0a6;
-  --color-border: rgba(243, 239, 233, 0.12);
+  --color-bg: #111111;
+  --color-bg-raised: #171717;
+  --color-fg: #ececec;
+  --color-fg-muted: #9c9c9c;
+  --color-border: #2b2b2b;
 
   --color-accent-red: #d9534c;
   --color-accent-red-soft: rgba(217, 83, 76, 0.14);
   --color-accent-red-glow: rgba(217, 83, 76, 0.4);
 
-  --color-accent-gold: #d9b568;
-  --color-accent-gold-soft: rgba(217, 181, 104, 0.14);
-  --color-accent-gold-glow: rgba(217, 181, 104, 0.4);
+  /* L'or du kit (#a8843a) tient déjà le contraste sur le fond sombre : seule la lueur est renforcée. */
+  --color-accent-gold-glow: rgba(168, 132, 58, 0.4);
 
   --color-medal-silver: #b5b9c0;
   --color-medal-bronze: #c48a5c;
 
   --color-rank-crimson: #e0616d;
 
+  --color-bg-2: #181818;
+  --color-fg-2: #cfcfcf;
+  --color-fg-light: #6a6a6a;
+  --color-wash: #242424;
+  --color-on-ink: #111111;
+  --paper-rgb: 17, 17, 17;
+  --shadow-ink: 0 30px 60px -40px rgba(0, 0, 0, 0.9);
   --shadow-card: 0 12px 30px -16px rgba(0, 0, 0, 0.6);
 }
 

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FaDiscord } from "react-icons/fa6";
-import { BrushUnderline, Enso } from "@/components/ink/Ink";
-import { Button } from "@/components/ui/button";
+import { LOGO_INK } from "@/components/brand/Logo";
 import { useAuth, useI18n } from "@/contexts/AppProviders";
 import { discordLoginUrl, completeSignupUrl, fetchPendingSignup, type PendingSignup } from "@/data/auth";
 import { useAsync } from "@/hooks/useAsync";
@@ -29,23 +28,18 @@ export function Login() {
   const errorMessage = errorCode ? (errors[errorCode] ?? t.auth.errors.discord_unavailable) : null;
 
   return (
-    <main id="main-content" className="site-container grid min-h-[65svh] place-items-center py-16">
-      <div className="w-full max-w-md border border-border bg-surface p-6 sm:p-8">
-        <div className="flex items-center gap-3">
-          <Enso className="size-9 text-primary" />
-          <div>
-            <h1 className="font-display text-3xl leading-none">{t.auth.title}</h1>
-            <BrushUnderline className="mt-1 h-2 w-16 text-primary" />
-          </div>
-        </div>
-        <p className="mt-4 text-sm text-muted-foreground">{t.auth.intro}</p>
+    <main id="main-content" className="login-page wrap">
+      <div className="md-card">
+        <img className="md-logo ink" src={LOGO_INK} alt="" />
+        <h1 className="md-title">{t.auth.title}</h1>
+        <p className="md-lede">{t.auth.intro}</p>
 
         {user ? (
           <SignedIn username={user.username} isAdmin={user.hasAdminAccess} />
         ) : (
           <>
             {errorMessage && (
-              <p role="alert" className="mt-6 border border-primary/60 bg-secondary p-3 text-sm">
+              <p role="alert" className="form-alert">
                 {errorMessage}
               </p>
             )}
@@ -60,18 +54,18 @@ export function Login() {
 function SignedIn({ username, isAdmin }: { username: string; isAdmin: boolean }) {
   const { t } = useI18n();
   return (
-    <div className="mt-8">
-      <p className="text-sm">
+    <div className="md-actions">
+      <p className="md-txt">
         {t.auth.signedInAs} <strong>{username}</strong>.
       </p>
-      <div className="mt-4 flex flex-wrap gap-3">
-        <Button asChild>
-          <Link to="/compte">{t.account}</Link>
-        </Button>
+      <div className="md-buttons">
+        <Link className="btn btn-ink" to="/compte">
+          {t.account}
+        </Link>
         {isAdmin && (
-          <Button asChild variant="outline">
-            <Link to="/admin">{t.adminLink}</Link>
-          </Button>
+          <Link className="btn btn-ghost" to="/admin">
+            {t.adminLink}
+          </Link>
         )}
       </div>
     </div>
@@ -83,12 +77,12 @@ function StartLogin({ next }: { next: string | null }) {
   const { t } = useI18n();
   return (
     <>
-      <p className="mt-6 text-sm">{t.auth.copy}</p>
-      <Button className="mt-6 h-11 w-full" onClick={() => window.location.assign(discordLoginUrl(next))}>
-        <FaDiscord aria-hidden="true" />
+      <p className="md-txt">{t.auth.copy}</p>
+      <button type="button" className="btn btn-discord" onClick={() => window.location.assign(discordLoginUrl(next))}>
+        <FaDiscord aria-hidden="true" className="size-5" />
         {t.auth.continueWithDiscord}
-      </Button>
-      <p className="mt-3 text-xs text-muted-foreground">{t.auth.newAccountNote}</p>
+      </button>
+      <p className="md-note">{t.auth.newAccountNote}</p>
     </>
   );
 }
@@ -99,7 +93,7 @@ function ConfirmSignup() {
   const { data, error, loading } = useAsync(fetchPendingSignup, []);
   const [accepted, setAccepted] = useState(false);
 
-  if (loading) return <p className="mt-6 text-sm text-muted-foreground">{t.loading}</p>;
+  if (loading) return <p className="md-txt">{t.loading}</p>;
   if (error || !data) return <ExpiredPending />;
   return <ConfirmSignupForm profile={data} accepted={accepted} onAcceptedChange={setAccepted} />;
 }
@@ -107,11 +101,11 @@ function ConfirmSignup() {
 function ExpiredPending() {
   const { t } = useI18n();
   return (
-    <div className="mt-6">
-      <p className="text-sm text-muted-foreground">{t.auth.pending.expired}</p>
-      <Button className="mt-4" variant="outline" onClick={() => window.location.assign("/connexion")}>
+    <div className="md-actions">
+      <p className="md-txt">{t.auth.pending.expired}</p>
+      <button type="button" className="btn btn-ghost" onClick={() => window.location.assign("/connexion")}>
         {t.auth.pending.restart}
-      </Button>
+      </button>
     </div>
   );
 }
@@ -127,63 +121,56 @@ function ConfirmSignupForm({
 }) {
   const { t } = useI18n();
   return (
-    <div className="mt-6">
-      <div className="flex items-center gap-3">
+    <div className="md-actions md-confirm">
+      <div className="md-who">
         <Avatar profile={profile} />
-        <p className="text-sm">
+        <p>
           {t.auth.pending.greeting.replace("%s", profile.display_name)}
           <br />
-          <span className="text-muted-foreground">{t.auth.pending.intro}</span>
+          <span className="md-txt">{t.auth.pending.intro}</span>
         </p>
       </div>
 
-      <div className="mt-5 space-y-4 text-sm">
-        <div className="border-l-2 border-primary pl-3">
-          <p className="text-xs font-semibold uppercase tracking-[.12em]">{t.auth.collected}</p>
-          <ul className="mt-2 list-disc pl-4 text-muted-foreground">
-            {t.auth.collectedList.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-          <p className="mt-2 text-muted-foreground">{t.auth.notCollected}</p>
-        </div>
-        <label className="flex cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            checked={accepted}
-            onChange={(event) => onAcceptedChange(event.target.checked)}
-            className="mt-1 size-4 shrink-0 accent-primary"
-          />
-          <span className="text-muted-foreground">{t.auth.consent}</span>
-        </label>
+      <div className="md-collected">
+        <p className="eyebrow">{t.auth.collected}</p>
+        <ul className="md-perm">
+          {t.auth.collectedList.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <p className="md-note">{t.auth.notCollected}</p>
       </div>
+      <label className="consent">
+        <input
+          type="checkbox"
+          checked={accepted}
+          onChange={(event) => onAcceptedChange(event.target.checked)}
+          className="accent-primary"
+        />
+        <span>{t.auth.consent}</span>
+      </label>
 
-      <Button
-        className="mt-6 h-11 w-full"
+      <button
+        type="button"
+        className="btn btn-ink md-wide"
         disabled={!accepted}
         onClick={() => window.location.assign(completeSignupUrl)}
       >
         {t.auth.pending.create}
-      </Button>
+      </button>
     </div>
   );
 }
 
 function Avatar({ profile }: { profile: PendingSignup }) {
   const [failed, setFailed] = useState(false);
-  if (profile.avatar_url && !failed)
-    return (
-      <img
-        src={profile.avatar_url}
-        alt=""
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className="size-10 shrink-0 rounded-full object-cover"
-      />
-    );
   return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary font-display text-sm">
-      {profile.display_name.slice(0, 2).toUpperCase()}
+    <span className="av sm">
+      {profile.avatar_url && !failed ? (
+        <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+      ) : (
+        profile.display_name.slice(0, 2).toUpperCase()
+      )}
     </span>
   );
 }

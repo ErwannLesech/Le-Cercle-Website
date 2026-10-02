@@ -1,19 +1,20 @@
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
+import { LOGO_WHITE } from "@/components/brand/Logo";
+import { SectionHead } from "@/components/da/SectionHead";
 import { useI18n } from "@/contexts/AppProviders";
-import { HISTORY, HOME_COPY, ORG_BRANCHES, ORG_HEAD, pick, type OrgMember } from "@/data/about";
-import { STAFF_POSITIONS } from "@/data/teams";
+import { HISTORY, HOME_COPY, ORG_BRANCHES, ORG_HEAD, pick, type OrgBranch, type OrgMember } from "@/data/about";
 import { useCreators } from "@/hooks/useCreators";
 import { useEvents } from "@/hooks/useEvents";
 import { useTeams } from "@/hooks/useTeams";
 import { initialsOf } from "@/lib/format";
+import { playerCount } from "@/lib/teamStatus";
 import { cn } from "@/lib/utils";
-import { Reveal, SectionHeader } from "./HomeShared";
 
 /*
-  « La structure » : chiffres, histoire, organigramme. Ton sobre : pas de manifeste, des
-  chiffres calculés depuis la base (jamais saisis à la main : un chiffre inconnu ou nul
-  n'est pas affiché) et un contenu éditorial qui vient de data/about.ts.
+  « La structure » (kit : « 04 La structure (chiffres, frise I–IV, organigramme) »). Ton sobre : des chiffres
+  calculés depuis la base (jamais saisis à la main : un chiffre inconnu ou nul n'est pas affiché) et un contenu
+  éditorial qui vient de data/about.ts (aucune administration, Option A du CMS).
 */
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
@@ -24,146 +25,156 @@ function Figures() {
   const { events } = useEvents();
   const { creators } = useCreators();
   const copy = HOME_COPY.figures;
-  const players = teams?.flatMap((team) => team.players).filter((player) => !STAFF_POSITIONS.includes(player.position as never));
   const figures = [
     { key: "teams", value: teams?.length, label: pick(copy.teams, locale) },
-    { key: "players", value: players?.length, label: pick(copy.players, locale) },
+    { key: "players", value: teams?.reduce((sum, team) => sum + playerCount(team), 0), label: pick(copy.players, locale) },
     { key: "events", value: events?.length, label: pick(copy.events, locale) },
     { key: "creators", value: creators?.length, label: pick(copy.creators, locale) },
   ].filter((figure): figure is { key: string; value: number; label: string } => !!figure.value);
   if (figures.length === 0) return null;
   return (
-    <dl aria-label={pick(copy.label, locale)} className="mb-16 flex flex-wrap gap-x-12 gap-y-6 border-y border-border py-6">
+    <dl className="stats" aria-label={pick(copy.label, locale)} style={{ "--n": figures.length } as CSSProperties}>
       {figures.map((figure) => (
-        <div key={figure.key} className="flex items-baseline gap-3">
-          <dd className="order-first font-display text-4xl tabular-nums leading-none">{figure.value}</dd>
-          <dt className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">{figure.label}</dt>
+        <div key={figure.key} className="stat">
+          <dd>
+            <b className="count" data-to={figure.value}>
+              {figure.value}
+            </b>
+          </dd>
+          <dt>{figure.label}</dt>
         </div>
       ))}
     </dl>
   );
 }
 
-/** Frise courte : horizontale dès `md` (un chapitre par colonne), verticale sur mobile. */
+/** La frise d'histoire : un chapitre par colonne, un trait qui se dessine au scroll, le dernier chapitre encore ouvert. */
 function History() {
   const { locale } = useI18n();
-  const reduce = useReducedMotion();
   if (HISTORY.length === 0) return null;
   return (
-    <div>
-      <h3 className="mb-8 font-display text-2xl text-muted-foreground sm:text-3xl">{pick(HOME_COPY.about.history, locale)}</h3>
-      <ol className="grid gap-8 md:grid-flow-col md:auto-cols-fr md:gap-6">
-        {HISTORY.map((chapter, index) => (
-          <motion.li
-            key={index}
-            initial={reduce ? false : { opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: reduce ? 0 : 0.45, delay: reduce ? 0 : index * 0.06, ease: [0.22, 1, 0.36, 1] }}
-            className="relative border-l border-border pl-5 md:border-l-0 md:border-t md:pl-0 md:pt-6"
-          >
-            <span
-              aria-hidden="true"
-              className="absolute -left-[5px] top-1 size-2.5 rounded-full border-2 border-primary bg-background md:-top-[6px] md:left-0"
-            />
-            <p className="text-xs font-semibold uppercase tracking-[.18em] text-primary">
-              {pick(HOME_COPY.about.chapter, locale)} {ROMAN[index] ?? index + 1}
-              {chapter.when && <span className="ml-2 text-muted-foreground">· {chapter.when}</span>}
-            </p>
-            <h4 className="mt-2 font-display text-2xl leading-tight">{pick(chapter.title, locale)}</h4>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{pick(chapter.text, locale)}</p>
-          </motion.li>
-        ))}
-      </ol>
-    </div>
+    <>
+      <h3 className="sub-h">{pick(HOME_COPY.about.history, locale)}</h3>
+      <div className="story-timeline" id="timeline">
+        <svg className="tl-line" viewBox="0 0 1200 30" preserveAspectRatio="none" aria-hidden="true">
+          <path
+            id="tlPath"
+            pathLength="1"
+            d="M20 16 C 200 8 400 22 600 14 C 800 6 1000 20 1190 14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <ol className="chapters" style={{ "--n": HISTORY.length } as CSSProperties}>
+          {HISTORY.map((chapter, index) => (
+            <li key={index} className={cn("chap", chapter.open && "open")}>
+              <span className="dot" aria-hidden="true">
+                {ROMAN[index] ?? index + 1}
+              </span>
+              <small>
+                {pick(HOME_COPY.about.chapter, locale)} {ROMAN[index] ?? index + 1}
+                {chapter.when && ` · ${chapter.when}`}
+              </small>
+              <h4>{pick(chapter.title, locale)}</h4>
+              <p>{pick(chapter.text, locale)}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </>
   );
 }
 
 function OrgNode({ member, head }: { member: OrgMember; head?: boolean }) {
   const { locale } = useI18n();
   const role = pick(member.role, locale);
-  const body = (
+  const initials = member.name ? initialsOf(member.name) : "?";
+  const content = (
     <>
-      <span
-        className={cn(
-          "grid shrink-0 place-items-center overflow-hidden rounded-full border bg-secondary font-display",
-          head ? "size-14 text-xl" : "size-10 text-sm",
-          member.vacant ? "border-dashed text-muted-foreground" : "border-border",
-        )}
-      >
+      <span className="av">
         {member.avatar ? (
-          <img src={member.avatar} alt="" loading="lazy" className="size-full object-cover" />
-        ) : member.name ? (
-          initialsOf(member.name)
+          <img src={member.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" />
+        ) : head ? (
+          // Le fondateur porte le logo du Cercle (blanc sur le disque d'encre ; inversé en sombre, cf. .on-ink).
+          <img className="on-ink" src={LOGO_WHITE} alt="" loading="lazy" />
         ) : (
-          "?"
+          initials
         )}
       </span>
-      <span className="min-w-0 text-left">
-        <span className={cn("block truncate font-display leading-tight", head ? "text-2xl" : "text-lg")}>
-          {member.name ?? role}
-        </span>
-        <span className="block truncate text-[11px] font-semibold uppercase tracking-[.14em] text-primary">
-          {member.name ? role : pick(HOME_COPY.about.vacant, locale)}
-        </span>
-      </span>
+      <b>{member.name ?? role}</b>
+      <small>{member.name ? role : pick(HOME_COPY.about.vacant, locale)}</small>
     </>
   );
-  const box = cn(
-    "flex items-center gap-3 border bg-background px-4 py-3",
-    member.vacant ? "border-dashed border-border hover:border-primary" : "border-border",
-  );
   return member.vacant ? (
-    <Link to="/recrutement" className={cn(box, "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}>
-      {body}
+    <Link to="/recrutement" className="node open">
+      {content}
     </Link>
   ) : (
-    <div className={box}>{body}</div>
+    <div className="node">{content}</div>
   );
 }
 
-/** Organigramme : la tête, un pôle par branche. Les traits sont en CSS (cf. .org-tree). */
+/** Connecteurs de l'organigramme : de la tête (milieu) vers le centre de chaque pôle, tracés dans le repère du kit (1200 × 120). */
+function orgPaths(count: number): string[] {
+  const centre = 600;
+  const paths = [`M${centre} 0 C ${centre - 2} 40 ${centre + 2} 60 ${centre} 60`];
+  for (let index = 0; index < count; index++) {
+    const x = Math.round(((index + 0.5) / count) * 1200);
+    paths.push(
+      x === centre
+        ? `M${centre} 60 C ${centre} 80 ${centre - 2} 100 ${centre} 120`
+        : `M${centre} 60 C ${Math.round(centre + (x - centre) * 0.4)} 58 ${Math.round(centre + (x - centre) * 0.75)} 62 ${x} 60 C ${x - 4} 80 ${x + 2} 100 ${x} 120`,
+    );
+  }
+  return paths;
+}
+
 function Org() {
   const { locale } = useI18n();
-  const branches = ORG_BRANCHES.filter((branch) => branch.members.length > 0);
+  const branches: OrgBranch[] = ORG_BRANCHES.filter((branch) => branch.members.length > 0);
   return (
-    <div>
-      <h3 className="mb-8 font-display text-2xl text-muted-foreground sm:text-3xl">{pick(HOME_COPY.about.org, locale)}</h3>
-      <div className="org-tree">
-        <div className="org-head">
+    <>
+      <h3 className="sub-h">{pick(HOME_COPY.about.org, locale)}</h3>
+      <div className="org" id="org">
+        <div className="org-top">
           <OrgNode member={ORG_HEAD} head />
         </div>
-        <ul className="org-branches" data-count={branches.length}>
-          {branches.map((branch, index) => (
-            <li key={index} className="org-branch">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[.18em] text-muted-foreground">{pick(branch.title, locale)}</p>
-              <ul className="space-y-2">
-                {branch.members.map((member, i) => (
-                  <li key={i}>
-                    <OrgNode member={member} />
-                  </li>
-                ))}
-              </ul>
-            </li>
+        <svg className="org-svg" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+          {orgPaths(branches.length).map((d, index) => (
+            <path key={index} pathLength="1" d={d} vectorEffect="non-scaling-stroke" />
           ))}
-        </ul>
+        </svg>
+        <div className="org-cols" style={{ "--cols": branches.length } as CSSProperties}>
+          {branches.map((branch, index) => (
+            <div key={index} className="org-col">
+              <h4>{pick(branch.title, locale).toUpperCase()}</h4>
+              <div className="row">
+                {branch.members.map((member, i) => (
+                  <OrgNode key={i} member={member} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-export function AboutSection() {
+export function AboutSection({ num }: { num: string }) {
   const { locale } = useI18n();
   return (
-    <section className="site-section site-container">
-      <Reveal>
-        <SectionHeader index="05" title={pick(HOME_COPY.about.title, locale)} />
+    <section className="sect structure" aria-labelledby="home-structure">
+      <img className="kanji-bg ink" src="/img/logo.webp" alt="" loading="lazy" />
+      <div className="wrap">
+        <SectionHead num={num} id="home-structure" title={pick(HOME_COPY.about.title, locale)} />
         <Figures />
         <History />
-      </Reveal>
-      <Reveal className="mt-20">
         <Org />
-      </Reveal>
+      </div>
     </section>
   );
 }

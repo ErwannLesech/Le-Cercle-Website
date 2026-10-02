@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import { BrushUnderline } from "@/components/ink/Ink";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PageHero } from "@/components/da/PageHero";
+import { NewsScene } from "@/components/da/scenes";
 import { PostCard } from "@/components/news/PostCard";
-import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
 import { listPosts, type PostFormat, type PostSummary } from "@/data/posts";
+import { usePageMotion } from "@/hooks/usePageMotion";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 12;
 type Filter = "all" | PostFormat;
@@ -22,6 +22,8 @@ export function News() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const format = filter === "all" ? undefined : filter;
+  const root = useRef<HTMLElement>(null);
+  usePageMotion(root, [status, items.length]);
 
   useEffect(() => {
     let active = true;
@@ -62,8 +64,6 @@ export function News() {
     }
   }, [format, items.length]);
 
-  const [featured, ...others] = items;
-
   const filters: { key: Filter; label: string }[] = [
     { key: "all", label: t.news.all },
     { key: "article", label: t.news.articles },
@@ -71,77 +71,69 @@ export function News() {
   ];
 
   return (
-    <main id="main-content" className="site-container py-16 sm:py-20">
-      <header>
-        <span className="text-xs font-semibold uppercase tracking-[.18em] text-primary">Le Cercle</span>
-        <h1 className="mt-4 font-display text-5xl sm:text-7xl">{t.nav.news}</h1>
-        <BrushUnderline className="mt-3 h-2 w-28 text-primary" />
-        <p className="mt-6 max-w-xl text-muted-foreground">{t.news.intro}</p>
-      </header>
+    <main id="main-content" ref={root}>
+      <PageHero
+        scene={<NewsScene />}
+        breadcrumb={t.nav.news}
+        eyebrow={t.da.heroes.news.eyebrow}
+        title={t.nav.news}
+        lede={t.da.heroes.news.lede}
+      />
 
-      <div className="mt-10 flex h-8 w-fit rounded-md border border-border p-0.5" role="group" aria-label={t.news.filterLabel}>
-        {filters.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setFilter(key)}
-            aria-pressed={filter === key}
-            className="min-w-16 rounded-sm px-3 text-[11px] font-semibold text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-foreground aria-pressed:text-background"
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <section className="psec wrap" aria-label={t.nav.news}>
+        <div className="filters" role="group" aria-label={t.news.filterLabel}>
+          {filters.map(({ key, label }) => (
+            <button key={key} type="button" className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
 
-      <div className="mt-8" aria-live="polite" aria-busy={status === "loading" || refreshing}>
-        {status === "loading" && (
-          <div className="grid gap-4 md:grid-cols-3" role="status" aria-label={t.loading}>
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="animate-pulse border border-border bg-background p-4">
-                <div className="aspect-[16/9] bg-secondary" />
-                <div className="mt-5 h-3 w-1/3 bg-secondary" />
-                <div className="mt-4 h-6 w-3/4 bg-secondary" />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {status === "error" && (
-          <div className="border border-border p-8 text-center">
-            <p>{t.news.error}</p>
-            <Button variant="outline" className="mt-4" onClick={() => setAttempt((n) => n + 1)}>
-              {t.news.retry}
-            </Button>
-          </div>
-        )}
-
-        {status === "ready" && items.length === 0 && (
-          <p className="border border-border p-10 text-center text-muted-foreground">{t.news.empty}</p>
-        )}
-
-        {status === "ready" && featured && (
-          <>
-            <div
-              className={cn(
-                "grid gap-4 transition-opacity duration-200 md:grid-cols-3",
-                refreshing && "opacity-50",
-              )}
-            >
-              <PostCard post={featured} featured />
-              {others.map((post, i) => (
-                <PostCard key={post.id} post={post} index={i + 1} />
+        <div aria-live="polite" aria-busy={status === "loading" || refreshing}>
+          {status === "loading" && (
+            <div className="ngrid" role="status" aria-label={t.loading}>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="ncard skeleton" aria-hidden="true">
+                  <div className="thumb" />
+                  <div className="body">
+                    <span className="sk-line w-1/3" />
+                    <span className="sk-line h-6 w-3/4" />
+                    <span className="sk-line w-full" />
+                  </div>
+                </div>
               ))}
             </div>
-            {items.length < total && (
-              <div className="mt-8 flex justify-center">
-                <Button variant="outline" onClick={loadMore} disabled={loadingMore}>
-                  {loadingMore ? t.loading : t.news.loadMore}
-                </Button>
+          )}
+
+          {status === "error" && (
+            <div className="notice">
+              <p>{t.news.error}</p>
+              <button type="button" className="btn btn-ghost" onClick={() => setAttempt((n) => n + 1)}>
+                {t.news.retry}
+              </button>
+            </div>
+          )}
+
+          {status === "ready" && items.length === 0 && <p className="notice">{t.news.empty}</p>}
+
+          {status === "ready" && items.length > 0 && (
+            <>
+              <div className="ngrid" data-refreshing={refreshing || undefined}>
+                {items.map((post, index) => (
+                  <PostCard key={post.id} post={post} index={index} />
+                ))}
               </div>
-            )}
-          </>
-        )}
-      </div>
+              {items.length < total && (
+                <div className="more-row">
+                  <button type="button" className="btn btn-ghost" onClick={loadMore} disabled={loadingMore}>
+                    {loadingMore ? t.loading : t.news.loadMore}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </section>
     </main>
   );
 }

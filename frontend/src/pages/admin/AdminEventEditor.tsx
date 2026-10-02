@@ -5,7 +5,7 @@ import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
 import { StageEditor, type StageForm } from "@/components/admin/StageEditor";
-import { EventCard } from "@/components/events/EventCards";
+import { EventNCard } from "@/components/events/EventCards";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { Button } from "@/components/ui/button";
@@ -620,7 +620,7 @@ export function AdminEventEditor() {
               <h2 className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Aperçu sur le site</h2>
               <p className="mb-3 text-xs text-muted-foreground">Se met à jour au fil de la saisie.</p>
               <div className="max-w-sm">
-                <EventCard event={previewOf(form)} />
+                <EventNCard event={previewOf(form)} />
               </div>
             </div>
           </div>

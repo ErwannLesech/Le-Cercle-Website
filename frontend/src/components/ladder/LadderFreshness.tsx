@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
 import { ladderSyncStatus, refreshLadder, type SyncStatus } from "@/data/riot";
 import { formatRelativeMinutes } from "@/lib/format";
@@ -98,12 +97,12 @@ export function LadderFreshness({ status }: { status: SyncStatus | null }) {
   }
 
   return (
-    <div className="w-full sm:w-64">
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
+    <div className="fresh">
+      <div className="fresh-row">
+        <span className="fresh-text" aria-live="polite">
           {freshness}
         </span>
-        <Button variant="outline" size="sm" onClick={handleClick} disabled={busy} className="relative overflow-hidden">
+        <button type="button" onClick={handleClick} disabled={busy} className="btn btn-ghost btn-sm relative overflow-hidden">
           {busy && (
             <span
               key={fillKey}
@@ -117,9 +116,9 @@ export function LadderFreshness({ status }: { status: SyncStatus | null }) {
             {t.ladderPage.refresh}
             {busy && <span className="btn-busy-dots" aria-hidden="true" />}
           </span>
-        </Button>
+        </button>
       </div>
-      {error && <p className="mt-1 text-right text-xs text-primary">{t.ladderPage.refreshError}</p>}
+      {error && <p className="fresh-error">{t.ladderPage.refreshError}</p>}
     </div>
   );
 }

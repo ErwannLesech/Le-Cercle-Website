@@ -1,13 +1,12 @@
 import { Link, useParams } from "react-router-dom";
 import { FaTwitch } from "react-icons/fa6";
-import { ArrowLeft, ArrowUpRight, CalendarDays, Gamepad2, MapPin, Trophy } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Gamepad2, MapPin, Trophy } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { EliminationStage, GroupStage } from "@/components/events/Bracket";
 import { Countdown, EventCover, EventWhen, PhaseBadge, TypeBadge } from "@/components/events/EventBits";
 import { RegistrationChip } from "@/components/events/EventCards";
 import { EventGallery, ResultsBlock } from "@/components/events/ResultsAndGallery";
-import { BrushUnderline } from "@/components/ink/Ink";
 import { RichText } from "@/components/news/RichText";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
@@ -221,7 +220,7 @@ function EventPage({ event }: { event: EventDetailData }) {
           <RegistrationChip event={event} />
         </div>
         <h1 className="mt-4 font-display text-4xl leading-tight sm:text-6xl">{content.title}</h1>
-        <BrushUnderline className="mt-3 h-2 w-24 text-primary" />
+        <img className="uline detail-uline ink" src="/img/underline.webp" alt="" />
         {content.summary && <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{content.summary}</p>}
         {event.is_cancelled && (
           <p role="status" className="mt-6 border border-primary/60 bg-secondary p-3 text-sm">
@@ -316,13 +315,10 @@ export function EventDetail() {
   const { slug = "" } = useParams();
   usePageMeta(`${t.nav.events} — Le Cercle`);
   return (
-    <main id="main-content" className="site-container py-12 sm:py-16">
-      <Button asChild variant="ghost" size="sm" className="-ml-3">
-        <Link to="/events">
-          <ArrowLeft />
-          {t.events.back}
-        </Link>
-      </Button>
+    <main id="main-content" className="detail wrap">
+      <nav className="crumb" aria-label={t.da.breadcrumb}>
+        <Link to="/">{t.nav.home}</Link> / <Link to="/events">{t.nav.events}</Link>
+      </nav>
       {/* `key` : changer d'événement repart d'un chargement propre. */}
       <EventLoader key={slug} slug={slug} />
     </main>

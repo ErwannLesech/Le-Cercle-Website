@@ -1,21 +1,21 @@
 import type { ReactNode } from "react";
 import { Announcement } from "./Announcement";
-import { Navbar } from "./Navbar";
+import { Header } from "./Header";
 import { Footer } from "./Footer";
-import { PageTransition } from "./PageTransition";
+import { FicheProvider } from "@/components/fiche/FicheProvider";
 import { useI18n } from "@/contexts/AppProviders";
 
 export function SiteLayout({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   return (
-    <>
+    <FicheProvider>
       <a href="#main-content" className="skip-link">
         {t.skip}
       </a>
       <Announcement />
-      <Navbar />
-      <PageTransition>{children}</PageTransition>
+      <Header />
+      {children}
       <Footer />
-    </>
+    </FicheProvider>
   );
 }

@@ -3,8 +3,11 @@
   ou interface seule ?" tranché provisoirement en faveur de l'interface seule).
   Le contenu éditorial (actus, events) restera piloté par le CMS plus tard.
 */
+import { daEn, daFr } from "./da";
+
 export const dictionaries = {
   fr: {
+    da: daFr,
     skip: "Aller au contenu",
     dismiss: "Fermer l’annonce",
     announcement: "Recrutement ouvert — candidate maintenant →",
@@ -513,6 +516,7 @@ export const dictionaries = {
     },
   },
   en: {
+    da: daEn,
     skip: "Skip to content",
     dismiss: "Dismiss announcement",
     announcement: "Recruitment is open — apply now →",
