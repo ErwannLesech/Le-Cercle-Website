@@ -111,10 +111,10 @@ html.lenis,html.lenis body{height:auto}
 .gong .ring{position:absolute;left:50%;top:54%;width:62%;aspect-ratio:1;border:2px solid #111;border-radius:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none}
 .gong .hint{position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mid);white-space:nowrap}
 /* hero */
-/* [ADAPT] la hauteur de 190vh et le stage collant servent la profondeur au scroll : seulement avec l'animation active */
+/* [ADAPT] la hauteur de 150vh et le stage collant servent la profondeur au scroll : seulement avec l'animation active */
 .hero{position:relative;margin-top:-74px}
 .hero-stage{position:relative;height:100vh;min-height:620px;overflow:hidden}
-.has-motion .hero{height:190vh}
+.has-motion .hero{height:150vh}
 .has-motion .hero-stage{position:sticky;top:0}
 .hero .sun{right:13%;top:10%}
 .serpent{position:absolute;right:-3%;bottom:10%;width:min(44vw,640px);will-change:transform}
@@ -195,20 +195,35 @@ html.lenis,html.lenis body{height:auto}
 .rank{background:var(--paper-2)}
 .rk-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px;align-items:end}
 .rk-label{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mid);font-weight:700;margin-bottom:14px}
-.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:end}
-.pod{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:24px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;transform-origin:bottom}
-.pod.p1{height:340px;border:2px solid var(--gold)}.pod.p2{height:300px}.pod.p3{height:270px}
-.pod .blot{position:absolute;right:-70px;top:-80px;width:270px}
-.pod .num{position:absolute;right:30px;top:14px;font:400 96px/1 var(--display);color:#fff}
-.pod .tag{align-self:flex-start;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:700;border:1px solid var(--gold);padding:4px 10px;border-radius:99px}
-.pod .name{font:400 40px/1 var(--display);text-transform:uppercase}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:end;padding-top:24px}
+.pod{--m:var(--color-medal-gold);position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 20px 24px;text-align:center;text-decoration:none;color:var(--ink);background:linear-gradient(180deg,color-mix(in srgb,var(--m) 18%,var(--card)),var(--card) 70%);border:2px solid var(--m);border-radius:6px;transition:translate .5s var(--ease),box-shadow .5s var(--ease)}
+.pod.p1{order:2;min-height:410px;padding-top:48px}
+.pod.p2{--m:var(--color-medal-silver);order:1;min-height:360px}
+.pod.p3{--m:var(--color-medal-bronze);order:3;min-height:330px}
+.pod .medal{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--m) 55%,#fff),var(--m) 70%);box-shadow:0 6px 16px -6px rgba(0,0,0,.5),inset 0 0 0 2px color-mix(in srgb,var(--m) 70%,#000);color:#fff;font:400 26px/1 var(--display);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.pod .art{display:grid;place-items:center;width:132px;height:132px;margin-top:10px;overflow:hidden;border-radius:50%;border:4px solid var(--m);background:var(--wash);font:400 44px/1 var(--display);color:var(--ink-2)}
+.pod.p1 .art{width:164px;height:164px}
+.pod .art img{width:100%;height:100%;object-fit:cover}
+.pod .art.crest{background:var(--c,var(--ink));color:var(--t,var(--on-ink))}
+.pod .art .sym{display:grid;place-items:center;width:100%;height:100%;font:800 62px/1 var(--serif)}
+.pod .art .sym img{width:62%;height:62%;object-fit:contain}
+.pod .name{margin-top:14px;font:400 34px/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.pod.p1 .name{font-size:42px}
 .pod .meta{color:var(--mid);font-size:15px}
 .pod .meta b{color:var(--ink);font-variant-numeric:tabular-nums}
-.teampod{height:340px;background:var(--ink);color:#fff;border-radius:4px;padding:28px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;position:relative;overflow:hidden;border:2px solid var(--gold)}
-.teampod .big{position:absolute;right:24px;top:14px;font:400 96px/1 var(--display);color:var(--gold)}
-.teampod .sym{width:58px;height:58px;border-radius:50%;background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;font:800 28px var(--serif);margin-bottom:auto}
-.teampod .name{font:400 40px/1 var(--display);text-transform:uppercase}
-.teampod small{color:#bdbdbd;font-size:15px}
+.pod .go{margin-top:auto;padding-top:14px;display:inline-flex;align-items:center;gap:8px;font:700 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.pod .go svg{transition:transform .4s var(--ease)}
+a.pod,.pod[role="button"]{cursor:pointer}
+a.pod:hover,.pod[role="button"]:hover{translate:0 -8px;box-shadow:0 26px 40px -26px color-mix(in srgb,var(--m) 80%,#000)}
+a.pod:hover .go svg,.pod[role="button"]:hover .go svg{transform:translateX(5px)}
+a.pod:hover .go,.pod[role="button"]:hover .go{color:var(--m)}
+.pod:focus-visible{outline:2px solid var(--m);outline-offset:4px}
+@media (max-width:760px){
+  .podium{grid-template-columns:1fr;padding-top:18px;gap:30px}
+  .pod.p1,.pod.p2,.pod.p3{order:0;min-height:0}
+  .pod.p1 .art{width:132px;height:132px}
+  .pod.p1 .name{font-size:34px}
+}
 .bars{margin-top:30px}
 .bar{display:grid;grid-template-columns:48px 170px 1fr 110px;gap:18px;align-items:center;padding:14px 0;border-bottom:1px solid #e0e0e0}
 .bar .r{font:400 22px var(--display)}
@@ -358,7 +373,7 @@ table.rk tr.first{background:rgba(168,132,58,.07)}table.rk tr.first td.r{color:v
   .hdr-act{margin-left:auto}
 }
 @media (max-width:900px){
-  .podium,.tgrid,.ngrid,.cgrid,.plogos,.roles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tgrid,.ngrid,.cgrid,.plogos,.roles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rk-grid,.recruit .grid2,.offer,.empty,.fgrid{grid-template-columns:1fr}
   .chapters{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:40px}.tl-line{display:none}
   .bar{grid-template-columns:36px 1fr 90px}.bar .track{display:none}
@@ -366,8 +381,7 @@ table.rk tr.first{background:rgba(168,132,58,.07)}table.rk tr.first td.r{color:v
   .org-cols{grid-template-columns:1fr;gap:48px}.org-svg{display:none}
 }
 @media (max-width:560px){
-  .podium,.tgrid,.ngrid,.cgrid,.plogos,.roles,.form .two,.stats,.chapters{grid-template-columns:1fr}
-  .pod.p1,.pod.p2,.pod.p3,.teampod{height:230px}
+  .tgrid,.ngrid,.cgrid,.plogos,.roles,.form .two,.stats,.chapters{grid-template-columns:1fr}
   .empty{padding:32px}.stat b{font-size:64px}
   .serpent{width:80vw;right:-30%;opacity:.45}
   .topbar button{display:none}
@@ -460,7 +474,6 @@ table.rk tr.first{background:rgba(168,132,58,.07)}table.rk tr.first td.r{color:v
 .fi-bio{color:var(--ink-2)}
 .fi-empty{color:var(--mid);font-style:italic;border-left:3px solid var(--accent);padding-left:14px}
 [data-player]{cursor:pointer}
-.pod[data-player]:hover{box-shadow:var(--shadow)}
 table.rk tr[data-player]:hover td{background:var(--wash)}
 .bar[data-player]:hover .n{color:var(--accent)}
 /* compte */
@@ -487,13 +500,21 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 /* hero layers */
 .hl{position:absolute;left:-3%;width:106%;height:100%;bottom:0;object-fit:cover;object-position:50% 100%;max-width:none;will-change:transform}
 .cranes{position:absolute;top:13%;left:0;width:clamp(200px,24vw,360px);animation:fly 80s linear infinite;animation-delay:-44s;will-change:transform;z-index:2}
-.cranes img{width:100%;animation:glide 4.5s ease-in-out infinite alternate}
+.cranes .flock{position:relative;aspect-ratio:560/260;animation:glide 4.5s ease-in-out infinite alternate}
+.crane{position:absolute;inset:0}
+.crane img{width:100%;height:100%;max-width:none;animation:flap 3.4s ease-in-out infinite}
+/* Une image, quatre oiseaux : chaque découpe bat des ailes autour de son propre corps (coups d'aile, puis plané). */
+.crane.c1{clip-path:polygon(22.9% 8.1%,56.6% 8.1%,56.6% 38.5%,49.6% 38.5%,49.6% 40.8%,22.9% 40.8%)}.crane.c1 img{transform-origin:40.2% 35.4%}
+.crane.c2{clip-path:inset(6.2% 10.4% 71.5% 68.6%)}.crane.c2 img{transform-origin:80.4% 23.8%;animation-delay:-1.1s;animation-duration:3s}
+.crane.c3{clip-path:inset(37.7% 24.8% 35.8% 48.9%)}.crane.c3 img{transform-origin:62.5% 58.5%;animation-delay:-2.2s;animation-duration:3.7s}
+.crane.c4{clip-path:inset(46.9% 69.3% 28.5% 7.3%)}.crane.c4 img{transform-origin:19.6% 66.2%;animation-delay:-.6s;animation-duration:3.3s}
+@keyframes flap{0%,60%,100%{transform:scaleY(1)}15%,45%{transform:scaleY(.42) translateY(2%)}30%{transform:scaleY(1.04)}}
 @keyframes fly{from{transform:translate3d(-40vw,4vh,0)}to{transform:translate3d(130vw,-6vh,0)}}
 @keyframes glide{from{transform:translate3d(0,0,0) rotate(-1deg)}to{transform:translate3d(0,-14px,0) rotate(2deg)}}
 @media (max-width:900px){.acc-grid{grid-template-columns:1fr}.acc-prev{position:static}}
 @media (max-width:560px){.acc-form .two{grid-template-columns:1fr}.riot-add{flex-direction:column;align-items:stretch}}
-@media (prefers-reduced-motion:reduce){.cranes,.cranes img,.scroll-hint svg{animation:none}}
-.low .cranes img{animation:none}.low .mist{animation-duration:80s}
+@media (prefers-reduced-motion:reduce){.cranes,.cranes .flock,.crane img,.scroll-hint svg{animation:none}}
+.low .cranes .flock,.low .crane img{animation:none}.low .mist{animation-duration:80s}
 
 /* ==========================================================================
    Compléments du site (hors kit) — ce que le prototype ne couvre pas (vraies données, accessibilité, outils
@@ -569,10 +590,6 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 @media (prefers-reduced-motion:reduce){.gong .gd,.gong-fx.struck .gd,.gong-fx.struck .ring{animation:none}}
 
 /* --- Mode sombre : les valeurs figées en clair dans le prototype suivent le thème --- */
-/* [ADAPT] `.teampod` est un aplat d'encre (clair en sombre) : le texte prend la couleur « sur l'encre », pas du blanc fixe. */
-.teampod{color:var(--on-ink);text-decoration:none}
-.teampod small{color:inherit;opacity:.7}
-.teampod .big{opacity:.9}
 /* [ADAPT] filets et pistes des barres : jetons du thème plutôt que des gris clairs figés. */
 .bar{border-bottom-color:var(--line)}
 .bar .track{background:var(--wash)}
@@ -604,7 +621,6 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .rk-grid.single{grid-template-columns:minmax(0,1fr)}
 .rowhint-btns{display:flex;gap:8px}
 .bn .glyph{font:800 clamp(56px,6vw,76px)/1 var(--serif);margin-block:4px 8px}
-.teampod .sym img{width:70%;height:70%;object-fit:contain}
 .recruit .snum{color:#777}
 .recruit .eyebrow{color:#d9d9d9;margin-top:10px}
 .recruit h2{margin-top:14px}
@@ -898,6 +914,3 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .rk-block{margin-top:44px}
 .rk-block:first-child{margin-top:0}
 .rk-block .team-rank-list,.rk-block .bars{margin-top:22px}
-a.pod{text-decoration:none;color:var(--ink)}
-.pod .sym{position:absolute;left:24px;top:22px;width:46px;height:46px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:flex;align-items:center;justify-content:center;font:800 22px var(--serif);overflow:hidden}
-.pod .sym img{width:70%;height:70%;object-fit:contain}

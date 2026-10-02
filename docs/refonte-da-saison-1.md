@@ -43,7 +43,7 @@ fichier**, `src/lib/motion.ts`, que seuls les hooks et quelques composants appel
 
 Garde-fous du kit repris : `prefers-reduced-motion` coupe tout (logo net, navigation instantanée, scroll natif) ; petite machine
 ou écran tactile = scroll natif et pas de parallaxe souris ; sans `.has-motion` le CSS reste lisible (hero de 100 vh au lieu de
-190, soulignements visibles). Laissés sans tache d'encre : liens externes, ancres, changements de `?joueur=`, administration,
+150, soulignements visibles). Laissés sans tache d'encre : liens externes, ancres, changements de `?joueur=`, administration,
 liens d'un menu déroulant. Écarts : la frise/l'organigramme/les chiffres de l'accueil et les compteurs sont animés par
 `animateContent` (le kit les mettait dans `animateHero`, trop tôt pour des données chargées plus tard) ; les compteurs
 remettent le texte final au démontage (le texte appartient à React) ; `clearProps` est posé sur les apparitions pour que
@@ -63,6 +63,13 @@ les survols CSS (cartes qui se soulèvent) reprennent la main.
   bannière mène directement à la fiche complète de l'équipe, le panneau d'effectif de la page Équipes est supprimé.
 - **Classement** : trois onglets comme avant la refonte — Classement (tableau), Podium (podium des équipes, podium des
   joueurs, places suivantes, meilleurs par poste), En ce moment. L'onglet « Équipes » du kit disparaît.
+- **Podiums** (accueil et Classement, 2026-10-02) : cartes aux couleurs or / argent / bronze (jetons `--color-medal-*`) avec la
+  photo du joueur ou le blason de l'équipe en grand, médaille numérotée, sans tache d'encre ni mention « Tête du cercle ».
+  Chaque carte d'équipe porte « Voir l'équipe → » (lien vers sa page), chaque carte de joueur public « Voir la fiche → ».
+  L'accueil montre désormais aussi le podium des équipes (3 premières) et non plus seulement l'équipe n°1.
+- **Hero de l'accueil** : plus court (150 vh au lieu de 190) et défilement Lenis un peu plus vif (0,95 s), pour que la sortie
+  du logo ne donne plus l'impression d'un scroll freiné. Les grues battent des ailes (CSS : l'image est découpée en quatre
+  oiseaux, chacun s'anime autour de son corps).
 - **En-tête** : plus de lien Discord dans la barre (il reste dans le menu du compte et sur l'accueil) ; plus d'entrée
   « Mon profil joueur » dans le menu du compte (l'aperçu est sur la page Compte).
 - **Formulaires** (Recrutement, bande « Rejoins-nous ») : fond gris clair neutre (`--color-wash`) ; rôles du recrutement

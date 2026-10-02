@@ -127,7 +127,6 @@ export const HOME_COPY = {
     inGame: { fr: "en partie", en: "in game" },
     teamPodium: { fr: "Podium des équipes", en: "Team podium" },
     playerPodium: { fr: "Podium des joueurs", en: "Player podium" },
-    leader: { fr: "Tête du cercle", en: "Head of the circle" },
     cumulated: { fr: "LP cumulés", en: "total LP" },
   },
   spotlight2: {

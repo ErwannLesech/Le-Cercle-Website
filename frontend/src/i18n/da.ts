@@ -45,6 +45,8 @@ export const daFr = {
 
   ladder: {
     tabsLabel: "Type de classement",
+    viewTeam: "Voir l’équipe",
+    viewPlayer: "Voir la fiche",
     teamsWaiting: "%s apparaîtront ici dès leurs premiers LP.",
   },
 
@@ -123,6 +125,8 @@ export const daEn: typeof daFr = {
 
   ladder: {
     tabsLabel: "Ranking type",
+    viewTeam: "See the team",
+    viewPlayer: "See the profile",
     teamsWaiting: "%s will appear here as soon as they earn their first LP.",
   },
 

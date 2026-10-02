@@ -98,7 +98,7 @@ export function initMotion(): { destroy: () => void } {
   let nativeHandler: (() => void) | null = null;
   if (!RM && !LOW) {
     lenis = new Lenis({
-      duration: 1.15,
+      duration: 0.95,
       easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       touchMultiplier: 1.4,
@@ -223,10 +223,10 @@ export function animateHero(root: HTMLElement | null, options?: { logo?: LogoHan
     const scrub = { trigger: "#hero", start: "top top", end: "bottom bottom", scrub: true };
     layers.forEach((layer) => gsap.to(layer, { yPercent: -Number(layer.dataset.depth) * 0.35, ease: "none", scrollTrigger: scrub }));
     gsap.to("#heroCenter", {
-      y: -140,
+      y: -200,
       autoAlpha: 0,
       ease: "none",
-      scrollTrigger: { trigger: "#hero", start: "top top", end: "40% top", scrub: true },
+      scrollTrigger: { trigger: "#hero", start: "top top", end: "30% top", scrub: true },
     });
     gsap.to(".scroll-hint", {
       autoAlpha: 0,
@@ -362,9 +362,6 @@ export function animateContent(root: HTMLElement | null): MotionHandle {
     });
     all(root, ".podium").forEach((element) =>
       gsap.from(element.children, { yPercent: 60, autoAlpha: 0, duration: 1.1, stagger: 0.12, ease: "expo.out", clearProps: CLEAR, scrollTrigger: at(element, "top 82%") }),
-    );
-    all(root, ".teampod").forEach((element) =>
-      gsap.from(element, { yPercent: 40, autoAlpha: 0, duration: 1.1, ease: "expo.out", clearProps: CLEAR, scrollTrigger: at(element, "top 85%") }),
     );
     all(root, ".bars .fill").forEach((element) =>
       gsap.from(element, { scaleX: 0, duration: 1.4, ease: "expo.out", clearProps: CLEAR, scrollTrigger: at(element, "top 94%") }),

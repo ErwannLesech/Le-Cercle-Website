@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { SectionHead } from "@/components/da/SectionHead";
-import { PlayerPodium, RankBars, TeamPod } from "@/components/ladder/Podiums";
+import { RankingPodiums } from "@/components/ladder/Podiums";
 import { JoinBanner, TeamBanner } from "@/components/teams/TeamBanner";
 import { PartnerLogo } from "@/components/partners/PartnerCards";
 import { useI18n } from "@/contexts/AppProviders";
@@ -75,7 +75,6 @@ export function LadderSection() {
 
   const copy = HOME_COPY.ladder;
   const inGame = accounts?.filter((account) => account.is_in_game).length ?? 0;
-  const leader = standings?.find((team) => team.ranked_player_count > 0) ?? null;
 
   return (
     <section className="sect rank" aria-labelledby="home-ladder">
@@ -90,21 +89,7 @@ export function LadderSection() {
         {loading || !accounts ? (
           <div className="skeleton-block" role="status" aria-label={t.loading} />
         ) : (
-          <>
-            <div className={leader ? "rk-grid" : "rk-grid single"}>
-              {leader && (
-                <div>
-                  <p className="rk-label">{pick(copy.teamPodium, locale)}</p>
-                  <TeamPod team={leader} />
-                </div>
-              )}
-              <div>
-                <p className="rk-label">{pick(copy.playerPodium, locale)}</p>
-                <PlayerPodium accounts={accounts} />
-              </div>
-            </div>
-            <RankBars accounts={accounts} from={3} count={BARS} />
-          </>
+          <RankingPodiums accounts={accounts} standings={standings ?? []} bars={BARS} />
         )}
       </div>
     </section>

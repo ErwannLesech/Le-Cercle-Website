@@ -4,11 +4,9 @@ import { LadderScene } from "@/components/da/scenes";
 import { LadderFreshness } from "@/components/ladder/LadderFreshness";
 import { LadderTable } from "@/components/ladder/LadderTable";
 import { LiveTiles } from "@/components/ladder/LiveTiles";
-import { PlayerPodium, RankBars, TeamPodium } from "@/components/ladder/Podiums";
+import { RankingPodiums } from "@/components/ladder/Podiums";
 import { RoleLeaders } from "@/components/ladder/RoleLeaders";
-import { TeamStandings } from "@/components/ladder/TeamStandings";
 import { useI18n } from "@/contexts/AppProviders";
-import { HOME_COPY, pick } from "@/data/about";
 import { useLadder, useLiveGames, useSyncStatus, useTeamStandings } from "@/hooks/useLadder";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { usePageMotion } from "@/hooks/usePageMotion";
@@ -22,7 +20,7 @@ type Tab = "ladder" | "podium" | "live";
   en cours). Un clic sur un joueur ouvre sa fiche au centre de l'écran. Rien n'est lu chez Riot au rendu : tout vient de la base (contrainte n°1 du CLAUDE.md).
 */
 export function Ladder() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   usePageMeta(`${t.nav.ladder} — Le Cercle`, t.ladderPage.intro);
   const { accounts, error, loading, reload } = useLadder();
   const { standings, reload: reloadStandings } = useTeamStandings();
@@ -117,16 +115,7 @@ export function Ladder() {
               {tab === "ladder" && <LadderTable accounts={accounts} onOpenLive={openLive} />}
               {tab === "podium" && (
                 <>
-                  <section className="rk-block" aria-label={t.ladderPage.podiumTitle}>
-                    <p className="rk-label">{pick(HOME_COPY.ladder.teamPodium, locale)}</p>
-                    <TeamPodium standings={standings ?? []} />
-                    <TeamStandings standings={standings ?? []} skip={3} />
-                  </section>
-                  <section className="rk-block" aria-label={t.ladderPage.topTitle}>
-                    <p className="rk-label">{pick(HOME_COPY.ladder.playerPodium, locale)}</p>
-                    <PlayerPodium accounts={accounts} />
-                    <RankBars accounts={accounts} />
-                  </section>
+                  <RankingPodiums accounts={accounts} standings={standings ?? []} detailed />
                   <RoleLeaders accounts={accounts} />
                 </>
               )}

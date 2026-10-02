@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { TeamSymbol } from "@/components/ladder/Podiums";
+import { TeamSymbol } from "@/components/ladder/TeamSymbol";
 import { useI18n } from "@/contexts/AppProviders";
 import type { TeamStanding } from "@/data/riot";
 

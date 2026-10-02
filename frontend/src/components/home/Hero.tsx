@@ -64,7 +64,14 @@ export function Hero() {
         <div className="mist b" style={{ bottom: "14vh" }} />
         <img className="hl ink" src="/img/h_low.webp" alt="" data-depth="20" />
         <div className="cranes">
-          <img className="ink" src="/img/h_cranes.webp" alt="" />
+          {/* Quatre grues sur une seule image : chacune est découpée (cf. .crane dans da.css) pour battre des ailes à son rythme. */}
+          <div className="flock">
+            {[1, 2, 3, 4].map((n) => (
+              <span key={n} className={`crane c${n}`}>
+                <img className="ink" src="/img/h_cranes.webp" alt="" />
+              </span>
+            ))}
+          </div>
         </div>
         <img className="hl ink" src="/img/h_ledge.webp" alt="" data-depth="24" />
         <img className="hl ink" src="/img/h_nr.webp" alt="" data-depth="28" />
