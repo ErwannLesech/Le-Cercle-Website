@@ -1,18 +1,28 @@
 import { Link } from "react-router-dom";
+import { FaDiscord } from "react-icons/fa6";
+import { Handshake, Mail, UserPlus } from "lucide-react";
 import { LOGO_WHITE } from "@/components/brand/Logo";
 import { DISCORD_URL } from "./Controls";
 import { VALUES, pick } from "@/data/about";
 import { useI18n } from "@/contexts/AppProviders";
+import { LEGAL_ORDER, LEGAL_PATHS } from "@/legal/documents";
+import { LEGAL_ENTITY } from "@/legal/entity";
 import { RIOT_LEGAL_DISCLAIMER } from "@/legal/riotDisclaimer";
 import { visibleNavItems } from "@/nav/navItems";
 
+/* Partenaires et recrutement sont les deux portes « écrire au Cercle » : elles vivent sous Contact, pas dans la navigation. */
+const CONTACT_KEYS = ["partners", "recruitment"];
+
 /*
-  Pied de page de la DA : la crête d'encre (foot.webp), la marque, la navigation, un appel vers le Discord, puis
-  la ligne légale. Le disclaimer légal Riot est OBLIGATOIRE sur toutes les pages (contrainte n°2 du CLAUDE.md,
-  texte exact dans docs/riot-legal-disclaimer.txt) : il reste ici, sous la ligne de copyright.
+  Pied de page de la DA : la crête d'encre (foot.webp), la marque, la navigation, les moyens de contacter
+  le Cercle, puis la ligne légale (copyright + pages légales). Le disclaimer légal Riot est OBLIGATOIRE sur
+  toutes les pages (contrainte n°2 du CLAUDE.md, texte exact dans docs/riot-legal-disclaimer.txt) : il reste
+  ici, sous la ligne de copyright. L'adresse de contact vient de legal/entity.ts (source unique).
 */
 export function Footer() {
   const { t, locale } = useI18n();
+  const f = t.da.footer;
+  const showContact = (key: string) => visibleNavItems.some((item) => item.key === key && item.href);
   return (
     <footer className="site-footer">
       <img className="ridge" src="/img/foot.webp" alt="" loading="lazy" />
@@ -25,9 +35,9 @@ export function Footer() {
           <p>{t.footerTagline}</p>
           <span className="f-values">{VALUES.map((value) => pick(value, locale)).join(" · ")}</span>
         </div>
-        <nav aria-label={t.site}>
+        <nav aria-label={f.navLabel}>
           {visibleNavItems
-            .filter((item) => item.href)
+            .filter((item) => item.href && !CONTACT_KEYS.includes(item.key))
             .map((item) => (
               <Link key={item.key} to={item.href ?? "/"}>
                 {t.nav[item.key]}
@@ -35,26 +45,64 @@ export function Footer() {
             ))}
         </nav>
         <div className="f-side">
-          <span className="f-label">{t.da.footerCommunity}</span>
-          <a className="btn btn-light" href={DISCORD_URL} target="_blank" rel="noreferrer">
-            {t.joinDiscord}
-          </a>
-          <a className="f-mail" href="mailto:contact@lecercle.example">
-            {t.contact} : contact@lecercle.example
-          </a>
+          <span className="f-label">{f.contactTitle}</span>
+          <ul className="f-contact">
+            <li>
+              <a href={DISCORD_URL} target="_blank" rel="noreferrer">
+                <FaDiscord aria-hidden="true" />
+                <span>
+                  <b>{f.discord.title}</b>
+                  <small>{f.discord.hint}</small>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${LEGAL_ENTITY.contactEmail}`}>
+                <Mail aria-hidden="true" />
+                <span>
+                  <b>{f.email.title}</b>
+                  <small>{LEGAL_ENTITY.contactEmail}</small>
+                </span>
+              </a>
+            </li>
+            {showContact("partners") && (
+              <li>
+                <Link to="/partenaires">
+                  <Handshake aria-hidden="true" />
+                  <span>
+                    <b>{f.partners.title}</b>
+                    <small>{f.partners.hint}</small>
+                  </span>
+                </Link>
+              </li>
+            )}
+            {showContact("recruitment") && (
+              <li>
+                <Link to="/recrutement">
+                  <UserPlus aria-hidden="true" />
+                  <span>
+                    <b>{f.recruitment.title}</b>
+                    <small>{f.recruitment.hint}</small>
+                  </span>
+                </Link>
+              </li>
+            )}
+          </ul>
         </div>
       </div>
       <div className="wrap fbot">
         <span>
           {t.copyright} · {t.da.footerSeason}
         </span>
-        <ul className="f-legal">
-          {t.legalLinks.map((label) => (
-            <li key={label}>
-              <a href="#">{label}</a>
-            </li>
-          ))}
-        </ul>
+        <nav aria-label={f.legalLabel}>
+          <ul className="f-legal">
+            {LEGAL_ORDER.map((kind, index) => (
+              <li key={kind}>
+                <Link to={LEGAL_PATHS[kind]}>{t.legalLinks[index]}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
       <div className="wrap f-riot">
         <p>{RIOT_LEGAL_DISCLAIMER}</p>

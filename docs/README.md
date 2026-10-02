@@ -19,6 +19,9 @@
   périmètre, RGPD et conservation
 - `deploiement-vps.md` — mise en production sur un VPS : Docker Compose,
   base PostgreSQL managée OVH, reverse proxy Caddy (HTTPS), sauvegardes
+- `legal.md` — pages légales (mentions, CGU, confidentialité, cookies), pied de
+  page, données collectées, points à traiter avant la production, et pistes
+  tracking / boutique / monétisation
 - `riot-legal-disclaimer.txt` — mention légale obligatoire à afficher
   sur le site tant que l'intégration Riot API est active
 

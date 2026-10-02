@@ -9,10 +9,11 @@ import { groupByTier, listPartners, type Partner, type PartnerTier } from "@/dat
 import { useAsync } from "@/hooks/useAsync";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { usePageMotion } from "@/hooks/usePageMotion";
+import { LEGAL_ENTITY } from "@/legal/entity";
 
 const tierAnchor = (tier: PartnerTier) => `niveau-${tier}`;
 const rank = (index: number) => String(index + 1).padStart(2, "0");
-const CONTACT = "mailto:contact@lecercle.example";
+const CONTACT = `mailto:${LEGAL_ENTITY.contactEmail}`;
 
 export function Partners() {
   const { t } = useI18n();
