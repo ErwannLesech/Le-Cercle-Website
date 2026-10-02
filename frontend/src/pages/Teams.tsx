@@ -12,7 +12,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { usePageMotion } from "@/hooks/usePageMotion";
 import { usePlayersWithoutTeam, useTeams } from "@/hooks/useTeams";
 import { initialsOf } from "@/lib/format";
-import { TEAM_STATUSES, teamStatus, type TeamStatus } from "@/lib/teamStatus";
+import { divisionOf } from "@/lib/teamFacts";
 
 /*
   Page Équipes (DA « Saison 1 ») : une bannière par équipe, plus « Ta future équipe ». Choisir une bannière ouvre
@@ -20,7 +20,9 @@ import { TEAM_STATUSES, teamStatus, type TeamStatus } from "@/lib/teamStatus";
   équipe est présenté à part, comme avant.
 */
 
-type Filter = "all" | TeamStatus;
+/** « all » ou le texte d'une division. */
+type Filter = string;
+const ALL = "all";
 
 export function Teams() {
   const { t } = useI18n();
@@ -28,17 +30,18 @@ export function Teams() {
   const { teams, error, loading, reload } = useTeams();
   const { players: freeStaff } = usePlayersWithoutTeam();
   const { openPlayer } = useFiche();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(ALL);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const root = useRef<HTMLElement>(null);
   usePageMotion(root, [teams?.length, filter, freeStaff?.length]);
 
-  const present = useMemo(
-    () => TEAM_STATUSES.filter((status) => teams?.some((team) => teamStatus(team) === status)),
+  // Les filtres sont les divisions saisies en administration, dans l'ordre où les équipes les portent.
+  const divisions = useMemo(
+    () => [...new Set((teams ?? []).map(divisionOf).filter((division): division is string => division !== null))],
     [teams],
   );
   const shown = useMemo(
-    () => (teams ?? []).filter((team) => filter === "all" || teamStatus(team) === filter),
+    () => (teams ?? []).filter((team) => filter === ALL || divisionOf(team) === filter),
     [teams, filter],
   );
   const active = shown.find((team) => team.id === selectedId) ?? shown[0] ?? null;
@@ -75,11 +78,11 @@ export function Teams() {
 
         {teams && teams.length > 0 && (
           <>
-            {present.length > 1 && (
+            {divisions.length > 1 && (
               <div className="filters" role="group" aria-label={t.da.teamFilterLabel}>
-                {(["all", ...present] as const).map((key) => (
+                {[ALL, ...divisions].map((key) => (
                   <button key={key} type="button" className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
-                    {t.da.teamFilters[key]}
+                    {key === ALL ? t.da.teamFilterAll : key}
                   </button>
                 ))}
               </div>

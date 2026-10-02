@@ -180,7 +180,6 @@ html.lenis,html.lenis body{height:auto}
 .bn .nm{font:400 28px/1 var(--display);text-transform:uppercase;margin-top:auto}
 .bn .st{font-size:10px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;border:1px solid currentColor;padding:4px 10px;border-radius:99px}
 .bn .cnt{font-size:13px;opacity:.75}
-.bn.rec .st{border-color:var(--accent);color:var(--accent);background:rgba(255,255,255,.85)}
 .bn.join .cloth::after{display:none}
 .bn.join .cloth{background:var(--card);color:var(--ink);outline:0}
 .bn.join .cloth::before{content:"";position:absolute;inset:6px;border:2px dashed #bbb;clip-path:polygon(0 0,100% 0,100% 86%,50% 100%,0 86%)}
@@ -906,3 +905,11 @@ li:first-child > .team-rank .team-rank-n{color:var(--gold)}
 /* Compte : étiquette du rôle de jeu et profil (pseudo, pays, arrivée) réglé par le joueur. */
 .acc-label{font-weight:700;font-size:14px}
 .acc-roles{margin:4px 0 0}
+
+/* Tache d'encre (transition entre pages) : en sombre le voile s'inverse pour rester visible. */
+:root[data-theme="dark"] #veilBlot{filter:invert(1)}
+:root[data-theme="dark"] #veilLogo{filter:invert(1)}
+/* Panneau « À la une » qui se déplie. */
+.al-body:not([hidden]){animation:al-open .7s var(--ease)}
+@keyframes al-open{from{opacity:0;transform:translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.al-body:not([hidden]){animation:none}}

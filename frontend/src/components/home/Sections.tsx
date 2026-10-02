@@ -14,7 +14,7 @@ import { useLadder, useTeamStandings } from "@/hooks/useLadder";
 import { useTeams } from "@/hooks/useTeams";
 import { barWidth, ladderScore } from "@/lib/ladderScore";
 import { RM } from "@/lib/motion";
-import { playerCount } from "@/lib/teamStatus";
+import { playerCount } from "@/lib/teamFacts";
 
 /** Nombre de logos de partenaires sur l'accueil ; le reste est sur la page Partenaires. */
 const HOME_PARTNERS = 6;

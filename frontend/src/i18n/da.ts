@@ -17,9 +17,8 @@ export const daFr = {
   viewAll: "Voir tout →",
   close: "Réduire",
 
-  teamStatus: { active: "Active", forming: "En formation", recruiting: "Recrute" },
-  teamFilters: { all: "Toutes", active: "Actives", forming: "En formation", recruiting: "Recrutent" },
-  teamFilterLabel: "Filtrer les équipes par statut",
+  teamFilterAll: "Toutes",
+  teamFilterLabel: "Filtrer les équipes par division",
   viewRoster: "Voir le roster %s",
   futureTeamTitle: "Ta future équipe",
   futureTeamCopy: "Monte ton roster avec nous",
@@ -64,29 +63,29 @@ export const daFr = {
 
   /** Hero de chaque page intérieure : sur-titre et chapô (kit, page par page). */
   heroes: {
-    news: { eyebrow: "Le journal du cercle", lede: "Résultats, annonces, coulisses : tout ce qui se passe dans le cercle." },
+    news: { eyebrow: "Le journal du cercle", lede: "Résultats, annonces, coulisses : tout ce qui se passe dans le cercle." },
     events: {
       eyebrow: "Calendrier",
-      lede: "Tournois internes, soirées communauté, scrims ouverts : les rendez-vous du cercle.",
+      lede: "Tournois internes, soirées communauté, scrims ouverts : les rendez-vous du cercle.",
     },
     teams: { eyebrow: "Nos rosters", lede: "Chaque bannière est une équipe. Il y en aura toujours une de plus." },
     ladder: {
       eyebrow: "SoloQ · Saison 1",
-      lede: "Comme les carpes qui remontent la cascade pour devenir dragon : chaque LP te rapproche du sommet.",
+      lede: "Comme les carpes qui remontent la cascade pour devenir dragon : chaque LP te rapproche du sommet.",
     },
-    creators: { eyebrow: "Programme créateurs", lede: "Streamers, vidéastes, artistes : ils font vivre le cercle en dehors du jeu." },
+    creators: { eyebrow: "Programme créateurs", lede: "Streamers, vidéastes, artistes : ils font vivre le cercle en dehors du jeu." },
     partners: {
       eyebrow: "Nos partenaires",
       lede: "Ils soutiennent le cercle et grandissent avec lui. Un pont entre ta marque et notre communauté.",
     },
     recruitment: {
       eyebrow: "Recrutement ouvert",
-      lede: "Le cercle recrute, structure et invente. Passe la porte : ce chapitre attend ceux qui voudront le tracer.",
+      lede: "Le cercle recrute, structure et invente. Passe la porte : ce chapitre attend ceux qui voudront le tracer.",
     },
     account: {
       eyebrow: "Compte / Paramètres",
       title: "Mon compte",
-      lede: "Ta fiche joueur, tes comptes de jeu et tes préférences. Tout est facultatif : un bloc vide n’apparaît pas sur ta fiche publique.",
+      lede: "Ta fiche joueur, tes comptes de jeu et tes préférences. Tout est facultatif : un bloc vide n’apparaît pas sur ta fiche publique.",
     },
   },
 };
@@ -103,9 +102,8 @@ export const daEn: typeof daFr = {
   viewAll: "See all →",
   close: "Collapse",
 
-  teamStatus: { active: "Active", forming: "Forming", recruiting: "Recruiting" },
-  teamFilters: { all: "All", active: "Active", forming: "Forming", recruiting: "Recruiting" },
-  teamFilterLabel: "Filter teams by status",
+  teamFilterAll: "All",
+  teamFilterLabel: "Filter teams by division",
   viewRoster: "View the %s roster",
   futureTeamTitle: "Your future team",
   futureTeamCopy: "Build your roster with us",

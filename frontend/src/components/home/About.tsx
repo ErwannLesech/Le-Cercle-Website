@@ -8,7 +8,7 @@ import { useCreators } from "@/hooks/useCreators";
 import { useEvents } from "@/hooks/useEvents";
 import { useTeams } from "@/hooks/useTeams";
 import { initialsOf } from "@/lib/format";
-import { playerCount } from "@/lib/teamStatus";
+import { playerCount } from "@/lib/teamFacts";
 import { cn } from "@/lib/utils";
 
 /*

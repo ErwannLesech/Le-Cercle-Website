@@ -379,10 +379,11 @@ joueur règle aussi son pseudo, son pays et sa date d'arrivée (`PUT /api/player
 
 Décision développeur du 2026-10-01, à valider avec le client : refonte graphique du frontend « Saison 1 — le sceau rouge »
 (kit d'intégration d'Aton, branche `feature/refonte-da-saison-1`) ; back-end, API et routes inchangés. Tokens dans
-`theme.css`, composants dans `styles/da.css` (écarts au kit marqués `[ADAPT]`), animations isolées dans `lib/motion.ts`.
-La couche GSAP du kit attend la confirmation de la dépendance `gsap` (non installée) ; le statut d'équipe est déduit de la
-composition (`lib/teamStatus.ts`) faute de champ en base ; le panneau « À la une » remplace le carrousel du Hero ; la fiche
-joueur est une modale globale pilotée par `?joueur=`. Détail et liste des écarts : `docs/refonte-da-saison-1.md`.
+`theme.css`, composants dans `styles/da.css` (écarts au kit marqués `[ADAPT]`), animations GSAP isolées dans
+`lib/motion.ts` (`gsap` ajouté le 2026-10-02 sur validation d'Erwann). La pastille « statut » des bannières d'équipe est le
+champ `division` ; le panneau « À la une » remplace le carrousel du Hero ; la fiche joueur est une modale globale pilotée
+par `?joueur=` ; les partenaires gardent une bande de logos à l'accueil. Détail et liste des écarts :
+`docs/refonte-da-saison-1.md`.
 
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 

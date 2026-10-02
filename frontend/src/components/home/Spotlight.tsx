@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, Play, X } from "lucide-react";
 import { DISCORD_URL } from "@/components/layout/Controls";
@@ -12,6 +12,7 @@ import { listPosts, localizedPost, type PostSummary } from "@/data/posts";
 import { useAsync } from "@/hooks/useAsync";
 import { useCarousel } from "@/hooks/useCarousel";
 import { useHighlights } from "@/hooks/useEvents";
+import { refreshMotion } from "@/lib/motion";
 
 /*
   Panneau « À la une » (kit : « Panneau “À la une” (ticker + onglets Actualités / Events) »). Une barre avec un
@@ -71,6 +72,11 @@ export function Spotlight({ liveCreators }: { liveCreators: Creator[] }) {
   const tab = chosen && tabs.includes(chosen) ? chosen : tabs[0];
   const tabLabel: Record<Tab, string> = { live: pick(copy.live, locale), news: t.nav.news, events: t.nav.events };
   const loading = !ready || newsLoading;
+  // Déplier ou replier le panneau change la hauteur de la page : les déclencheurs de scroll sont recalculés.
+  useEffect(() => {
+    const frame = requestAnimationFrame(refreshMotion);
+    return () => cancelAnimationFrame(frame);
+  }, [open, tab]);
 
   return (
     <section className="alaune" id="alaune" aria-label={pick(copy.tickerLabel, locale)}>

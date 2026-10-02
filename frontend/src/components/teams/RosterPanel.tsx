@@ -6,7 +6,7 @@ import { useI18n } from "@/contexts/AppProviders";
 import { rankLabel } from "@/data/riot";
 import { lineup, localizedTeam, mainAccount, type Player, type Team } from "@/data/teams";
 import { greekLetterOf, inkOn } from "@/lib/teamStyle";
-import { teamStatus } from "@/lib/teamStatus";
+import { divisionOf } from "@/lib/teamFacts";
 
 /*
   Panneau d'effectif d'une équipe (kit : « panneau roster. Postes vides = “À pourvoir →” vers Recrutement »).
@@ -39,7 +39,7 @@ export function RosterPanel({ team }: { team: Team }) {
   const { t, locale } = useI18n();
   const { tagline, description } = localizedTeam(team, locale);
   const { slots, extras, substitutes, staff } = lineup(team.players);
-  const status = teamStatus(team);
+  const division = divisionOf(team);
   const lightInk = team.color ? inkOn(team.color) !== "#14110f" : true;
   const glyph = greekLetterOf(team.name);
   const position = (key: string) => positionLabel(key, t.teams.positions);
@@ -61,7 +61,7 @@ export function RosterPanel({ team }: { team: Team }) {
           <h3 id={`roster-${team.id}`} className="display">
             {team.name}
           </h3>
-          <span className="tier">{t.da.teamStatus[status]}</span>
+          {division && <span className="tier">{division}</span>}
         </div>
         {tagline && <p className="roster-tagline">{tagline}</p>}
         {description && <p className="roster-desc">{description}</p>}

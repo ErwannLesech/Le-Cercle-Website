@@ -1,24 +1,25 @@
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 
 /*
-  Mouvement du site (DA « Saison 1 », kit d'intégration d'Aton : js/motion.js).
+  Mouvement du site (DA « Saison 1 », kit d'intégration d'Aton : js/motion.js — GSAP 3.12 + ScrollTrigger + Lenis).
 
-  Ce module est l'UNIQUE porte d'entrée des animations : les pages et les composants n'importent jamais
-  GSAP ni Lenis directement. L'API (initMotion, animateHero, animatePage, pageTransition, onScrollY,
-  lockScroll…) est celle du kit.
+  Ce module est l'UNIQUE porte d'entrée des animations : les pages et les composants n'importent jamais GSAP ni
+  Lenis directement. API du kit : initMotion, animateHero, animatePage, pageTransition ; en plus, pour un site dont
+  le contenu arrive de l'API après le premier rendu, animateContent (les apparitions au scroll, relancées quand les
+  données sont là) et onScrollY / lockScroll / scrollToTop.
 
-  État actuel : la couche GSAP du kit (ScrollTrigger, chorégraphie du hero, tache d'encre entre deux
-  pages, carpe → dragon) n'est PAS encore branchée — elle demande d'ajouter la dépendance `gsap`, soumise à
-  confirmation (CLAUDE.md). En attendant, le site est entièrement utilisable en version « statique » :
-  défilement lissé par Lenis (déjà une dépendance), en-tête qui se masque, modales qui verrouillent le
-  scroll ; les fonctions d'animation sont des no-op. Brancher GSAP ne touchera que ce fichier.
-
-  Règle d'or du kit : on n'anime que `transform` et `opacity`.
+  Règle d'or du kit : on n'anime que `transform` et `opacity` (et un clip-path sur le soulignement). Jamais top/left/width.
   Garde-fous (identiques au kit) :
-    - prefers-reduced-motion : aucune animation, pas de lissage ;
-    - petite machine (≤ 4 cœurs, ≤ 4 Go) ou écran tactile (« LOW ») : scroll natif, pas de parallaxe souris,
-      classe `.low` sur <html>.
+    - prefers-reduced-motion : aucune animation GSAP, logo affiché directement, navigation instantanée, scroll natif ;
+    - petite machine (≤ 4 cœurs, ≤ 4 Go) ou écran tactile (« LOW ») : pas de Lenis (scroll natif), pas de parallaxe
+      souris, classe `.low` sur <html> ;
+    - la classe `.has-motion` sur <html> n'existe que si les animations tournent : le CSS (hauteur de 190 vh du hero,
+      soulignement masqué avant d'être tracé) en dépend, le site reste entièrement lisible sans elle.
 */
+
+gsap.registerPlugin(ScrollTrigger);
 
 type NavigatorWithMemory = Navigator & { deviceMemory?: number };
 
@@ -37,8 +38,12 @@ export const LOW = inBrowser && isLowEnd();
 export type MotionHandle = { revert: () => void };
 const NOOP_HANDLE: MotionHandle = { revert: () => {} };
 
-/** Vrai quand la couche d'animation (GSAP) est branchée : pilote la classe `has-motion` sur <html>. */
-const ANIMATIONS_READY = false;
+/** Le logo tracé au pinceau (cf. lib/logoPainter.ts) : l'état p (tracé) et f (fondu) sont animés de l'extérieur. */
+export type LogoHandle = {
+  state: { p: number; f: number };
+  draw: () => void;
+  destroy: () => void;
+};
 
 let lenis: Lenis | null = null;
 const scrollListeners = new Set<(y: number) => void>();
@@ -54,13 +59,17 @@ export function onScrollY(listener: (y: number) => void): () => void {
   };
 }
 
+/* ---------- init globale ---------- */
+
 /** À appeler une seule fois, au montage de l'application. */
 export function initMotion(): { destroy: () => void } {
   const root = document.documentElement;
   if (LOW) root.classList.add("low");
-  if (ANIMATIONS_READY && !RM) root.classList.add("has-motion");
+  if (!RM) root.classList.add("has-motion");
+  ScrollTrigger.config({ ignoreMobileResize: true });
+  gsap.defaults({ overwrite: "auto" });
 
-  let frame = 0;
+  const tick = (time: number) => lenis?.raf(time * 1000);
   let nativeHandler: (() => void) | null = null;
   if (!RM && !LOW) {
     lenis = new Lenis({
@@ -69,20 +78,24 @@ export function initMotion(): { destroy: () => void } {
       smoothWheel: true,
       touchMultiplier: 1.4,
     });
+    lenis.on("scroll", () => ScrollTrigger.update());
     lenis.on("scroll", ({ scroll }: { scroll: number }) => emit(scroll));
-    const raf = (time: number) => {
-      lenis?.raf(time);
-      frame = requestAnimationFrame(raf);
-    };
-    frame = requestAnimationFrame(raf);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
   } else {
     nativeHandler = () => emit(window.scrollY);
     window.addEventListener("scroll", nativeHandler, { passive: true });
   }
 
+  // Polices et images changent la hauteur de la page : les positions de déclenchement sont recalculées.
+  const refresh = () => ScrollTrigger.refresh();
+  window.addEventListener("load", refresh);
+  void document.fonts?.ready.then(refresh);
+
   return {
     destroy() {
-      cancelAnimationFrame(frame);
+      gsap.ticker.remove(tick);
+      window.removeEventListener("load", refresh);
       if (lenis) {
         lenis.destroy();
         lenis = null;
@@ -91,6 +104,11 @@ export function initMotion(): { destroy: () => void } {
       root.classList.remove("has-motion", "low");
     },
   };
+}
+
+/** À appeler quand la hauteur de la page change sans changement de route (panneau déplié, etc.). */
+export function refreshMotion() {
+  ScrollTrigger.refresh();
 }
 
 /** Remonte en haut de page (sans animation quand `immediate`). */
@@ -118,45 +136,318 @@ export function unlockScroll() {
 
 /* ---------- animations ---------- */
 
-/** Accueil : chorégraphie du hero (couches, logo tracé au pinceau, titre, parallaxe). No-op tant que GSAP n'est pas branché. */
-export function animateHero(root: HTMLElement | null, options?: { logo?: LogoHandle | null }): MotionHandle {
-  // Sans animation, le logo s'affiche directement, net.
-  const logo = options?.logo;
-  if (logo) {
-    logo.state.p = 1;
-    logo.state.f = 1;
-    logo.draw();
-  }
-  void root;
-  return NOOP_HANDLE;
-}
+const all = <T extends HTMLElement = HTMLElement>(root: ParentNode, selector: string) =>
+  Array.from(root.querySelectorAll<T>(selector));
 
-/** Pages intérieures : entrée du hero de page. No-op tant que GSAP n'est pas branché. */
-export function animatePage(root: HTMLElement | null): MotionHandle {
-  void root;
-  return NOOP_HANDLE;
-}
+/** Après avoir créé des déclencheurs, une frame plus tard : les mesures sont à jour. */
+const refreshSoon = () => requestAnimationFrame(() => ScrollTrigger.refresh());
 
-/** Contenu qui apparaît au scroll (grilles, compteurs, podiums, barres). No-op tant que GSAP n'est pas branché. */
-export function animateContent(root: HTMLElement | null): MotionHandle {
-  void root;
-  return NOOP_HANDLE;
-}
+/** Retire les styles posés par GSAP sur des éléments révélés : le survol CSS (translateY, etc.) reprend la main. */
+const CLEAR = "transform,opacity,visibility";
 
 /**
- * Enveloppe `navigate` de React Router : la tache d'encre plein écran entre deux pages (kit :
- * pageTransition). Tant que GSAP n'est pas branché, la navigation est immédiate.
+ * Accueil : chorégraphie du hero (couches qui arrivent, logo tracé au pinceau, titre, profondeur au scroll et sous la
+ * souris). `root` = la page d'accueil (hero + panneau « À la une »). Les apparitions du reste de la page sont à part
+ * (animateContent) : elles dépendent de données qui arrivent plus tard.
  */
-export function pageTransition(navigate: (to: string) => void): (to: string) => void {
-  return (to) => {
-    navigate(to);
-    scrollToTop(true);
+export function animateHero(root: HTMLElement | null, options?: { logo?: LogoHandle | null }): MotionHandle {
+  const logo = options?.logo ?? null;
+  if (!root) return NOOP_HANDLE;
+  if (RM) {
+    if (logo) {
+      logo.state.p = 1;
+      logo.state.f = 1;
+      logo.draw();
+    }
+    return NOOP_HANDLE;
+  }
+
+  let onMove: ((event: PointerEvent) => void) | null = null;
+  const context = gsap.context(() => {
+    const layers = all(root, ".hero [data-depth]");
+    if (logo) {
+      logo.state.p = 0;
+      logo.state.f = 0;
+      logo.draw();
+    }
+    const tl = gsap.timeline({ delay: 0.1 });
+    tl.from(layers, { yPercent: 10, autoAlpha: 0, duration: 2.4, stagger: 0.1, ease: "expo.out" }, 0)
+      .from(".cranes", { autoAlpha: 0, duration: 2 }, 0.8)
+      .fromTo(".serpwrap", { autoAlpha: 0 }, { autoAlpha: 1, duration: 4, ease: "power1.inOut" }, 2.6)
+      .from(".hero h1 .w", { yPercent: 110, duration: 1.1, stagger: 0.1, ease: "expo.out" }, 1.2)
+      .from(".tagline,.values,.hero-cta,.scroll-hint", { autoAlpha: 0, y: 24, duration: 0.9, stagger: 0.08, ease: "power3.out" }, 1.5)
+      .from(".al-bar", { y: 40, autoAlpha: 0, duration: 1, ease: "power3.out" }, 1.7);
+    if (logo)
+      tl.to(logo.state, { p: 1, duration: 2.1, ease: "power2.inOut", onUpdate: logo.draw }, 0.35).to(
+        logo.state,
+        { f: 1, duration: 0.7, ease: "power1.out", onUpdate: logo.draw },
+        "-=.15",
+      );
+
+    // Le serpent ondule lentement entre les sommets.
+    gsap.fromTo(".serpwrap", { xPercent: -1.2 }, { xPercent: 1.6, duration: 18, yoyo: true, repeat: -1, ease: "sine.inOut" });
+    gsap.to(".serpwrap", { yPercent: -1.4, duration: 6.5, yoyo: true, repeat: -1, ease: "sine.inOut", delay: 3 });
+
+    // Profondeur au scroll : chaque couche monte d'autant plus qu'elle est proche.
+    const scrub = { trigger: "#hero", start: "top top", end: "bottom bottom", scrub: true };
+    layers.forEach((layer) => gsap.to(layer, { yPercent: -Number(layer.dataset.depth) * 0.35, ease: "none", scrollTrigger: scrub }));
+    gsap.to("#heroCenter", {
+      y: -140,
+      autoAlpha: 0,
+      ease: "none",
+      scrollTrigger: { trigger: "#hero", start: "top top", end: "40% top", scrub: true },
+    });
+    gsap.to(".scroll-hint", {
+      autoAlpha: 0,
+      ease: "none",
+      scrollTrigger: { trigger: "#hero", start: "top top", end: "8% top", scrub: true },
+    });
+
+    // Profondeur sous la souris (désactivée en LOW / tactile) : un seul tween réutilisé par couche (quickTo).
+    if (!LOW && matchMedia("(pointer:fine)").matches) {
+      const movers = layers.map((layer) => ({
+        depth: Number(layer.dataset.depth),
+        x: gsap.quickTo(layer, "x", { duration: 1.2, ease: "power3" }),
+        y: gsap.quickTo(layer, "y", { duration: 1.2, ease: "power3" }),
+      }));
+      const logoX = gsap.quickTo(".hero-logo", "x", { duration: 1.4, ease: "power3" });
+      const logoY = gsap.quickTo(".hero-logo", "y", { duration: 1.4, ease: "power3" });
+      onMove = (event) => {
+        const nx = event.clientX / innerWidth - 0.5;
+        const ny = event.clientY / innerHeight - 0.5;
+        movers.forEach((mover) => {
+          mover.x(-nx * mover.depth * 1.4);
+          mover.y(-ny * mover.depth * 0.6);
+        });
+        logoX(nx * 10);
+        logoY(ny * 6);
+      };
+      window.addEventListener("pointermove", onMove, { passive: true });
+    }
+    refreshSoon();
+  }, root);
+
+  return {
+    revert() {
+      if (onMove) window.removeEventListener("pointermove", onMove);
+      context.revert();
+    },
   };
 }
 
-/** Le logo tracé au pinceau (cf. lib/logoPainter.ts) : l'état p (tracé) et f (fondu) sont animés de l'extérieur. */
-export type LogoHandle = {
-  state: { p: number; f: number };
-  draw: () => void;
-  destroy: () => void;
-};
+/**
+ * Pages intérieures : entrée du hero de page (couches d'encre, titre mot à mot, sur-titre et chapô), parallaxe au scroll
+ * (`data-speed` = % de la hauteur du hero) et, sur le Classement, la carpe rouge qui remonte la cascade et devient
+ * dragon toutes les ~44 s.
+ */
+export function animatePage(root: HTMLElement | null): MotionHandle {
+  if (!root || RM) return NOOP_HANDLE;
+  const hero = root.querySelector<HTMLElement>(".phero");
+  if (!hero) return NOOP_HANDLE;
+
+  const context = gsap.context(() => {
+    gsap
+      .timeline({ delay: 0.1 })
+      .from(all(hero, ".ly,.sun,.stage"), { yPercent: 18, autoAlpha: 0, duration: 1.6, stagger: 0.12, ease: "expo.out" }, 0)
+      .from(all(hero, "h1 .w"), { yPercent: 110, duration: 1.1, stagger: 0.08, ease: "expo.out" }, 0.2)
+      .from(all(hero, ".crumb,.eyebrow,.lede"), { autoAlpha: 0, y: 20, duration: 0.8, stagger: 0.08, ease: "power3.out" }, 0.45);
+
+    const scrub = { trigger: hero, start: "top top", end: "bottom top", scrub: true };
+    all(hero, "[data-speed]").forEach((element) =>
+      gsap.to(element, { y: () => Number(element.dataset.speed) * (hero.offsetHeight / 100), ease: "none", scrollTrigger: scrub }),
+    );
+    const inner = hero.querySelector(".in");
+    if (inner) gsap.to(inner, { y: -110, autoAlpha: 0, ease: "none", scrollTrigger: scrub });
+
+    // Classement : une carpe rouge remonte la cascade et devient dragon (le logo).
+    const koi = root.querySelector<HTMLElement>("#koiRise");
+    const dragon = root.querySelector<HTMLElement>("#dragonLogo");
+    const ink = root.querySelector<HTMLElement>("#dragonInk");
+    const stage = koi?.parentElement;
+    if (koi && dragon && ink && stage) {
+      gsap
+        .timeline({ repeat: -1, repeatDelay: 44, delay: 7 })
+        .set(koi, { autoAlpha: 0, y: 0, rotation: 0, scale: 1 })
+        .to(koi, { autoAlpha: 1, duration: 0.5 })
+        .to(koi, { y: () => -stage.offsetHeight * 0.64, duration: 3.6, ease: "power1.inOut" }, "<")
+        .to(koi, { rotation: 14, duration: 0.3, yoyo: true, repeat: 9, ease: "sine.inOut" }, "<")
+        .to(koi, { scale: 0.35, autoAlpha: 0, rotation: 140, y: "-=14", duration: 0.6, ease: "power2.in" })
+        .fromTo(ink, { scale: 0.2, autoAlpha: 0.6 }, { scale: 1.7, autoAlpha: 0, duration: 1.6, ease: "power2.out" }, "<.25")
+        .fromTo(dragon, { scale: 1, rotation: 0 }, { scale: 1.25, rotation: -10, duration: 0.45, ease: "back.out(3)" }, "<")
+        .to(dragon, { scale: 1, rotation: 0, duration: 1.4, ease: "elastic.out(1,.35)" });
+    }
+    refreshSoon();
+  }, root);
+
+  return { revert: () => context.revert() };
+}
+
+/**
+ * Tout ce qui apparaît au scroll (kit : `common`) : soulignements tracés, titres de section, blocs `.reveal`, compteurs,
+ * podiums, barres, bannières, grilles ; et, sur l'accueil, la bande de recrutement, les chiffres, la frise et
+ * l'organigramme. Relancé quand les données arrivent : GSAP n'anime que ce qui est déjà dans le DOM.
+ */
+export function animateContent(root: HTMLElement | null): MotionHandle {
+  if (!root || RM) return NOOP_HANDLE;
+  /** Remet le texte des compteurs à leur valeur finale au démontage (le texte est géré par React, pas par GSAP). */
+  const restore: (() => void)[] = [];
+
+  const context = gsap.context(() => {
+    const at = (trigger: Element, start: string) => ({ trigger, start });
+
+    all(root, ".uline").forEach((element) =>
+      gsap.to(element, { clipPath: "inset(0 0% 0 0)", duration: 1.1, ease: "power2.out", scrollTrigger: at(element, "top 90%") }),
+    );
+    all(root, ".shead h2").forEach((element) =>
+      gsap.from(element, { yPercent: 35, autoAlpha: 0, duration: 1, ease: "power3.out", clearProps: CLEAR, scrollTrigger: at(element, "top 90%") }),
+    );
+    all(root, ".reveal").forEach((element) =>
+      gsap.from(element, { y: 50, autoAlpha: 0, duration: 1, ease: "power3.out", clearProps: CLEAR, scrollTrigger: at(element, "top 88%") }),
+    );
+    all(root, ".reveal-stagger").forEach((element) =>
+      gsap.from(element.children, { y: 40, autoAlpha: 0, duration: 0.8, stagger: 0.1, ease: "power3.out", clearProps: CLEAR, scrollTrigger: at(element, "top 88%") }),
+    );
+    all(root, ".count").forEach((element) => {
+      const to = Number(element.dataset.to);
+      if (!Number.isFinite(to)) return;
+      const final = element.textContent ?? String(to);
+      const counter = { v: 0 };
+      restore.push(() => {
+        element.textContent = final;
+      });
+      gsap.fromTo(
+        counter,
+        { v: 0 },
+        {
+          v: to,
+          duration: 1.8,
+          ease: "power2.out",
+          scrollTrigger: at(element, "top 92%"),
+          onUpdate: () => {
+            element.textContent = String(Math.round(counter.v));
+          },
+        },
+      );
+    });
+    all(root, ".podium").forEach((element) =>
+      gsap.from(element.children, { yPercent: 60, autoAlpha: 0, duration: 1.1, stagger: 0.12, ease: "expo.out", clearProps: CLEAR, scrollTrigger: at(element, "top 82%") }),
+    );
+    all(root, ".teampod").forEach((element) =>
+      gsap.from(element, { yPercent: 40, autoAlpha: 0, duration: 1.1, ease: "expo.out", clearProps: CLEAR, scrollTrigger: at(element, "top 85%") }),
+    );
+    all(root, ".bars .fill").forEach((element) =>
+      gsap.from(element, { scaleX: 0, duration: 1.4, ease: "expo.out", clearProps: CLEAR, scrollTrigger: at(element, "top 94%") }),
+    );
+    all(root, ".bnrow,.bgrid").forEach((element) =>
+      gsap.from(all(element, ".cloth"), { scaleY: 0, duration: 1.1, stagger: 0.1, ease: "expo.out", clearProps: CLEAR, scrollTrigger: at(element, "top 85%") }),
+    );
+    all(root, ".ngrid,.cgrid,.roles").forEach((element) =>
+      gsap.from(element.children, { y: 60, autoAlpha: 0, duration: 0.9, stagger: 0.08, ease: "power3.out", clearProps: CLEAR, scrollTrigger: at(element, "top 86%") }),
+    );
+
+    // --- Accueil : bande de recrutement ---
+    const recruit = root.querySelector(".recruit");
+    if (recruit) {
+      all(recruit, ".ly").forEach((layer, index) =>
+        gsap.fromTo(
+          layer,
+          { yPercent: 18 + index * 10 },
+          { yPercent: 0, ease: "none", scrollTrigger: { trigger: recruit, start: "top bottom", end: "bottom bottom", scrub: true } },
+        ),
+      );
+      gsap.from(all(recruit, "h2"), { yPercent: 30, autoAlpha: 0, duration: 1.1, ease: "power3.out", scrollTrigger: at(recruit, "top 70%") });
+      const chips = recruit.querySelector(".rchips");
+      if (chips)
+        gsap.from(all(chips, "a"), { y: 20, autoAlpha: 0, duration: 0.6, stagger: 0.05, ease: "power3.out", scrollTrigger: at(chips, "top 90%") });
+    }
+
+    // --- Accueil : la structure ---
+    const structure = root.querySelector(".structure");
+    if (structure) {
+      const kanji = structure.querySelector(".kanji-bg");
+      if (kanji)
+        gsap.fromTo(kanji, { yPercent: -10 }, { yPercent: 20, ease: "none", scrollTrigger: { trigger: structure, start: "top bottom", end: "bottom top", scrub: true } });
+      const stats = structure.querySelector(".stats");
+      if (stats) gsap.from(all(stats, ".stat"), { y: 40, autoAlpha: 0, duration: 0.9, stagger: 0.12, ease: "power3.out", scrollTrigger: at(stats, "top 85%") });
+
+      const timeline = structure.querySelector<HTMLElement>("#timeline");
+      if (timeline) {
+        gsap.set("#tlPath", { strokeDasharray: "1 1", strokeDashoffset: 1 });
+        gsap.to("#tlPath", {
+          strokeDashoffset: 0,
+          ease: "none",
+          scrollTrigger: { trigger: timeline, start: "top 80%", end: "bottom 55%", scrub: true },
+        });
+        gsap.from(all(timeline, ".chap"), { y: 50, autoAlpha: 0, duration: 0.9, stagger: 0.18, ease: "power3.out", scrollTrigger: at(timeline, "top 78%") });
+        gsap.from(all(timeline, ".chap .dot"), { scale: 0, duration: 0.7, stagger: 0.18, ease: "back.out(2.2)", scrollTrigger: at(timeline, "top 78%") });
+      }
+
+      const org = structure.querySelector<HTMLElement>("#org");
+      if (org) {
+        const paths = all(org, ".org-svg path");
+        gsap.set(paths, { strokeDasharray: "1 1", strokeDashoffset: 1 });
+        gsap
+          .timeline({ scrollTrigger: at(org, "top 75%") })
+          .from(all(org, ".org-top .node"), { scale: 0.6, autoAlpha: 0, duration: 0.7, ease: "back.out(2)" })
+          .to(paths, { strokeDashoffset: 0, duration: 0.9, stagger: 0.12, ease: "power2.inOut" }, "-=.2")
+          .from(all(org, ".org-col h4"), { y: 20, autoAlpha: 0, duration: 0.5, stagger: 0.1, ease: "power3.out" }, "-=.4")
+          .from(all(org, ".org-col .node"), { y: 30, autoAlpha: 0, duration: 0.6, stagger: 0.08, ease: "power3.out" }, "-=.3");
+      }
+    }
+    refreshSoon();
+  }, root);
+
+  return {
+    revert() {
+      context.revert();
+      restore.forEach((fn) => fn());
+    },
+  };
+}
+
+/* ---------- transition d'encre entre pages ---------- */
+
+/**
+ * Enveloppe `navigate` de React Router : la tache d'encre plein écran entre deux pages (le markup `.veil` est posé une
+ * fois dans le layout, cf. components/layout/InkTransition.tsx). Mouvement réduit : navigation instantanée.
+ */
+export function pageTransition(navigate: (to: string) => void): (to: string) => void {
+  let busy = false;
+  return (to) => {
+    if (busy) return;
+    if (RM) {
+      navigate(to);
+      scrollToTop(true);
+      return;
+    }
+    const veil = document.querySelector<HTMLElement>(".veil");
+    const blot = document.getElementById("veilBlot");
+    const mark = document.getElementById("veilLogo");
+    if (!veil || !blot || !mark) {
+      navigate(to);
+      return;
+    }
+    busy = true;
+    lenis?.stop();
+    gsap
+      .timeline({
+        onComplete: () => {
+          busy = false;
+          gsap.set(veil, { visibility: "hidden" });
+          // Une modale ouverte pendant la transition garde le scroll bloqué.
+          if (locks === 0) lenis?.start();
+        },
+      })
+      .set(veil, { visibility: "visible" })
+      .set(blot, { scale: 0, rotation: -20, autoAlpha: 1 })
+      .set(mark, { autoAlpha: 0, scale: 0.85 })
+      .to(blot, { scale: 6, rotation: 0, duration: 0.7, ease: "power3.in" })
+      .to(mark, { autoAlpha: 1, scale: 1, duration: 0.35, ease: "power2.out" }, "-=.15")
+      .add(() => {
+        navigate(to);
+        scrollToTop(true);
+      })
+      .to(mark, { autoAlpha: 0, duration: 0.3 }, "+=.2")
+      .to(blot, { scale: 9, autoAlpha: 0, duration: 0.7, ease: "power2.out" }, "<");
+  };
+}

@@ -12,7 +12,7 @@ Back-end, API et routes : **inchangés**. Le kit lui-même (prototype, CSS, JS d
 | `img/*` | `frontend/public/img/` (55 WebP + `logo_lines.json`, ≈ 2,5 Mo) |
 | `js/logo-painter.js` | `frontend/src/lib/logoPainter.ts` |
 | `js/fiche-adapter.js` | `frontend/src/lib/fiche.ts` (typé sur l'API réelle plutôt que l'objet `FIELDS`) |
-| `js/motion.js` | `frontend/src/lib/motion.ts` — **partiel, voir plus bas** |
+| `js/motion.js` | `frontend/src/lib/motion.ts` (GSAP, voir « Animations ») |
 | Polices | `index.html` : Anton, Shippori Mincho B1, Zen Kaku Gothic New |
 
 Pages refaites (mêmes données, mêmes hooks, même logique) : accueil, actualités, events, équipes, classement, créateurs,
@@ -28,32 +28,34 @@ joueur est retrouvé dans un annuaire (`/api/teams` + `/api/players?without_team
 tout ce que portait l'ancienne fiche (phrase signature, moment marquant, arrivée, drapeau, coche « certifié », SoloQ + Flex,
 réseaux) et ajoute les champions récents du kit. Aperçu en direct sur la page Compte (même composant).
 
-## En attente de décision : GSAP
+## Animations (GSAP)
 
-La couche d'animation du kit (hero en profondeur au scroll, logo tracé au pinceau animé, tache d'encre entre deux pages,
-carpe → dragon, compteurs, apparitions au scroll) demande la dépendance **`gsap`** (`npm i gsap@3.12.5`). Le CLAUDE.md
-impose une confirmation explicite pour toute nouvelle dépendance : **elle n'a pas été installée**. Lenis, lui, était déjà
-dans `package.json`.
+`gsap@3.12.5` a été ajouté le 2026-10-02 sur validation d'Erwann (Lenis était déjà une dépendance). Tout est dans **un seul
+fichier**, `src/lib/motion.ts`, que seuls les hooks et quelques composants appellent (aucune page n'importe GSAP) :
 
-En attendant, le site est complet et utilisable en version « statique » : défilement lissé (Lenis), en-tête qui se masque,
-fiche joueur, gong (CSS + WebAudio), thème sombre. Tout est isolé dans **un seul fichier**, `src/lib/motion.ts`, dont l'API
-est celle du kit (`initMotion`, `animateHero`, `animatePage`, `animateContent`, `pageTransition`, `onScrollY`,
-`lockScroll`). Les pages appellent déjà ces fonctions (`usePageMotion`, `Hero.tsx`) ; elles sont des no-op aujourd'hui.
+| Fonction | Rôle | Appelée par |
+|---|---|---|
+| `initMotion()` | Lenis branché sur le ticker GSAP + ScrollTrigger, classes `.has-motion` / `.low` sur `<html>` | `AppProviders` |
+| `animateHero(main, {logo})` | Hero de l'accueil : couches, logo tracé au pinceau, titre, profondeur au scroll et sous la souris | `Hero.tsx` |
+| `animatePage(main)` | Hero des pages intérieures (entrée, parallaxe `data-speed`), carpe → dragon du Classement | `usePageMotion` |
+| `animateContent(main)` | Apparitions au scroll (grilles, podiums, barres, compteurs), bande de recrutement, chiffres, frise, organigramme — **relancé quand les données arrivent** | `usePageMotion`, `useContentMotion` |
+| `pageTransition(navigate)` | Tache d'encre entre deux pages ; `InkTransition.tsx` y route tous les liens internes (clic en phase de capture), sans modifier les `<Link>` | `SiteLayout` |
 
-Pour brancher GSAP une fois validé : `npm i gsap@3.12.5`, porter `le-cercle-da-kit/js/motion.js` dans `motion.ts`
-(séparer `animateHero` du `common()` du kit : le contenu est relancé quand les données arrivent, cf.
-`hooks/usePageMotion.ts`), passer `ANIMATIONS_READY` à `true` (ajoute `.has-motion` sur `<html>`, qui active la hauteur de
-190 vh du hero, le masquage du soulignement avant tracé…), ajouter le `<div class="veil">` et l'interception des liens
-pour la tache d'encre. Les sélecteurs que le kit attend (`.reveal`, `.count`, `.podium`, `[data-depth]`, `[data-speed]`,
-`#koiRise`, `#tlPath`…) sont déjà dans le DOM.
+Garde-fous du kit repris : `prefers-reduced-motion` coupe tout (logo net, navigation instantanée, scroll natif) ; petite machine
+ou écran tactile = scroll natif et pas de parallaxe souris ; sans `.has-motion` le CSS reste lisible (hero de 100 vh au lieu de
+190, soulignements visibles). Laissés sans tache d'encre : liens externes, ancres, changements de `?joueur=`, administration,
+liens d'un menu déroulant. Écarts : la frise/l'organigramme/les chiffres de l'accueil et les compteurs sont animés par
+`animateContent` (le kit les mettait dans `animateHero`, trop tôt pour des données chargées plus tard) ; les compteurs
+remettent le texte final au démontage (le texte appartient à React) ; `clearProps` est posé sur les apparitions pour que
+les survols CSS (cartes qui se soulèvent) reprennent la main.
 
 ## Écarts au kit et décisions (à valider avec Aton / le client)
 
 - **Rouge en thème sombre** : `#d9534c` au lieu de `#b3372b` pour les textes (le rouge du kit n'atteint que 3,1:1 sur
   `#111`). Les images d'encre restent rouges (filtre `.ink`). Un seul endroit : `theme.css`.
-- **Statut d'équipe** (Active / En formation / Recrute) : aucun champ en base ; **déduit de la composition**
-  (5 postes tenus = active, 3-4 = en formation, ≤ 2 = recrute) dans `lib/teamStatus.ts`. Un champ `teams.status`
-  facultatif le remplacerait. Même chose pour la couleur d'équipe : elle existe déjà (`teams.color`).
+- **Statut d'équipe** : la pastille des bannières (« Active », « En formation »…) est le champ **`division`** de l'équipe,
+  saisi en administration (décision du 2026-10-02) ; les filtres de la page Équipes en sont les valeurs distinctes. Une équipe
+  sans division n'a pas de pastille. Aucun champ ajouté. La couleur d'équipe existe déjà (`teams.color`).
 - **« À la une » remplace** l'ancien carrousel du Hero (direct Twitch, événements, actualités) : mêmes sources de
   données, présentation en ticker + onglets.
 - **Partenaires sur l'accueil** : absents du prototype ; conservés sous forme d'une bande de logos (la section disparaît
@@ -69,6 +71,12 @@ pour la tache d'encre. Les sélecteurs que le kit attend (`.reveal`, `.count`, `
 
 ## Recette (checklist du kit) — état
 
-Non vérifié ici : Lighthouse (performance ≥ 85, accessibilité ≥ 90), 60 i/s sur portable standard — à mesurer une fois GSAP
-branché. Vérifié visuellement (Chrome, données simulées) : clair/sombre, desktop/mobile 390 px, pas de défilement
+Non vérifié ici : Lighthouse (performance ≥ 85, accessibilité ≥ 90), 60 i/s sur portable standard — à mesurer sur une vraie machine. Vérifié visuellement (Chrome, données simulées) : clair/sombre, desktop/mobile 390 px, pas de défilement
 horizontal, fiche ouverte depuis `?joueur=`, aperçu de fiche du Compte. Reste à confirmer sur le vrai back-end.
+
+## Photos de joueurs en couleur
+
+La branche `fix/photos-joueurs-en-couleur` (photo Discord par défaut, pseudo / pays / arrivée modifiables depuis le Compte, rôle de
+jeu en pastilles, photos en couleur) a été fusionnée le 2026-10-02. Sur la page Compte, ses ajouts ont été repris dans la version
+DA : `MyProfileForm` dans « Mon profil joueur », rôle en pastilles `.chip`. La fiche joueur DA affiche la photo effective
+(`avatar_url`) en couleur.
