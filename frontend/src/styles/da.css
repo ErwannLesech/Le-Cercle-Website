@@ -110,12 +110,13 @@ html.lenis,html.lenis body{height:auto}
 .gong .ring{position:absolute;left:50%;top:54%;width:62%;aspect-ratio:1;border:2px solid #111;border-radius:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none}
 .gong .hint{position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mid);white-space:nowrap}
 /* hero */
-/* [ADAPT] la hauteur de 150vh et le stage collant servent la profondeur au scroll : seulement avec l'animation active */
+/* [ADAPT] le kit allongeait le hero (150vh) et collait le décor : pendant ce temps le scroll ne faisait rien bouger, puis la
+   page repartait d'un coup. Le hero défile désormais dès le premier coup de molette ; la profondeur vient du parallaxe seul. */
 .hero{position:relative;margin-top:-74px}
 .hero-stage{position:relative;height:100vh;min-height:620px;overflow:hidden}
-.has-motion .hero{height:150vh}
-.has-motion .hero-stage{position:sticky;top:0}
 .hero .sun{right:13%;top:10%}
+/* Hero hors de l'écran (classe posée par animateHero) : les animations CSS en boucle sont suspendues */
+.hero.is-off .mist,.hero.is-off .cranes,.hero.is-off .cranes .flock,.hero.is-off .crane img,.hero.is-off .scroll-hint svg,.hero.is-off .scroll-hint span{animation-play-state:paused}
 .serpent{position:absolute;right:-3%;bottom:10%;width:min(44vw,640px);will-change:transform}
 .serpent svg{display:block;width:100%;height:auto;overflow:visible}
 .hero-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:40px var(--gut) 16vh;text-align:center;z-index:3;will-change:transform,opacity}
