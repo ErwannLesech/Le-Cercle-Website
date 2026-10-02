@@ -44,7 +44,9 @@ async def save_upload(file: UploadFile) -> str:
 
     content = await file.read()
     if len(content) > MAX_UPLOAD_BYTES:
-        raise UploadTooLarge(f"Fichier trop volumineux (max {MAX_UPLOAD_BYTES // (1024 * 1024)} Mo)")
+        raise UploadTooLarge(
+            f"Fichier trop volumineux (max {MAX_UPLOAD_BYTES // (1024 * 1024)} Mo)"
+        )
 
     name = f"{uuid4().hex}{extension}"
     (UPLOADS_DIR / name).write_bytes(content)

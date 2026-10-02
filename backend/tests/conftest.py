@@ -71,14 +71,20 @@ def client(isolated_db_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[Te
 
 
 def sign_in(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch, discord_id: str, name: str
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    discord_id: str,
+    name: str,
+    avatar_url: str | None = None,
 ) -> None:
     """
     Ouvre une session en simulant le parcours Discord : un premier Discord inconnu
     passe par la confirmation d'inscription (`pending=1`), comme un vrai navigateur.
     """
     monkeypatch.setattr(
-        discord, "fetch_profile", lambda code: discord.DiscordProfile(discord_id, name)
+        discord,
+        "fetch_profile",
+        lambda code: discord.DiscordProfile(discord_id, name, avatar_url=avatar_url),
     )
     start = client.get("/api/auth/discord/login")
     nonce = parse_qs(urlparse(start.headers["location"]).query)["state"][0]

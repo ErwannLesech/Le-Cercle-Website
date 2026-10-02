@@ -902,3 +902,7 @@ li:first-child > .team-rank .team-rank-n{color:var(--gold)}
   .login-page{padding-block:24px 56px}
 }
 @media (prefers-reduced-motion:reduce){.al-ticker a,.live-dot,.live-chip i,.skeleton .thumb,.skeleton .ph,.bn.skeleton,.skeleton-block,.sk-line{animation:none}}
+
+/* Compte : étiquette du rôle de jeu et profil (pseudo, pays, arrivée) réglé par le joueur. */
+.acc-label{font-weight:700;font-size:14px}
+.acc-roles{margin:4px 0 0}

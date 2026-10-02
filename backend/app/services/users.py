@@ -98,7 +98,9 @@ def sign_in(
         },
     ).fetchone()
     if invited:  # invitation consommée : `users.is_admin` prend le relais
-        conn.execute("UPDATE players SET admin_invited = false WHERE discord_id = %s", (discord_id,))
+        conn.execute(
+            "UPDATE players SET admin_invited = false WHERE discord_id = %s", (discord_id,)
+        )
     conn.commit()
     return _with_player_roles(conn, row)
 

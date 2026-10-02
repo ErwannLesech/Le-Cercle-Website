@@ -398,9 +398,7 @@ def _refresh_matches(
         ]
         riot_accounts.save_match(conn, match, participants)
     champions, streak, last_match_at = _recent_form(
-        riot_accounts.matches(
-            conn, account["id"], limit=scope.match_count, queue_id=SOLO_QUEUE_ID
-        )
+        riot_accounts.matches(conn, account["id"], limit=scope.match_count, queue_id=SOLO_QUEUE_ID)
     )
     riot_accounts.save_recent_form(
         conn, account["id"], champions=champions, streak=streak, last_match_at=last_match_at

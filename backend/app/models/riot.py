@@ -322,9 +322,7 @@ def _public_fields(row: dict[str, Any]) -> dict[str, Any]:
         "win_rate": winrate(wins, losses),
         "streak": row["streak"],
         "emblem_url": riot_assets.rank_emblem_url(row["tier"]),
-        "recent_champions": [
-            ChampionPlayed.from_entry(entry) for entry in row["recent_champions"]
-        ],
+        "recent_champions": [ChampionPlayed.from_entry(entry) for entry in row["recent_champions"]],
         "top_champions": [ChampionMastery.from_entry(entry) for entry in row["top_champions"]],
         "is_in_game": row["is_in_game"],
         "live": LiveGame.from_row(row),

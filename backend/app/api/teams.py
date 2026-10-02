@@ -28,6 +28,7 @@ from app.models.player import (
     PlayerIn,
     PlayerOut,
     PlayerPositionIn,
+    PlayerProfileIn,
     PlayerStoryIn,
     TeamAdmin,
     TeamIn,
@@ -50,6 +51,7 @@ PLAYER_STORY_AUDIT_FIELDS = (
     "quote", "quote_en", "signature_champions", "highlight", "highlight_en", "arrival",
     "arrival_en", "socials",
 )  # fmt: skip
+PLAYER_PROFILE_AUDIT_FIELDS = ("handle", "country", "joined_on")
 PLAYER_AUDIT_FIELDS = (
     "handle", "discord_id", "team_name", "position", "is_substitute", "avatar_url", "country",
     "description", "description_en", *PLAYER_STORY_AUDIT_FIELDS, "joined_on", "sort_order",
@@ -199,6 +201,31 @@ def update_my_story(data: PlayerStoryIn, user: CurrentUser, conn: Conn) -> Playe
         entity_id=player["id"],
         entity_label=player["handle"],
         changes=audit.diff(player, updated, PLAYER_STORY_AUDIT_FIELDS),
+        role="player",
+    )
+    return _my_player_out(conn, player["id"])
+
+
+@public_router.put("/players/me/profile")
+def update_my_profile(data: PlayerProfileIn, user: CurrentUser, conn: Conn) -> PlayerOut:
+    """
+    Pseudo, pays et date d'arrivée au Cercle, réglés par la personne connectée depuis sa page
+    Compte (retrouvée par `discord_id`). Décision développeur du 2026-09-30, à valider avec le
+    client : équipe, poste de staff, visibilité et certification restent à l'administration.
+    """
+    me = _require_login(user)
+    player = teams.get_player_by_discord(conn, me["discord_id"])
+    if player is None:
+        raise _player_not_found()
+    updated = teams.update_player_profile(conn, player["id"], data)
+    audit.record(
+        conn,
+        me,
+        "update",
+        "player",
+        entity_id=player["id"],
+        entity_label=player["handle"],
+        changes=audit.diff(player, updated, PLAYER_PROFILE_AUDIT_FIELDS),
         role="player",
     )
     return _my_player_out(conn, player["id"])

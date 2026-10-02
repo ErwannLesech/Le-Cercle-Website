@@ -3,6 +3,7 @@ import { Link, Navigate } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { inputClass } from "@/components/admin/Field";
+import { MyProfileForm } from "@/components/account/MyProfileForm";
 import { MyStoryForm } from "@/components/account/MyStoryForm";
 import { PageHero } from "@/components/da/PageHero";
 import { AccountScene } from "@/components/da/scenes";
@@ -79,20 +80,23 @@ export function Account() {
   );
 }
 
-/** Le rôle de jeu (top, jungle…) : une fiche créée par le bot ou le site n'en a pas, on le déclare ici. */
+/**
+ * Le rôle de jeu (top, jungle…) : une fiche créée par le bot ou le site n'en a pas, on le déclare ici, d'un clic sur une
+ * pastille (enregistré dès le choix, sans texte d'aide — décision du 2026-09-30). Un poste de staff posé par
+ * l'administration (coach, manager, analyste) n'est pas modifiable.
+ */
 function RoleField({ player, onSaved }: { player: Player; onSaved: (player: Player) => void }) {
   const { t } = useI18n();
   const { notify } = useToast();
   const [saving, setSaving] = useState(false);
   const text = t.accountPage.role;
   const locked = ["coach", "manager", "analyst"].includes(player.position);
-  const current = (SELF_POSITIONS as readonly string[]).includes(player.position) ? player.position : "";
 
-  const choose = async (value: string) => {
-    if (!value) return;
+  const choose = async (value: (typeof SELF_POSITIONS)[number]) => {
+    if (value === player.position) return;
     setSaving(true);
     try {
-      onSaved(await updateMyPosition(value as (typeof SELF_POSITIONS)[number]));
+      onSaved(await updateMyPosition(value));
       notify(text.saved);
     } catch {
       notify(text.failed, "error");
@@ -103,37 +107,31 @@ function RoleField({ player, onSaved }: { player: Player; onSaved: (player: Play
 
   return (
     <div className="acc-field">
-      <label htmlFor="my-role">{text.label}</label>
+      <span id="my-role" className="acc-label">
+        {text.label}
+      </span>
       {locked ? (
         <p className="acc-locked">
           {positionLabel(player.position, t.teams.positions)}
           <span>{text.locked}</span>
         </p>
       ) : (
-        <>
-          <select
-            id="my-role"
-            value={current}
-            disabled={saving}
-            onChange={(event) => void choose(event.target.value)}
-            className={cn(inputClass, "h-11")}
-            aria-describedby="my-role-hint"
-          >
-            {!current && (
-              <option value="" disabled>
-                {text.unset}
-              </option>
-            )}
-            {SELF_POSITIONS.map((position) => (
-              <option key={position} value={position}>
-                {positionLabel(position, t.teams.positions)}
-              </option>
-            ))}
-          </select>
-          <p id="my-role-hint" className="hint">
-            {text.hint}
-          </p>
-        </>
+        <div role="radiogroup" aria-labelledby="my-role" className="filters acc-roles">
+          {SELF_POSITIONS.map((position) => (
+            <button
+              key={position}
+              type="button"
+              role="radio"
+              className="chip"
+              aria-checked={player.position === position}
+              aria-pressed={player.position === position}
+              disabled={saving}
+              onClick={() => void choose(position)}
+            >
+              {positionLabel(position, t.teams.positions)}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -313,6 +311,7 @@ function AccountBody() {
                   <Flag country={player.country} className="h-4 w-auto rounded-[2px]" />
                   <small>{player.team_name ? identity : t.accountPage.noTeam}</small>
                 </div>
+                <MyProfileForm player={player} onSaved={setPlayer} />
                 <RoleField player={player} onSaved={setPlayer} />
               </fieldset>
 

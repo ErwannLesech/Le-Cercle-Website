@@ -67,7 +67,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
     riot_sync: asyncio.Task[None] | None = None
     riot_live_sync: asyncio.Task[None] | None = None
-    if (settings.riot_sync_enabled or settings.riot_live_sync_enabled) and not riot_api.is_configured():
+    if (
+        settings.riot_sync_enabled or settings.riot_live_sync_enabled
+    ) and not riot_api.is_configured():
         logger.warning(
             "RIOT_SYNC_ENABLED/RIOT_LIVE_SYNC_ENABLED actif(s) mais RIOT_API_KEY est vide : "
             "le classement ne sera pas synchronisé."

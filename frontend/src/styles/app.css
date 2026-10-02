@@ -493,7 +493,7 @@
   position: relative;
   display: block;
 }
-/* Traitement « encre » : noir et blanc au repos, couleur au survol. */
+/* Photo en couleur au repos comme dans la fiche ; le survol ajoute un effet de relief. */
 .player-disc {
   display: grid;
   aspect-ratio: 1;
@@ -504,9 +504,8 @@
   border-radius: 999px;
   background: var(--secondary);
   font-size: 0.95rem;
-  filter: grayscale(1) contrast(1.05);
   transition:
-    filter 0.3s var(--ease-ink),
+    box-shadow 0.3s var(--ease-ink),
     border-color 0.3s var(--ease-ink),
     transform 0.3s var(--ease-ink);
 }
@@ -536,8 +535,8 @@
 .player-medallion:hover .player-disc,
 .player-medallion:focus-visible .player-disc {
   border-color: var(--primary);
-  filter: none;
-  transform: translateY(-2px);
+  box-shadow: 0 6px 16px -6px var(--primary);
+  transform: translateY(-2px) scale(1.04);
 }
 .player-rank {
   position: absolute;

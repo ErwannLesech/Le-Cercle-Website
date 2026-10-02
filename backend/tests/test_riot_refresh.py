@@ -115,7 +115,9 @@ class FakeRiot:
         monkeypatch.setattr(riot_api, "account_by_puuid", self.account_by_puuid)
         monkeypatch.setattr(riot_api, "summoner", self.summoner)
         monkeypatch.setattr(
-            riot_api, "top_masteries", lambda puuid, **_: [{"championId": 64, "championPoints": 1000}]
+            riot_api,
+            "top_masteries",
+            lambda puuid, **_: [{"championId": 64, "championPoints": 1000}],
         )
         # Data Dragon : pas de réseau pendant les tests.
         monkeypatch.setattr(riot_assets, "refresh", lambda **_: riot_assets.FALLBACK_VERSION)

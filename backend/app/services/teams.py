@@ -18,7 +18,14 @@ import psycopg
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
-from app.models.player import PLAYER_POSITIONS, MilestoneIn, PlayerIn, PlayerStoryIn, TeamIn
+from app.models.player import (
+    PLAYER_POSITIONS,
+    MilestoneIn,
+    PlayerIn,
+    PlayerProfileIn,
+    PlayerStoryIn,
+    TeamIn,
+)
 from app.services.posts import candidate_slug, slugify
 
 MAX_SLUG_ATTEMPTS = 20
@@ -37,9 +44,10 @@ SELECT_PLAYER = """
            p.country, p.description, p.description_en, p.quote, p.quote_en,
            p.signature_champions, p.highlight, p.highlight_en, p.arrival, p.arrival_en,
            p.socials, p.joined_on, p.sort_order, p.is_visible, p.is_global_staff, p.is_approved, p.created_at,
-           t.name AS team_name
+           t.name AS team_name, u.avatar_url AS discord_avatar_url
     FROM players p
     LEFT JOIN teams t ON t.id = p.team_id
+    LEFT JOIN users u ON u.discord_id = p.discord_id
 """
 PLAYER_ORDER = """
     ORDER BY p.sort_order, p.is_substitute,
@@ -230,9 +238,7 @@ def get_player(conn: psycopg.Connection, player_id: UUID) -> dict[str, Any] | No
 
 def get_player_by_handle(conn: psycopg.Connection, handle: str) -> dict[str, Any] | None:
     """Recherche par pseudo, sans tenir compte de la casse (script en ligne de commande)."""
-    return conn.execute(
-        f"{SELECT_PLAYER} WHERE lower(p.handle) = lower(%s)", (handle,)
-    ).fetchone()
+    return conn.execute(f"{SELECT_PLAYER} WHERE lower(p.handle) = lower(%s)", (handle,)).fetchone()
 
 
 def get_player_by_discord(conn: psycopg.Connection, discord_id: str) -> dict[str, Any] | None:
@@ -260,7 +266,8 @@ def get_or_create_player_by_discord(
     if existing is not None:
         return existing, False
     player = create_player(
-        conn, PlayerIn(handle=default_handle, discord_id=discord_id, team_id=None, is_global_staff=False)
+        conn,
+        PlayerIn(handle=default_handle, discord_id=discord_id, team_id=None, is_global_staff=False),
     )
     return player, True
 
@@ -357,6 +364,24 @@ def update_player_position(conn: psycopg.Connection, player_id: UUID, position: 
         (position, player_id),
     )
     conn.commit()
+
+
+def update_player_profile(
+    conn: psycopg.Connection, player_id: UUID, data: PlayerProfileIn
+) -> dict[str, Any] | None:
+    """Pseudo, pays et date d'arrivée seuls (page Compte, par le joueur lui-même)."""
+    row = conn.execute(
+        """
+        UPDATE players
+        SET handle = %(handle)s, country = %(country)s, joined_on = %(joined_on)s,
+            updated_at = now()
+        WHERE id = %(id)s
+        RETURNING id
+        """,
+        {**data.model_dump(), "id": player_id},
+    ).fetchone()
+    conn.commit()
+    return get_player(conn, row["id"]) if row else None
 
 
 def delete_player(conn: psycopg.Connection, player_id: UUID) -> bool:

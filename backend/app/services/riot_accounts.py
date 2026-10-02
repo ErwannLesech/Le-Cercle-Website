@@ -27,7 +27,8 @@ SELECT_ACCOUNT = """
            a.live_started_at, a.live_checked_at, a.identity_refreshed_at, a.matches_refreshed_at,
            a.last_match_at, a.refreshed_at, a.refresh_error, a.created_at,
            p.handle AS player_handle, p.position AS player_position,
-           p.avatar_url AS player_avatar_url, p.is_approved AS player_is_approved,
+           COALESCE(p.avatar_url, (SELECT u.avatar_url FROM users u WHERE u.discord_id = p.discord_id))
+                 AS player_avatar_url, p.is_approved AS player_is_approved,
            p.team_id, t.slug AS team_slug, t.name AS team_name,
            t.color AS team_color
     FROM riot_accounts a
@@ -228,7 +229,11 @@ def matches(
 
 
 def matches_for_accounts(
-    conn: psycopg.Connection, account_ids: list[UUID], *, limit: int = 5, queue_id: int | None = None
+    conn: psycopg.Connection,
+    account_ids: list[UUID],
+    *,
+    limit: int = 5,
+    queue_id: int | None = None,
 ) -> dict[UUID, list[dict[str, Any]]]:
     """
     Dernières parties de plusieurs comptes d'un coup (classement : une requête, pas
@@ -305,7 +310,8 @@ def live_games(conn: psycopg.Connection) -> list[dict[str, Any]]:
         SELECT a.id AS account_id, a.display_name, a.game_name, a.tag_line, a.platform,
                a.profile_icon_id, a.tier, a.division, a.league_points, a.player_id,
                p.handle AS player_handle, p.position AS player_position,
-               p.avatar_url AS player_avatar_url, p.is_approved AS player_is_approved,
+               COALESCE(p.avatar_url, (SELECT u.avatar_url FROM users u WHERE u.discord_id = p.discord_id))
+                 AS player_avatar_url, p.is_approved AS player_is_approved,
                t.id AS team_id, t.slug AS team_slug,
                t.name AS team_name, t.color AS team_color,
                g.game_id, g.queue_id, g.started_at, g.bans, g.participants, g.checked_at
@@ -352,7 +358,9 @@ def _attach_participant_identities(conn: psycopg.Connection, rows: list[dict[str
             detail = by_id.get(participant.get("account_id"))
             if not detail:
                 continue
-            participant["display_name"] = detail["player_handle"] or detail["display_name"] or detail["game_name"]
+            participant["display_name"] = (
+                detail["player_handle"] or detail["display_name"] or detail["game_name"]
+            )
             participant["player_position"] = detail["player_position"]
 
 
@@ -516,7 +524,9 @@ def save_identity(
     )
 
 
-def save_top_champions(conn: psycopg.Connection, account_id: UUID, champions: list[dict[str, Any]]) -> None:
+def save_top_champions(
+    conn: psycopg.Connection, account_id: UUID, champions: list[dict[str, Any]]
+) -> None:
     """Champions les plus maîtrisés du compte : [{ "id", "points" }, …], du plus au moins maîtrisé."""
     conn.execute(
         "UPDATE riot_accounts SET top_champions = %s WHERE id = %s",
