@@ -4,8 +4,9 @@ import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Plus, Trash2, Wand2 } from
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
+import { IMAGE_SPECS } from "@/lib/imageSpecs";
 import { StageEditor, type StageForm } from "@/components/admin/StageEditor";
-import { EventCard } from "@/components/events/EventCards";
+import { EventNCard } from "@/components/events/EventCards";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { Button } from "@/components/ui/button";
@@ -620,7 +621,7 @@ export function AdminEventEditor() {
               <h2 className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Aperçu sur le site</h2>
               <p className="mb-3 text-xs text-muted-foreground">Se met à jour au fil de la saisie.</p>
               <div className="max-w-sm">
-                <EventCard event={previewOf(form)} />
+                <EventNCard event={previewOf(form)} />
               </div>
             </div>
           </div>
@@ -688,6 +689,7 @@ export function AdminEventEditor() {
               onChange={(value) => update("cover_url", value)}
               error={errors.cover_url}
               previewAlt="Aperçu de la couverture"
+              spec={IMAGE_SPECS.eventCover}
             />
 
             <Field
@@ -898,6 +900,7 @@ export function AdminEventEditor() {
                     clearError("images");
                   }}
                   previewAlt={`Aperçu du visuel ${index + 1}`}
+                  spec={IMAGE_SPECS.eventImage}
                   previewClassName="max-h-56 w-auto max-w-full object-contain"
                 />
                 <Field id={`caption-${index}`} label="Légende" hint="Facultatif — lue aussi par les lecteurs d’écran.">

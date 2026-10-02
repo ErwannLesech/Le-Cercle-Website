@@ -1,8 +1,6 @@
 import { useState, type ComponentType } from "react";
 import { FaDiscord, FaInstagram, FaTiktok, FaTwitch, FaXTwitter, FaYoutube } from "react-icons/fa6";
 import { ArrowUpRight, Globe } from "lucide-react";
-import { Enso, InkWash } from "@/components/ink/Ink";
-import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
 import {
   localizedCreator,
@@ -82,7 +80,7 @@ function CreatorMeta({ creator }: { creator: Creator }) {
   const { locale } = useI18n();
   const parts = [localizedCreator(creator, locale).role, creator.game].filter(Boolean);
   if (parts.length === 0) return null;
-  return <p className="text-[10px] font-semibold uppercase tracking-[.08em] text-muted-foreground">{parts.join(" · ")}</p>;
+  return <small className="ccard-meta">{parts.join(" · ")}</small>;
 }
 
 function TwitchLink({ creator, className }: { creator: Creator; className?: string }) {
@@ -134,31 +132,40 @@ export function SocialLinks({ creator }: { creator: Creator }) {
   );
 }
 
-/** Fiche du roster. `compact` (accueil) : sans présentation ni réseaux. */
-export function CreatorCard({ creator, compact = false }: { creator: Creator; compact?: boolean }) {
+/** Fiche du roster (kit : `.ccard`) : visuel, pseudo, spécialité, présentation, puis la chaîne Twitch et les autres réseaux. */
+export function CreatorCard({ creator }: { creator: Creator }) {
   const { locale } = useI18n();
   const { description } = localizedCreator(creator, locale);
+  const [failed, setFailed] = useState<string | null>(null);
+  const photo = creator.avatar_url && failed !== creator.avatar_url ? creator.avatar_url : null;
   return (
-    <article
-      className={cn(
-        "flex flex-col border bg-surface p-5 transition-colors hover:border-foreground",
-        creator.is_live ? "border-primary/60" : "border-border",
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <CreatorAvatar creator={creator} className="size-16 text-xl" />
-        {creator.is_live && <LiveBadge />}
+    <article className={cn("ccard", creator.is_live && "is-live")}>
+      <div className="ph">
+        {photo ? (
+          <img
+            className="photo"
+            src={photo}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(creator.avatar_url)}
+          />
+        ) : (
+          <>
+            <img className="blot ink" src="/img/blot_soft.webp" alt="" loading="lazy" />
+            <span aria-hidden="true">{creator.handle.slice(0, 2).toUpperCase()}</span>
+          </>
+        )}
+        {creator.is_live && <LiveBadge className="ccard-live" />}
       </div>
-      <h3 className={cn("font-display text-3xl leading-tight", compact ? "mt-8" : "mt-6")}>{creator.handle}</h3>
-      <div className="mt-1.5">
+      <div className="t">
+        <b>{creator.handle}</b>
         <CreatorMeta creator={creator} />
-      </div>
-      {!compact && description && (
-        <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-muted-foreground">{description}</p>
-      )}
-      <div className="mt-auto flex min-h-9 items-center justify-between gap-3 pt-5 box-content">
-        <TwitchLink creator={creator} />
-        {!compact && <SocialLinks creator={creator} />}
+        {description && <p className="ccard-desc">{description}</p>}
+        <div className="ccard-links">
+          <TwitchLink creator={creator} />
+          <SocialLinks creator={creator} />
+        </div>
       </div>
     </article>
   );
@@ -168,32 +175,24 @@ export function CreatorCard({ creator, compact = false }: { creator: Creator; co
 export function LiveCard({ creator }: { creator: Creator }) {
   const { t } = useI18n();
   return (
-    <article className="relative overflow-hidden border border-primary/60 bg-surface">
-      <InkWash />
-      <Enso className="pointer-events-none absolute -right-12 top-1/2 size-64 -translate-y-1/2 text-primary/10" />
-      <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
-        <CreatorAvatar creator={creator} className="size-20 text-2xl sm:size-24 sm:text-3xl" />
-        <div className="min-w-0 flex-1">
-          {/* Pas de badge ici : le titre « En direct » de la section le porte déjà. */}
-          <h3 className="truncate font-display text-4xl leading-none sm:text-5xl">{creator.handle}</h3>
-          <div className="mt-2">
-            <CreatorMeta creator={creator} />
-          </div>
-        </div>
-        {/* `!` : la règle globale `a { color: inherit }` (theme.css) l'emporte sinon sur le texte du bouton. */}
-        <Button asChild size="lg" className="text-primary-foreground!">
-          <a
-            href={twitchUrl(creator.twitch_login)}
-            target="_blank"
-            rel="noopener"
-            aria-label={`${t.creators.watchChannel.replace("%s", creator.handle)} — ${t.external}`}
-          >
-            <FaTwitch />
-            {t.creators.watch}
-            <ArrowUpRight />
-          </a>
-        </Button>
+    <article className="live-feature">
+      <CreatorAvatar creator={creator} className="size-20 text-2xl sm:size-24 sm:text-3xl" />
+      <div className="min-w-0 flex-1">
+        {/* Pas de badge ici : le titre « En direct » de la section le porte déjà. */}
+        <h3>{creator.handle}</h3>
+        <CreatorMeta creator={creator} />
       </div>
+      <a
+        className="btn btn-ink"
+        href={twitchUrl(creator.twitch_login)}
+        target="_blank"
+        rel="noopener"
+        aria-label={`${t.creators.watchChannel.replace("%s", creator.handle)} — ${t.external}`}
+      >
+        <FaTwitch />
+        {t.creators.watch}
+        <ArrowUpRight className="size-4" />
+      </a>
     </article>
   );
 }

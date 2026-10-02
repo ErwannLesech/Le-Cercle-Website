@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Enso } from "@/components/ink/Ink";
+import { inkThumb } from "@/lib/inkThumb";
 import { LiveBadge } from "@/components/creators/CreatorCards";
 import { useI18n } from "@/contexts/AppProviders";
 import { type EventSummary } from "@/data/events";
 import { countdownParts, formatEventDuration, formatEventWhen } from "@/lib/format";
+import { MEDIA_SIZES, mediaSrcSet } from "@/lib/mediaSrcSet";
 import { cn } from "@/lib/utils";
 
 /** Statut de l'événement : « En cours » (pastille rouge qui bat), « À venir », « Terminé » ou « Annulé ». */
@@ -56,35 +57,63 @@ export function EventWhen({ event, className }: { event: Pick<EventSummary, "sta
 }
 
 /**
- * Visuel d'un événement : sa couverture si elle existe et charge, sinon un aplat « encre » avec le cercle
- * de la marque en filigrane (comme les actualités sans image).
+ * Visuel d'un événement : sa couverture si elle existe et charge, sinon une vignette d'encre du kit (comme les
+ * actualités sans image). `fit` : la vignette d'encre est un dessin sur fond transparent, posé sur un aplat clair.
  */
 export function EventCover({
   event,
   index = 0,
   className,
+  sizes = MEDIA_SIZES.card,
 }: {
   event: Pick<EventSummary, "cover_url">;
   index?: number;
   className?: string;
+  /** Part de l'écran prise par l'image (attribut `sizes`), pour que le navigateur choisisse la bonne déclinaison. */
+  sizes?: string;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   const showImage = event.cover_url && failed !== event.cover_url;
   return (
-    <div className={cn("relative overflow-hidden border border-border", className)}>
+    <div className={cn("relative overflow-hidden border border-border bg-[var(--color-bg-2)]", className)}>
       {showImage ? (
         <img
           src={event.cover_url ?? undefined}
+          srcSet={mediaSrcSet(event.cover_url)}
+          sizes={sizes}
           alt=""
           loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(event.cover_url)}
           className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
       ) : (
-        <div className={`news-visual news-visual-${(index % 3) + 1} relative size-full`}>
-          <Enso className="absolute left-1/2 top-1/2 size-1/3 -translate-x-1/2 -translate-y-1/2 text-primary/15" />
-        </div>
+        <img className="ink size-full object-cover" src={inkThumb(index + 3)} alt="" loading="lazy" />
+      )}
+    </div>
+  );
+}
+
+/** Vignette d'une carte `.ncard` : couverture, sinon vignette d'encre. */
+export function EventThumb({ event, index = 0 }: { event: Pick<EventSummary, "cover_url">; index?: number }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const showImage = event.cover_url && failed !== event.cover_url;
+  return (
+    <div className="thumb">
+      {showImage ? (
+        <img
+          src={event.cover_url ?? undefined}
+          srcSet={mediaSrcSet(event.cover_url)}
+          sizes={MEDIA_SIZES.card}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(event.cover_url)}
+        />
+      ) : (
+        <img className="ink" src={inkThumb(index + 3)} alt="" loading="lazy" />
       )}
     </div>
   );

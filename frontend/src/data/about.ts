@@ -24,6 +24,8 @@ export type Chapter = {
   when?: string;
   title: Bilingual;
   text: Bilingual;
+  /** Chapitre encore ouvert (« La suite s'écrit avec toi ») : pastille en pointillés rouges dans la frise. */
+  open?: boolean;
 };
 
 export const HISTORY: Chapter[] = [
@@ -54,6 +56,7 @@ export const HISTORY: Chapter[] = [
       fr: "Le Cercle recrute, structure et invente. Ce chapitre-là n'est pas écrit : il attend ceux qui voudront le tracer.",
       en: "Le Cercle is recruiting, structuring and inventing. This chapter is not written yet: it waits for those who want to draw it.",
     },
+    open: true,
   },
 ];
 
@@ -122,5 +125,32 @@ export const HOME_COPY = {
   },
   ladder: {
     inGame: { fr: "en partie", en: "in game" },
+    teamPodium: { fr: "Podium des équipes", en: "Team podium" },
+    playerPodium: { fr: "Podium des joueurs", en: "Player podium" },
+    cumulated: { fr: "LP cumulés", en: "total LP" },
+  },
+  spotlight2: {
+    all: { fr: "Tout voir", en: "See all" },
+    news: { fr: "Actualité", en: "News" },
+    event: { fr: "Event", en: "Event" },
+    live: { fr: "En direct", en: "Live" },
+    allNews: { fr: "Toutes les actualités →", en: "All the news →" },
+    allEvents: { fr: "Tous les events →", en: "All events →" },
+    comingSoon: { fr: "Prochainement", en: "Coming soon" },
+    discordAlert: { fr: "Être prévenu sur Discord", en: "Get notified on Discord" },
+    tickerLabel: { fr: "À la une", en: "Featured" },
+  },
+  teamsRow: {
+    previous: { fr: "Équipes précédentes", en: "Previous teams" },
+    next: { fr: "Équipes suivantes", en: "Next teams" },
+    tail: { fr: "et ce n’est qu’un début", en: "and this is only the beginning" },
+  },
+  recruit: {
+    eyebrow: { fr: "Recrutement · Rejoins l’aventure", en: "Recruitment · Join the adventure" },
+    titleTop: { fr: "Fais grandir", en: "Help grow" },
+    titleBottom: { fr: "le Cercle", en: "the Circle" },
+  },
+  partnersStrip: {
+    title: { fr: "Partenaires", en: "Partners" },
   },
 } satisfies Record<string, unknown>;

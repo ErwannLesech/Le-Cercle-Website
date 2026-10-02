@@ -1,81 +1,63 @@
 import { Link } from "react-router-dom";
-import { FaDiscord, FaInstagram, FaTiktok, FaTwitch, FaXTwitter, FaYoutube } from "react-icons/fa6";
-import { Logo } from "@/components/brand/Logo";
-import { visibleNavItems } from "@/nav/navItems";
+import { LOGO_WHITE } from "@/components/brand/Logo";
+import { DISCORD_URL } from "./Controls";
+import { VALUES, pick } from "@/data/about";
 import { useI18n } from "@/contexts/AppProviders";
 import { RIOT_LEGAL_DISCLAIMER } from "@/legal/riotDisclaimer";
+import { visibleNavItems } from "@/nav/navItems";
 
-const socials = [
-  { Icon: FaXTwitter, label: "X" },
-  { Icon: FaTiktok, label: "TikTok" },
-  { Icon: FaYoutube, label: "YouTube" },
-  { Icon: FaTwitch, label: "Twitch" },
-  { Icon: FaDiscord, label: "Discord" },
-  { Icon: FaInstagram, label: "Instagram" },
-];
-
+/*
+  Pied de page de la DA : la crête d'encre (foot.webp), la marque, la navigation, un appel vers le Discord, puis
+  la ligne légale. Le disclaimer légal Riot est OBLIGATOIRE sur toutes les pages (contrainte n°2 du CLAUDE.md,
+  texte exact dans docs/riot-legal-disclaimer.txt) : il reste ici, sous la ligne de copyright.
+*/
 export function Footer() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
-    <footer className="border-t border-border bg-surface">
-      <div className="site-container py-12">
-        <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
-          <div>
-            <Logo />
-            <p className="mt-4 max-w-xs text-sm text-muted-foreground">{t.footerTagline}</p>
-            <div className="mt-6 flex gap-2" aria-label={t.socialLabel}>
-              {socials.map(({ Icon, label }) => (
-                <a
-                  key={label}
-                  href="https://example.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`${label} — ${t.external}`}
-                  className="grid size-9 place-items-center rounded-md border border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Icon />
-                </a>
-              ))}
-            </div>
+    <footer className="site-footer">
+      <img className="ridge" src="/img/foot.webp" alt="" loading="lazy" />
+      <div className="wrap fgrid">
+        <div className="f-brand">
+          <div className="f-name">
+            <img src={LOGO_WHITE} alt="" width={58} height={56} loading="lazy" />
+            <span>LE CERCLE</span>
           </div>
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-[.16em]">{t.site}</h2>
-            <ul className="mt-4 space-y-2">
-              {visibleNavItems
-                .filter((i) => i.href && i.key !== "home")
-                .map((i) => (
-                  <li key={i.key}>
-                    <Link to={i.href ?? "/"} className="text-sm text-muted-foreground hover:text-foreground">
-                      {t.nav[i.key]}
-                    </Link>
-                  </li>
-                ))}
-            </ul>
-          </div>
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-[.16em]">{t.legal}</h2>
-            <ul className="mt-4 space-y-2">
-              {t.legalLinks.map((label) => (
-                <li key={label}>
-                  <a href="#" className="text-sm text-muted-foreground hover:text-foreground">
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-[.16em]">{t.contact}</h2>
-            <a href="mailto:contact@lecercle.example" className="mt-4 block text-sm text-muted-foreground hover:text-foreground">
-              contact@lecercle.example
-            </a>
-          </div>
+          <p>{t.footerTagline}</p>
+          <span className="f-values">{VALUES.map((value) => pick(value, locale)).join(" · ")}</span>
         </div>
-        <div className="mt-12 border-t border-border pt-6">
-          <p className="text-xs text-muted-foreground">{t.copyright}</p>
-          {/* Contrainte n°2 du CLAUDE.md — texte exact, sourcé sur docs/riot-legal-disclaimer.txt */}
-          <p className="mt-4 max-w-5xl text-[10px] leading-relaxed text-muted-foreground">{RIOT_LEGAL_DISCLAIMER}</p>
+        <nav aria-label={t.site}>
+          {visibleNavItems
+            .filter((item) => item.href)
+            .map((item) => (
+              <Link key={item.key} to={item.href ?? "/"}>
+                {t.nav[item.key]}
+              </Link>
+            ))}
+        </nav>
+        <div className="f-side">
+          <span className="f-label">{t.da.footerCommunity}</span>
+          <a className="btn btn-light" href={DISCORD_URL} target="_blank" rel="noreferrer">
+            {t.joinDiscord}
+          </a>
+          <a className="f-mail" href="mailto:contact@lecercle.example">
+            {t.contact} : contact@lecercle.example
+          </a>
         </div>
+      </div>
+      <div className="wrap fbot">
+        <span>
+          {t.copyright} · {t.da.footerSeason}
+        </span>
+        <ul className="f-legal">
+          {t.legalLinks.map((label) => (
+            <li key={label}>
+              <a href="#">{label}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="wrap f-riot">
+        <p>{RIOT_LEGAL_DISCLAIMER}</p>
       </div>
     </footer>
   );

@@ -377,6 +377,28 @@ photo effective, `PlayerAdmin.custom_avatar_url` seulement la saisie. (2) Depuis
 joueur règle aussi son pseudo, son pays et sa date d'arrivée (`PUT /api/players/me/profile`,
 `PlayerProfileIn`, journalisé) ; le rôle de jeu devient une rangée de boutons, sans texte d'aide.
 
+Décision développeur du 2026-10-01, à valider avec le client : refonte graphique du frontend « Saison 1 — le sceau rouge »
+(kit d'intégration d'Aton, branche `feature/refonte-da-saison-1`) ; back-end, API et routes inchangés. Tokens dans
+`theme.css`, composants dans `styles/da.css` (écarts au kit marqués `[ADAPT]`), animations GSAP isolées dans
+`lib/motion.ts` (`gsap` ajouté le 2026-10-02 sur validation d'Erwann). La pastille « statut » des bannières d'équipe est le
+champ `division` ; le carrousel « À la une » (sous le hero, flèche « Défiler » du hero) reprend les événements et actualités ; les bannières d'équipe, sans tige, mènent directement à la fiche de l'équipe ; la fiche joueur est une modale globale pilotée
+par `?joueur=` ; les partenaires gardent une bande de logos à l'accueil. Détail et liste des écarts :
+`docs/refonte-da-saison-1.md`.
+
+Décision développeur du 2026-10-02, à valider avec le client : (1) mise en page fluide — marges latérales de 10 % de
+chaque côté dès 1100 px (`--gut` / `--shell-gutter`, `theme.css`) au lieu d'un plafond à 1280 px ; (2) le panneau « À la
+une » devient deux carrousels côte à côte, événements (précédés du direct Twitch) à gauche, actualités à droite, visuel
+16:9 au-dessus du texte (`Spotlight.tsx`), car l'ancien carrousel unique était trop étiré sur grand écran ; vignettes
+d'actualité et cartes créateur à ratio fixe (16:9, 4:3) plutôt qu'à hauteur fixe ; (3) numérotation 01, 02… retirée des
+sections de l'accueil ; (4) formats d'image conseillés par emplacement (ratio, dimensions, poids, où le visuel
+s'affiche), source unique `frontend/src/lib/imageSpecs.ts`, rappelés sous chaque champ image de l'administration
+(`ImageField`) avec un avertissement non bloquant si l'image est petite ou de mauvais ratio, et récapitulés dans une
+rubrique « Visuels » (`/admin/visuels`) ; (5) numérotation retirée aussi entre les catégories de `/partenaires` et
+`/events` (les listes d'étapes du recrutement et de l'offre partenaires restent numérotées) ; (6) dépendance **Pillow**
+ajoutée au backend sur demande d'Erwann (2026-10-02) : à l'import, l'image est vérifiée, redressée, réduite à 2400 px
+et réencodée en WebP, avec trois déclinaisons (480/960/1600) pour le `srcset` (`app/services/media.py`,
+`lib/mediaSrcSet.ts`) ; les anciens fichiers et les liens externes restent servis tels quels.
+
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le

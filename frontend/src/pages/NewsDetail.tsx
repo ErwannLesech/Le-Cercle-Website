@@ -1,15 +1,13 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
-import { BrushUnderline } from "@/components/ink/Ink";
 import { PostMeta } from "@/components/news/PostCard";
 import { RichText } from "@/components/news/RichText";
 import { VideoEmbed } from "@/components/news/VideoEmbed";
-import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
 import { ApiError } from "@/data/http";
 import { getPost, localizedPost } from "@/data/posts";
 import { useAsync } from "@/hooks/useAsync";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { MEDIA_SIZES, mediaSrcSet } from "@/lib/mediaSrcSet";
 
 export function NewsDetail() {
   const { t, locale } = useI18n();
@@ -20,13 +18,11 @@ export function NewsDetail() {
 
   const notFound = error instanceof ApiError && error.status === 404;
   return (
-    <main id="main-content" className="site-container py-12 sm:py-16">
-      <Button asChild variant="ghost" size="sm" className="-ml-3">
-        <Link to="/actualites">
-          <ArrowLeft />
-          {t.news.back}
-        </Link>
-      </Button>
+    <main id="main-content" className="detail wrap">
+      <nav className="crumb" aria-label={t.da.breadcrumb}>
+        <Link to="/">{t.nav.home}</Link> / <Link to="/actualites">{t.nav.news}</Link>
+        {content && ` / ${content.title}`}
+      </nav>
 
       {loading && (
         <div className="mx-auto mt-8 max-w-3xl animate-pulse" role="status" aria-label={t.loading}>
@@ -40,9 +36,9 @@ export function NewsDetail() {
         <div className="mx-auto mt-8 max-w-3xl border border-border p-8 text-center">
           <p>{notFound ? t.news.notFound : t.news.error}</p>
           {!notFound && (
-            <Button variant="outline" className="mt-4" onClick={reload}>
+            <button type="button" className="btn btn-ghost mt-4" onClick={reload}>
               {t.news.retry}
-            </Button>
+            </button>
           )}
         </div>
       )}
@@ -51,7 +47,7 @@ export function NewsDetail() {
         <article className="mx-auto mt-8 max-w-3xl">
           <PostMeta post={post} />
           <h1 className="mt-4 font-display text-4xl leading-tight sm:text-6xl">{content.title}</h1>
-          <BrushUnderline className="mt-3 h-2 w-24 text-primary" />
+          <img className="uline detail-uline ink" src="/img/underline.webp" alt="" />
           {content.excerpt && <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{content.excerpt}</p>}
           {post.author && (
             <p className="mt-4 text-sm text-muted-foreground">
@@ -67,6 +63,8 @@ export function NewsDetail() {
             post.cover_url && (
               <img
                 src={post.cover_url}
+                srcSet={mediaSrcSet(post.cover_url)}
+                sizes={MEDIA_SIZES.wide}
                 alt=""
                 referrerPolicy="no-referrer"
                 className="mt-8 aspect-[16/9] w-full border border-border object-cover"

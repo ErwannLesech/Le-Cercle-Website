@@ -4,6 +4,7 @@ import { ArrowLeft, Bold, ExternalLink, Heading2, Italic, Link2, List, Quote, Tr
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
+import { IMAGE_SPECS } from "@/lib/imageSpecs";
 import { StatusChip } from "@/components/admin/StatusChip";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
@@ -504,11 +505,12 @@ export function AdminPostEditor() {
           <ImageField
             id="cover_url"
             label="Image de couverture"
-            hint="Lien vers une image (16:9 conseillé), ou importe un fichier"
+            hint="Lien vers une image, ou importe un fichier"
             value={form.cover_url}
             onChange={(value) => update("cover_url", value)}
             error={errors.cover_url}
             previewAlt="Aperçu de la couverture"
+            spec={IMAGE_SPECS.postCover}
           />
 
           <Field

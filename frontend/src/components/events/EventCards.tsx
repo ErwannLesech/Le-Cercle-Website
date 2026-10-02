@@ -4,7 +4,7 @@ import { useI18n } from "@/contexts/AppProviders";
 import { localizedEvent, type EventSummary } from "@/data/events";
 import { dayMonth } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { EventCover, EventMeta, EventWhen, PhaseBadge, TypeBadge } from "./EventBits";
+import { EventCover, EventThumb, EventWhen, PhaseBadge, TypeBadge } from "./EventBits";
 
 /** Pastilles « Bracket » / « Résultats » : ce qu'on trouvera sur la page de l'événement. */
 export function ContentChips({ event }: { event: Pick<EventSummary, "has_bracket" | "has_results"> }) {
@@ -29,45 +29,29 @@ export function RegistrationChip({ event }: { event: Pick<EventSummary, "registr
   );
 }
 
-/** Carte d'un événement (grille des événements à venir) ; toute la carte mène à sa page. */
-export function EventCard({ event, index = 0 }: { event: EventSummary; index?: number }) {
-  const { locale } = useI18n();
+/** Carte d'un événement de la DA (`.ncard`, grille des événements à venir et panneau « À la une ») : toute la carte mène à sa page. */
+export function EventNCard({ event, index = 0 }: { event: EventSummary; index?: number }) {
+  const { t, locale } = useI18n();
   const { title, summary } = localizedEvent(event, locale);
+  const live = event.phase === "ongoing" && !event.is_cancelled;
+  const phase = event.is_cancelled ? t.events.phases.cancelled : t.events.phases[event.phase];
   return (
-    <article
-      className={cn(
-        "group relative flex flex-col border bg-surface transition-colors hover:border-foreground",
-        event.phase === "ongoing" && !event.is_cancelled ? "border-primary/60" : "border-border",
-      )}
-    >
-      <EventCover event={event} index={index} className="aspect-[16/9] border-0 border-b" />
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <PhaseBadge event={event} />
+    <Link className="ncard" to={`/events/${event.slug}`} data-live={live || undefined}>
+      <EventThumb event={event} index={index} />
+      <div className="body">
+        <span className="cat">
+          <i aria-hidden="true" />
+          {phase} · {t.events.types[event.type]}
+        </span>
+        <h3 className={cn(event.is_cancelled && "line-through")}>{title}</h3>
+        <EventWhen event={event} className="when" />
+        {summary && <p>{summary}</p>}
+        <span className="chips">
           <RegistrationChip event={event} />
-        </div>
-        <EventMeta event={event} className="mt-4" />
-        <h3 className="mt-2 font-display text-2xl leading-tight">
-          <Link
-            to={`/events/${event.slug}`}
-            className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
-          >
-            {title}
-          </Link>
-        </h3>
-        <EventWhen event={event} className="mt-2 block text-sm text-muted-foreground" />
-        {summary && <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{summary}</p>}
-        <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-          <span className="flex flex-wrap gap-2">
-            <ContentChips event={event} />
-          </span>
-          <ArrowUpRight
-            aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
-          />
-        </div>
+          <ContentChips event={event} />
+        </span>
       </div>
-    </article>
+    </Link>
   );
 }
 
@@ -87,7 +71,7 @@ export function EventRow({ event }: { event: EventSummary }) {
         <b className="block font-display text-3xl leading-none">{day}</b>
         <small className="text-[10px] uppercase text-muted-foreground">{month}</small>
       </time>
-      <EventCover event={event} className="hidden aspect-[16/10] sm:block" />
+      <EventCover event={event} sizes="128px" className="hidden aspect-[16/10] sm:block" />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-display text-xl">

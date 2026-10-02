@@ -2,6 +2,8 @@
 @source "../";
 @import "tw-animate-css";
 @import "./theme.css";
+/* DA « Saison 1 » (kit d'intégration d'Aton) : composants du site public, cf. da.css. */
+@import "./da.css";
 
 /*
   Cette couche ne redéfinit jamais de couleur : elle aliase les tokens
@@ -117,27 +119,6 @@
   transform: translateY(0);
 }
 
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  border-bottom: 1px solid var(--border);
-  background: var(--background);
-}
-.site-header.is-scrolled {
-  background: color-mix(in oklch, var(--background) 86%, transparent);
-  backdrop-filter: blur(14px);
-}
-
-
-.logo-enso {
-  width: 2rem;
-  height: 2rem;
-}
-.hero-enso circle {
-  stroke-dashoffset: 573;
-  animation: enso-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
 /*
   Anneau serpent : le corps se trace (dashoffset 79 → 0 : 79 % du tour) pendant que la tête
   tourne de la même quantité, avec la même durée et la même courbe, pour rester collée au bout.
@@ -167,13 +148,6 @@
     animation: none;
   }
 }
-/* Logo de l'en-tête : une seule version à la fois, selon le thème (data-theme sur <html>). */
-.logo-dark {
-  display: none;
-}
-:root[data-theme="dark"] .logo-light {
-  display: none;
-}
 :root[data-theme="dark"] .logo-dark {
   display: block;
 }
@@ -201,16 +175,6 @@
   font-size: 1.75rem;
   line-height: 1;
 }
-.hero-section {
-  display: flex;
-  flex-direction: column;
-  /* Le Hero remplit le premier écran (moins l'en-tête) ; les valeurs en occupent le pied. */
-  min-height: calc(100svh - 4.5rem);
-  background: linear-gradient(145deg, var(--background), var(--surface));
-}
-.hero-section .hero-grid {
-  flex: 1;
-}
 .status-chip {
   border: 1px solid var(--border);
   border-radius: 2px;
@@ -223,139 +187,10 @@
   color: var(--primary);
 }
 
-.news-visual {
-  background: linear-gradient(135deg, var(--secondary), var(--surface) 55%, var(--border));
-}
-.news-visual-2 {
-  background: linear-gradient(35deg, var(--border), var(--surface) 58%, var(--secondary));
-}
-.news-visual-3 {
-  background: linear-gradient(155deg, var(--surface), var(--border) 55%, var(--secondary));
-}
-
-/*
-  Pastille d'icône d'un rôle dans le formulaire de recrutement : un carré noir encre à
-  icône blanche, qui passe au rouge (avec un léger « tampon ») quand on choisit la carte.
-*/
-.role-icon {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  flex-shrink: 0;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--color-tile);
-  color: var(--color-tile-fg);
-  transition:
-    background-color 0.25s var(--ease-ink),
-    border-color 0.25s var(--ease-ink),
-    transform 0.25s var(--ease-ink);
-}
-.role-card:hover .role-icon {
-  transform: translateY(-1px);
-}
-.role-card[data-selected="true"] .role-icon {
-  border-color: var(--primary);
-  background: var(--primary);
-  animation: icon-press 0.32s var(--ease-ink);
-}
-@keyframes icon-press {
-  from {
-    transform: scale(1.18);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
 /* Page Partenaires : plaque claire des logos (jetons de theme.css). */
 .partner-plate {
   background: var(--color-logo-plate);
   color: var(--color-logo-plate-ink);
-}
-
-.marquee {
-  overflow: hidden;
-}
-.marquee-track {
-  display: flex;
-  width: max-content;
-  align-items: center;
-  animation: marquee 28s linear infinite;
-}
-.marquee:hover .marquee-track,
-.marquee:focus-within .marquee-track {
-  animation-play-state: paused;
-}
-/*
-  Organigramme de l'accueil : sur mobile, les pôles s'empilent sous la tête ; dès 768 px,
-  la tête au centre, un trait vertical, une barre horizontale et un montant par pôle.
-*/
-.org-head {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  padding-bottom: 1.5rem;
-}
-.org-head::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  height: 1.5rem;
-  border-left: 1px solid var(--border);
-}
-.org-branches {
-  display: grid;
-  gap: 1.5rem;
-}
-.org-branch {
-  position: relative;
-  padding-top: 1.5rem;
-}
-.org-branch::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 50%;
-  height: 1.5rem;
-  border-left: 1px solid var(--border);
-}
-@media (min-width: 768px) {
-  .org-branches {
-    grid-template-columns: repeat(var(--org-cols, 3), minmax(0, 1fr));
-  }
-  .org-branches[data-count="1"] {
-    --org-cols: 1;
-  }
-  .org-branches[data-count="2"] {
-    --org-cols: 2;
-  }
-  .org-branches[data-count="4"] {
-    --org-cols: 4;
-  }
-  /* La barre horizontale : du milieu du premier pôle au milieu du dernier. */
-  .org-branch::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: -0.75rem;
-    right: -0.75rem;
-    border-top: 1px solid var(--border);
-  }
-  .org-branch:first-child::after {
-    left: 50%;
-  }
-  .org-branch:last-child::after {
-    right: 50%;
-  }
-  .org-branch:only-child::after {
-    display: none;
-  }
-}
-.hanko + div {
-  min-width: 0;
 }
 
 @keyframes enso-draw {
@@ -363,46 +198,8 @@
     stroke-dashoffset: 0;
   }
 }
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 @media (max-width: 639px) {
   .champ-col {
-    display: none;
-  }
-  .hero-section .site-container {
-    min-height: auto;
-  }
-}
-
-@media (min-width: 1200px) and (max-width: 1399px) {
-  .desktop-nav .nav-link {
-    padding-inline: 0.35rem;
-    font-size: 0.7rem;
-  }
-  .desktop-nav [aria-disabled="true"] {
-    padding-inline: 0.35rem;
-    font-size: 0.7rem;
-  }
-  .desktop-nav [aria-disabled="true"] span {
-    display: none;
-  }
-  .site-header .site-container {
-    padding-inline: 1rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track {
-    width: 100%;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 1rem;
-  }
-  .marquee-track > *:nth-child(n + 7) {
     display: none;
   }
 }
@@ -623,71 +420,6 @@
   codée en dur : tout passe par les jetons de theme.css.
 */
 
-/* --- L'anneau des équipes --- */
-
-.team-circle {
-  position: relative;
-  margin-inline: auto;
-  width: 100%;
-  /* Assez étalé pour que huit équipes restent distinctes (cf. seatStyle). */
-  max-width: 860px;
-  aspect-ratio: 1;
-}
-.team-circle-ring {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  width: 100%;
-  color: color-mix(in oklch, var(--foreground) 20%, transparent);
-}
-.team-circle-center {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  display: grid;
-  /* Laisse respirer l'anneau : le centre ne doit jamais toucher les médaillons. */
-  width: min(46%, 22rem);
-  justify-items: center;
-  transform: translate(-50%, -50%);
-  text-align: center;
-}
-.team-seat {
-  position: absolute;
-  transform: translate(-50%, -50%);
-}
-/* Le lien a la taille du médaillon : c'est lui qui est centré sur l'anneau, le nom pend dessous. */
-.team-seat-link {
-  position: relative;
-  display: grid;
-  width: clamp(3.5rem, 6.5vw, 5rem);
-  justify-items: center;
-  text-align: center;
-}
-.team-seat-link .team-seat-name {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  width: clamp(5.5rem, 11vw, 8.5rem);
-  margin-top: 0.5rem;
-  transform: translateX(-50%);
-}
-.team-seat-link:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 5px;
-}
-.team-seat-name {
-  font-size: 0.8125rem;
-  line-height: 1.15;
-  transition: color 0.25s var(--ease-ink);
-}
-.team-seat-link[data-active="true"] .team-seat-name {
-  color: var(--primary);
-}
-/* Une équipe visée : les autres s'effacent, le cercle garde le regard au centre. */
-.team-circle:has([data-active="true"]) .team-seat-link:not([data-active="true"]) {
-  opacity: 0.45;
-}
-
 /* Plaque claire des logos, comme les partenaires : un logo noir ne disparaît pas en thème sombre. */
 .team-mark {
   display: grid;
@@ -711,10 +443,6 @@
   object-fit: contain;
   padding: 14%;
 }
-.team-mark-lg {
-  width: clamp(4rem, 9vw, 5.5rem);
-  font-size: 1.25rem;
-}
 /* Ces classes ne sont pas dans une couche : un utilitaire Tailwind (`size-12`) ne les
    surcharge pas. Les tailles particulières passent donc par une variante explicite. */
 .team-mark.is-compact {
@@ -733,35 +461,9 @@
   background: var(--team-color);
   color: var(--team-ink);
 }
-.team-mark-lg .team-glyph {
-  font-size: 2em;
-}
 .team-mark.is-compact .team-glyph {
   font-size: 1.5em;
 }
-.team-seat-link:hover .team-mark,
-.team-seat-link[data-active="true"] .team-mark {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 4px var(--secondary);
-  transform: translateY(-2px);
-}
-
-/* Repli tactile de l'anneau (sous 640 px). */
-.team-strip-item {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  padding: 0.85rem 1rem;
-  transition: border-color 0.25s var(--ease-ink);
-}
-.team-strip-item:hover,
-.team-strip-item:focus-visible {
-  border-color: var(--primary);
-  outline: none;
-}
-
 /* --- Médaillon d'un joueur --- */
 
 .player-medallion {
@@ -945,15 +647,6 @@
   width: 100%;
 }
 
-/* --- Fiche détaillée d'un joueur --- */
-
-.player-quote {
-  margin-top: 1.25rem;
-  border-left: 2px solid var(--primary);
-  padding-left: 1rem;
-  font-size: 1.05rem;
-  line-height: 1.6;
-}
 .queue-rank {
   display: inline-flex;
   align-items: center;
@@ -981,18 +674,6 @@
   color: var(--muted-foreground);
 }
 
-.champion-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border: 1px solid var(--border);
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
-}
-.champion-chip img {
-  height: 1.25rem;
-  width: 1.25rem;
-}
 .account-row {
   border: 1px solid var(--border);
   background: var(--surface);

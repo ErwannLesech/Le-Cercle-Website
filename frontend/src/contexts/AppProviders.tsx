@@ -7,10 +7,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import Lenis from "lenis";
 import { fetchMe, logoutRequest, type SessionUser } from "@/data/auth";
 import { initialsOf } from "@/lib/format";
 import { dictionaries, type Dictionary, type Locale } from "@/i18n/translations";
+import { initMotion } from "@/lib/motion";
 
 type Theme = "light" | "dark";
 /** Choix de l'utilisateur : "system" suit le thème de son appareil (défaut). */
@@ -42,7 +42,6 @@ type AppContextValue = {
   /** false tant que la session n'a pas été lue auprès du backend (évite de rediriger trop tôt). */
   authReady: boolean;
   logout: () => Promise<void>;
-  setScrollLocked: (locked: boolean) => void;
 };
 const AppContext = createContext<AppContextValue | null>(null);
 
@@ -71,7 +70,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [systemDark, setSystemDark] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [lenis, setLenis] = useState<Lenis | null>(null);
 
   useEffect(() => {
     const savedLocale = localStorage.getItem(LOCALE_KEY);
@@ -119,20 +117,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
     document.documentElement.lang = locale;
     localStorage.setItem(LOCALE_KEY, locale);
   }, [locale]);
+  // Défilement lissé, en-tête qui se masque, animations de la DA : un seul point d'entrée (lib/motion.ts).
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const instance = new Lenis({ duration: 1.15, smoothWheel: true, syncTouch: false, easing: (x) => 1 - Math.pow(2, -10 * x) });
-    let frame = 0;
-    const raf = (time: number) => {
-      instance.raf(time);
-      frame = requestAnimationFrame(raf);
-    };
-    frame = requestAnimationFrame(raf);
-    setLenis(instance);
-    return () => {
-      cancelAnimationFrame(frame);
-      instance.destroy();
-    };
+    const motion = initMotion();
+    return () => motion.destroy();
   }, []);
   const setLocale = useCallback((next: Locale) => setLocaleState(next), []);
   const setThemePreference = useCallback((next: ThemePreference) => {
@@ -153,13 +141,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
       setUser(null); // même si l'appel échoue : on ne garde pas un état « connecté » affiché
     }
   }, []);
-  const setScrollLocked = useCallback(
-    (locked: boolean) => {
-      if (locked) lenis?.stop();
-      else lenis?.start();
-    },
-    [lenis],
-  );
   const value = useMemo(
     () => ({
       locale,
@@ -172,9 +153,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
       user,
       authReady,
       logout,
-      setScrollLocked,
     }),
-    [locale, setLocale, theme, themePreference, setThemePreference, cycleTheme, user, authReady, logout, setScrollLocked],
+    [locale, setLocale, theme, themePreference, setThemePreference, cycleTheme, user, authReady, logout],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

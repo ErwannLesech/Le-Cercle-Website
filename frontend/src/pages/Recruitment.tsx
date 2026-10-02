@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, Send } from "lucide-react";
 import { Field, inputClass } from "@/components/admin/Field";
-import { BrushUnderline, SnakeRing } from "@/components/ink/Ink";
+import { Gong } from "@/components/da/Gong";
+import { PageHero } from "@/components/da/PageHero";
+import { RecruitScene } from "@/components/da/scenes";
 import { RolePicker } from "@/components/recruitment/RolePicker";
-import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
 import { ApiError } from "@/data/http";
 import {
@@ -12,10 +14,12 @@ import {
   LINK_KIND,
   LINK_REQUIRED_ROLES,
   RETENTION_MONTHS,
+  ROLE_KEYS,
   submitApplication,
   type RoleKey,
 } from "@/data/recruitment";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { usePageMotion } from "@/hooks/usePageMotion";
 import { cn } from "@/lib/utils";
 
 type Form = {
@@ -47,7 +51,15 @@ export function Recruitment() {
   const r = t.recruitment;
   usePageMeta(`${t.nav.recruitment} — Le Cercle`, r.intro);
   const reduceMotion = useReducedMotion();
-  const [form, setForm] = useState<Form>(blank);
+  const root = useRef<HTMLElement>(null);
+  usePageMotion(root);
+  // Les puces de l'accueil et le bandeau des créateurs mènent ici avec `?role=` : le rôle est déjà choisi.
+  const [params] = useSearchParams();
+  const wanted = params.get("role");
+  const [form, setForm] = useState<Form>(() => ({
+    ...blank(),
+    role: ROLE_KEYS.find((key) => key === wanted) ?? null,
+  }));
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -146,191 +158,191 @@ export function Recruitment() {
 
   const describe = (key: FieldKey) => (errors[key] ? { "aria-invalid": true, "aria-describedby": `${key}-message` } : {});
 
+  const roleName = form.role ? r.roles[form.role].label : r.roles.player.label;
+
   return (
-    <main id="main-content" className="site-container py-16 sm:py-20">
-      <header className="relative">
-        {/* Le cercle de la marque se trace tout seul derrière le titre (cf. .snake-ring). */}
-        <SnakeRing className="pointer-events-none absolute right-0 -top-12 size-64 text-primary opacity-10 sm:size-80" />
-        <div className="relative">
-          <span className="text-xs font-semibold uppercase tracking-[.18em] text-primary">Le Cercle</span>
-          <h1 className="mt-4 font-display text-5xl sm:text-7xl">{t.nav.recruitment}</h1>
-          <BrushUnderline className="mt-3 h-2 w-28 text-primary" />
-          <p className="mt-6 max-w-xl text-muted-foreground">{r.intro}</p>
-        </div>
-      </header>
+    <main id="main-content" ref={root}>
+      <PageHero
+        scene={<RecruitScene />}
+        overlay={<Gong />}
+        breadcrumb={t.nav.recruitment}
+        eyebrow={t.da.heroes.recruitment.eyebrow}
+        title={t.nav.recruitment}
+        lede={t.da.heroes.recruitment.lede}
+      />
 
-      <div className="mt-14 grid gap-14 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-16">
-        {sent ? (
-          <section aria-live="polite" className="border border-border bg-surface p-6 sm:p-10">
-            <motion.div
-              aria-hidden="true"
-              initial={reduceMotion ? false : { scale: 1.7, opacity: 0, rotate: -12 }}
-              animate={{ scale: 1, opacity: 1, rotate: -4 }}
-              transition={{ type: "spring", stiffness: 260, damping: 16 }}
-              className="hanko"
-            >
-              <Check className="size-8" strokeWidth={2} />
-            </motion.div>
-            <h2 ref={successRef} tabIndex={-1} className="mt-8 font-display text-4xl focus-visible:outline-none sm:text-5xl">
-              {r.success.title}
-            </h2>
-            <BrushUnderline className="mt-2 h-2 w-24 text-primary" />
-            <p className="mt-6 max-w-md text-muted-foreground">{fill(r.success.text, sent.handle)}</p>
-            <Button variant="outline" className="mt-8" onClick={restart}>
-              {r.success.again}
-            </Button>
-          </section>
-        ) : (
-          <form onSubmit={submit} noValidate className="min-w-0 space-y-14">
-            <section>
-              <StepHeading index="01" title={r.rolesTitle} hint={r.rolesHint} />
-              <RolePicker value={form.role} onChange={(role) => update("role", role)} error={errors.role} />
-            </section>
-
-            <section>
-              <StepHeading index="02" title={r.aboutTitle} />
-              <div className="space-y-6">
-                <div className="grid gap-6 sm:grid-cols-2">
-                  <Field id="handle" label={r.handle.label} hint={r.handle.hint} error={errors.handle}>
-                    <input
-                      id="handle"
-                      value={form.handle}
-                      maxLength={LIMITS.handle.max}
-                      autoComplete="nickname"
-                      onChange={(e) => update("handle", e.target.value)}
-                      className={cn(inputClass, "h-11")}
-                      {...describe("handle")}
-                    />
-                  </Field>
-                  <Field id="contact" label={r.contact.label} hint={r.contact.hint} error={errors.contact}>
-                    <input
-                      id="contact"
-                      value={form.contact}
-                      maxLength={LIMITS.contact.max}
-                      autoComplete="off"
-                      placeholder={r.contact.placeholder}
-                      onChange={(e) => update("contact", e.target.value)}
-                      className={cn(inputClass, "h-11")}
-                      {...describe("contact")}
-                    />
-                  </Field>
-                </div>
-
-                <Field
-                  id="link"
-                  label={linkRequired ? linkCopy.label : `${linkCopy.label} (${r.optional})`}
-                  hint={linkCopy.hint}
-                  error={errors.link}
-                >
-                  <input
-                    id="link"
-                    type="url"
-                    inputMode="url"
-                    value={form.link}
-                    maxLength={LIMITS.link.max}
-                    autoComplete="off"
-                    placeholder={linkCopy.placeholder}
-                    onChange={(e) => update("link", e.target.value)}
-                    className={cn(inputClass, "h-11")}
-                    {...describe("link")}
-                  />
-                </Field>
-
-                <Field
-                  id="motivation"
-                  label={r.motivationLabel}
-                  hint={motivationHint}
-                  error={errors.motivation}
-                  counter={`${motivationLength}/${LIMITS.motivation.max} ${r.characters}`}
-                >
-                  <textarea
-                    id="motivation"
-                    rows={8}
-                    value={form.motivation}
-                    onChange={(e) => update("motivation", e.target.value)}
-                    className={cn(inputClass, "py-3 leading-relaxed")}
-                    {...describe("motivation")}
-                  />
-                </Field>
-
-                {/* Piège à robots : hors écran et ignoré des lecteurs d'écran ; seuls les scripts le remplissent. */}
-                <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
-                  <label>
-                    Website
-                    <input
-                      name="website"
-                      tabIndex={-1}
-                      autoComplete="off"
-                      value={form.website}
-                      onChange={(e) => update("website", e.target.value)}
-                    />
-                  </label>
-                </div>
-
-                <div>
-                  <label className="flex cursor-pointer items-start gap-3 text-sm">
-                    <input
-                      id="consent"
-                      type="checkbox"
-                      checked={form.consent}
-                      onChange={(e) => update("consent", e.target.checked)}
-                      className="mt-1 size-4 shrink-0 accent-primary"
-                      {...describe("consent")}
-                    />
-                    <span className="text-muted-foreground">{fill(r.consent, RETENTION_MONTHS)}</span>
-                  </label>
-                  {errors.consent && (
-                    <p id="consent-message" role="alert" className="mt-2 text-xs text-primary">
-                      {errors.consent}
-                    </p>
-                  )}
-                </div>
+      <section className="psec wrap">
+        <div className="recruit-layout">
+          {sent ? (
+            <section aria-live="polite" className="form sent">
+              <motion.div
+                aria-hidden="true"
+                initial={reduceMotion ? false : { scale: 1.7, opacity: 0, rotate: -12 }}
+                animate={{ scale: 1, opacity: 1, rotate: -4 }}
+                transition={{ type: "spring", stiffness: 260, damping: 16 }}
+                className="hanko"
+              >
+                <Check className="size-8" strokeWidth={2} />
+              </motion.div>
+              <h2 ref={successRef} tabIndex={-1} className="display sent-title">
+                {r.success.title}
+              </h2>
+              <p className="sent-text">{fill(r.success.text, sent.handle)}</p>
+              <div>
+                <button type="button" className="btn btn-ghost" onClick={restart}>
+                  {r.success.again}
+                </button>
               </div>
             </section>
-
-            {formError && (
-              <p role="alert" className="border border-primary/60 bg-secondary p-3 text-sm">
-                {formError}
-              </p>
-            )}
-            <Button type="submit" size="lg" className="h-11 w-full sm:w-auto" disabled={sending}>
-              <Send />
-              {sending ? r.sending : r.submit}
-            </Button>
-          </form>
-        )}
-
-        <aside className="lg:sticky lg:top-28 lg:self-start">
-          <h2 className="text-xs font-semibold uppercase tracking-[.18em] text-primary">{r.stepsTitle}</h2>
-          <ol className="mt-5 space-y-6">
-            {r.steps.map((step, index) => (
-              <li key={step.title} className="flex gap-4">
-                <span className="font-display text-sm text-primary">{String(index + 1).padStart(2, "0")}</span>
-                <div className="border-l border-border pl-4">
-                  <p className="font-medium">{step.title}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{step.text}</p>
+          ) : (
+            <div className="min-w-0">
+              <div className="shead">
+                <div>
+                  <p className="eyebrow">{t.da.recruitForm.openRoles}</p>
+                  <h2>{r.rolesTitle}</h2>
                 </div>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-8 border-l-2 border-primary pl-3 text-sm text-muted-foreground">{r.privacy}</p>
-        </aside>
-      </div>
-    </main>
-  );
-}
+              </div>
+              <form onSubmit={submit} noValidate className="recruit-form">
+                <RolePicker value={form.role} onChange={(role) => update("role", role)} error={errors.role} />
 
-/** Titre d'étape du formulaire : même vocabulaire que les sections de l'accueil (numéro, filet, trait de pinceau). */
-function StepHeading({ index, title, hint }: { index: string; title: string; hint?: string }) {
-  return (
-    <div className="mb-6">
-      <div className="mb-3 flex items-center gap-4">
-        <span className="font-display text-sm text-primary">{index}</span>
-        <span className="h-px flex-1 bg-border" />
-      </div>
-      <h2 className="font-display text-3xl sm:text-4xl">{title}</h2>
-      <BrushUnderline className="mt-1 h-2 w-20 text-primary" />
-      {hint && <p className="mt-3 text-sm text-muted-foreground">{hint}</p>}
-    </div>
+                <div className="form">
+                  <div>
+                    <p className="eyebrow">{r.aboutTitle}</p>
+                    <b className="display form-role">
+                      {t.da.recruitForm.role} <span>{roleName}</span>
+                    </b>
+                  </div>
+                  <div className="two">
+                    <Field id="handle" label={r.handle.label} hint={r.handle.hint} error={errors.handle} className="field">
+                      <input
+                        id="handle"
+                        value={form.handle}
+                        maxLength={LIMITS.handle.max}
+                        autoComplete="nickname"
+                        onChange={(e) => update("handle", e.target.value)}
+                        className={cn(inputClass, "h-11")}
+                        {...describe("handle")}
+                      />
+                    </Field>
+                    <Field id="contact" label={r.contact.label} hint={r.contact.hint} error={errors.contact} className="field">
+                      <input
+                        id="contact"
+                        value={form.contact}
+                        maxLength={LIMITS.contact.max}
+                        autoComplete="off"
+                        placeholder={r.contact.placeholder}
+                        onChange={(e) => update("contact", e.target.value)}
+                        className={cn(inputClass, "h-11")}
+                        {...describe("contact")}
+                      />
+                    </Field>
+                  </div>
+
+                  <Field
+                    id="link"
+                    label={linkRequired ? linkCopy.label : `${linkCopy.label} (${r.optional})`}
+                    hint={linkCopy.hint}
+                    error={errors.link}
+                    className="field"
+                  >
+                    <input
+                      id="link"
+                      type="url"
+                      inputMode="url"
+                      value={form.link}
+                      maxLength={LIMITS.link.max}
+                      autoComplete="off"
+                      placeholder={linkCopy.placeholder}
+                      onChange={(e) => update("link", e.target.value)}
+                      className={cn(inputClass, "h-11")}
+                      {...describe("link")}
+                    />
+                  </Field>
+
+                  <Field
+                    id="motivation"
+                    label={r.motivationLabel}
+                    hint={motivationHint}
+                    error={errors.motivation}
+                    counter={`${motivationLength}/${LIMITS.motivation.max} ${r.characters}`}
+                    className="field"
+                  >
+                    <textarea
+                      id="motivation"
+                      rows={8}
+                      value={form.motivation}
+                      onChange={(e) => update("motivation", e.target.value)}
+                      className={cn(inputClass, "py-3 leading-relaxed")}
+                      {...describe("motivation")}
+                    />
+                  </Field>
+
+                  {/* Piège à robots : hors écran et ignoré des lecteurs d'écran ; seuls les scripts le remplissent. */}
+                  <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                    <label>
+                      Website
+                      <input
+                        name="website"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={form.website}
+                        onChange={(e) => update("website", e.target.value)}
+                      />
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="consent">
+                      <input
+                        id="consent"
+                        type="checkbox"
+                        checked={form.consent}
+                        onChange={(e) => update("consent", e.target.checked)}
+                        className="accent-primary"
+                        {...describe("consent")}
+                      />
+                      <span>{fill(r.consent, RETENTION_MONTHS)}</span>
+                    </label>
+                    {errors.consent && (
+                      <p id="consent-message" role="alert" className="field-error">
+                        {errors.consent}
+                      </p>
+                    )}
+                  </div>
+
+                  {formError && (
+                    <p role="alert" className="form-alert">
+                      {formError}
+                    </p>
+                  )}
+                  <div>
+                    <button type="submit" className="btn btn-ink" disabled={sending}>
+                      <Send className="size-4" aria-hidden="true" />
+                      {sending ? r.sending : r.submit}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          )}
+
+          <aside className="recruit-aside">
+            <h2 className="eyebrow">{r.stepsTitle}</h2>
+            <ol>
+              {r.steps.map((step, index) => (
+                <li key={step.title}>
+                  <i>{String(index + 1).padStart(2, "0")}</i>
+                  <div>
+                    <b>{step.title}</b>
+                    <p>{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p className="privacy">{r.privacy}</p>
+          </aside>
+        </div>
+      </section>
+    </main>
   );
 }

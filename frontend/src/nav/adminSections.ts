@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   Handshake,
+  Images,
   KeyRound,
   Newspaper,
   ScrollText,
@@ -30,6 +31,12 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { to: "/admin/joueurs", label: "Joueurs", icon: UserRound, permissions: ["players", "own_team_players"] },
   { to: "/admin/partenaires", label: "Partenaires", icon: Handshake, permissions: ["partners"] },
   { to: "/admin/createurs", label: "Créateurs", icon: Video, permissions: ["creators"] },
+  {
+    to: "/admin/visuels",
+    label: "Visuels",
+    icon: Images,
+    permissions: ["posts", "events", "teams", "players", "own_team_players", "partners", "creators"],
+  },
   { to: "/admin/permissions", label: "Permissions", icon: KeyRound },
   { to: "/admin/journal", label: "Journal", icon: ScrollText },
 ];

@@ -4,6 +4,7 @@ import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
+import { IMAGE_SPECS } from "@/lib/imageSpecs";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { PartnerItem } from "@/components/partners/PartnerCards";
@@ -393,6 +394,7 @@ export function AdminPartnerEditor() {
             error={errors.logo_url}
             previewAlt="Aperçu du logo"
             previewClassName="partner-plate aspect-[3/2] object-contain p-4"
+            spec={IMAGE_SPECS.partnerLogo}
           />
 
           <Field

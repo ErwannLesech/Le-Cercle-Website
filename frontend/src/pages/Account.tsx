@@ -1,17 +1,18 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { inputClass } from "@/components/admin/Field";
-import { useToast } from "@/components/feedback/Toast";
-import { BrushUnderline, Enso } from "@/components/ink/Ink";
 import { MyProfileForm } from "@/components/account/MyProfileForm";
 import { MyStoryForm } from "@/components/account/MyStoryForm";
-import { AccountRow } from "@/components/teams/PlayerPanel";
+import { PageHero } from "@/components/da/PageHero";
+import { AccountScene } from "@/components/da/scenes";
+import { FicheCard } from "@/components/fiche/FicheCard";
+import { useToast } from "@/components/feedback/Toast";
+import { Avatar, LanguageToggle, ThemeChoice } from "@/components/layout/Controls";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
 import { Flag } from "@/components/teams/Flag";
-import { LanguageToggle, ThemeChoice } from "@/components/layout/Controls";
-import { Button } from "@/components/ui/button";
+import { AccountRow } from "@/components/teams/AccountRow";
 import { useAuth, useI18n } from "@/contexts/AppProviders";
 import { ApiError } from "@/data/http";
 import type { RiotAccount } from "@/data/riot";
@@ -22,23 +23,25 @@ import {
   unlinkMyAccount,
   updateMyPosition,
   type Player,
+  type PlayerStoryInput,
+  type Team,
 } from "@/data/teams";
 import { useAsync } from "@/hooks/useAsync";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { usePageMotion } from "@/hooks/usePageMotion";
+import { toFiche } from "@/lib/fiche";
+import { findEntry, loadDirectory } from "@/lib/playerDirectory";
 import { cn } from "@/lib/utils";
 
 /*
-  Onglet Compte (DAT §4.1.2, jusqu'ici pas construit) : identité, préférences,
-  et un récap du profil joueur — retrouvé par le même identifiant Discord que
-  le bot du classement (`/api/players/me`, cf. CLAUDE.md contrainte n°9 et
-  docs/discord-classement.md).
+  Page Compte (DA « Saison 1 ») : identité, préférences, profil joueur retrouvé par le même identifiant Discord que le
+  bot du classement (`/api/players/me`, cf. CLAUDE.md contrainte n°9 et docs/discord-classement.md). La DA ajoute
+  un aperçu en direct de la fiche publique, qui réutilise le même modèle (`toFiche`) que la modale du site.
 
-  Décision développeur du 2026-09-27, à valider avec le client (écart à la
-  décision du 2026-09-27 sur cette même page) : lier ou délier un compte Riot
-  n'est plus réservé au bot Discord — un formulaire et un bouton corbeille
-  font ici la même chose que `/lier` et `/delier`, la fiche joueur restant la
-  même donnée des deux côtés (`riot_accounts.source = 'site'`, même plafond
-  partagé avec le bot, cf. `riot_accounts.count_self_service`).
+  Décision développeur du 2026-09-27, à valider avec le client : lier ou délier un compte Riot n'est plus réservé au bot
+  Discord — un formulaire et un bouton corbeille font ici la même chose que `/lier` et `/delier`, la fiche joueur
+  restant la même donnée des deux côtés (`riot_accounts.source = 'site'`, même plafond partagé avec le bot, cf.
+  `riot_accounts.count_self_service`).
 */
 
 /** « Pseudo#EUW » : mêmes règles que Riot (vérifié à nouveau par le serveur). */
@@ -46,82 +49,41 @@ const RIOT_ID = /^[^#\s][^#]{1,14}[^#\s]#[A-Za-z0-9]{2,5}$/;
 
 export function Account() {
   const { t } = useI18n();
-  const { user, authReady, logout } = useAuth();
+  const { user, authReady } = useAuth();
   usePageMeta(`${t.account} — Le Cercle`);
+  const root = useRef<HTMLElement>(null);
+  usePageMotion(root);
 
   if (!authReady)
     return (
-      <main id="main-content" className="site-container py-24 text-center text-sm text-muted-foreground" role="status">
-        {t.loading}
+      <main id="main-content" className="wrap login-page" role="status">
+        <p className="notice">{t.loading}</p>
       </main>
     );
   if (!user) return <Navigate to="/connexion?next=/compte" replace />;
 
+  const copy = t.da.heroes.account;
   return (
-    <main id="main-content" className="site-container max-w-3xl py-16">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Portrait avatarUrl={user.avatarUrl} initials={user.initials} />
-          <div>
-            <h1 className="font-display text-3xl leading-none">{user.username}</h1>
-            <BrushUnderline className="mt-1.5 h-2 w-16 text-primary" />
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {user.hasAdminAccess && (
-            <Button asChild variant="outline" size="sm">
-              <Link to="/admin">{t.adminLink}</Link>
-            </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={() => void logout()}>
-            {t.logout}
-          </Button>
-        </div>
-      </header>
-
-      <section className="mt-10 border-t border-border pt-8">
-        <h2 className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">
-          {t.accountPage.prefsTitle}
-        </h2>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <LanguageToggle />
-          <ThemeChoice />
-        </div>
-      </section>
-
-      <section className="mt-10 border-t border-border pt-8">
-        <h2 className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">
-          {t.accountPage.playerTitle}
-        </h2>
-        <MyPlayer />
+    <main id="main-content" ref={root}>
+      <PageHero
+        compact
+        scene={<AccountScene />}
+        breadcrumb={copy.title}
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        lede={copy.lede}
+      />
+      <section className="psec wrap">
+        <AccountBody />
       </section>
     </main>
   );
 }
 
-function Portrait({ avatarUrl, initials }: { avatarUrl: string | null; initials: string }) {
-  const [failed, setFailed] = useState(false);
-  if (avatarUrl && !failed)
-    return (
-      <img
-        src={avatarUrl}
-        alt=""
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className="size-14 shrink-0 rounded-full object-cover"
-      />
-    );
-  return (
-    <span className="grid size-14 shrink-0 place-items-center rounded-full bg-secondary font-display text-lg">
-      {initials}
-    </span>
-  );
-}
-
 /**
- * Le rôle de jeu (top, jungle…) : une fiche créée par le bot ou le site n'en a pas
- * (« staff » par défaut), on le déclare ici. Enregistré dès le choix. Un poste de staff
- * posé par l'administration (coach, manager, analyste) n'est pas modifiable.
+ * Le rôle de jeu (top, jungle…) : une fiche créée par le bot ou le site n'en a pas, on le déclare ici, d'un clic sur une
+ * pastille (enregistré dès le choix, sans texte d'aide — décision du 2026-09-30). Un poste de staff posé par
+ * l'administration (coach, manager, analyste) n'est pas modifiable.
  */
 function RoleField({ player, onSaved }: { player: Player; onSaved: (player: Player) => void }) {
   const { t } = useI18n();
@@ -144,26 +106,27 @@ function RoleField({ player, onSaved }: { player: Player; onSaved: (player: Play
   };
 
   return (
-    <div className="mt-5">
-      <span id="my-role" className="text-xs font-semibold uppercase tracking-[.1em]">
+    <div className="acc-field">
+      <span id="my-role" className="acc-label">
         {text.label}
       </span>
       {locked ? (
-        <p className="mt-1.5 text-sm">
+        <p className="acc-locked">
           {positionLabel(player.position, t.teams.positions)}
-          <span className="ml-2 text-xs text-muted-foreground">{text.locked}</span>
+          <span>{text.locked}</span>
         </p>
       ) : (
-        <div role="radiogroup" aria-labelledby="my-role" className="mt-2 flex flex-wrap gap-1.5">
+        <div role="radiogroup" aria-labelledby="my-role" className="filters acc-roles">
           {SELF_POSITIONS.map((position) => (
             <button
               key={position}
               type="button"
               role="radio"
+              className="chip"
               aria-checked={player.position === position}
+              aria-pressed={player.position === position}
               disabled={saving}
               onClick={() => void choose(position)}
-              className="h-8 rounded-full border border-border px-3.5 text-sm text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background"
             >
               {positionLabel(position, t.teams.positions)}
             </button>
@@ -174,24 +137,15 @@ function RoleField({ player, onSaved }: { player: Player; onSaved: (player: Play
   );
 }
 
-function MyPlayer() {
+/** Formulaire « Lier ce compte » : le Riot ID est vérifié par le serveur auprès de Riot. */
+function LinkAccountForm({ onLinked }: { onLinked: (player: Player) => void }) {
   const { t } = useI18n();
   const { notify } = useToast();
-  const { data, loading, reload } = useAsync(fetchMyPlayer, []);
-  const [player, setPlayer] = useState<Player | null>(null);
-  useEffect(() => setPlayer(data), [data]);
-
   const [riotId, setRiotId] = useState("");
   const [linking, setLinking] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
-  const [toRemove, setToRemove] = useState<RiotAccount | null>(null);
 
-  if (loading && !player)
-    return (
-      <div className="mt-4 h-24 animate-pulse border border-border bg-surface" role="status" aria-label={t.loading} />
-    );
-
-  const submitLink = async (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     const value = riotId.trim();
     if (!RIOT_ID.test(value)) {
@@ -201,8 +155,7 @@ function MyPlayer() {
     setLinkError(null);
     setLinking(true);
     try {
-      const updated = await linkMyAccount(value);
-      setPlayer(updated);
+      onLinked(await linkMyAccount(value));
       setRiotId("");
       notify(t.accountPage.linkAccount.success);
     } catch (failure) {
@@ -219,12 +172,10 @@ function MyPlayer() {
     }
   };
 
-  const linkForm = (
-    <form onSubmit={submitLink} className="mt-5 flex flex-wrap items-end gap-3">
-      <div className="min-w-0 flex-1">
-        <label htmlFor="riot-id" className="text-xs font-semibold uppercase tracking-[.1em]">
-          {t.accountPage.linkAccount.label}
-        </label>
+  return (
+    <form onSubmit={submit} className="riot-add" noValidate>
+      <div className="acc-field">
+        <label htmlFor="riot-id">{t.accountPage.linkAccount.label}</label>
         <input
           id="riot-id"
           value={riotId}
@@ -236,73 +187,164 @@ function MyPlayer() {
             setRiotId(event.target.value);
             setLinkError(null);
           }}
-          className={cn(inputClass, "mt-1.5 h-10")}
+          className={cn(inputClass, "h-11")}
           aria-invalid={linkError ? true : undefined}
           aria-describedby="riot-id-message"
         />
       </div>
-      <Button type="submit" disabled={linking || !riotId.trim()}>
+      <button type="submit" className="btn btn-ghost" disabled={linking || !riotId.trim()}>
         {linking ? t.accountPage.linkAccount.linking : t.accountPage.linkAccount.cta}
-      </Button>
-      <p
-        id="riot-id-message"
-        role={linkError ? "alert" : undefined}
-        className={cn("basis-full text-xs", linkError ? "text-primary" : "text-muted-foreground")}
-      >
+      </button>
+      <p id="riot-id-message" role={linkError ? "alert" : undefined} className={cn("hint basis-full", linkError && "is-error")}>
         {linkError ?? t.accountPage.linkAccount.hint}
       </p>
     </form>
   );
+}
 
-  if (!player)
-    return (
-      <div className="mt-4 border border-border bg-surface p-6">
-        <Enso className="size-8 text-primary" />
-        <p className="mt-3 font-display text-xl">{t.accountPage.noPlayer.title}</p>
-        <p className="mt-2 max-w-prose text-sm text-muted-foreground">{t.accountPage.noPlayer.body}</p>
-        {linkForm}
-        <Button asChild variant="outline" className="mt-4">
-          <Link to="/classement">
-            {t.accountPage.noPlayer.cta}
-            <ArrowUpRight />
-          </Link>
-        </Button>
-      </div>
+/** Fiche avec le brouillon du récit appliqué, pour l'aperçu en direct. */
+function withDraft(player: Player, draft: PlayerStoryInput | null): Player {
+  if (!draft) return player;
+  return {
+    ...player,
+    quote: draft.quote,
+    quote_en: draft.quote_en,
+    highlight: draft.highlight,
+    highlight_en: draft.highlight_en,
+    arrival: draft.arrival,
+    arrival_en: draft.arrival_en,
+    signature_champions: draft.signature_champions.map(
+      (label) => player.signature_champions.find((champion) => champion.label === label) ?? { label, icon_url: null },
+    ),
+    socials: draft.socials,
+  };
+}
+
+function AccountBody() {
+  const { t, locale } = useI18n();
+  const { user, logout } = useAuth();
+  const { data, loading, reload } = useAsync(fetchMyPlayer, []);
+  const [player, setPlayer] = useState<Player | null>(null);
+  const [draft, setDraft] = useState<PlayerStoryInput | null>(null);
+  const [team, setTeam] = useState<Team | null>(null);
+  const [toRemove, setToRemove] = useState<RiotAccount | null>(null);
+  useEffect(() => setPlayer(data), [data]);
+
+  // La couleur et le logo de l'équipe viennent de l'annuaire public (la fiche joueur n'en porte que le nom).
+  const handle = player?.handle;
+  useEffect(() => {
+    if (!handle) return;
+    let active = true;
+    loadDirectory().then(
+      (entries) => active && setTeam(findEntry(entries, handle)?.team ?? null),
+      () => active && setTeam(null),
     );
+    return () => {
+      active = false;
+    };
+  }, [handle, player?.team_id]);
 
-  const identity = [positionLabel(player.position, t.teams.positions), player.team_name].filter(Boolean).join(" · ");
+  const fiche = useMemo(
+    () =>
+      player
+        ? toFiche(withDraft(player, draft), team, locale, { positions: t.teams.positions, tiers: t.teams.tiers })
+        : null,
+    [player, draft, team, locale, t.teams.positions, t.teams.tiers],
+  );
+
+  if (!user) return null;
+  const identity = player ? [positionLabel(player.position, t.teams.positions), player.team_name].filter(Boolean).join(" · ") : "";
 
   return (
-    <div className="mt-4 border border-border bg-surface p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="font-display text-2xl leading-none">{player.handle}</span>
-          <Flag country={player.country} className="h-4 w-auto rounded-[2px]" />
+    <>
+      <header className="acc-id">
+        <Avatar user={user} className="lg" />
+        <div className="min-w-0">
+          <h2 className="display">{user.username}</h2>
+          <p>{t.da.connectedWithDiscord}</p>
         </div>
-        <span className="text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">
-          {player.team_name ? identity : t.accountPage.noTeam}
-        </span>
+        <div className="acc-id-actions">
+          {user.hasAdminAccess && (
+            <Link className="btn btn-ghost" to="/admin">
+              {t.adminLink}
+            </Link>
+          )}
+          <button type="button" className="btn btn-ghost" onClick={() => void logout()}>
+            {t.logout}
+          </button>
+        </div>
+      </header>
+
+      <div className="acc-grid">
+        <div className="acc-form">
+          <fieldset>
+            <legend>{t.accountPage.prefsTitle}</legend>
+            <div className="acc-prefs">
+              <LanguageToggle />
+              <ThemeChoice />
+            </div>
+          </fieldset>
+
+          {loading && !player && <div className="skeleton-block" role="status" aria-label={t.loading} />}
+
+          {!loading && !player && (
+            <fieldset>
+              <legend>{t.accountPage.playerTitle}</legend>
+              <p className="acc-noplayer-title">{t.accountPage.noPlayer.title}</p>
+              <p className="hint">{t.accountPage.noPlayer.body}</p>
+              <LinkAccountForm onLinked={setPlayer} />
+              <div>
+                <Link className="btn btn-ghost" to="/classement">
+                  {t.accountPage.noPlayer.cta}
+                  <ArrowUpRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </fieldset>
+          )}
+
+          {player && (
+            <>
+              <fieldset>
+                <legend>{t.accountPage.playerTitle}</legend>
+                <div className="acc-handle">
+                  <span className="display">{player.handle}</span>
+                  <Flag country={player.country} className="h-4 w-auto rounded-[2px]" />
+                  <small>{player.team_name ? identity : t.accountPage.noTeam}</small>
+                </div>
+                <MyProfileForm player={player} onSaved={setPlayer} />
+                <RoleField player={player} onSaved={setPlayer} />
+              </fieldset>
+
+              <fieldset>
+                <legend>{t.teams.accountsTitle}</legend>
+                {player.accounts.length > 0 ? (
+                  <ul className="acc-accounts">
+                    {player.accounts.map((account) => (
+                      <AccountRow key={account.id} account={account} onRemove={() => setToRemove(account)} />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="hint">{t.accountPage.noPlayer.body}</p>
+                )}
+                <LinkAccountForm onLinked={setPlayer} />
+                <p className="hint">{t.accountPage.discordHint}</p>
+              </fieldset>
+
+              <fieldset>
+                <legend>{t.accountPage.story.title}</legend>
+                <MyStoryForm player={player} onSaved={setPlayer} onDraft={setDraft} />
+              </fieldset>
+            </>
+          )}
+        </div>
+
+        {fiche && (
+          <aside className="acc-prev" aria-label={t.da.fiche.preview}>
+            <p className="rk-label">{t.da.fiche.preview}</p>
+            <FicheCard fiche={fiche} />
+          </aside>
+        )}
       </div>
-
-      <MyProfileForm player={player} onSaved={setPlayer} />
-
-      <RoleField player={player} onSaved={setPlayer} />
-
-      {player.accounts.length > 0 ? (
-        <ul className="mt-5 grid gap-3">
-          {player.accounts.map((account) => (
-            <AccountRow key={account.id} account={account} onRemove={() => setToRemove(account)} />
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-4 text-sm text-muted-foreground">{t.accountPage.noPlayer.body}</p>
-      )}
-
-      {linkForm}
-
-      <p className="mt-5 text-xs text-muted-foreground">{t.accountPage.discordHint}</p>
-
-      <MyStoryForm player={player} onSaved={setPlayer} />
 
       <ConfirmDelete
         title={toRemove?.riot_id ?? null}
@@ -315,6 +357,6 @@ function MyPlayer() {
           reload();
         }}
       />
-    </div>
+    </>
   );
 }

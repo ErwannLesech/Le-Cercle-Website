@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { ChevronDown, Search } from "lucide-react";
+import { useFiche } from "@/components/fiche/useFiche";
+import { accountName } from "@/components/ladder/useAccountTrigger";
 import { RoleGlyph } from "@/components/ladder/RoleGlyph";
 import { TeamBadge } from "@/components/ladder/TeamBadge";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
@@ -57,12 +58,15 @@ function RecentGames({ matches }: { matches: Match[] }) {
   );
 }
 
-/** Habillage du rang : or (1-3), rouge vif (4-10), bronze (11-20), puis la couleur par défaut. */
-function rankAccentClass(rank: number) {
-  if (rank <= 3) return "text-[var(--color-medal-gold)]";
-  if (rank <= 10) return "text-[var(--color-rank-crimson)]";
-  if (rank <= 20) return "text-[var(--color-medal-bronze)]";
-  return "";
+/**
+ * Habillage du rang au classement complet (retour du 2026-10-02) : or (1-3), rouge vif (4-10), bronze (11-20), puis la
+ * couleur par défaut. Posé en `data-place` sur la ligne ; les couleurs vivent dans `da.css` (`.ladder-table`).
+ */
+function placeTone(position: number): "gold" | "crimson" | "bronze" | undefined {
+  if (position >= 1 && position <= 3) return "gold";
+  if (position <= 10) return "crimson";
+  if (position <= 20) return "bronze";
+  return undefined;
 }
 
 function SortIndicator({ active, dir }: { active: boolean; dir: SortDir }) {
@@ -82,7 +86,7 @@ export function LadderTable({
   onOpenLive: (accountId: string) => void;
 }) {
   const { t } = useI18n();
-  const navigate = useNavigate();
+  const { openPlayer } = useFiche();
   const [search, setSearch] = useState("");
   const [roles, setRoles] = useState<Set<LinePosition>>(() => new Set(LINEUP_ORDER));
   const [teamIds, setTeamIds] = useState<Set<string> | null>(null); // null = toutes les équipes
@@ -172,129 +176,119 @@ export function LadderTable({
     });
   }, [filtered, sort]);
 
-  function openPlayer(account: RiotAccount) {
+  /** Ouvre la fiche du joueur (modale, `?joueur=`) ; seuls les comptes d'un joueur public en ont une. */
+  function openFiche(account: RiotAccount) {
     const player = account.player;
     if (!player?.team_slug) return;
-    navigate(`/equipes/${player.team_slug}?joueur=${encodeURIComponent(player.handle)}`);
+    openPlayer(player.handle);
   }
 
   const selectedTeamCount = teamIds ? teamIds.size : teams.length;
 
   return (
     <div>
-      <div className="flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-start">
-        <div className="w-full sm:max-w-md sm:flex-1">
-          <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {t.ladderPage.searchLabel}
-          </span>
+      <div className="lt-tools">
+        <div className="lt-field lt-search">
+          <span className="lt-label">{t.ladderPage.searchLabel}</span>
           <label className="relative block">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Search className="lt-search-icon" aria-hidden="true" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t.ladderPage.searchPlaceholder}
-              className="h-11 w-full border border-border bg-background pl-10 pr-3 text-sm outline-none focus-visible:border-primary"
+              className="lt-input"
             />
           </label>
         </div>
 
-        <div className="flex flex-wrap items-start gap-5 sm:ml-auto">
-          <div>
-            <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {t.ladderPage.roleFilterLabel}
-            </span>
-            <div className="flex gap-1.5">
-              {LINEUP_ORDER.map((role) => (
-                <button
-                  key={role}
-                  type="button"
-                  aria-pressed={roles.has(role)}
-                  onClick={() => toggleRole(role)}
-                  title={positionLabel(role, t.teams.positions)}
-                  className="role-filter-btn"
-                >
-                  <RoleGlyph url={positionIconUrl(role)} label={positionLabel(role, t.teams.positions)} />
-                </button>
-              ))}
-            </div>
+        <div className="lt-field">
+          <span className="lt-label">{t.ladderPage.roleFilterLabel}</span>
+          <div className="flex gap-1.5">
+            {LINEUP_ORDER.map((role) => (
+              <button
+                key={role}
+                type="button"
+                aria-pressed={roles.has(role)}
+                onClick={() => toggleRole(role)}
+                title={positionLabel(role, t.teams.positions)}
+                className="role-filter-btn"
+              >
+                <RoleGlyph url={positionIconUrl(role)} label={positionLabel(role, t.teams.positions)} />
+              </button>
+            ))}
           </div>
+        </div>
 
-          <div className="w-full sm:w-64">
-            <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {t.ladderPage.teamFilterLabel}
-            </span>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="flex h-10 w-full items-center justify-between gap-2 border border-border bg-background px-3 text-sm outline-none focus-visible:border-primary"
-                >
-                  {teamIds ? `${selectedTeamCount}/${teams.length}` : t.ladderPage.teamFilterAll}
-                  <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="max-h-72 min-w-[16rem]">
+        <div className="lt-field lt-team">
+          <span className="lt-label">{t.ladderPage.teamFilterLabel}</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="lt-input lt-select">
+                {teamIds ? `${selectedTeamCount}/${teams.length}` : t.ladderPage.teamFilterAll}
+                <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-72 min-w-[16rem]">
+              <DropdownMenuCheckboxItem
+                checked={teamIds === null}
+                onCheckedChange={() => setTeamIds(null)}
+                onSelect={(event) => event.preventDefault()}
+              >
+                {t.ladderPage.teamFilterAll}
+              </DropdownMenuCheckboxItem>
+              {teams.map((team) => (
                 <DropdownMenuCheckboxItem
-                  checked={teamIds === null}
-                  onCheckedChange={() => setTeamIds(null)}
+                  key={team.id}
+                  checked={teamIds === null || teamIds.has(team.id)}
+                  onCheckedChange={() => toggleTeam(team.id)}
                   onSelect={(event) => event.preventDefault()}
                 >
-                  {t.ladderPage.teamFilterAll}
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ background: team.color ?? "var(--color-border)" }}
+                      aria-hidden="true"
+                    />
+                    {team.name}
+                  </span>
                 </DropdownMenuCheckboxItem>
-                {teams.map((team) => (
-                  <DropdownMenuCheckboxItem
-                    key={team.id}
-                    checked={teamIds === null || teamIds.has(team.id)}
-                    onCheckedChange={() => toggleTeam(team.id)}
-                    onSelect={(event) => event.preventDefault()}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="size-2.5 shrink-0 rounded-full"
-                        style={{ background: team.color ?? "var(--color-border)" }}
-                        aria-hidden="true"
-                      />
-                      {team.name}
-                    </span>
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
       {sorted.length === 0 ? (
-        <p className="mt-8 border border-border p-8 text-center text-sm text-muted-foreground">{t.ladderPage.noResults}</p>
+        <p className="notice mt-8">{t.ladderPage.noResults}</p>
       ) : (
-        <div className="mt-6 overflow-x-auto border border-border">
-          <table className="w-full min-w-[880px] border-collapse text-left text-sm">
-            <thead className="bg-surface text-[10px] uppercase tracking-wide text-muted-foreground">
+        <div className="tablewrap">
+          <table className="rk ladder-table">
+            <thead>
               <tr>
-                <th className="px-3 py-3">{t.rank}</th>
-                <th className="px-3 py-3">{t.player}</th>
-                <th className="px-3 py-3">
-                  <button type="button" onClick={() => toggleSort("role")} className="inline-flex items-center gap-1 hover:text-foreground">
+                <th style={{ width: 70 }}>{t.rank}</th>
+                <th>{t.player}</th>
+                <th>
+                  <button type="button" onClick={() => toggleSort("role")} className="th-sort">
                     {t.ladderPage.roleFilterLabel}
                     <SortIndicator active={sort.key === "role"} dir={sort.dir} />
                   </button>
                 </th>
-                <th className="px-3 py-3">{t.ladderPage.teamFilterLabel}</th>
-                <th className="px-3 py-3">
-                  <button type="button" onClick={() => toggleSort("tier")} className="inline-flex items-center gap-1 hover:text-foreground">
+                <th>{t.ladderPage.teamFilterLabel}</th>
+                <th>
+                  <button type="button" onClick={() => toggleSort("tier")} className="th-sort">
                     {t.tier}
                     <SortIndicator active={sort.key === "tier"} dir={sort.dir} />
                   </button>
                 </th>
-                <th className="px-3 py-3">{t.record}</th>
-                <th className="px-3 py-3">
-                  <button type="button" onClick={() => toggleSort("winrate")} className="inline-flex items-center gap-1 hover:text-foreground">
+                <th>{t.record}</th>
+                <th>
+                  <button type="button" onClick={() => toggleSort("winrate")} className="th-sort">
                     {t.winrate}
                     <SortIndicator active={sort.key === "winrate"} dir={sort.dir} />
                   </button>
                 </th>
-                <th className="champ-col px-3 py-3">{t.ladderPage.recentGames}</th>
+                <th className="champ-col">{t.ladderPage.recentGames}</th>
               </tr>
             </thead>
             <tbody>
@@ -304,39 +298,37 @@ export function LadderTable({
                 const winRate = winRatePercent(account);
                 const clickable = Boolean(player?.team_slug);
                 const ladderPosition = rankById.get(account.id) ?? 0;
-                const ladderRank = { rank: ladderPosition, accent: rankAccentClass(ladderPosition) };
                 return (
                   <tr
                     key={account.id}
                     data-live={account.is_in_game || undefined}
+                    data-place={placeTone(ladderPosition)}
+                    className={cn("ladder-row", ladderPosition === 1 && "first", clickable && "is-clickable")}
                     tabIndex={clickable ? 0 : undefined}
-                    onClick={clickable ? () => openPlayer(account) : undefined}
+                    onClick={clickable ? () => openFiche(account) : undefined}
                     onKeyDown={
                       clickable
                         ? (event) => {
-                            if (event.key === "Enter") openPlayer(account);
+                            if (event.key === "Enter") openFiche(account);
                           }
                         : undefined
                     }
-                    className={cn("ladder-row border-t border-border", clickable && "cursor-pointer hover:bg-secondary/40")}
                   >
-                    <td className={cn("px-3 py-3 font-display text-lg tabular-nums", ladderRank.accent || "text-muted-foreground")}>
-                      {String(ladderRank.rank).padStart(2, "0")}
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-secondary">
-                          {account.profile_icon_url && (
+                    <td className="r">{String(ladderPosition).padStart(2, "0")}</td>
+                    <td>
+                      <div className="lt-player">
+                        <span className="av sm">
+                          {account.profile_icon_url ? (
                             <img src={account.profile_icon_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                          ) : (
+                            accountName(account)[0]?.toUpperCase()
                           )}
                         </span>
                         <div className="min-w-0">
                           {/* Première ligne : le pseudo du joueur rattaché (le même pour tous ses comptes),
                               à défaut le nom du compte ; le Riot ID reste en seconde ligne. */}
-                          <p className={cn("truncate font-semibold", ladderRank.accent)}>
-                            {player?.handle ?? account.display_name}
-                          </p>
-                          <p className="truncate text-xs text-muted-foreground">{account.riot_id}</p>
+                          <p className="lt-name">{accountName(account)}</p>
+                          <p className="lt-riot">{account.riot_id}</p>
                         </div>
                         {account.is_in_game && (
                           <button
@@ -353,43 +345,42 @@ export function LadderTable({
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-3">
+                    <td>
                       {player && player.position_icon_url ? (
                         <RoleGlyph url={player.position_icon_url} label={positionLabel(player.position, t.teams.positions)} />
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-3 py-3">
+                    <td>
                       {player?.team_slug && player.team_name ? (
                         <TeamBadge slug={player.team_slug} name={player.team_name} color={player.team_color} />
                       ) : (
                         <span className="text-muted-foreground">{t.ladderPage.community}</span>
                       )}
                     </td>
-                    <td className="px-3 py-3">
-                      <span className="flex items-center gap-2">
+                    <td>
+                      <span className="lt-tier">
                         {account.emblem_url && (
-                          <img src={account.emblem_url} alt="" className="size-6" loading="lazy" referrerPolicy="no-referrer" />
+                          <img src={account.emblem_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
                         )}
                         <span>
-                          <span className="block font-semibold leading-tight">{rank ?? t.teams.unranked}</span>
-                          {rank && <span className="block text-xs tabular-nums text-muted-foreground">{account.league_points} {t.lp}</span>}
+                          <span className="tier">{rank ?? t.teams.unranked}</span>
+                          {rank && (
+                            <span className="lt-lp">
+                              {account.league_points} {t.lp}
+                            </span>
+                          )}
                         </span>
                       </span>
                     </td>
-                    <td className="px-3 py-3 tabular-nums">
+                    <td className="tabular-nums">
                       {account.wins} / {account.losses}
                     </td>
-                    <td
-                      className={cn(
-                        "px-3 py-3 font-semibold tabular-nums",
-                        winRate !== null && winRate >= 55 && "text-[var(--color-accent-gold)]",
-                      )}
-                    >
+                    <td className={cn("lt-wr", winRate !== null && winRate >= 55 && "is-high")}>
                       {winRate !== null ? `${winRate}%` : "—"}
                     </td>
-                    <td className="champ-col px-3 py-3">
+                    <td className="champ-col">
                       <RecentGames matches={account.recent_matches} />
                     </td>
                   </tr>

@@ -1,25 +1,21 @@
 import { Link } from "react-router-dom";
 
 /*
-  Logo historique du Cercle (le « C » en serpent). Deux versions transparentes,
-  affichées selon le thème (classes .logo-light / .logo-dark de app.css) : noir sur fond clair, blanc sur fond sombre.
+  Logo du Cercle (le « C » en serpent), version encre du kit de la DA (`/img/logo.webp`, transparent). La classe
+  `.ink` l'inverse en thème sombre (le noir devient blanc). `LOGO_WHITE` est la version blanche, pour les fonds
+  d'encre (pied de page, tache de transition).
 */
-const LOGO_LIGHT = "/logos_historiques/logo_noir_transparent.png";
-const LOGO_DARK = "/logos_historiques/logo_blanc_transparent.png";
+export const LOGO_INK = "/img/logo.webp";
+export const LOGO_WHITE = "/img/logo_white.webp";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <Link
-      to="/"
-      className="group inline-flex shrink-0 items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      aria-label="Le Cercle"
-    >
-      <span className="relative block size-9 shrink-0">
-        <img src={LOGO_LIGHT} alt="" className="logo-light size-full object-contain" />
-        <img src={LOGO_DARK} alt="" className="logo-dark size-full object-contain" />
-      </span>
+    <Link to="/" className="brand" aria-label="Le Cercle">
+      <img className="ink" src={LOGO_INK} alt="" width={46} height={44} />
       {!compact && (
-        <span className="font-display text-[18px] leading-none tracking-[0.08em] text-foreground">LE CERCLE</span>
+        <span>
+          <b>LE CERCLE</b>
+        </span>
       )}
     </Link>
   );

@@ -4,6 +4,7 @@ import { ArrowLeft, ExternalLink, RefreshCw, Trash2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
+import { IMAGE_SPECS } from "@/lib/imageSpecs";
 import { useToast } from "@/components/feedback/Toast";
 import { CreatorCard } from "@/components/creators/CreatorCards";
 import { BrushUnderline } from "@/components/ink/Ink";
@@ -514,6 +515,7 @@ export function AdminCreatorEditor() {
             error={errors.avatar_url}
             previewAlt="Aperçu de l’avatar"
             previewClassName="size-28 rounded-full object-cover"
+            spec={IMAGE_SPECS.creatorAvatar}
           />
 
           <Field

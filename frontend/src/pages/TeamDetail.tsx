@@ -1,16 +1,15 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CalendarDays, Gamepad2, Shield, Users } from "lucide-react";
+import type { ReactNode } from "react";
+import { Link, useParams } from "react-router-dom";
+import { CalendarDays, Gamepad2, Shield, Users } from "lucide-react";
 import { Reveal } from "@/components/home/HomeShared";
-import { BrushUnderline, Enso } from "@/components/ink/Ink";
-import { PlayerPanel } from "@/components/teams/PlayerPanel";
+import { Enso } from "@/components/ink/Ink";
+import { useFiche } from "@/components/fiche/useFiche";
 import { Roster } from "@/components/teams/Roster";
 import { TeamMark } from "@/components/teams/TeamMark";
 import { TeamHonours, TeamTimeline } from "@/components/teams/TeamStory";
-import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
 import { ApiError } from "@/data/http";
-import { honours, localizedTeam, type Player } from "@/data/teams";
+import { honours, localizedTeam } from "@/data/teams";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTeam } from "@/hooks/useTeams";
 import { teamColorVars } from "@/lib/teamStyle";
@@ -63,31 +62,17 @@ export function TeamDetail() {
   const { slug } = useParams();
   const { t, locale } = useI18n();
   const { team, error, loading, reload } = useTeam(slug);
-  const [open, setOpen] = useState<Player | null>(null);
+  const { openPlayer } = useFiche();
   const notFound = error instanceof ApiError && error.status === 404;
   const content = team ? localizedTeam(team, locale) : null;
   usePageMeta(team ? `${team.name} — Le Cercle` : `${t.nav.teams} — Le Cercle`, content?.description ?? t.teams.intro);
 
-  // Arrivée depuis la page Classement (clic sur un joueur) : ouvre directement sa
-  // fiche plutôt que de le laisser chercher dans l'effectif.
-  const [searchParams] = useSearchParams();
-  useEffect(() => {
-    if (!team) return;
-    const handle = searchParams.get("joueur");
-    if (!handle) return;
-    const match = team.players.find((player) => player.handle === handle);
-    if (match) setOpen(match);
-  }, [team, searchParams]);
-
   return (
-    <main id="main-content" className="site-container py-10 sm:py-14">
-      <Link
-        to="/equipes"
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <ArrowLeft className="size-4" />
-        {t.teams.allTeams}
-      </Link>
+    <main id="main-content" className="detail wrap">
+      <nav className="crumb" aria-label={t.da.breadcrumb}>
+        <Link to="/">{t.nav.home}</Link> / <Link to="/equipes">{t.nav.teams}</Link>
+        {team && ` / ${team.name}`}
+      </nav>
 
       {loading && (
         <div className="mt-8 animate-pulse space-y-6" role="status" aria-label={t.loading}>
@@ -100,9 +85,9 @@ export function TeamDetail() {
         <div role="alert" className="mt-8 border border-border p-10 text-center">
           <p>{notFound ? t.teams.notFound : t.teams.error}</p>
           {!notFound && (
-            <Button variant="outline" className="mt-4" onClick={reload}>
+            <button type="button" className="btn btn-ghost mt-4" onClick={reload}>
               {t.teams.retry}
-            </Button>
+            </button>
           )}
         </div>
       )}
@@ -129,7 +114,7 @@ export function TeamDetail() {
                 <div className="min-w-0">
                   <p className="team-header-kicker text-xs font-semibold uppercase tracking-[.18em] text-primary">Le Cercle</p>
                   <h1 className="mt-2 font-display text-4xl leading-none sm:text-6xl">{team.name}</h1>
-                  <BrushUnderline className="team-header-kicker mt-3 h-2 w-24 text-primary" />
+                  <img className="uline team-uline ink" src="/img/underline.webp" alt="" />
                 </div>
               </div>
               {content.tagline && <p className="mt-5 max-w-2xl team-header-tagline font-brush text-lg text-muted-foreground">{content.tagline}</p>}
@@ -170,7 +155,7 @@ export function TeamDetail() {
 
               <Reveal>
                 <Section id="roster" title={t.teams.rosterTitle} className="team-split-roster mt-12">
-                  <Roster players={team.players} onOpen={setOpen} />
+                  <Roster players={team.players} onOpen={(player) => openPlayer(player.handle, { player, team })} />
                 </Section>
               </Reveal>
 
@@ -197,7 +182,6 @@ export function TeamDetail() {
         </article>
       )}
 
-      <PlayerPanel player={open} onClose={() => setOpen(null)} />
     </main>
   );
 }

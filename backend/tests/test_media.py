@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlparse
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from psycopg.rows import dict_row
 
 from app.core.config import settings
@@ -93,8 +94,12 @@ def test_upload_reussi_enregistre_le_fichier_et_renvoie_son_url(
     )
     assert response.status_code == 201
     url = response.json()["url"]
-    assert url.startswith("/media/") and url.endswith(".png")
-    assert (media.UPLOADS_DIR / url.removeprefix("/media/")).read_bytes() == PNG_BYTES
+    # Réencodée en WebP, avec ses trois déclinaisons pour le srcset.
+    assert url.startswith("/media/") and url.endswith(".webp")
+    stem = url.removeprefix("/media/").removesuffix(".webp")
+    assert Image.open(media.UPLOADS_DIR / f"{stem}.webp").format == "WEBP"
+    for width in media.VARIANT_WIDTHS:
+        assert (media.UPLOADS_DIR / f"{stem}-{width}.webp").exists()
 
 
 def test_upload_refuse_une_extension_non_autorisee(

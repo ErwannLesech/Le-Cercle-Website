@@ -1,7 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Field, inputClass } from "@/components/admin/Field";
 import { useToast } from "@/components/feedback/Toast";
-import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
 import {
   PLAYER_SOCIAL_LABEL,
@@ -73,7 +72,16 @@ const toInput = (form: Form): PlayerStoryInput => ({
   ) as PlayerStoryInput["socials"],
 });
 
-export function MyStoryForm({ player, onSaved }: { player: Player; onSaved: (player: Player) => void }) {
+export function MyStoryForm({
+  player,
+  onSaved,
+  onDraft,
+}: {
+  player: Player;
+  onSaved: (player: Player) => void;
+  /** Brouillon en cours de saisie, pour l'aperçu en direct de la fiche (page Compte). */
+  onDraft?: (draft: PlayerStoryInput) => void;
+}) {
   const { t } = useI18n();
   const { notify } = useToast();
   const text = t.accountPage.story;
@@ -85,6 +93,10 @@ export function MyStoryForm({ player, onSaved }: { player: Player; onSaved: (pla
 
   // La fiche peut être rechargée (compte lié ou retiré) : on repart de ce que le serveur a.
   useEffect(() => setForm(fromPlayer(player)), [player]);
+  // Chaque frappe alimente l'aperçu de la fiche publique, sans rien enregistrer.
+  const draftCallback = useRef(onDraft);
+  draftCallback.current = onDraft;
+  useEffect(() => draftCallback.current?.(toInput(form)), [form]);
 
   const suffix = lang === "fr" ? "" : " (EN)";
   const quoteKey: TextKey = lang === "fr" ? "quote" : "quote_en";
@@ -112,9 +124,8 @@ export function MyStoryForm({ player, onSaved }: { player: Player; onSaved: (pla
   };
 
   return (
-    <form onSubmit={submit} noValidate className="mt-8 border-t border-border pt-6">
-      <h3 className="font-display text-xl">{text.title}</h3>
-      <p className="mt-1.5 text-sm text-muted-foreground">{text.intro}</p>
+    <form onSubmit={submit} noValidate className="story-form">
+      <p className="text-sm text-muted-foreground">{text.intro}</p>
 
       <div className="mt-4 flex gap-1 border-b border-border" role="group" aria-label="FR / EN">
         {(["fr", "en"] as const).map((key) => (
@@ -241,9 +252,9 @@ export function MyStoryForm({ player, onSaved }: { player: Player; onSaved: (pla
           {error}
         </p>
       )}
-      <Button type="submit" className="mt-6" disabled={saving}>
+      <button type="submit" className="btn btn-ink mt-6" disabled={saving}>
         {saving ? text.saving : text.save}
-      </Button>
+      </button>
     </form>
   );
 }
