@@ -297,22 +297,45 @@ export function animatePage(root: HTMLElement | null): MotionHandle {
     const ink = root.querySelector<HTMLElement>("#dragonInk");
     const stage = koi?.parentElement;
     if (koi && dragon && ink && stage) {
-      // Une montée lente et douce (≈ 18 s, balancement de nageuse), puis le dragon ; la carpe repart du bassin presque
-      // aussitôt : quelqu'un qui reste devant la cascade la voit toujours à l'œuvre. Retour d'Erwann du 2026-10-02.
-      const RISE = 18;
-      const SWAY = 1.8; // durée d'un aller du balancement (un nombre entier d'allers-retours tient dans RISE)
-      const DRIFT = 2.25;
+      // La carpe lutte contre le courant (retour d'Erwann du 2026-10-02) : elle dérive vers la gauche, balaie jusqu'au-dessus
+      // de la carpe de droite, revient au centre, s'élance, recule, stagne, puis donne un dernier coup de reins jusqu'au
+      // logo, où un impact fait naître le dragon. Chaque étape : [durée en s, hauteur atteinte (part de la montée),
+      // décalage horizontal (part de la largeur de la scène), courbe]. Le cycle repart du bassin dès que le dragon est apparu.
+      const STEPS: [number, number, number, string][] = [
+        [3.0, 0.14, -0.03, "sine.inOut"], // dérive vers la gauche
+        [4.0, 0.38, 0.032, "sine.inOut"], // balayage vers la droite, au-dessus de la carpe grise
+        [1.4, 0.46, 0.012, "power2.out"], // premier effort : elle accélère…
+        [2.2, 0.36, 0, "sine.inOut"], //     …puis le courant la fait redescendre
+        [3.0, 0.38, -0.012, "sine.inOut"], // elle stagne en reprenant son souffle
+        [2.2, 0.62, 0.01, "power3.out"], // deuxième élan
+        [2.0, 0.52, 0, "sine.inOut"], //    qui retombe un peu
+        [1.5, 0.54, 0, "sine.inOut"], //    elle tient bon
+        [1.0, 0.5, 0, "power1.in"], //      elle recule pour prendre de l'élan
+        [1.3, 1, 0, "power3.in"], //        dernière montée, de plus en plus vite jusqu'au logo
+      ];
+      const RISE = STEPS.reduce((total, step) => total + step[0], 0);
+      const SWAY_LEGS = Math.round(RISE / 1.8); // allers du balancement de nageuse, en nombre entier sur toute la montée
+      const DRIFT_LEGS = Math.round(RISE / 2.7);
+      const rise = gsap.timeline();
+      rise
+        .to(koi, { autoAlpha: 1, duration: 1.4, ease: "sine.out" }, 0)
+        .fromTo(koi, { rotation: -5 }, { rotation: 5, duration: RISE / SWAY_LEGS, yoyo: true, repeat: SWAY_LEGS - 1, ease: "sine.inOut" }, 0)
+        .fromTo(koi, { xPercent: -8 }, { xPercent: 8, duration: RISE / DRIFT_LEGS, yoyo: true, repeat: DRIFT_LEGS - 1, ease: "sine.inOut" }, 0);
+      let at = 0;
+      for (const [duration, climb, drift, ease] of STEPS) {
+        rise.to(koi, { y: () => -stage.offsetHeight * 0.64 * climb, x: () => stage.offsetWidth * drift, duration, ease }, at);
+        at += duration;
+      }
       gsap
         .timeline({ repeat: -1, repeatDelay: 1.5, delay: 1.5 })
-        .set(koi, { autoAlpha: 0, y: 0, x: 0, rotation: 0, scale: 1 })
-        .to(koi, { autoAlpha: 1, duration: 1.4, ease: "sine.out" })
-        .to(koi, { y: () => -stage.offsetHeight * 0.64, duration: RISE, ease: "sine.inOut" }, "<")
-        .fromTo(koi, { rotation: -5 }, { rotation: 5, duration: SWAY, yoyo: true, repeat: RISE / SWAY - 1, ease: "sine.inOut" }, "<")
-        .fromTo(koi, { x: -5 }, { x: 5, duration: DRIFT, yoyo: true, repeat: RISE / DRIFT - 1, ease: "sine.inOut" }, "<")
-        .to(koi, { scale: 0.35, autoAlpha: 0, rotation: 140, y: "-=14", duration: 0.9, ease: "power2.in" })
-        .fromTo(ink, { scale: 0.2, autoAlpha: 0.6 }, { scale: 1.7, autoAlpha: 0, duration: 1.8, ease: "power2.out" }, "<.35")
-        .fromTo(dragon, { scale: 1, rotation: 0 }, { scale: 1.25, rotation: -10, duration: 0.5, ease: "back.out(3)" }, "<")
-        .to(dragon, { scale: 1, rotation: 0, duration: 1.6, ease: "elastic.out(1,.35)" });
+        .set(koi, { autoAlpha: 0, y: 0, x: 0, xPercent: 0, rotation: 0, scale: 1 })
+        .add(rise)
+        // L'impact : la carpe se gonfle une fraction de seconde avant de se dissoudre, et le dragon encaisse le coup.
+        .to(koi, { scale: 1.35, duration: 0.14, ease: "power2.out" })
+        .to(koi, { scale: 0.35, autoAlpha: 0, rotation: 140, y: "-=14", duration: 0.8, ease: "power2.in" })
+        .fromTo(ink, { scale: 0.2, autoAlpha: 0.75 }, { scale: 2.1, autoAlpha: 0, duration: 1.9, ease: "power2.out" }, "<.3")
+        .fromTo(dragon, { scale: 1, rotation: 0 }, { scale: 1.45, rotation: -14, duration: 0.45, ease: "back.out(3)" }, "<")
+        .to(dragon, { scale: 1, rotation: 0, duration: 1.8, ease: "elastic.out(1,.3)" });
     }
     refreshSoon();
   }, root);

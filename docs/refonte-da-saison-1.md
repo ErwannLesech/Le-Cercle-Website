@@ -75,8 +75,10 @@ les survols CSS (cartes qui se soulèvent) reprennent la main.
   enchaîne sur la tête dans le même mouvement (le kit traçait le corps de haut en bas puis la tête à part) ; le trait de la
   tête grossit progressivement. Sens inversé dans `logoPainter.ts`, le fichier `logo_lines.json` du kit est inchangé.
 - **Carpe du Classement** (2026-10-02) : une seule carpe rouge (celle du kit qui restait en haut de la cascade est retirée) ;
-  elle remonte en ≈ 18 s avec un balancement doux, devient dragon, puis repart du bassin 1,5 s plus tard, en boucle (le kit :
-  3,6 s de montée toutes les 44 s). Titres des pages intérieures : le masque de l'animation d'entrée est plus haut que la ligne,
+  elle lutte contre le courant (≈ 22 s : dérive à gauche, balayage au-dessus de la carpe de droite, retour au centre, deux
+  élans qui retombent, stagnation, recul, puis dernière montée accélérée et impact sur le logo qui fait naître le dragon),
+  puis repart du bassin 1,5 s plus tard, en boucle (le kit : 3,6 s de montée toutes les 44 s). Les étapes sont le tableau
+  `STEPS` de `animatePage` (`motion.ts`). Titres des pages intérieures : le masque de l'animation d'entrée est plus haut que la ligne,
   pour que les accents des capitales (É, Ç) ne soient plus rognés.
 - **En-tête** : toujours visible (il ne se masque plus quand on descend ; écart au kit, `headerOnScroll`) ; après 60 px de
   défilement il devient légèrement translucide, avec un flou. Plus de lien Discord dans la barre (il reste dans le menu du
