@@ -67,31 +67,40 @@ export type OrgMember = {
   vacant?: boolean;
   /** Adresse d'une photo ; à défaut, les initiales. */
   avatar?: string;
+  /** Responsable du pôle : pastille plus grande, affichée en premier. */
+  lead?: boolean;
 };
 
 export type OrgBranch = { title: Bilingual; members: OrgMember[] };
 
 /*
-  Organigramme (provisoire, à remplacer par celui d'Aton) : la tête, puis un pôle par
-  branche. Un pôle sans membre disparaît ; un poste `vacant` invite à candidater.
+  Organigramme (provisoire, à remplacer par celui d'Aton) : la direction à deux têtes, puis un
+  pôle par branche. Un pôle sans membre disparaît ; un poste `vacant` invite à candidater (renseigner
+  `name` pour le pourvoir). Pôle technique retiré à la demande d'Erwann (2026-10-02).
 */
-export const ORG_HEAD: OrgMember = { name: "Aton", role: { fr: "Fondateur", en: "Founder" } };
+export const ORG_HEADS: OrgMember[] = [
+  { name: "Aton", role: { fr: "Fondateur · Co-CEO", en: "Founder · Co-CEO" } },
+  { name: "Kerrigan", role: { fr: "Co-CEO", en: "Co-CEO" } },
+];
 
 export const ORG_BRANCHES: OrgBranch[] = [
   {
-    title: { fr: "Sportif", en: "Sports" },
+    title: { fr: "Recrutement", en: "Recruitment" },
     members: [
+      { role: { fr: "Chef recruteur", en: "Head recruiter" }, vacant: true, lead: true },
+      { role: { fr: "Recruteur", en: "Recruiter" }, vacant: true },
+    ],
+  },
+  {
+    title: { fr: "Management", en: "Management" },
+    members: [
+      { role: { fr: "Chef manager", en: "Head manager" }, vacant: true, lead: true },
       { role: { fr: "Manager", en: "Manager" }, vacant: true },
-      { role: { fr: "Coach", en: "Coach" }, vacant: true },
     ],
   },
   {
     title: { fr: "Communauté", en: "Community" },
-    members: [{ role: { fr: "Community manager", en: "Community manager" }, vacant: true }],
-  },
-  {
-    title: { fr: "Technique", en: "Tech" },
-    members: [{ name: "R-One", role: { fr: "Développeur", en: "Developer" } }],
+    members: [{ role: { fr: "Community manager", en: "Community manager" }, vacant: true, lead: true }],
   },
 ];
 
@@ -113,14 +122,21 @@ export const HOME_COPY = {
     label: { fr: "Le Cercle en chiffres", en: "Le Cercle in numbers" },
     teams: { fr: "Équipes", en: "Teams" },
     players: { fr: "Joueurs", en: "Players" },
+    accounts: { fr: "Comptes classés", en: "Ranked accounts" },
     events: { fr: "Événements", en: "Events" },
     creators: { fr: "Créateurs", en: "Creators" },
+    teamsHint: { fr: "Rosters engagés sous nos couleurs", en: "Rosters playing under our colours" },
+    playersHint: { fr: "Joueurs réunis dans le cercle", en: "Players gathered in the circle" },
+    accountsHint: { fr: "Comptes suivis sur le classement SoloQ", en: "Accounts tracked on the SoloQ ladder" },
+    eventsHint: { fr: "Tournois et rendez-vous organisés", en: "Tournaments and gatherings organised" },
+    creatorsHint: { fr: "Voix et visages de la communauté", en: "Voices and faces of the community" },
   },
   about: {
     title: { fr: "La structure", en: "The structure" },
     history: { fr: "Notre histoire", en: "Our story" },
     org: { fr: "Organigramme", en: "Organisation" },
     chapter: { fr: "Chapitre", en: "Chapter" },
+    historyHint: { fr: "Passe sur un chapitre pour lire son histoire.", en: "Hover a chapter to read its story." },
     vacant: { fr: "À pourvoir", en: "Open position" },
   },
   ladder: {
