@@ -31,8 +31,33 @@ const isLowEnd = () => {
   return (cores > 0 && cores <= 4) || (memory !== undefined && memory <= 4) || matchMedia("(pointer:coarse)").matches;
 };
 
-export const RM = inBrowser && matchMedia("(prefers-reduced-motion: reduce)").matches;
-export const LOW = inBrowser && isLowEnd();
+/*
+  Forcer les animations pour une démo ou un test : `?motion=on` dans l'adresse (retenu pour la session de l'onglet),
+  `?motion=auto` pour revenir au comportement normal. Ignore « mouvement réduit » et « petite machine » : à ne
+  proposer qu'en connaissance de cause, jamais comme réglage par défaut.
+*/
+const MOTION_KEY = "lc-motion";
+function forcedMotion(): boolean {
+  try {
+    const wanted = new URLSearchParams(location.search).get("motion");
+    if (wanted === "on") sessionStorage.setItem(MOTION_KEY, "on");
+    if (wanted === "auto") sessionStorage.removeItem(MOTION_KEY);
+    return sessionStorage.getItem(MOTION_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+const FORCED = inBrowser && forcedMotion();
+
+export const RM = inBrowser && !FORCED && matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const LOW = inBrowser && !FORCED && isLowEnd();
+
+if (inBrowser) {
+  // Aide au diagnostic : pourquoi les animations ne tournent pas (ou en partie).
+  if (RM) console.info("[motion] animations coupées : le système demande « moins d'animations » (prefers-reduced-motion). Forcer : ?motion=on");
+  else if (LOW) console.info("[motion] mode économe : pas de défilement lissé ni de parallaxe souris (≤ 4 cœurs, ≤ 4 Go ou écran tactile). Forcer : ?motion=on");
+  else if (FORCED) console.info("[motion] animations forcées pour cet onglet (?motion=on). Retour au normal : ?motion=auto");
+}
 
 /** Ce que renvoient les animations : de quoi tout remettre à zéro au démontage de la page. */
 export type MotionHandle = { revert: () => void };
