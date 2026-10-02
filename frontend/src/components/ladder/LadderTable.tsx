@@ -58,6 +58,17 @@ function RecentGames({ matches }: { matches: Match[] }) {
   );
 }
 
+/**
+ * Habillage du rang au classement complet (retour du 2026-10-02) : or (1-3), rouge vif (4-10), bronze (11-20), puis la
+ * couleur par défaut. Posé en `data-place` sur la ligne ; les couleurs vivent dans `da.css` (`.ladder-table`).
+ */
+function placeTone(position: number): "gold" | "crimson" | "bronze" | undefined {
+  if (position >= 1 && position <= 3) return "gold";
+  if (position <= 10) return "crimson";
+  if (position <= 20) return "bronze";
+  return undefined;
+}
+
 function SortIndicator({ active, dir }: { active: boolean; dir: SortDir }) {
   return (
     <ChevronDown
@@ -287,11 +298,11 @@ export function LadderTable({
                 const winRate = winRatePercent(account);
                 const clickable = Boolean(player?.team_slug);
                 const ladderPosition = rankById.get(account.id) ?? 0;
-                const apex = ["MASTER", "GRANDMASTER", "CHALLENGER"].includes(account.tier?.toUpperCase());
                 return (
                   <tr
                     key={account.id}
                     data-live={account.is_in_game || undefined}
+                    data-place={placeTone(ladderPosition)}
                     className={cn("ladder-row", ladderPosition === 1 && "first", clickable && "is-clickable")}
                     tabIndex={clickable ? 0 : undefined}
                     onClick={clickable ? () => openFiche(account) : undefined}
@@ -351,10 +362,10 @@ export function LadderTable({
                     <td>
                       <span className="lt-tier">
                         {account.emblem_url && (
-                          <img src={account.emblem_url} alt="" className="size-6" loading="lazy" referrerPolicy="no-referrer" />
+                          <img src={account.emblem_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
                         )}
                         <span>
-                          <span className={cn("tier", apex && "m")}>{rank ?? t.teams.unranked}</span>
+                          <span className="tier">{rank ?? t.teams.unranked}</span>
                           {rank && (
                             <span className="lt-lp">
                               {account.league_points} {t.lp}

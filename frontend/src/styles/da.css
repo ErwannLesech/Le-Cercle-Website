@@ -317,7 +317,7 @@ table.rk th{text-align:left;font-size:12px;letter-spacing:.18em;text-transform:u
 table.rk td{padding:18px 16px;border-bottom:1px solid var(--line)}
 table.rk td.r{font:400 26px var(--display)}
 table.rk tr.first{background:rgba(168,132,58,.07)}table.rk tr.first td.r{color:var(--gold)}
-.tier{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--wash)}.tier.m{background:var(--ink);color:var(--on-ink)}
+.tier{font-size:13px;font-weight:700}
 .tablewrap{overflow-x:auto}
 .cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 .ccard{border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--card)}
@@ -697,22 +697,34 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .role-filter-btn{border-radius:3px}
 .ladder-table th .th-sort{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
 .ladder-table th .th-sort:hover{color:var(--ink)}
-.ladder-table th{white-space:nowrap}
-.ladder-table td{vertical-align:middle;padding:14px 16px}
-.ladder-table{min-width:880px}
+.ladder-table th{white-space:nowrap;font-size:13px;padding:18px 20px}
+.ladder-table td{vertical-align:middle;padding:20px 20px;font-size:17px}
+.ladder-table td.r{font-size:34px}
+.ladder-table{min-width:1040px}
+/* Rang 1-3 or, 4-10 rouge vif, 11-20 bronze, au-delà la couleur par défaut : le numéro ET le pseudo (retour du 2026-10-02). */
+.ladder-table tr[data-place="gold"]{--place:var(--color-medal-gold)}
+.ladder-table tr[data-place="crimson"]{--place:var(--color-rank-crimson)}
+.ladder-table tr[data-place="bronze"]{--place:var(--color-medal-bronze)}
+.ladder-table tr[data-place] td.r,.ladder-table tr[data-place] .lt-name{color:var(--place)}
 .ladder-table tr.is-clickable{cursor:pointer}
 .ladder-table tr.is-clickable:hover td{background:var(--wash)}
 .ladder-table tr[data-live="true"]:not(.first) td{background:rgba(179,55,43,.05)}
 .ladder-table tr.first td.r{color:var(--gold)}
-.lt-player{display:flex;align-items:center;gap:12px}
+.lt-player{display:flex;align-items:center;gap:16px}
 .lt-player .av{flex-shrink:0}
-.lt-name{font-weight:700;font-size:16px;margin:0}
-.lt-riot{font-size:12px;color:var(--mid);margin:0}
-.lt-tier{display:flex;align-items:center;gap:8px}
-.lt-lp{display:block;margin-top:2px;font-size:12px;color:var(--mid);font-variant-numeric:tabular-nums}
+.ladder-table .av.sm{width:56px;height:56px}
+.lt-name{font-weight:700;font-size:20px;margin:0}
+.lt-riot{font-size:14px;color:var(--mid);margin:2px 0 0}
+.lt-tier{display:flex;align-items:center;gap:12px}
+.lt-tier img{width:44px;height:44px;flex-shrink:0}
+.lt-lp{display:block;margin-top:3px;font-size:15px;color:var(--mid);font-variant-numeric:tabular-nums}
 .lt-wr{font-weight:700;font-variant-numeric:tabular-nums}
 .lt-wr.is-high{color:var(--gold)}
-.tier{display:inline-block}
+.tier{display:block;font-size:17px;font-weight:700}
+.ladder-table .recent-game{width:2.5rem;height:2.5rem}
+.ladder-table .role-glyph{width:1.7rem;height:1.7rem}
+.ladder-table .team-badge{font-size:.9rem;padding:.3rem .85rem}
+.ladder-table .status-chip{font-size:12px}
 .leaders{margin-top:48px}
 .leaders-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 .leader{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:18px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);transition:transform .4s var(--ease),box-shadow .4s}
@@ -915,4 +927,8 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 /* --- Onglet « Podium » du classement --- */
 .rk-block{margin-top:44px}
 .rk-block:first-child{margin-top:0}
+/* Ligne séparatrice entre le podium des équipes et celui des joueurs, titres plus affirmés (retour du 2026-10-02). */
+.rk-block+.rk-block{margin-top:72px;padding-top:56px;border-top:2px solid var(--ink)}
+.rk-block .rk-label{display:flex;align-items:center;gap:14px;margin-bottom:22px;font:400 clamp(28px,3.2vw,42px)/1 var(--display);letter-spacing:.06em;color:var(--ink)}
+.rk-block .rk-label::before{content:"";flex:none;width:12px;height:12px;background:var(--accent);transform:rotate(45deg)}
 .rk-block .team-rank-list,.rk-block .bars{margin-top:22px}
