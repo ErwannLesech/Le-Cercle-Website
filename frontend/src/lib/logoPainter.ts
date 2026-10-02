@@ -2,8 +2,8 @@ import type { LogoHandle } from "@/lib/motion";
 
 /*
   Le logo serpent-C tracé au pinceau (kit d'intégration d'Aton : js/logo-painter.js ; canvas, aucune
-  dépendance). On trace les deux lignes du logo (corps puis tête) en trait épais et flou sur un canvas
-  « masque », puis on révèle logo_full.webp dessous (composition source-in).
+  dépendance). On trace les deux lignes du logo (corps de la queue vers le cou, puis tête, en un seul mouvement) en trait
+  épais et flou sur un canvas « masque », puis on révèle logo_full.webp dessous (composition source-in).
     state.p = avancée du tracé (0 → 1) ; state.f = fondu final vers l'image nette (0 → 1).
   Sans animation (prefers-reduced-motion), laisser p = f = 1. Le canvas prend la largeur CSS qu'on lui
   donne, la hauteur suit le ratio. En thème sombre, mettre la classe `.ink` sur le canvas.
@@ -73,13 +73,21 @@ export function logoPainter(canvas: HTMLCanvasElement, lines: LogoLines, src = "
       const body = Math.min(1, drawn / lengthBody);
       const head = Math.max(0, (drawn - lengthBody) / lengthHead);
       if (body > 0) {
-        mc.setLineDash([lengthBody * body, lengthBody + 20]);
+        // Le corps est tracé de la queue (en bas) vers le cou : la pointe du trait avance comme un serpent qui s'enroule,
+        // et la tête, tracée dans la foulée, arrive en dernier au bout du même mouvement. Le tracé du kit va du cou
+        // à la queue : on le parcourt à l'envers en décalant le motif de tirets (décalage = longueur tracée - longueur totale).
+        const length = lengthBody * body;
+        mc.setLineDash([length, lengthBody + 20]);
+        mc.lineDashOffset = length - lengthBody;
         mc.lineWidth = bodyWidth;
         mc.stroke(pathBody);
+        mc.lineDashOffset = 0;
       }
       if (head > 0) {
+        // Le trait s'épaissit du corps vers la tête au lieu de gonfler d'un coup quand la tête commence.
+        const grow = Math.min(1, head / 0.4);
         mc.setLineDash([lengthHead * head, lengthHead + 20]);
-        mc.lineWidth = headWidth;
+        mc.lineWidth = bodyWidth + (headWidth - bodyWidth) * grow * grow * (3 - 2 * grow);
         mc.stroke(pathHead);
       }
       mc.restore();

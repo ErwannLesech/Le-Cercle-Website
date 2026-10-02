@@ -10,36 +10,24 @@ import { visibleNavItems } from "@/nav/navItems";
 const isActive = (href: string, pathname: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 /*
-  En-tête fixe de la DA : marque, navigation, FR/EN, thème, compte (le lien Discord est dans le menu du compte et sur l'accueil). Il devient opaque après 60 px de
-  défilement et se masque quand on descend (au-delà de 500 px), pas de menu latéral : sous 1060 px la navigation
-  passe sur une seconde ligne qui défile. Les classes `solid` et `hide` sont posées directement sur l'élément
-  (kit : headerOnScroll) — un rendu React par pixel de scroll serait du gaspillage.
+  En-tête fixe de la DA : marque, navigation, FR/EN, thème, compte (le lien Discord est dans le menu du compte et sur l'accueil). Il reste toujours
+  visible (décision d'Erwann : il ne se masque plus quand on descend) et, après 60 px de défilement, prend un fond
+  légèrement translucide avec un flou. Pas de menu latéral : sous 1060 px la navigation passe sur une seconde ligne
+  qui défile. La classe `solid` est posée directement sur l'élément (kit : headerOnScroll) — un rendu React par pixel
+  de scroll serait du gaspillage.
 */
 export function Header() {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const header = useRef<HTMLElement>(null);
-  const lastY = useRef(0);
 
   useEffect(
     () =>
       onScrollY((y) => {
-        const element = header.current;
-        if (!element) return;
-        element.classList.toggle("solid", y > 60);
-        const delta = y - lastY.current;
-        if (Math.abs(delta) > 6) {
-          element.classList.toggle("hide", delta > 0 && y > 500);
-          lastY.current = y;
-        }
+        header.current?.classList.toggle("solid", y > 60);
       }),
     [],
   );
-  // Nouvelle page : l'en-tête redevient visible.
-  useEffect(() => {
-    header.current?.classList.remove("hide");
-    lastY.current = 0;
-  }, [pathname]);
 
   return (
     <header ref={header} className="hdr">

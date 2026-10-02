@@ -9,7 +9,7 @@ Back-end, API et routes : **inchangés**. Le kit lui-même (prototype, CSS, JS d
 |---|---|
 | `css/tokens.css` | `frontend/src/styles/theme.css` (mêmes noms de variables, nouvelles valeurs + `--color-bg-2`, `--color-wash`, `--color-on-ink`, `--paper-rgb`…) |
 | `css/le-cercle.css` | `frontend/src/styles/da.css` (classes du prototype conservées ; chaque écart est marqué `[ADAPT]`) |
-| `img/*` | `frontend/public/img/` (55 WebP + `logo_lines.json`, ≈ 2,5 Mo) |
+| `img/*` | `frontend/public/img/` (58 WebP + `logo_lines.json`, ≈ 2,5 Mo ; `h_cranes.webp` y est découpée en quatre fichiers) |
 | `js/logo-painter.js` | `frontend/src/lib/logoPainter.ts` |
 | `js/fiche-adapter.js` | `frontend/src/lib/fiche.ts` (typé sur l'API réelle plutôt que l'objet `FIELDS`) |
 | `js/motion.js` | `frontend/src/lib/motion.ts` (GSAP, voir « Animations ») |
@@ -68,10 +68,15 @@ les survols CSS (cartes qui se soulèvent) reprennent la main.
   Chaque carte d'équipe porte « Voir l'équipe → » (lien vers sa page), chaque carte de joueur public « Voir la fiche → ».
   L'accueil montre désormais aussi le podium des équipes (3 premières) et non plus seulement l'équipe n°1.
 - **Hero de l'accueil** : plus court (150 vh au lieu de 190) et défilement Lenis un peu plus vif (0,95 s), pour que la sortie
-  du logo ne donne plus l'impression d'un scroll freiné. Les grues battent des ailes (CSS : l'image est découpée en quatre
-  oiseaux, chacun s'anime autour de son corps).
-- **En-tête** : plus de lien Discord dans la barre (il reste dans le menu du compte et sur l'accueil) ; plus d'entrée
-  « Mon profil joueur » dans le menu du compte (l'aperçu est sur la page Compte).
+  du logo ne donne plus l'impression d'un scroll freiné. Les grues battent des ailes (CSS) : `h_cranes.webp` du kit est
+  détourée en quatre images (`h_crane_a` à `h_crane_d.webp`, une par oiseau) pour qu'aucun morceau d'un voisin n'apparaisse
+  quand une aile se replie ; chacune s'anime autour de son corps, à son rythme.
+- **Logo de l'accueil** (2026-10-02) : le tracé au pinceau part de la queue, en bas, remonte en arc le long du « C » puis
+  enchaîne sur la tête dans le même mouvement (le kit traçait le corps de haut en bas puis la tête à part) ; le trait de la
+  tête grossit progressivement. Sens inversé dans `logoPainter.ts`, le fichier `logo_lines.json` du kit est inchangé.
+- **En-tête** : toujours visible (il ne se masque plus quand on descend ; écart au kit, `headerOnScroll`) ; après 60 px de
+  défilement il devient légèrement translucide, avec un flou. Plus de lien Discord dans la barre (il reste dans le menu du
+  compte et sur l'accueil) ; plus d'entrée « Mon profil joueur » dans le menu du compte (l'aperçu est sur la page Compte).
 - **Formulaires** (Recrutement, bande « Rejoins-nous ») : fond gris clair neutre (`--color-wash`) ; rôles du recrutement
   en grille 3 × 3, sans animation.
 - **Partenaires sur l'accueil** : absents du prototype ; conservés sous forme d'une bande de logos (la section disparaît

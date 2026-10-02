@@ -209,7 +209,8 @@ export function animateHero(root: HTMLElement | null, options?: { logo?: LogoHan
       .from(".hero h1 .w", { yPercent: 110, duration: 1.1, stagger: 0.1, ease: "expo.out" }, 1.2)
       .from(".tagline,.values,.hero-cta,.scroll-hint", { autoAlpha: 0, y: 24, duration: 0.9, stagger: 0.08, ease: "power3.out" }, 1.5);
     if (logo)
-      tl.to(logo.state, { p: 1, duration: 2.1, ease: "power2.inOut", onUpdate: logo.draw }, 0.35).to(
+      // Un seul geste continu (queue → arc → cou → tête) : pas de temps d'arrêt entre le corps et la tête.
+      tl.to(logo.state, { p: 1, duration: 2.8, ease: "power1.inOut", onUpdate: logo.draw }, 0.35).to(
         logo.state,
         { f: 1, duration: 0.7, ease: "power1.out", onUpdate: logo.draw },
         "-=.15",
