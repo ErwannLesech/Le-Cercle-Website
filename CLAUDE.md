@@ -89,6 +89,14 @@ avec le client puisque ça s'écarte du DAT signé.
   au recrutement — aucune administration, Option A). Les sections Créateurs, Actualités
   et Events ne sont plus sur l'accueil (elles vivent dans le Hero) ; le manifeste est
   supprimé. Animations sobres, `prefers-reduced-motion` respecté.
+- Pages légales et pied de page — décision développeur du 2026-10-02, à valider avec le
+  client (ajout au DAT) : mentions légales, CGU, confidentialité et cookies
+  (`/mentions-legales`, `/cgu`, `/confidentialite`, `/cookies`), bilingues, textes dans
+  `frontend/src/legal/documents.ts`, identité de l'éditeur (à compléter) dans
+  `frontend/src/legal/entity.ts`. Toute nouvelle collecte de données ou tout traceur doit
+  mettre à jour ces textes et `LEGAL_VERSION` / `TERMS_VERSION`. Pied de page restructuré :
+  le bloc « La communauté » devient un bloc Contact (Discord, email, Partenariats,
+  Recrutement) et une colonne Légal, copyright en bas à gauche. Détail et points ouverts : `docs/legal.md`.
 - Actualités / Event / Partenaire (CMS minimal — Option A, voir n°4)
 - Créateurs (roster + statut live Twitch, cf. n°3)
 - Recrutement (formulaire public + liste admin, cf. n°6)

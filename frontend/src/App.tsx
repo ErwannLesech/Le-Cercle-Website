@@ -16,6 +16,7 @@ import { Events } from "@/pages/Events";
 import { EventDetail } from "@/pages/EventDetail";
 import { Login } from "@/pages/Login";
 import { Account } from "@/pages/Account";
+import { Legal } from "@/pages/Legal";
 import { Recruitment } from "@/pages/Recruitment";
 import { AdminLayout } from "@/pages/admin/AdminLayout";
 import { AdminPosts } from "@/pages/admin/AdminPosts";
@@ -80,6 +81,10 @@ function App() {
               <Route path="/createurs" element={<Creators />} />
               <Route path="/partenaires" element={<Partners />} />
               <Route path="/recrutement" element={<Recruitment />} />
+              <Route path="/mentions-legales" element={<Legal kind="notice" />} />
+              <Route path="/cgu" element={<Legal kind="terms" />} />
+              <Route path="/confidentialite" element={<Legal kind="privacy" />} />
+              <Route path="/cookies" element={<Legal kind="cookies" />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </SiteLayout>
