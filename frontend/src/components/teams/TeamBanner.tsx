@@ -12,6 +12,8 @@ import { divisionOf, playerCount } from "@/lib/teamFacts";
     - couleur du texte : calculée d'après la luminance du fond (inkOn) ;
     - logo : celui de l'équipe ; sans logo, la lettre grecque de son nom (décision du 2026-09-23), à défaut le logo du Cercle ;
     - pastille : la division de l'équipe (champ saisi en administration) ; nombre de joueurs : cf. lib/teamFacts.ts.
+  Pas de tige : seule la barre du haut porte la bannière, et elle prend la couleur de l'équipe (légèrement contrastée)
+  au survol. Toute la bannière mène à la fiche complète de l'équipe.
 */
 
 const bannerVars = (color: string | null): CSSProperties | undefined =>
@@ -36,9 +38,8 @@ function Cloth({ team }: { team: Team }) {
   const lightInk = team.color ? inkOn(team.color) !== "#14110f" : true; // sans couleur, le tissu est sombre
   return (
     <>
-      <span className="pole" />
       <span className="bar" />
-      <span className="cloth" style={bannerVars(team.color)}>
+      <span className="cloth">
         <BannerMark team={team} lightInk={lightInk} />
         <span className="nm">{team.name}</span>
         {division && <span className="st">{division}</span>}
@@ -48,32 +49,10 @@ function Cloth({ team }: { team: Team }) {
   );
 }
 
-/** Bannière-lien (accueil) ou bouton qui ouvre l'effectif (page Équipes, `onSelect`). */
-export function TeamBanner({
-  team,
-  onSelect,
-  pressed,
-}: {
-  team: Team;
-  onSelect?: () => void;
-  pressed?: boolean;
-}) {
-  const { t } = useI18n();
-  const className = "bn";
-  if (onSelect)
-    return (
-      <button
-        type="button"
-        className={className}
-        aria-pressed={pressed ?? false}
-        aria-label={t.da.viewRoster.replace("%s", team.name)}
-        onClick={onSelect}
-      >
-        <Cloth team={team} />
-      </button>
-    );
+/** Bannière-lien : mène à la fiche complète de l'équipe. */
+export function TeamBanner({ team }: { team: Team }) {
   return (
-    <Link to={`/equipes/${team.slug}`} className={className} aria-label={team.name}>
+    <Link to={`/equipes/${team.slug}`} className="bn" aria-label={team.name} style={bannerVars(team.color)}>
       <Cloth team={team} />
     </Link>
   );
@@ -84,7 +63,6 @@ export function JoinBanner() {
   const { t } = useI18n();
   return (
     <Link to="/recrutement" className="bn join">
-      <span className="pole" />
       <span className="bar" />
       <span className="cloth">
         <span className="plus" aria-hidden="true">

@@ -381,7 +381,7 @@ Décision développeur du 2026-10-01, à valider avec le client : refonte graphi
 (kit d'intégration d'Aton, branche `feature/refonte-da-saison-1`) ; back-end, API et routes inchangés. Tokens dans
 `theme.css`, composants dans `styles/da.css` (écarts au kit marqués `[ADAPT]`), animations GSAP isolées dans
 `lib/motion.ts` (`gsap` ajouté le 2026-10-02 sur validation d'Erwann). La pastille « statut » des bannières d'équipe est le
-champ `division` ; le panneau « À la une » remplace le carrousel du Hero ; la fiche joueur est une modale globale pilotée
+champ `division` ; le carrousel « À la une » (sous le hero, flèche « Défiler » du hero) reprend les événements et actualités ; les bannières d'équipe, sans tige, mènent directement à la fiche de l'équipe ; la fiche joueur est une modale globale pilotée
 par `?joueur=` ; les partenaires gardent une bande de logos à l'accueil. Détail et liste des écarts :
 `docs/refonte-da-saison-1.md`.
 

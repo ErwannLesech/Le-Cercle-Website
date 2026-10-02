@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Monitor, Moon, Sun, User } from "lucide-react";
 import { FaDiscord } from "react-icons/fa6";
-import { useFiche } from "@/components/fiche/useFiche";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,8 +10,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { THEME_PREFERENCES, useAuth, useI18n, useTheme, type ThemePreference } from "@/contexts/AppProviders";
-import { fetchMyPlayer } from "@/data/teams";
-import { findEntry, loadDirectory } from "@/lib/playerDirectory";
 import { cn } from "@/lib/utils";
 
 export const DISCORD_URL = "https://discord.gg/u45cfYAa4v";
@@ -72,15 +69,6 @@ export function ThemeChoice({ className }: { className?: string }) {
   );
 }
 
-export function DiscordLink() {
-  const { t } = useI18n();
-  return (
-    <a className="ico hide-xs" href={DISCORD_URL} target="_blank" rel="noreferrer" aria-label={`${t.circleDiscord} — ${t.external}`}>
-      <FaDiscord className="size-5" aria-hidden="true" />
-    </a>
-  );
-}
-
 /** Avatar Discord si disponible ; repli sur les initiales (image absente ou en échec). */
 export function Avatar({ user, className }: { user: { avatarUrl: string | null; initials: string }; className?: string }) {
   const [failed, setFailed] = useState(false);
@@ -98,23 +86,6 @@ export function Avatar({ user, className }: { user: { avatarUrl: string | null; 
 export function AuthControl() {
   const { t } = useI18n();
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const { openPlayer } = useFiche();
-
-  /** « Mon profil joueur » : la fiche publique du compte connecté (retrouvée par son Discord). */
-  async function openMyProfile() {
-    try {
-      const me = await fetchMyPlayer();
-      if (!me) {
-        navigate("/compte");
-        return;
-      }
-      const entry = findEntry(await loadDirectory(), me.handle) ?? { player: me, team: null };
-      openPlayer(me.handle, entry.player.id === me.id ? entry : { player: me, team: null });
-    } catch {
-      navigate("/compte");
-    }
-  }
 
   if (!user)
     return (
@@ -137,9 +108,6 @@ export function AuthControl() {
             <small>{t.da.connectedWithDiscord}</small>
           </div>
         </div>
-        <DropdownMenuItem className="acct-item" onSelect={() => void openMyProfile()}>
-          {t.da.myProfile}
-        </DropdownMenuItem>
         {user.hasAdminAccess && (
           <DropdownMenuItem asChild className="acct-item">
             <Link to="/admin/actualites">{t.adminLink}</Link>

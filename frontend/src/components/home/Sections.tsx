@@ -1,18 +1,15 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { SectionHead } from "@/components/da/SectionHead";
-import { PlayerPodium, TeamPod } from "@/components/ladder/Podiums";
-import { accountName, useAccountTrigger } from "@/components/ladder/useAccountTrigger";
+import { PlayerPodium, RankBars, TeamPod } from "@/components/ladder/Podiums";
 import { JoinBanner, TeamBanner } from "@/components/teams/TeamBanner";
 import { PartnerLogo } from "@/components/partners/PartnerCards";
 import { useI18n } from "@/contexts/AppProviders";
 import { HOME_COPY, pick } from "@/data/about";
 import type { Partner } from "@/data/partners";
-import { rankLabel } from "@/data/riot";
 import { ROLE_KEYS } from "@/data/recruitment";
 import { useLadder, useTeamStandings } from "@/hooks/useLadder";
 import { useTeams } from "@/hooks/useTeams";
-import { barWidth, ladderScore } from "@/lib/ladderScore";
 import { RM } from "@/lib/motion";
 import { playerCount } from "@/lib/teamFacts";
 
@@ -74,14 +71,11 @@ export function LadderSection() {
   const { t, locale } = useI18n();
   const { accounts, error, loading } = useLadder();
   const { standings } = useTeamStandings();
-  const props = useAccountTrigger();
   if (error || (!loading && (!accounts || accounts.length === 0))) return null;
 
   const copy = HOME_COPY.ladder;
   const inGame = accounts?.filter((account) => account.is_in_game).length ?? 0;
   const leader = standings?.find((team) => team.ranked_player_count > 0) ?? null;
-  const bars = accounts?.slice(3, 3 + BARS) ?? [];
-  const topScore = accounts?.[0] ? ladderScore(accounts[0]) : 0;
 
   return (
     <section className="sect rank" aria-labelledby="home-ladder">
@@ -109,31 +103,7 @@ export function LadderSection() {
                 <PlayerPodium accounts={accounts} />
               </div>
             </div>
-            {bars.length > 0 && (
-              <div className="bars">
-                {bars.map((account, index) => {
-                  const rank = rankLabel(account, t.teams.tiers);
-                  return (
-                    <div key={account.id} className="bar" {...props(account)}>
-                      <span className="r">{index + 4}</span>
-                      <span className="n">
-                        {accountName(account)}
-                        <small>{rank ?? t.teams.unranked}</small>
-                      </span>
-                      <span className="track" aria-hidden="true">
-                        <span className="fill" style={{ width: barWidth(ladderScore(account), topScore) }} />
-                      </span>
-                      <span className="lp">
-                        <span className="count" data-to={account.league_points}>
-                          {account.league_points}
-                        </span>{" "}
-                        {t.lp}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            <RankBars accounts={accounts} from={3} count={BARS} />
           </>
         )}
       </div>

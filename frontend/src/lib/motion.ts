@@ -142,6 +142,13 @@ export function scrollToTop(immediate = true) {
   else window.scrollTo({ top: 0, behavior: immediate || RM ? "auto" : "smooth" });
 }
 
+/** Descend jusqu'à un élément de la page (bouton « Défiler » du hero) ; sans animation si l'utilisateur en a demandé moins. */
+export function scrollToElement(target: HTMLElement | null) {
+  if (!target) return;
+  if (lenis) lenis.scrollTo(target, { duration: RM ? 0 : 1.4, force: true });
+  else target.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "start" });
+}
+
 /** Modales (fiche joueur, menus plein écran) : bloque le défilement de la page derrière. */
 let locks = 0;
 export function lockScroll() {
@@ -172,7 +179,7 @@ const CLEAR = "transform,opacity,visibility";
 
 /**
  * Accueil : chorégraphie du hero (couches qui arrivent, logo tracé au pinceau, titre, profondeur au scroll et sous la
- * souris). `root` = la page d'accueil (hero + panneau « À la une »). Les apparitions du reste de la page sont à part
+ * souris). `root` = la page d'accueil (hero + carrousel « À la une »). Les apparitions du reste de la page sont à part
  * (animateContent) : elles dépendent de données qui arrivent plus tard.
  */
 export function animateHero(root: HTMLElement | null, options?: { logo?: LogoHandle | null }): MotionHandle {
@@ -200,8 +207,7 @@ export function animateHero(root: HTMLElement | null, options?: { logo?: LogoHan
       .from(".cranes", { autoAlpha: 0, duration: 2 }, 0.8)
       .fromTo(".serpwrap", { autoAlpha: 0 }, { autoAlpha: 1, duration: 4, ease: "power1.inOut" }, 2.6)
       .from(".hero h1 .w", { yPercent: 110, duration: 1.1, stagger: 0.1, ease: "expo.out" }, 1.2)
-      .from(".tagline,.values,.hero-cta,.scroll-hint", { autoAlpha: 0, y: 24, duration: 0.9, stagger: 0.08, ease: "power3.out" }, 1.5)
-      .from(".al-bar", { y: 40, autoAlpha: 0, duration: 1, ease: "power3.out" }, 1.7);
+      .from(".tagline,.values,.hero-cta,.scroll-hint", { autoAlpha: 0, y: 24, duration: 0.9, stagger: 0.08, ease: "power3.out" }, 1.5);
     if (logo)
       tl.to(logo.state, { p: 1, duration: 2.1, ease: "power2.inOut", onUpdate: logo.draw }, 0.35).to(
         logo.state,
@@ -363,10 +369,13 @@ export function animateContent(root: HTMLElement | null): MotionHandle {
     all(root, ".bars .fill").forEach((element) =>
       gsap.from(element, { scaleX: 0, duration: 1.4, ease: "expo.out", clearProps: CLEAR, scrollTrigger: at(element, "top 94%") }),
     );
+    all(root, ".feat-head,.feat").forEach((element) =>
+      gsap.from(element, { y: 50, autoAlpha: 0, duration: 1.1, ease: "expo.out", clearProps: CLEAR, scrollTrigger: at(element, "top 90%") }),
+    );
     all(root, ".bnrow,.bgrid").forEach((element) =>
       gsap.from(all(element, ".cloth"), { scaleY: 0, duration: 1.1, stagger: 0.1, ease: "expo.out", clearProps: CLEAR, scrollTrigger: at(element, "top 85%") }),
     );
-    all(root, ".ngrid,.cgrid,.roles").forEach((element) =>
+    all(root, ".ngrid,.cgrid").forEach((element) =>
       gsap.from(element.children, { y: 60, autoAlpha: 0, duration: 0.9, stagger: 0.08, ease: "power3.out", clearProps: CLEAR, scrollTrigger: at(element, "top 86%") }),
     );
 

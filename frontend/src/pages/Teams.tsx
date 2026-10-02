@@ -6,7 +6,6 @@ import { TeamsScene } from "@/components/da/scenes";
 import { useFiche } from "@/components/fiche/useFiche";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
 import { JoinBanner, TeamBanner } from "@/components/teams/TeamBanner";
-import { RosterPanel } from "@/components/teams/RosterPanel";
 import { useI18n } from "@/contexts/AppProviders";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { usePageMotion } from "@/hooks/usePageMotion";
@@ -15,9 +14,9 @@ import { initialsOf } from "@/lib/format";
 import { divisionOf } from "@/lib/teamFacts";
 
 /*
-  Page Équipes (DA « Saison 1 ») : une bannière par équipe, plus « Ta future équipe ». Choisir une bannière ouvre
-  son effectif juste dessous ; la fiche complète (palmarès, chronologie) reste sur /equipes/<slug>. Le staff sans
-  équipe est présenté à part, comme avant.
+  Page Équipes (DA « Saison 1 ») : une bannière par équipe, plus « Ta future équipe ». Une bannière mène directement
+  à la fiche complète de l'équipe (/equipes/<slug> : effectif, palmarès, chronologie). Le staff sans équipe est
+  présenté à part, comme avant.
 */
 
 /** « all » ou le texte d'une division. */
@@ -31,7 +30,6 @@ export function Teams() {
   const { players: freeStaff } = usePlayersWithoutTeam();
   const { openPlayer } = useFiche();
   const [filter, setFilter] = useState<Filter>(ALL);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const root = useRef<HTMLElement>(null);
   usePageMotion(root, [teams?.length, filter, freeStaff?.length]);
 
@@ -44,7 +42,6 @@ export function Teams() {
     () => (teams ?? []).filter((team) => filter === ALL || divisionOf(team) === filter),
     [teams, filter],
   );
-  const active = shown.find((team) => team.id === selectedId) ?? shown[0] ?? null;
 
   return (
     <main id="main-content" ref={root}>
@@ -89,12 +86,9 @@ export function Teams() {
             )}
             <div className="bgrid">
               {shown.map((team) => (
-                <TeamBanner key={team.id} team={team} pressed={active?.id === team.id} onSelect={() => setSelectedId(team.id)} />
+                <TeamBanner key={team.id} team={team} />
               ))}
               <JoinBanner />
-            </div>
-            <div className="rpanel" aria-live="polite">
-              {active && <RosterPanel key={active.id} team={active} />}
             </div>
           </>
         )}

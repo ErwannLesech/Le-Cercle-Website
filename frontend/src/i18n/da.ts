@@ -9,7 +9,6 @@ export const daFr = {
   breadcrumb: "Fil d’Ariane",
   scrollHint: "Défiler",
   connectedWithDiscord: "Connecté avec Discord",
-  myProfile: "Mon profil joueur",
   footerCommunity: "La communauté",
   footerSeason: "Saison 1 · Le sceau rouge",
   gongLabel: "Frapper le gong",
@@ -19,12 +18,8 @@ export const daFr = {
 
   teamFilterAll: "Toutes",
   teamFilterLabel: "Filtrer les équipes par division",
-  viewRoster: "Voir le roster %s",
   futureTeamTitle: "Ta future équipe",
   futureTeamCopy: "Monte ton roster avec nous",
-  openSeat: "À pourvoir →",
-  fullTeamPage: "Fiche complète de l’équipe →",
-  substituteRole: "Remplaçant",
 
   fiche: {
     dialog: "Fiche de %s",
@@ -49,8 +44,6 @@ export const daFr = {
   },
 
   ladder: {
-    tabPlayers: "Joueurs",
-    tabTeams: "Équipes",
     tabsLabel: "Type de classement",
     teamsWaiting: "%s apparaîtront ici dès leurs premiers LP.",
   },
@@ -94,7 +87,6 @@ export const daEn: typeof daFr = {
   breadcrumb: "Breadcrumb",
   scrollHint: "Scroll",
   connectedWithDiscord: "Signed in with Discord",
-  myProfile: "My player profile",
   footerCommunity: "The community",
   footerSeason: "Season 1 · The red seal",
   gongLabel: "Strike the gong",
@@ -104,12 +96,8 @@ export const daEn: typeof daFr = {
 
   teamFilterAll: "All",
   teamFilterLabel: "Filter teams by division",
-  viewRoster: "View the %s roster",
   futureTeamTitle: "Your future team",
   futureTeamCopy: "Build your roster with us",
-  openSeat: "Open seat →",
-  fullTeamPage: "Full team page →",
-  substituteRole: "Substitute",
 
   fiche: {
     dialog: "%s’s profile",
@@ -134,8 +122,6 @@ export const daEn: typeof daFr = {
   },
 
   ladder: {
-    tabPlayers: "Players",
-    tabTeams: "Teams",
     tabsLabel: "Ranking type",
     teamsWaiting: "%s will appear here as soon as they earn their first LP.",
   },

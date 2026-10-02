@@ -56,8 +56,17 @@ les survols CSS (cartes qui se soulèvent) reprennent la main.
 - **Statut d'équipe** : la pastille des bannières (« Active », « En formation »…) est le champ **`division`** de l'équipe,
   saisi en administration (décision du 2026-10-02) ; les filtres de la page Équipes en sont les valeurs distinctes. Une équipe
   sans division n'a pas de pastille. Aucun champ ajouté. La couleur d'équipe existe déjà (`teams.color`).
-- **« À la une » remplace** l'ancien carrousel du Hero (direct Twitch, événements, actualités) : mêmes sources de
-  données, présentation en ticker + onglets.
+- **« À la une »** (retour d'Erwann du 2026-10-02) : le ticker + onglets du kit est remplacé par un vrai carrousel sous le
+  hero (une diapositive à la fois : direct Twitch, événements, actualités ; flèches, pastilles, pause, arrêt au survol),
+  mêmes sources de données qu'avant la refonte. La flèche « Défiler » du hero y descend directement.
+- **Bannières d'équipe** : sans tige (seul le rail du haut reste, il prend la couleur de l'équipe au survol) ; une
+  bannière mène directement à la fiche complète de l'équipe, le panneau d'effectif de la page Équipes est supprimé.
+- **Classement** : trois onglets comme avant la refonte — Classement (tableau), Podium (podium des équipes, podium des
+  joueurs, places suivantes, meilleurs par poste), En ce moment. L'onglet « Équipes » du kit disparaît.
+- **En-tête** : plus de lien Discord dans la barre (il reste dans le menu du compte et sur l'accueil) ; plus d'entrée
+  « Mon profil joueur » dans le menu du compte (l'aperçu est sur la page Compte).
+- **Formulaires** (Recrutement, bande « Rejoins-nous ») : fond gris clair neutre (`--color-wash`) ; rôles du recrutement
+  en grille 3 × 3, sans animation.
 - **Partenaires sur l'accueil** : absents du prototype ; conservés sous forme d'une bande de logos (la section disparaît
   s'il n'y en a aucun), la page Partenaires garde ses vraies données et gagne le bloc « Associe ta marque au cercle ».
 - **Créateurs / Partenaires** : le kit les donne « statiques » (textes entre crochets) ; ce sont les vraies données.

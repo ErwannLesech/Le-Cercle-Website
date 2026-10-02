@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Logo } from "@/components/brand/Logo";
-import { AuthControl, DiscordLink, LanguageToggle, ThemeToggle } from "./Controls";
+import { AuthControl, LanguageToggle, ThemeToggle } from "./Controls";
 import { useI18n } from "@/contexts/AppProviders";
 import { onScrollY } from "@/lib/motion";
 import { visibleNavItems } from "@/nav/navItems";
@@ -10,7 +10,7 @@ import { visibleNavItems } from "@/nav/navItems";
 const isActive = (href: string, pathname: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 /*
-  En-tête fixe de la DA : marque, navigation, FR/EN, Discord, thème, compte. Il devient opaque après 60 px de
+  En-tête fixe de la DA : marque, navigation, FR/EN, thème, compte (le lien Discord est dans le menu du compte et sur l'accueil). Il devient opaque après 60 px de
   défilement et se masque quand on descend (au-delà de 500 px), pas de menu latéral : sous 1060 px la navigation
   passe sur une seconde ligne qui défile. Les classes `solid` et `hide` sont posées directement sur l'élément
   (kit : headerOnScroll) — un rendu React par pixel de scroll serait du gaspillage.
@@ -62,7 +62,6 @@ export function Header() {
         </nav>
         <div className="hdr-act">
           <LanguageToggle />
-          <DiscordLink />
           <ThemeToggle />
           <AuthControl />
         </div>

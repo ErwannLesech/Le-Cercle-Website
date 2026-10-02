@@ -4,7 +4,7 @@ import { LadderScene } from "@/components/da/scenes";
 import { LadderFreshness } from "@/components/ladder/LadderFreshness";
 import { LadderTable } from "@/components/ladder/LadderTable";
 import { LiveTiles } from "@/components/ladder/LiveTiles";
-import { PlayerPodium, TeamPod } from "@/components/ladder/Podiums";
+import { PlayerPodium, RankBars, TeamPodium } from "@/components/ladder/Podiums";
 import { RoleLeaders } from "@/components/ladder/RoleLeaders";
 import { TeamStandings } from "@/components/ladder/TeamStandings";
 import { useI18n } from "@/contexts/AppProviders";
@@ -13,13 +13,13 @@ import { useLadder, useLiveGames, useSyncStatus, useTeamStandings } from "@/hook
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { usePageMotion } from "@/hooks/usePageMotion";
 
-type Tab = "ladder" | "teams" | "live";
+type Tab = "ladder" | "podium" | "live";
 
 /*
-  Classement SoloQ (DA « Saison 1 ») : la cascade et le bassin aux carpes en hero, puis l'équipe n°1 et le podium des
-  joueurs, les meilleurs par poste, et trois onglets — Joueurs (le tableau complet : recherche, filtres, tris),
-  Équipes (LP cumulés) et « En ce moment » (parties en cours). Un clic sur un joueur ouvre sa fiche au centre de
-  l'écran. Rien n'est lu chez Riot au rendu : tout vient de la base (contrainte n°1 du CLAUDE.md).
+  Classement SoloQ (DA « Saison 1 ») : la cascade et le bassin aux carpes en hero, puis trois onglets, comme avant la
+  refonte — Classement (le tableau complet : recherche, filtres, tris), Podium (les trois premières équipes puis les
+  trois premiers joueurs, chacun suivi des places suivantes, et les meilleurs par poste) et « En ce moment » (parties
+  en cours). Un clic sur un joueur ouvre sa fiche au centre de l'écran. Rien n'est lu chez Riot au rendu : tout vient de la base (contrainte n°1 du CLAUDE.md).
 */
 export function Ladder() {
   const { t, locale } = useI18n();
@@ -57,10 +57,9 @@ export function Ladder() {
     });
   }
 
-  const leader = standings?.find((team) => team.ranked_player_count > 0) ?? null;
   const tabs: { key: Tab; label: string }[] = [
-    { key: "ladder", label: t.da.ladder.tabPlayers },
-    { key: "teams", label: t.da.ladder.tabTeams },
+    { key: "ladder", label: t.ladderPage.tabLadder },
+    { key: "podium", label: t.ladderPage.tabPodium },
     { key: "live", label: t.ladderPage.tabLive },
   ];
 
@@ -95,21 +94,6 @@ export function Ladder() {
 
         {accounts && accounts.length > 0 && (
           <>
-            <div className={leader ? "rk-grid" : "rk-grid single"}>
-              {leader && (
-                <div>
-                  <p className="rk-label">{pick(HOME_COPY.ladder.teamPodium, locale)}</p>
-                  <TeamPod team={leader} />
-                </div>
-              )}
-              <div>
-                <p className="rk-label">{pick(HOME_COPY.ladder.playerPodium, locale)}</p>
-                <PlayerPodium accounts={accounts} />
-              </div>
-            </div>
-
-            <RoleLeaders accounts={accounts} />
-
             <div className="tabs" role="tablist" aria-label={t.da.ladder.tabsLabel}>
               {tabs.map(({ key, label }) => (
                 <button
@@ -131,7 +115,21 @@ export function Ladder() {
 
             <div role="tabpanel" id={`ladder-pane-${tab}`} aria-labelledby={`ladder-tab-${tab}`}>
               {tab === "ladder" && <LadderTable accounts={accounts} onOpenLive={openLive} />}
-              {tab === "teams" && <TeamStandings standings={standings ?? []} />}
+              {tab === "podium" && (
+                <>
+                  <section className="rk-block" aria-label={t.ladderPage.podiumTitle}>
+                    <p className="rk-label">{pick(HOME_COPY.ladder.teamPodium, locale)}</p>
+                    <TeamPodium standings={standings ?? []} />
+                    <TeamStandings standings={standings ?? []} skip={3} />
+                  </section>
+                  <section className="rk-block" aria-label={t.ladderPage.topTitle}>
+                    <p className="rk-label">{pick(HOME_COPY.ladder.playerPodium, locale)}</p>
+                    <PlayerPodium accounts={accounts} />
+                    <RankBars accounts={accounts} />
+                  </section>
+                  <RoleLeaders accounts={accounts} />
+                </>
+              )}
               {tab === "live" && <LiveTiles games={games ?? []} />}
             </div>
           </>

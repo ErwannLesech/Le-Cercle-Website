@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { ChevronDown } from "lucide-react";
 import { DISCORD_URL } from "@/components/layout/Controls";
 import { useI18n } from "@/contexts/AppProviders";
 import { HOME_COPY, VALUES, pick } from "@/data/about";
 import { logoPainter, type LogoLines } from "@/lib/logoPainter";
-import { animateHero, type MotionHandle } from "@/lib/motion";
+import { animateHero, scrollToElement, type MotionHandle } from "@/lib/motion";
 
 /*
   Hero de l'accueil (kit : « Hero de l'accueil, de l'arrière vers l'avant »). Chaque couche porte sa profondeur
@@ -23,7 +24,7 @@ export function Hero() {
     const element = hero.current;
     const target = canvas.current;
     if (!element || !target) return;
-    // La chorégraphie vise toute la page d'accueil (hero + panneau « À la une ») : on lui donne le <main>.
+    // La chorégraphie vise toute la page d'accueil (hero + carrousel « À la une ») : on lui donne le <main>.
     const page = element.closest("main") ?? element;
     let active = true;
     let motion: MotionHandle | null = null;
@@ -103,10 +104,16 @@ export function Hero() {
             </Link>
           </div>
         </div>
-        <div className="scroll-hint" aria-hidden="true">
+        <button
+          type="button"
+          className="scroll-hint"
+          aria-label={t.da.scrollHint}
+          onClick={() => scrollToElement(document.getElementById("alaune"))}
+        >
           {t.da.scrollHint}
-          <span />
-        </div>
+          <span aria-hidden="true" />
+          <ChevronDown className="size-5" aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
