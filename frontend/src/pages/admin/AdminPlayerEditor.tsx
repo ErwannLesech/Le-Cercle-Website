@@ -4,6 +4,7 @@ import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
+import { IMAGE_SPECS } from "@/lib/imageSpecs";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { Button } from "@/components/ui/button";
@@ -717,6 +718,7 @@ export function AdminPlayerEditor() {
             error={errors.avatar_url}
             previewAlt={`Avatar de ${form.handle || "ce joueur"}`}
             previewClassName="aspect-square rounded-full object-cover"
+            spec={IMAGE_SPECS.playerAvatar}
           />
 
           <Field id="country" label="Pays" hint="Code à 2 lettres (fr, be, ch…), affiché en drapeau." error={errors.country}>

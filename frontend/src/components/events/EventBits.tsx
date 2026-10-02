@@ -4,6 +4,7 @@ import { LiveBadge } from "@/components/creators/CreatorCards";
 import { useI18n } from "@/contexts/AppProviders";
 import { type EventSummary } from "@/data/events";
 import { countdownParts, formatEventDuration, formatEventWhen } from "@/lib/format";
+import { MEDIA_SIZES, mediaSrcSet } from "@/lib/mediaSrcSet";
 import { cn } from "@/lib/utils";
 
 /** Statut de l'événement : « En cours » (pastille rouge qui bat), « À venir », « Terminé » ou « Annulé ». */
@@ -63,10 +64,13 @@ export function EventCover({
   event,
   index = 0,
   className,
+  sizes = MEDIA_SIZES.card,
 }: {
   event: Pick<EventSummary, "cover_url">;
   index?: number;
   className?: string;
+  /** Part de l'écran prise par l'image (attribut `sizes`), pour que le navigateur choisisse la bonne déclinaison. */
+  sizes?: string;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   const showImage = event.cover_url && failed !== event.cover_url;
@@ -75,8 +79,11 @@ export function EventCover({
       {showImage ? (
         <img
           src={event.cover_url ?? undefined}
+          srcSet={mediaSrcSet(event.cover_url)}
+          sizes={sizes}
           alt=""
           loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(event.cover_url)}
           className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -97,8 +104,11 @@ export function EventThumb({ event, index = 0 }: { event: Pick<EventSummary, "co
       {showImage ? (
         <img
           src={event.cover_url ?? undefined}
+          srcSet={mediaSrcSet(event.cover_url)}
+          sizes={MEDIA_SIZES.card}
           alt=""
           loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(event.cover_url)}
         />

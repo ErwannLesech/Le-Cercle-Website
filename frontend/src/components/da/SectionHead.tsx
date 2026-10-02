@@ -1,9 +1,8 @@
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 
-/** Titre de section de la DA : numéro, titre capitales, soulignement au pinceau, lien « Voir tout → ». */
+/** Titre de section de la DA : titre capitales, soulignement au pinceau, lien « Voir tout → ». */
 export function SectionHead({
-  num,
   title,
   eyebrow,
   to,
@@ -11,7 +10,6 @@ export function SectionHead({
   id,
   children,
 }: {
-  num?: string;
   title: string;
   eyebrow?: string;
   to?: string;
@@ -22,7 +20,6 @@ export function SectionHead({
   return (
     <div className="shead">
       <div>
-        {num && <span className="snum">{num}</span>}
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h2 id={id}>{title}</h2>
         <img className="uline" src="/img/underline.webp" alt="" loading="lazy" />

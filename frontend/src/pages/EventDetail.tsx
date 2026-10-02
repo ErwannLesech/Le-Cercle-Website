@@ -4,6 +4,7 @@ import { ArrowUpRight, CalendarDays, Gamepad2, MapPin, Trophy } from "lucide-rea
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { EliminationStage, GroupStage } from "@/components/events/Bracket";
+import { MEDIA_SIZES } from "@/lib/mediaSrcSet";
 import { Countdown, EventCover, EventWhen, PhaseBadge, TypeBadge } from "@/components/events/EventBits";
 import { RegistrationChip } from "@/components/events/EventCards";
 import { EventGallery, ResultsBlock } from "@/components/events/ResultsAndGallery";
@@ -212,7 +213,11 @@ function EventPage({ event }: { event: EventDetailData }) {
 
   return (
     <article className="mt-8">
-      <EventCover event={event} className={event.cover_url ? "aspect-[16/9] sm:aspect-[21/8]" : "aspect-[21/6] sm:aspect-[21/5]"} />
+      <EventCover
+        event={event}
+        sizes={MEDIA_SIZES.wide}
+        className={event.cover_url ? "aspect-[16/9] sm:aspect-[21/8]" : "aspect-[21/6] sm:aspect-[21/5]"}
+      />
       <header className="mt-8 max-w-3xl">
         <div className="flex flex-wrap items-center gap-3">
           <PhaseBadge event={event} />

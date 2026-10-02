@@ -12,25 +12,25 @@ import { useCarousel } from "@/hooks/useCarousel";
 import { useHighlights, useNow } from "@/hooks/useEvents";
 import { formatDate } from "@/lib/format";
 import { inkThumb } from "@/lib/inkThumb";
+import { MEDIA_SIZES, mediaSrcSet } from "@/lib/mediaSrcSet";
 import { cn } from "@/lib/utils";
 
 /*
-  Carrousel « À la une », juste sous le hero (le bouton « Défiler » du hero y descend). Une diapositive à la fois, qui
-  mêle ce qui se passe au Cercle : un direct Twitch en première position, puis les événements (en cours, puis les
-  prochains) et les dernières actualités — mêmes sources qu'avant la refonte (useHighlights, listPosts, créateurs en
-  direct). Défilement automatique sobre (cf. useCarousel : il s'arrête au survol, au clavier, sur pause, pendant un
+  Panneau « À la une », juste sous le hero (le bouton « Défiler » du hero y descend). Décision développeur du
+  2026-10-02, à valider avec le client : deux carrousels côte à côte plutôt qu'un seul, car sur grand écran le carrousel
+  unique (visuel + texte sur une ligne) devenait un bandeau très étiré. À gauche, les événements (en cours, puis les
+  prochains), précédés du direct Twitch d'un créateur ; à droite, les dernières actualités — mêmes sources qu'avant
+  (useHighlights, listPosts, créateurs en direct). Chaque diapositive : visuel 16:9 au-dessus, texte dessous ; les
+  colonnes s'empilent sous 900 px. Défilement automatique sobre (cf. useCarousel : il s'arrête au survol, au clavier, sur pause, pendant un
   lecteur ouvert et avec prefers-reduced-motion). Le lecteur Twitch n'est chargé qu'au clic (aucun cookie tiers avant).
 */
 
 const AUTOPLAY_MS = 8000;
+/** Légèrement décalé : les deux colonnes ne changent pas de diapositive en même temps. */
+const NEWS_AUTOPLAY_MS = 11000;
 /** Événements à venir dans le carrousel (les suivants sont sur la page Events). */
 const UPCOMING_SLIDES = 3;
 const NEWS_SLIDES = 2;
-
-type Slide = { kind: "live"; creator: Creator } | { kind: "event"; event: EventSummary } | { kind: "news"; post: PostSummary };
-
-const slideKey = (slide: Slide) =>
-  slide.kind === "live" ? `l-${slide.creator.id}` : slide.kind === "event" ? `e-${slide.event.id}` : `n-${slide.post.id}`;
 
 /** Visuel d'une diapositive : l'image si elle existe et charge, sinon une vignette d'encre du kit. */
 function Media({ src, fallback, children }: { src: string | null; fallback: number; children?: ReactNode }) {
@@ -39,7 +39,15 @@ function Media({ src, fallback, children }: { src: string | null; fallback: numb
   return (
     <div className="feat-media">
       {showImage ? (
-        <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
+        <img
+          src={src}
+          srcSet={mediaSrcSet(src)}
+          sizes={MEDIA_SIZES.feature}
+          alt=""
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(src)}
+        />
       ) : (
         <img className="ink" src={inkThumb(fallback)} alt="" />
       )}
@@ -60,9 +68,9 @@ function EventSlide({ event, index }: { event: EventSummary; index: number }) {
       </Link>
       <div className="feat-body">
         <PhaseBadge event={event} className="self-start" />
-        <h3 className={cn(event.is_cancelled && "line-through")}>
+        <h4 className={cn(event.is_cancelled && "line-through")}>
           <Link to={to}>{title}</Link>
-        </h3>
+        </h4>
         <EventMeta event={event} />
         <EventWhen event={event} className="when" />
         {summary && <p>{summary}</p>}
@@ -104,9 +112,9 @@ function NewsSlide({ post, index }: { post: PostSummary; index: number }) {
             </>
           )}
         </span>
-        <h3>
+        <h4>
           <Link to={to}>{title}</Link>
-        </h3>
+        </h4>
         {excerpt && <p>{excerpt}</p>}
         {post.author && (
           <small className="by">
@@ -169,7 +177,7 @@ function LiveSlide({
           <i aria-hidden="true" />
           {t.live}
         </span>
-        <h3>{creator.handle}</h3>
+        <h4>{creator.handle}</h4>
         {creator.game && <p>{creator.game}</p>}
         {playing ? (
           <button type="button" className="live-close" onClick={() => onPlayingChange(false)}>
@@ -187,25 +195,122 @@ function LiveSlide({
   );
 }
 
+type ColumnSlide = { key: string; render: () => ReactNode };
+
+/**
+ * Un carrousel du panneau « À la une » : titre de colonne + lien « Tout voir », puis une diapositive à la fois
+ * (visuel 16:9 au-dessus, texte dessous). Deux colonnes côte à côte gardent un visuel de proportions fixes quelle que
+ * soit la largeur de l'écran — l'ancien carrousel unique devenait un bandeau très étiré sur grand écran.
+ */
+function FeatColumn({
+  title,
+  to,
+  slides,
+  autoplayMs,
+  empty,
+}: {
+  title: string;
+  to: string;
+  slides: ColumnSlide[];
+  /** `null` : défilement arrêté (lecteur ouvert). */
+  autoplayMs: number | null;
+  empty: string;
+}) {
+  const { t } = useI18n();
+  const carousel = useCarousel(slides.length, autoplayMs);
+  const label = `${t.events.carousel.label} — ${title}`;
+  const current = slides[carousel.index];
+  const many = slides.length > 1;
+  return (
+    <div className="feat-col">
+      <div className="feat-col-head">
+        <h3>{title}</h3>
+        <Link to={to}>{t.da.viewAll}</Link>
+      </div>
+      <div {...carousel.engagement} className="feat" role="group" aria-roledescription="carousel" aria-label={label}>
+        {current ? (
+          <div
+            key={current.key}
+            className="feat-slide"
+            role="group"
+            aria-roledescription="slide"
+            aria-label={t.events.carousel.position.replace("%s", String(carousel.index + 1)).replace("%s", String(slides.length))}
+            aria-live={carousel.autoplaying ? "off" : "polite"}
+          >
+            {current.render()}
+          </div>
+        ) : (
+          <div className="feat-empty">
+            <h4>{empty}</h4>
+            <Link to={to} className="feat-cta">
+              {t.da.viewAll}
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+
+        {many && (
+          <div className="feat-foot">
+            <div className="feat-dots" role="tablist" aria-label={label}>
+              {slides.map((slide, index) => (
+                <button
+                  key={slide.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === carousel.index}
+                  aria-label={`${index + 1}/${slides.length}`}
+                  onClick={() => carousel.go(index)}
+                >
+                  <span />
+                </button>
+              ))}
+            </div>
+            <div className="feat-nav">
+              <button
+                type="button"
+                onClick={carousel.togglePause}
+                aria-label={carousel.paused ? t.events.carousel.play : t.events.carousel.pause}
+              >
+                {carousel.paused ? <Play className="size-4" aria-hidden="true" /> : <Pause className="size-4" aria-hidden="true" />}
+              </button>
+              <button type="button" onClick={carousel.prev} aria-label={t.events.carousel.prev}>
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={carousel.next} aria-label={t.events.carousel.next}>
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function Spotlight({ liveCreators }: { liveCreators: Creator[] }) {
   const { t, locale } = useI18n();
   const { ongoing, upcoming, recent, ready } = useHighlights();
   const { data: news, loading: newsLoading } = useAsync(() => listPosts({ limit: NEWS_SLIDES }), []);
-
-  const eventSlides = [...ongoing, ...upcoming.slice(0, UPCOMING_SLIDES)];
-  // Rien d'en cours ni à venir : le dernier événement terminé, plutôt qu'un vide.
-  if (eventSlides.length === 0 && recent[0]) eventSlides.push(recent[0]);
-  const slides: Slide[] = [
-    ...liveCreators.map((creator): Slide => ({ kind: "live", creator })),
-    ...eventSlides.map((event): Slide => ({ kind: "event", event })),
-    ...(news?.items ?? []).map((post): Slide => ({ kind: "news", post })),
-  ];
   const [livePlaying, setLivePlaying] = useState(false);
-  // Le défilement s'arrête tant qu'un lecteur est ouvert : il serait coupé en pleine lecture.
-  const carousel = useCarousel(slides.length, livePlaying ? null : AUTOPLAY_MS);
-  const label = t.events.carousel.label;
-  const current = slides[carousel.index];
-  const many = slides.length > 1;
+
+  const eventList = [...ongoing, ...upcoming.slice(0, UPCOMING_SLIDES)];
+  // Rien d'en cours ni à venir : le dernier événement terminé, plutôt qu'un vide.
+  if (eventList.length === 0 && recent[0]) eventList.push(recent[0]);
+  // Colonne de gauche : le direct Twitch d'un créateur en première position, puis les événements.
+  const eventSlides: ColumnSlide[] = [
+    ...liveCreators.map(
+      (creator): ColumnSlide => ({
+        key: `l-${creator.id}`,
+        render: () => <LiveSlide creator={creator} playing={livePlaying} onPlayingChange={setLivePlaying} />,
+      }),
+    ),
+    ...eventList.map(
+      (event, index): ColumnSlide => ({ key: `e-${event.id}`, render: () => <EventSlide event={event} index={index} /> }),
+    ),
+  ];
+  const newsSlides: ColumnSlide[] = (news?.items ?? []).map(
+    (post, index): ColumnSlide => ({ key: `n-${post.id}`, render: () => <NewsSlide post={post} index={index} /> }),
+  );
   const loading = !ready || newsLoading;
 
   return (
@@ -213,78 +318,28 @@ export function Spotlight({ liveCreators }: { liveCreators: Creator[] }) {
       <div className="wrap">
         <div className="feat-head">
           <h2 id="alaune-title">{pick(HOME_COPY.spotlight.label, locale)}</h2>
-          <div className="feat-links">
-            <Link to="/actualites">{t.nav.news}</Link>
-            <Link to="/events">{t.nav.events}</Link>
-          </div>
         </div>
 
-        {loading ? (
-          <div className="feat feat-empty skeleton-block" role="status" aria-label={t.loading} />
-        ) : (
-          <div {...carousel.engagement} className="feat" role="group" aria-roledescription="carousel" aria-label={label}>
-            {current ? (
-              <div
-                key={slideKey(current)}
-                className="feat-slide"
-                role="group"
-                aria-roledescription="slide"
-                aria-label={t.events.carousel.position.replace("%s", String(carousel.index + 1)).replace("%s", String(slides.length))}
-                aria-live={carousel.autoplaying ? "off" : "polite"}
-              >
-                {current.kind === "live" ? (
-                  <LiveSlide creator={current.creator} playing={livePlaying} onPlayingChange={setLivePlaying} />
-                ) : current.kind === "event" ? (
-                  <EventSlide event={current.event} index={carousel.index} />
-                ) : (
-                  <NewsSlide post={current.post} index={carousel.index} />
-                )}
-              </div>
-            ) : (
-              <div className="feat-empty">
-                <h3>{t.events.heroNone}</h3>
-                <Link to="/events" className="feat-cta">
-                  {t.events.heroAll}
-                  <ArrowUpRight className="size-4" aria-hidden="true" />
-                </Link>
-              </div>
-            )}
-
-            {many && (
-              <div className="feat-foot">
-                <div className="feat-dots" role="tablist" aria-label={label}>
-                  {slides.map((slide, index) => (
-                    <button
-                      key={slideKey(slide)}
-                      type="button"
-                      role="tab"
-                      aria-selected={index === carousel.index}
-                      aria-label={`${index + 1}/${slides.length}`}
-                      onClick={() => carousel.go(index)}
-                    >
-                      <span />
-                    </button>
-                  ))}
-                </div>
-                <div className="feat-nav">
-                  <button
-                    type="button"
-                    onClick={carousel.togglePause}
-                    aria-label={carousel.paused ? t.events.carousel.play : t.events.carousel.pause}
-                  >
-                    {carousel.paused ? <Play className="size-4" aria-hidden="true" /> : <Pause className="size-4" aria-hidden="true" />}
-                  </button>
-                  <button type="button" onClick={carousel.prev} aria-label={t.events.carousel.prev}>
-                    <ChevronLeft className="size-4" aria-hidden="true" />
-                  </button>
-                  <button type="button" onClick={carousel.next} aria-label={t.events.carousel.next}>
-                    <ChevronRight className="size-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        <div className="feat-cols">
+          {loading ? (
+            <>
+              <div className="feat feat-empty skeleton-block" role="status" aria-label={t.loading} />
+              <div className="feat feat-empty skeleton-block" aria-hidden="true" />
+            </>
+          ) : (
+            <>
+              {/* Le défilement s'arrête tant qu'un lecteur est ouvert : il serait coupé en pleine lecture. */}
+              <FeatColumn
+                title={t.nav.events}
+                to="/events"
+                slides={eventSlides}
+                autoplayMs={livePlaying ? null : AUTOPLAY_MS}
+                empty={t.events.heroNone}
+              />
+              <FeatColumn title={t.nav.news} to="/actualites" slides={newsSlides} autoplayMs={NEWS_AUTOPLAY_MS} empty={t.news.empty} />
+            </>
+          )}
+        </div>
       </div>
     </section>
   );

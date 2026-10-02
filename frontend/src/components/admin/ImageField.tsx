@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Upload } from "lucide-react";
 import { Field, inputClass } from "@/components/admin/Field";
 import { Button } from "@/components/ui/button";
 import { uploadMedia } from "@/data/media";
+import { checkImage, type ImageSpec } from "@/lib/imageSpecs";
 import { ACCEPTED_IMAGE_TYPES, isImageUrl, MAX_UPLOAD_MB } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +21,7 @@ export function ImageField({
   error,
   previewClassName,
   previewAlt,
+  spec,
 }: {
   id: string;
   label: string;
@@ -30,10 +33,13 @@ export function ImageField({
   /** Cadre de l'aperçu (proportions, fond, ajustement de l'image). */
   previewClassName?: string;
   previewAlt: string;
+  /** Format conseillé de l'emplacement (cf. `lib/imageSpecs.ts`) : affiché sous le champ, contrôlé à l'import. */
+  spec?: ImageSpec;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
 
   const upload = async (file: File) => {
     setUploadError(null);
@@ -103,9 +109,33 @@ export function ImageField({
           src={value.trim()}
           alt={previewAlt}
           referrerPolicy="no-referrer"
+          onLoad={(e) => spec && setWarnings(checkImage(spec, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight))}
           onError={(e) => (e.currentTarget.style.display = "none")}
           className={cn("mt-3 w-full border border-border", previewClassName ?? "aspect-[16/9] object-cover")}
         />
+      )}
+      {spec && (
+        <div className="mt-3 space-y-1 border border-border bg-[var(--color-bg-2)] p-3 text-xs text-muted-foreground">
+          <p>
+            <b className="text-foreground">Format conseillé :</b> {spec.ratioLabel} · {spec.size} · {spec.format}
+          </p>
+          <p>
+            <b className="text-foreground">Affichée :</b> {spec.where}
+          </p>
+          {spec.tip && <p>{spec.tip}</p>}
+          <p>
+            Viser moins de 500 Ko : le site charge plus vite, surtout sur mobile.{" "}
+            <Link to="/admin/visuels" target="_blank" className="underline">
+              Tableau de tous les formats
+            </Link>
+          </p>
+          {isImageUrl(value) &&
+            warnings.map((warning) => (
+              <p key={warning} className="font-medium text-[var(--color-accent-red)]" role="status">
+                {warning}
+              </p>
+            ))}
+        </div>
       )}
     </Field>
   );

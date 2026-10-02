@@ -8,6 +8,7 @@ import { useI18n } from "@/contexts/AppProviders";
 import { localizedEvent, type EventSummary } from "@/data/events";
 import { useCarousel } from "@/hooks/useCarousel";
 import { cn } from "@/lib/utils";
+import { MEDIA_SIZES } from "@/lib/mediaSrcSet";
 import { EventCover, EventWhen, PhaseBadge, TypeBadge } from "./EventBits";
 
 const AUTOPLAY_MS = 8000;
@@ -83,7 +84,7 @@ export function EventBanner({ events }: { events: EventSummary[] }) {
               </div>
             </div>
             <Link to={`/events/${event.slug}`} tabIndex={-1} aria-hidden="true" className="group block">
-              <EventCover event={event} index={carousel.index} className="aspect-[16/10]" />
+              <EventCover event={event} index={carousel.index} sizes={MEDIA_SIZES.feature} className="aspect-[16/10]" />
             </Link>
           </motion.div>
         </AnimatePresence>

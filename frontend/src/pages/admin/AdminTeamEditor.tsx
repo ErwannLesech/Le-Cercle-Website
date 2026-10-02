@@ -4,6 +4,7 @@ import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
+import { IMAGE_SPECS } from "@/lib/imageSpecs";
 import {
   MilestoneEditor,
   fromMilestone,
@@ -350,6 +351,7 @@ export function AdminTeamEditor() {
             error={errors.logo_url}
             previewAlt={`Logo de ${form.name || "l’équipe"}`}
             previewClassName="aspect-square object-contain bg-[var(--color-logo-plate)] p-4"
+            spec={IMAGE_SPECS.teamLogo}
           />
 
           <ImageField
@@ -360,7 +362,8 @@ export function AdminTeamEditor() {
             onChange={(value) => update("banner_url", value)}
             error={errors.banner_url}
             previewAlt={`Bandeau de ${form.name || "l’équipe"}`}
-            previewClassName="aspect-[21/9] object-cover"
+            previewClassName="aspect-[4/1] object-cover"
+            spec={IMAGE_SPECS.teamBanner}
           />
 
           <Field

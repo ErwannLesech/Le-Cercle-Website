@@ -32,7 +32,6 @@ export function TeamsSection() {
   return (
     <section className="sect wrap" aria-labelledby="home-teams">
       <SectionHead
-        num="01"
         id="home-teams"
         title={pick(HOME_COPY.teams.title, locale)}
         to="/equipes"
@@ -79,7 +78,7 @@ export function LadderSection() {
   return (
     <section className="sect rank" aria-labelledby="home-ladder">
       <div className="wrap">
-        <SectionHead num="02" id="home-ladder" title={t.sections.ladder} to="/classement" linkLabel={t.da.viewAll} />
+        <SectionHead id="home-ladder" title={t.sections.ladder} to="/classement" linkLabel={t.da.viewAll} />
         {inGame > 0 && (
           <Link to="/classement" className="live-chip">
             <i aria-hidden="true" />
@@ -97,7 +96,7 @@ export function LadderSection() {
 }
 
 /** Bande de recrutement : la bannière sombre, ses rôles en puces et la bande défilante. */
-export function RecruitBand({ num }: { num: string }) {
+export function RecruitBand() {
   const { t, locale } = useI18n();
   const copy = HOME_COPY.recruit;
   const roles = ROLE_KEYS.filter((key) => key !== "other");
@@ -108,7 +107,6 @@ export function RecruitBand({ num }: { num: string }) {
       <img className="ly" src="/img/dark2.webp" alt="" loading="lazy" />
       <div className="wrap grid2">
         <div>
-          <span className="snum">{num}</span>
           <p className="eyebrow">{pick(copy.eyebrow, locale)}</p>
           <h2 id="home-recruit">
             {pick(copy.titleTop, locale)}
@@ -143,14 +141,13 @@ export function RecruitBand({ num }: { num: string }) {
 }
 
 /** Logos des partenaires, en bande. Aucun partenaire publié (ou API injoignable) : la section disparaît. */
-export function PartnersStrip({ partners, num }: { partners: Partner[]; num: string }) {
+export function PartnersStrip({ partners }: { partners: Partner[] }) {
   const { t, locale } = useI18n();
   const shown = partners.slice(0, HOME_PARTNERS);
   if (shown.length === 0) return null;
   return (
     <section className="sect partners-strip wrap" aria-labelledby="home-partners">
       <SectionHead
-        num={num}
         id="home-partners"
         title={pick(HOME_COPY.partnersStrip.title, locale)}
         to="/partenaires"

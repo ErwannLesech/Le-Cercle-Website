@@ -164,13 +164,13 @@ function Org() {
   );
 }
 
-export function AboutSection({ num }: { num: string }) {
+export function AboutSection() {
   const { locale } = useI18n();
   return (
     <section className="sect structure" aria-labelledby="home-structure">
       <img className="kanji-bg ink" src="/img/logo.webp" alt="" loading="lazy" />
       <div className="wrap">
-        <SectionHead num={num} id="home-structure" title={pick(HOME_COPY.about.title, locale)} />
+        <SectionHead id="home-structure" title={pick(HOME_COPY.about.title, locale)} />
         <Figures />
         <History />
         <Org />

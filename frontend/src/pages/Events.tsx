@@ -120,7 +120,7 @@ export function Events() {
 
         {events && events.length > 0 && groups.anyComing && (
           <section aria-labelledby="upcoming-title" className="event-block">
-            <SectionHead num="01" id="upcoming-title" title={t.events.sections.upcoming}>
+            <SectionHead id="upcoming-title" title={t.events.sections.upcoming}>
               <span className="shead-count">{groups.upcoming.length}</span>
             </SectionHead>
             {groups.upcoming.length === 0 ? (
@@ -137,7 +137,7 @@ export function Events() {
 
         {groups.past.length > 0 && (
           <section aria-labelledby="past-title" className="event-block">
-            <SectionHead num={groups.anyComing ? "02" : "01"} id="past-title" title={t.events.sections.past}>
+            <SectionHead id="past-title" title={t.events.sections.past}>
               <span className="shead-count">{groups.past.length}</span>
             </SectionHead>
             <div>

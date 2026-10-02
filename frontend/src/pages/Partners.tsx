@@ -38,10 +38,9 @@ export function Partners() {
       <section className="psec wrap" aria-live="polite" aria-busy={loading}>
         {groups.length > 1 && (
           <nav aria-label={t.partners.levelsLabel} className="filters">
-            {groups.map(({ tier, items }, index) => (
+            {groups.map(({ tier, items }) => (
               <a key={tier} href={`#${tierAnchor(tier)}`} className="chip chip-link">
                 <TierMark tier={tier} className="size-5" />
-                <span>{rank(index)}</span>
                 {tierName(tier, items.length)}
                 <small>{items.length}</small>
               </a>
@@ -63,9 +62,9 @@ export function Partners() {
         {data && data.length === 0 && <p className="notice">{t.partners.empty}</p>}
 
         <div className="tier-stack">
-          {groups.map(({ tier, items }, index) => (
+          {groups.map(({ tier, items }) => (
             <section key={tier} id={tierAnchor(tier)} aria-labelledby={`${tierAnchor(tier)}-title`} className="tier-block">
-              <SectionHead num={rank(index)} id={`${tierAnchor(tier)}-title`} title={tierName(tier, items.length)} />
+              <SectionHead id={`${tierAnchor(tier)}-title`} title={tierName(tier, items.length)} />
               <p className="tier-tagline">{t.partners.tiers[tier].tagline}</p>
               <TierItems tier={tier} items={items} />
             </section>

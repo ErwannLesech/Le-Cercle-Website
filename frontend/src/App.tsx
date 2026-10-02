@@ -24,6 +24,7 @@ import { AdminPartners } from "@/pages/admin/AdminPartners";
 import { AdminPartnerEditor } from "@/pages/admin/AdminPartnerEditor";
 import { AdminCreators } from "@/pages/admin/AdminCreators";
 import { AdminTeams } from "@/pages/admin/AdminTeams";
+import { AdminVisuals } from "@/pages/admin/AdminVisuals";
 import { AdminTeamEditor } from "@/pages/admin/AdminTeamEditor";
 import { AdminPlayers } from "@/pages/admin/AdminPlayers";
 import { AdminPlayerEditor } from "@/pages/admin/AdminPlayerEditor";
@@ -51,6 +52,7 @@ function App() {
                 <Route index element={<AdminHome />} />
                 <Route path="permissions" element={<AdminPermissions />} />
                 <Route path="journal" element={<AdminAudit />} />
+                <Route path="visuels" element={<AdminVisuals />} />
                 <Route path="actualites" element={<AdminPosts />} />
                 <Route path="actualites/nouveau" element={<AdminPostEditor />} />
                 <Route path="actualites/:id" element={<AdminPostEditor />} />

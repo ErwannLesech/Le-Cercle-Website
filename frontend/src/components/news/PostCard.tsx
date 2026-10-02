@@ -5,6 +5,7 @@ import { useI18n } from "@/contexts/AppProviders";
 import { localizedPost, type PostSummary } from "@/data/posts";
 import { formatDate } from "@/lib/format";
 import { inkThumb } from "@/lib/inkThumb";
+import { MEDIA_SIZES, mediaSrcSet } from "@/lib/mediaSrcSet";
 
 
 /**
@@ -19,7 +20,16 @@ export function PostThumb({ post, index = 0 }: { post: PostSummary; index?: numb
   return (
     <div className="thumb">
       {showPhoto ? (
-        <img src={photo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+        <img
+          src={photo}
+          srcSet={mediaSrcSet(photo)}
+          sizes={MEDIA_SIZES.card}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
       ) : (
         <img className="ink" src={inkThumb(index)} alt="" loading="lazy" />
       )}

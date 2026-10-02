@@ -7,6 +7,7 @@ import { ApiError } from "@/data/http";
 import { getPost, localizedPost } from "@/data/posts";
 import { useAsync } from "@/hooks/useAsync";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { MEDIA_SIZES, mediaSrcSet } from "@/lib/mediaSrcSet";
 
 export function NewsDetail() {
   const { t, locale } = useI18n();
@@ -62,6 +63,8 @@ export function NewsDetail() {
             post.cover_url && (
               <img
                 src={post.cover_url}
+                srcSet={mediaSrcSet(post.cover_url)}
+                sizes={MEDIA_SIZES.wide}
                 alt=""
                 referrerPolicy="no-referrer"
                 className="mt-8 aspect-[16/9] w-full border border-border object-cover"

@@ -16,7 +16,7 @@ import { useTeams } from "@/hooks/useTeams";
 
 /*
   Accueil (DA « Saison 1 ») : le hero paysage, le panneau « À la une » (directs, événements, actualités), puis
-  01 Équipes, 02 Classement, 03 Recrutement, [04 Partenaires], et « La structure » en dernier. Mêmes sections et
+  Équipes, Classement, Recrutement, [Partenaires], et « La structure » en dernier (sans numérotation). Mêmes sections et
   mêmes données qu'avant la refonte ; les partenaires, absents du prototype, gardent leur place (bande de logos).
 */
 export function Home() {
@@ -30,7 +30,6 @@ export function Home() {
   const demo = demoCreators(params.get("demo"));
   const liveCreators = demo.length > 0 ? demo : (creators ?? []).filter((creator) => creator.is_live);
   const { data: partners } = useAsync(listPartners, []);
-  const hasPartners = (partners?.length ?? 0) > 0;
 
   // Les blocs qui apparaissent au scroll n'existent qu'une fois leurs données chargées : on relance l'animation alors.
   const { teams } = useTeams();
@@ -45,9 +44,9 @@ export function Home() {
       <Spotlight liveCreators={liveCreators} />
       <TeamsSection />
       <LadderSection />
-      <RecruitBand num="03" />
-      <PartnersStrip partners={partners ?? []} num="04" />
-      <AboutSection num={hasPartners ? "05" : "04"} />
+      <RecruitBand />
+      <PartnersStrip partners={partners ?? []} />
+      <AboutSection />
     </main>
   );
 }
