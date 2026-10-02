@@ -74,6 +74,10 @@ les survols CSS (cartes qui se soulèvent) reprennent la main.
 - **Logo de l'accueil** (2026-10-02) : le tracé au pinceau part de la queue, en bas, remonte en arc le long du « C » puis
   enchaîne sur la tête dans le même mouvement (le kit traçait le corps de haut en bas puis la tête à part) ; le trait de la
   tête grossit progressivement. Sens inversé dans `logoPainter.ts`, le fichier `logo_lines.json` du kit est inchangé.
+- **Carpe du Classement** (2026-10-02) : une seule carpe rouge (celle du kit qui restait en haut de la cascade est retirée) ;
+  elle remonte en ≈ 18 s avec un balancement doux, devient dragon, puis repart du bassin 1,5 s plus tard, en boucle (le kit :
+  3,6 s de montée toutes les 44 s). Titres des pages intérieures : le masque de l'animation d'entrée est plus haut que la ligne,
+  pour que les accents des capitales (É, Ç) ne soient plus rognés.
 - **En-tête** : toujours visible (il ne se masque plus quand on descend ; écart au kit, `headerOnScroll`) ; après 60 px de
   défilement il devient légèrement translucide, avec un flou. Plus de lien Discord dans la barre (il reste dans le menu du
   compte et sur l'accueil) ; plus d'entrée « Mon profil joueur » dans le menu du compte (l'aperçu est sur la page Compte).

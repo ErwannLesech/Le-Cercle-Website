@@ -297,16 +297,22 @@ export function animatePage(root: HTMLElement | null): MotionHandle {
     const ink = root.querySelector<HTMLElement>("#dragonInk");
     const stage = koi?.parentElement;
     if (koi && dragon && ink && stage) {
+      // Une montée lente et douce (≈ 18 s, balancement de nageuse), puis le dragon ; la carpe repart du bassin presque
+      // aussitôt : quelqu'un qui reste devant la cascade la voit toujours à l'œuvre. Retour d'Erwann du 2026-10-02.
+      const RISE = 18;
+      const SWAY = 1.8; // durée d'un aller du balancement (un nombre entier d'allers-retours tient dans RISE)
+      const DRIFT = 2.25;
       gsap
-        .timeline({ repeat: -1, repeatDelay: 44, delay: 7 })
-        .set(koi, { autoAlpha: 0, y: 0, rotation: 0, scale: 1 })
-        .to(koi, { autoAlpha: 1, duration: 0.5 })
-        .to(koi, { y: () => -stage.offsetHeight * 0.64, duration: 3.6, ease: "power1.inOut" }, "<")
-        .to(koi, { rotation: 14, duration: 0.3, yoyo: true, repeat: 9, ease: "sine.inOut" }, "<")
-        .to(koi, { scale: 0.35, autoAlpha: 0, rotation: 140, y: "-=14", duration: 0.6, ease: "power2.in" })
-        .fromTo(ink, { scale: 0.2, autoAlpha: 0.6 }, { scale: 1.7, autoAlpha: 0, duration: 1.6, ease: "power2.out" }, "<.25")
-        .fromTo(dragon, { scale: 1, rotation: 0 }, { scale: 1.25, rotation: -10, duration: 0.45, ease: "back.out(3)" }, "<")
-        .to(dragon, { scale: 1, rotation: 0, duration: 1.4, ease: "elastic.out(1,.35)" });
+        .timeline({ repeat: -1, repeatDelay: 1.5, delay: 1.5 })
+        .set(koi, { autoAlpha: 0, y: 0, x: 0, rotation: 0, scale: 1 })
+        .to(koi, { autoAlpha: 1, duration: 1.4, ease: "sine.out" })
+        .to(koi, { y: () => -stage.offsetHeight * 0.64, duration: RISE, ease: "sine.inOut" }, "<")
+        .fromTo(koi, { rotation: -5 }, { rotation: 5, duration: SWAY, yoyo: true, repeat: RISE / SWAY - 1, ease: "sine.inOut" }, "<")
+        .fromTo(koi, { x: -5 }, { x: 5, duration: DRIFT, yoyo: true, repeat: RISE / DRIFT - 1, ease: "sine.inOut" }, "<")
+        .to(koi, { scale: 0.35, autoAlpha: 0, rotation: 140, y: "-=14", duration: 0.9, ease: "power2.in" })
+        .fromTo(ink, { scale: 0.2, autoAlpha: 0.6 }, { scale: 1.7, autoAlpha: 0, duration: 1.8, ease: "power2.out" }, "<.35")
+        .fromTo(dragon, { scale: 1, rotation: 0 }, { scale: 1.25, rotation: -10, duration: 0.5, ease: "back.out(3)" }, "<")
+        .to(dragon, { scale: 1, rotation: 0, duration: 1.6, ease: "elastic.out(1,.35)" });
     }
     refreshSoon();
   }, root);

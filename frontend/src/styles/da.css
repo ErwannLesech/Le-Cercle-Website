@@ -302,7 +302,7 @@ a.pod:hover .go,.pod[role="button"]:hover .go{color:var(--m)}
 .phero{position:relative;height:84vh;min-height:560px;overflow:hidden}
 .phero .in{position:relative;z-index:3;height:100%;display:flex;align-items:center;gap:36px;padding-bottom:10vh;will-change:transform,opacity}
 .phero .kanjiX{writing-mode:vertical-rl;font:800 clamp(30px,3.4vw,46px) var(--serif);letter-spacing:.2em;color:var(--ink-2);border-left:2px solid var(--accent);padding-left:12px}
-.phero h1{font:400 clamp(68px,10vw,144px)/.9 var(--display);text-transform:uppercase;overflow:hidden;padding-top:.05em}
+.phero h1{font:400 clamp(68px,10vw,144px)/.9 var(--display);text-transform:uppercase;overflow:hidden;padding:.3em 0 .1em;margin:.05em 0 -.1em}/* le masque de l'animation d'entrée est plus haut que la ligne : les accents des capitales (É, Ç…) dépassent de l'interligne et étaient rognés ; les marges négatives gardent la mise en page */
 .phero .lede{max-width:520px;font-size:18px;color:var(--ink-2);margin-top:14px}
 .phero .glow{position:absolute;left:0;top:0;width:55%;height:100%;background:linear-gradient(90deg,rgba(var(--paper-rgb),.9),rgba(var(--paper-rgb),.55) 60%,rgba(var(--paper-rgb),0));z-index:2}
 .crumb{font-size:13px;color:var(--mid);margin-bottom:12px}.crumb a{color:var(--mid)}

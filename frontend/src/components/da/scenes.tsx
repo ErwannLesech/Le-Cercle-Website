@@ -50,7 +50,10 @@ export function TeamsScene() {
   );
 }
 
-/** Cascade et bassin aux carpes. Toutes les ~44 s, une carpe rouge remonte la cascade et devient dragon (le logo). */
+/**
+ * Cascade et bassin aux carpes. Une seule carpe rouge, celle qui remonte la cascade (lib/motion.ts) puis devient dragon
+ * (le logo) ; elle repart du bassin dès que le dragon est apparu. Les autres carpes du bassin sont d'encre ou grises.
+ */
 export function LadderScene() {
   return (
     <>
@@ -64,7 +67,6 @@ export function LadderScene() {
           <img id="dragonLogo" src={img("logo")} alt="" style={{ width: "100%", display: "block" }} />
         </div>
         <img id="koiRise" src={img("koi_red")} alt="" style={at({ left: "57.3%", top: "82%", width: "4.4%", opacity: 0 })} />
-        <img className="koi" src={img("koi_red")} alt="" style={at({ left: "57.2%", top: "32%", width: "4.6%" })} />
         <img className="koi" src={img("koi_ink")} alt="" style={at({ left: "54.2%", top: "50%", width: "4.2%", animationDelay: "-1.2s" })} />
         <img className="koi" src={img("koi_grey")} alt="" style={at({ left: "60.6%", top: "62%", width: "4%", animationDelay: "-2.3s" })} />
         <img className="koi" src={img("koi_ink")} alt="" style={at({ left: "56.8%", top: "74%", width: "3.6%", animationDelay: "-.6s" })} />
