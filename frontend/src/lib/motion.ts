@@ -302,16 +302,18 @@ export function animatePage(root: HTMLElement | null): MotionHandle {
       // logo, où un impact fait naître le dragon. Chaque étape : [durée en s, hauteur atteinte (part de la montée),
       // décalage horizontal (part de la largeur de la scène), courbe]. Le cycle repart du bassin dès que le dragon est apparu.
       const STEPS: [number, number, number, string][] = [
-        [3.0, 0.14, -0.03, "sine.inOut"], // dérive vers la gauche
-        [4.0, 0.38, 0.032, "sine.inOut"], // balayage vers la droite, au-dessus de la carpe grise
-        [1.4, 0.46, 0.012, "power2.out"], // premier effort : elle accélère…
-        [2.2, 0.36, 0, "sine.inOut"], //     …puis le courant la fait redescendre
-        [3.0, 0.38, -0.012, "sine.inOut"], // elle stagne en reprenant son souffle
-        [2.2, 0.62, 0.01, "power3.out"], // deuxième élan
-        [2.0, 0.52, 0, "sine.inOut"], //    qui retombe un peu
-        [1.5, 0.54, 0, "sine.inOut"], //    elle tient bon
-        [1.0, 0.5, 0, "power1.in"], //      elle recule pour prendre de l'élan
-        [1.3, 1, 0, "power3.in"], //        dernière montée, de plus en plus vite jusqu'au logo
+        // Toute la lutte se joue au-dessus des carpes du bassin (la plus haute est à ~0,5 de la montée) pour ne pas les
+        // traverser ; les stagnations sont assez longues pour qu'on ait le temps de les regarder.
+        [3.0, 0.22, -0.03, "sine.inOut"], // dérive vers la gauche
+        [4.0, 0.46, 0.032, "sine.inOut"], // balayage vers la droite, au-dessus de la carpe grise
+        [1.4, 0.58, 0.015, "power2.out"], // premier effort : elle accélère…
+        [2.2, 0.5, 0.015, "sine.inOut"], //  …puis le courant la fait redescendre
+        [4.5, 0.53, 0.015, "sine.inOut"], //  elle stagne en reprenant son souffle
+        [2.2, 0.72, 0.012, "power3.out"], // deuxième élan
+        [2.0, 0.63, 0.008, "sine.inOut"], //  qui retombe un peu
+        [2.4, 0.65, 0, "sine.inOut"], //      elle tient bon
+        [1.0, 0.61, 0, "power1.in"], //       elle recule pour prendre de l'élan
+        [1.3, 1, 0, "power3.in"], //          dernière montée, de plus en plus vite jusqu'au logo
       ];
       const RISE = STEPS.reduce((total, step) => total + step[0], 0);
       const SWAY_LEGS = Math.round(RISE / 1.8); // allers du balancement de nageuse, en nombre entier sur toute la montée
