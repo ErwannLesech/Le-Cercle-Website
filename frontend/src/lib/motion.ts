@@ -15,8 +15,8 @@ import Lenis from "lenis";
     - prefers-reduced-motion : aucune animation GSAP, logo affiché directement, navigation instantanée, scroll natif ;
     - petite machine (≤ 4 cœurs, ≤ 4 Go) ou écran tactile (« LOW ») : pas de Lenis (scroll natif), pas de parallaxe
       souris, classe `.low` sur <html> ;
-    - la classe `.has-motion` sur <html> n'existe que si les animations tournent : le CSS (hauteur de 190 vh du hero,
-      soulignement masqué avant d'être tracé) en dépend, le site reste entièrement lisible sans elle.
+    - la classe `.has-motion` sur <html> n'existe que si les animations tournent : le CSS (soulignement
+      masqué avant d'être tracé) en dépend, le site reste entièrement lisible sans elle.
 */
 
 gsap.registerPlugin(ScrollTrigger);
@@ -195,6 +195,7 @@ export function animateHero(root: HTMLElement | null, options?: { logo?: LogoHan
   }
 
   let onMove: ((event: PointerEvent) => void) | null = null;
+  let offscreen = false;
   const context = gsap.context(() => {
     const layers = all(root, ".hero [data-depth]");
     if (logo) {
@@ -217,22 +218,54 @@ export function animateHero(root: HTMLElement | null, options?: { logo?: LogoHan
       );
 
     // Le serpent ondule lentement entre les sommets.
-    gsap.fromTo(".serpwrap", { xPercent: -1.2 }, { xPercent: 1.6, duration: 18, yoyo: true, repeat: -1, ease: "sine.inOut" });
-    gsap.to(".serpwrap", { yPercent: -1.4, duration: 6.5, yoyo: true, repeat: -1, ease: "sine.inOut", delay: 3 });
+    const serpent = [
+      gsap.fromTo(".serpwrap", { xPercent: -1.2 }, { xPercent: 1.6, duration: 18, yoyo: true, repeat: -1, ease: "sine.inOut" }),
+      gsap.to(".serpwrap", { yPercent: -1.4, duration: 6.5, yoyo: true, repeat: -1, ease: "sine.inOut", delay: 3 }),
+    ];
 
-    // Profondeur au scroll : chaque couche monte d'autant plus qu'elle est proche.
-    const scrub = { trigger: "#hero", start: "top top", end: "bottom bottom", scrub: true };
-    layers.forEach((layer) => gsap.to(layer, { yPercent: -Number(layer.dataset.depth) * 0.35, ease: "none", scrollTrigger: scrub }));
-    gsap.to("#heroCenter", {
-      y: -200,
+    // Une fois le hero hors de l'écran, plus rien n'y tourne : le serpent, la parallaxe souris et les animations CSS
+    // (brumes, grues, flèche) sont suspendus (classe `.is-off`, cf. da.css), et reprennent quand on remonte.
+    const heroElement = root.querySelector<HTMLElement>("#hero");
+    if (heroElement) {
+      ScrollTrigger.create({
+        trigger: heroElement,
+        start: "top bottom",
+        end: "bottom top",
+        onToggle: (self) => {
+          offscreen = !self.isActive;
+          heroElement.classList.toggle("is-off", offscreen);
+          serpent.forEach((tween) => (offscreen ? tween.pause() : tween.resume()));
+        },
+      });
+    }
+
+    // Le défilement du hero n'est branché qu'une fois l'entrée terminée. Un tween GSAP relève sa valeur de départ à sa
+    // première image : créé pendant l'entrée, celui du parallaxe aurait pris `yPercent: 10` (la position de départ de
+    // l'arrivée des couches) et, au premier coup de molette, le paysage aurait sauté de 0 à 10 % d'un coup. `context.add`
+    // garde ces tweens rattachés au contexte : `revert()` les nettoie comme les autres.
+    tl.eventCallback("onComplete", () =>
+      context.add(() => {
+        // Profondeur au scroll : chaque couche monte d'autant plus qu'elle est proche.
+        const scrub = { trigger: "#hero", start: "top top", end: "bottom top", scrub: true };
+        layers.forEach((layer) => gsap.to(layer, { yPercent: -Number(layer.dataset.depth) * 0.35, ease: "none", scrollTrigger: scrub }));
+        gsap.to("#heroCenter", {
+          y: -120,
+          autoAlpha: 0,
+          ease: "none",
+          scrollTrigger: { trigger: "#hero", start: "top top", end: "45% top", scrub: true },
+        });
+        gsap.to(".scroll-hint", {
+          autoAlpha: 0,
+          ease: "none",
+          scrollTrigger: { trigger: "#hero", start: "top top", end: "12% top", scrub: true },
+        });
+      }),
+    );
+    // Les bandes de brume s'effacent dès qu'on commence à descendre (autoAlpha : masquées, donc plus peintes).
+    gsap.to(all(root, ".hero .mist"), {
       autoAlpha: 0,
       ease: "none",
-      scrollTrigger: { trigger: "#hero", start: "top top", end: "30% top", scrub: true },
-    });
-    gsap.to(".scroll-hint", {
-      autoAlpha: 0,
-      ease: "none",
-      scrollTrigger: { trigger: "#hero", start: "top top", end: "8% top", scrub: true },
+      scrollTrigger: { trigger: "#hero", start: "top top", end: "12% top", scrub: true },
     });
 
     // Profondeur sous la souris (désactivée en LOW / tactile) : un seul tween réutilisé par couche (quickTo).
@@ -245,6 +278,7 @@ export function animateHero(root: HTMLElement | null, options?: { logo?: LogoHan
       const logoX = gsap.quickTo(".hero-logo", "x", { duration: 1.4, ease: "power3" });
       const logoY = gsap.quickTo(".hero-logo", "y", { duration: 1.4, ease: "power3" });
       onMove = (event) => {
+        if (offscreen) return;
         const nx = event.clientX / innerWidth - 0.5;
         const ny = event.clientY / innerHeight - 0.5;
         movers.forEach((mover) => {
@@ -263,6 +297,7 @@ export function animateHero(root: HTMLElement | null, options?: { logo?: LogoHan
     revert() {
       if (onMove) window.removeEventListener("pointermove", onMove);
       context.revert();
+      root.querySelector("#hero")?.classList.remove("is-off");
     },
   };
 }

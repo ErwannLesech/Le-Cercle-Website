@@ -67,8 +67,11 @@ les survols CSS (cartes qui se soulèvent) reprennent la main.
   photo du joueur ou le blason de l'équipe en grand, médaille numérotée, sans tache d'encre ni mention « Tête du cercle ».
   Chaque carte d'équipe porte « Voir l'équipe → » (lien vers sa page), chaque carte de joueur public « Voir la fiche → ».
   L'accueil montre désormais aussi le podium des équipes (3 premières) et non plus seulement l'équipe n°1.
-- **Hero de l'accueil** : plus court (150 vh au lieu de 190) et défilement Lenis un peu plus vif (0,95 s), pour que la sortie
-  du logo ne donne plus l'impression d'un scroll freiné. Les grues battent des ailes (CSS) : `h_cranes.webp` du kit est
+- **Hero de l'accueil** : hauteur d'un écran (100 vh, plus de décor « collant » : le kit en faisait 190 vh, puis 150 vh ici,
+  et rien ne bougeait pendant ce palier avant que la page ne reparte d'un coup — décision du 2026-10-02) et défilement Lenis
+  un peu plus vif (0,95 s), pour que la sortie du logo ne donne plus l'impression d'un scroll freiné. Le parallaxe des couches
+  n'est branché qu'à la fin de l'animation d'entrée (sinon saut au premier coup de molette) ; les brumes s'effacent dès les
+  premiers pixels de scroll ; le hero suspend ses animations en boucle une fois hors de l'écran. Les grues battent des ailes (CSS) : `h_cranes.webp` du kit est
   détourée en quatre images (`h_crane_a` à `h_crane_d.webp`, une par oiseau) pour qu'aucun morceau d'un voisin n'apparaisse
   quand une aile se replie ; chacune s'anime autour de son corps, à son rythme.
 - **Logo de l'accueil** (2026-10-02) : le tracé au pinceau part de la queue, en bas, remonte en arc le long du « C » puis
