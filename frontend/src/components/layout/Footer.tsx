@@ -15,7 +15,7 @@ const CONTACT_KEYS = ["partners", "recruitment"];
 
 /*
   Pied de page de la DA : la crête d'encre (foot.webp), la marque, la navigation, les moyens de contacter
-  le Cercle, puis la ligne légale (copyright + pages légales). Le disclaimer légal Riot est OBLIGATOIRE sur
+  le Cercle, les pages légales, puis le copyright en bas à gauche. Le disclaimer légal Riot est OBLIGATOIRE sur
   toutes les pages (contrainte n°2 du CLAUDE.md, texte exact dans docs/riot-legal-disclaimer.txt) : il reste
   ici, sous la ligne de copyright. L'adresse de contact vient de legal/entity.ts (source unique).
 */
@@ -35,14 +35,17 @@ export function Footer() {
           <p>{t.footerTagline}</p>
           <span className="f-values">{VALUES.map((value) => pick(value, locale)).join(" · ")}</span>
         </div>
-        <nav aria-label={f.navLabel}>
-          {visibleNavItems
-            .filter((item) => item.href && !CONTACT_KEYS.includes(item.key))
-            .map((item) => (
-              <Link key={item.key} to={item.href ?? "/"}>
-                {t.nav[item.key]}
-              </Link>
-            ))}
+        <nav className="f-col" aria-label={f.navLabel}>
+          <span className="f-label">{f.navLabel}</span>
+          <ul className="f-links">
+            {visibleNavItems
+              .filter((item) => item.href && !CONTACT_KEYS.includes(item.key))
+              .map((item) => (
+                <li key={item.key}>
+                  <Link to={item.href ?? "/"}>{t.nav[item.key]}</Link>
+                </li>
+              ))}
+          </ul>
         </nav>
         <div className="f-side">
           <span className="f-label">{f.contactTitle}</span>
@@ -89,13 +92,9 @@ export function Footer() {
             )}
           </ul>
         </div>
-      </div>
-      <div className="wrap fbot">
-        <span>
-          {t.copyright} · {t.da.footerSeason}
-        </span>
-        <nav aria-label={f.legalLabel}>
-          <ul className="f-legal">
+        <nav className="f-col" aria-label={f.legalLabel}>
+          <span className="f-label">{t.legal}</span>
+          <ul className="f-links">
             {LEGAL_ORDER.map((kind, index) => (
               <li key={kind}>
                 <Link to={LEGAL_PATHS[kind]}>{t.legalLinks[index]}</Link>
@@ -104,7 +103,10 @@ export function Footer() {
           </ul>
         </nav>
       </div>
-      <div className="wrap f-riot">
+      <div className="wrap fbot">
+        <span>
+          {t.copyright} · {t.da.footerSeason}
+        </span>
         <p>{RIOT_LEGAL_DISCLAIMER}</p>
       </div>
     </footer>

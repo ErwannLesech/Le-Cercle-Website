@@ -96,7 +96,7 @@ avec le client puisque ça s'écarte du DAT signé.
   `frontend/src/legal/entity.ts`. Toute nouvelle collecte de données ou tout traceur doit
   mettre à jour ces textes et `LEGAL_VERSION` / `TERMS_VERSION`. Pied de page restructuré :
   le bloc « La communauté » devient un bloc Contact (Discord, email, Partenariats,
-  Recrutement), puis les liens légaux. Détail et points ouverts : `docs/legal.md`.
+  Recrutement) et une colonne Légal, copyright en bas à gauche. Détail et points ouverts : `docs/legal.md`.
 - Actualités / Event / Partenaire (CMS minimal — Option A, voir n°4)
 - Créateurs (roster + statut live Twitch, cf. n°3)
 - Recrutement (formulaire public + liste admin, cf. n°6)

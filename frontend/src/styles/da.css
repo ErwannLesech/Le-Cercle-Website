@@ -357,10 +357,13 @@ table.rk tr.first{background:rgba(168,132,58,.07)}table.rk tr.first td.r{color:v
 /* [ADAPT] était `footer` */
 .site-footer{position:relative;background:linear-gradient(180deg,#262626,#111);color:#cfcfcf;overflow:hidden}
 .site-footer .ridge{display:block;width:100%;height:auto;background:var(--card)}
-.fgrid{display:grid;grid-template-columns:5fr 4fr 3fr;gap:40px;padding-block:48px 28px}
-.fgrid nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;align-content:start}
-.fgrid nav a{text-decoration:none;color:#cfcfcf}.fgrid nav a:hover{color:#fff}
-.fbot{border-top:1px solid #3a3a3a;padding-block:20px 32px;display:flex;justify-content:space-between;font-size:13px;color:#8a8a8a;flex-wrap:wrap;gap:12px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:40px;padding-block:48px 36px}
+.f-col{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.f-links{display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
+.f-links a{text-decoration:none;color:#cfcfcf}.f-links a:hover{color:#fff}
+@media (max-width:1100px){.fgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.fgrid .f-brand{grid-column:1/-1}}
+.fbot{border-top:1px solid #3a3a3a;padding-block:24px 32px;display:flex;flex-direction:column;gap:10px;font-size:13px;color:#8a8a8a}
+.fbot p{max-width:70rem;font-size:11px;line-height:1.7}
 
 .page[hidden]{display:none!important}
 
@@ -556,13 +559,6 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .f-contact span{display:flex;flex-direction:column;line-height:1.35;overflow-wrap:anywhere}
 .f-contact b{font-weight:700;font-size:14px}
 .f-contact small{font-size:13px;color:#a9a9a9}
-.f-legal{display:flex;flex-wrap:wrap;gap:6px 20px;list-style:none;margin:0;padding:0}
-.f-legal a{color:inherit;text-decoration:none}
-.f-legal a:hover{color:#fff}
-/* Disclaimer légal Riot (contrainte n°2 du CLAUDE.md) : lisible, sur le fond d'encre du pied de page. */
-.f-riot{padding-block:0 32px;font-size:11px;line-height:1.7;color:#8a8a8a}
-.f-riot p{max-width:70rem}
-
 /* Pages légales (mentions, CGU, confidentialité, cookies) : un texte long, sobre, avec son sommaire. */
 .legal-head{max-width:760px;margin-bottom:56px}
 .legal-head .display{font-size:clamp(40px,6vw,72px);margin-top:8px}

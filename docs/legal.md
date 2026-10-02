@@ -29,11 +29,11 @@
 - `LEGAL_VERSION` (`entity.ts`) et `TERMS_VERSION` (backend, `app/core/config.py`,
   enregistrée dans `users.terms_version`) sont alignées sur `2026-10-02`. À
   changer ensemble quand les CGU ou la politique évoluent.
-- **Pied de page restructuré** (`Footer.tsx`) : marque, navigation, bloc
-  **Contact** (Discord, email, Partenariats, Recrutement : l'ancien bloc « La
-  communauté / Rejoindre le Discord » a disparu), puis copyright, les quatre
-  liens légaux et le disclaimer Riot (contrainte n°2). Partenaires et
-  Recrutement ne sont plus répétés dans la colonne de navigation.
+- **Pied de page restructuré** (`Footer.tsx`) : une seule grille de quatre colonnes
+  (marque, **Le site**, **Contact** — Discord, email, Partenariats, Recrutement —,
+  **Légal**), puis le copyright en bas à gauche avec le disclaimer Riot
+  (contrainte n°2). L'ancien bloc « La communauté / Rejoindre le Discord » a
+  disparu ; Partenaires et Recrutement ne sont plus répétés dans la navigation.
 
 ## Ce qui a changé depuis la rédaction du 2026-09-25
 
