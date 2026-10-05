@@ -11,7 +11,7 @@ type ComingSoonPage = Exclude<NavKey, "home" | "merch" | "coaching">;
 export function ComingSoon({ page }: { page: ComingSoonPage }) {
   const { t } = useI18n();
   const label = page === "ladder" ? t.sections.ladder : t.nav[page];
-  usePageMeta(`${label} — Le Cercle`, t.constructionCopy);
+  usePageMeta(`${label} — Le Cercle`, t.constructionCopy, { noindex: true });
   return (
     <main id="main-content" className="site-container grid min-h-[65svh] place-items-center py-24 text-center">
       <div>

@@ -19,6 +19,7 @@ from app.api import (
     partners,
     posts,
     riot,
+    sitemap,
     teams,
     twitch,
 )
@@ -92,6 +93,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Le Cercle API", version="0.1.0", lifespan=lifespan)
 
 app.include_router(health.router)
+app.include_router(sitemap.router)
 app.include_router(auth.router)
 app.include_router(posts.public_router)
 app.include_router(posts.admin_router)

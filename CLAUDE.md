@@ -408,6 +408,13 @@ ajoutée au backend sur demande d'Erwann (2026-10-02) : à l'import, l'image est
 et réencodée en WebP, avec trois déclinaisons (480/960/1600) pour le `srcset` (`app/services/media.py`,
 `lib/mediaSrcSet.ts`) ; les anciens fichiers et les liens externes restent servis tels quels.
 
+Décision développeur du 2026-10-05, à valider avec le client : socle de référencement Google
+(ajout au DAT) — balises par page (titre, description, canonical, Open Graph, `noindex` pour compte /
+connexion / admin), données structurées schema.org (organisation, équipe, événement, actualité),
+`/sitemap.xml` généré par le backend, vraie 404 côté Caddy pour les adresses inconnues, image de
+partage `og-cover.png`. Sans dépendance ni traceur. Détail, limites (pas de prérendu) et démarches
+hors code : `docs/seo.md`.
+
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le

@@ -6,17 +6,40 @@ import { useI18n } from "@/contexts/AppProviders";
 import { ApiError } from "@/data/http";
 import { getPost, localizedPost } from "@/data/posts";
 import { useAsync } from "@/hooks/useAsync";
-import { usePageMeta } from "@/hooks/usePageMeta";
+import { usePageMeta, useNoIndex } from "@/hooks/usePageMeta";
 import { MEDIA_SIZES, mediaSrcSet } from "@/lib/mediaSrcSet";
+import { ORGANIZATION_ID, SITE_NAME, SITE_URL, absoluteUrl, clip } from "@/lib/seo";
 
 export function NewsDetail() {
   const { t, locale } = useI18n();
   const { slug = "" } = useParams();
   const { data: post, error, loading, reload } = useAsync(() => getPost(slug), [slug]);
   const content = post ? localizedPost(post, locale) : null;
-  usePageMeta(content ? `${content.title} — Le Cercle` : `${t.nav.news} — Le Cercle`, content?.excerpt ?? undefined);
-
   const notFound = error instanceof ApiError && error.status === 404;
+  const cover = post?.cover_url ?? post?.video_thumbnail_url ?? null;
+  usePageMeta(
+    content ? `${content.title} — Le Cercle` : `${t.nav.news} — Le Cercle`,
+    clip(content?.excerpt),
+    {
+      type: "article",
+      image: cover,
+      jsonLd:
+        post && content
+          ? {
+              "@context": "https://schema.org",
+              "@type": "NewsArticle",
+              headline: content.title,
+              description: clip(content.excerpt),
+              image: cover ? [absoluteUrl(cover)] : undefined,
+              datePublished: post.published_at ?? undefined,
+              author: post.author ? { "@type": "Person", name: post.author } : { "@type": "Organization", name: SITE_NAME },
+              publisher: { "@id": ORGANIZATION_ID },
+              mainEntityOfPage: `${SITE_URL}/actualites/${post.slug}`,
+            }
+          : null,
+    },
+  );
+  useNoIndex(notFound);
   return (
     <main id="main-content" className="detail wrap">
       <nav className="crumb" aria-label={t.da.breadcrumb}>

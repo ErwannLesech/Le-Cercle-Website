@@ -50,7 +50,7 @@ const RIOT_ID = /^[^#\s][^#]{1,14}[^#\s]#[A-Za-z0-9]{2,5}$/;
 export function Account() {
   const { t } = useI18n();
   const { user, authReady } = useAuth();
-  usePageMeta(`${t.account} — Le Cercle`);
+  usePageMeta(`${t.account} — Le Cercle`, undefined, { noindex: true });
   const root = useRef<HTMLElement>(null);
   usePageMotion(root);
 

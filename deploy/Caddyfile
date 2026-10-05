@@ -21,12 +21,33 @@ le-cercle-esport.fr {
 	handle /media/* {
 		reverse_proxy backend:8000
 	}
+	# Plan du site pour Google : généré par le backend (équipes, événements et
+	# actualités publiés), cf. backend/app/services/sitemap.py.
+	handle /sitemap.xml {
+		reverse_proxy backend:8000
+	}
 
-	# Reste du site : le frontend statique (SPA React Router).
+	# Reste du site : le frontend statique (SPA React Router). Seules les adresses
+	# des pages du site (routes de frontend/src/App.tsx) reçoivent index.html ; toute
+	# autre adresse sans fichier correspondant reçoit une vraie 404 (la page « 404 »
+	# du site s'affiche quand même), sinon Google la prendrait pour une page valide
+	# (« soft 404 »). Une fiche inexistante sous /equipes/, /events/ ou /actualites/
+	# est, elle, signalée en `noindex` par le frontend (`useNoIndex`).
+	# À mettre à jour si une route de premier niveau est ajoutée au frontend.
 	handle {
 		root * /srv
-		try_files {path} /index.html
+		@spa path_regexp spa ^/((actualites|events|equipes|classement|createurs|partenaires|recrutement|connexion|compte|admin|mentions-legales|cgu|confidentialite|cookies)(/.*)?)?$
+		rewrite @spa /index.html
 		file_server
+	}
+
+	handle_errors {
+		@notfound expression {err.status_code} == 404
+		handle @notfound {
+			root * /srv
+			rewrite * /index.html
+			file_server
+		}
 	}
 
 	log {
