@@ -10,8 +10,9 @@ import { TeamHonours, TeamTimeline } from "@/components/teams/TeamStory";
 import { useI18n } from "@/contexts/AppProviders";
 import { ApiError } from "@/data/http";
 import { honours, localizedTeam } from "@/data/teams";
-import { usePageMeta } from "@/hooks/usePageMeta";
+import { usePageMeta, useNoIndex } from "@/hooks/usePageMeta";
 import { useTeam } from "@/hooks/useTeams";
+import { ORGANIZATION_ID, SITE_URL, absoluteUrl, clip } from "@/lib/seo";
 import { teamColorVars } from "@/lib/teamStyle";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +66,27 @@ export function TeamDetail() {
   const { openPlayer } = useFiche();
   const notFound = error instanceof ApiError && error.status === 404;
   const content = team ? localizedTeam(team, locale) : null;
-  usePageMeta(team ? `${team.name} — Le Cercle` : `${t.nav.teams} — Le Cercle`, content?.description ?? t.teams.intro);
+  usePageMeta(
+    team ? `${team.name} — Le Cercle` : `${t.nav.teams} — Le Cercle`,
+    clip(content?.description) ?? t.teams.intro,
+    {
+      image: team?.banner_url ?? team?.logo_url,
+      jsonLd: team
+        ? {
+            "@context": "https://schema.org",
+            "@type": "SportsTeam",
+            name: team.name,
+            sport: team.game,
+            url: `${SITE_URL}/equipes/${team.slug}`,
+            description: clip(content?.description),
+            logo: team.logo_url ? absoluteUrl(team.logo_url) : undefined,
+            foundingDate: team.founded_on ?? undefined,
+            parentOrganization: { "@id": ORGANIZATION_ID },
+          }
+        : null,
+    },
+  );
+  useNoIndex(notFound);
 
   return (
     <main id="main-content" className="detail wrap">

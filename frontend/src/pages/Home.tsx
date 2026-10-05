@@ -21,8 +21,8 @@ import { useTeams } from "@/hooks/useTeams";
 */
 export function Home() {
   usePageMeta(
-    "Le Cercle — Structure esport & communauté",
-    "Le Cercle réunit compétition esport, communauté, créateurs et classement SoloQ.",
+    "Le Cercle Esport — Structure esport League of Legends (France)",
+    "Le Cercle est une structure esport française sur League of Legends : équipes, classement SoloQ de la communauté, événements, créateurs de contenu et recrutement.",
   );
   const root = useRef<HTMLElement>(null);
   const { creators } = useCreators();

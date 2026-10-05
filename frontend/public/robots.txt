@@ -12,3 +12,8 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+# Plan du site, généré par le backend (cf. deploy/Caddyfile). Ne pas bloquer /api
+# ni /media : Google en a besoin pour afficher les pages (site React). Les pages
+# privées (/compte, /connexion, /admin) sont exclues par une balise noindex.
+Sitemap: https://www.le-cercle-esport.fr/sitemap.xml

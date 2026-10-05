@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export function AdminLayout() {
   const { user, authReady } = useAuth();
   const location = useLocation();
-  usePageMeta("Administration — Le Cercle");
+  usePageMeta("Administration — Le Cercle", undefined, { noindex: true });
 
   if (!authReady)
     return (

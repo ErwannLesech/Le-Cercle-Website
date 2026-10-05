@@ -19,7 +19,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 export function Login() {
   const { t } = useI18n();
   const { user } = useAuth();
-  usePageMeta(`${t.auth.title} — Le Cercle`, t.auth.intro);
+  usePageMeta(`${t.auth.title} — Le Cercle`, t.auth.intro, { noindex: true });
   const [params] = useSearchParams();
   const errorCode = params.get("error");
   const pending = params.get("pending") === "1";

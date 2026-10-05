@@ -5,6 +5,7 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { EliminationStage, GroupStage } from "@/components/events/Bracket";
 import { MEDIA_SIZES } from "@/lib/mediaSrcSet";
+import { ORGANIZATION_ID, SITE_URL, absoluteUrl, clip } from "@/lib/seo";
 import { Countdown, EventCover, EventWhen, PhaseBadge, TypeBadge } from "@/components/events/EventBits";
 import { RegistrationChip } from "@/components/events/EventCards";
 import { EventGallery, ResultsBlock } from "@/components/events/ResultsAndGallery";
@@ -14,7 +15,7 @@ import { useI18n } from "@/contexts/AppProviders";
 import { getEvent, isTableFormat, localizedEventDetail, localizedStageName, type EventDetail as EventDetailData } from "@/data/events";
 import { ApiError } from "@/data/http";
 import { useNow } from "@/hooks/useEvents";
-import { usePageMeta } from "@/hooks/usePageMeta";
+import { usePageMeta, useNoIndex } from "@/hooks/usePageMeta";
 import { usePolled } from "@/hooks/usePolled";
 
 /** Scores et prochain tour changent pendant l'événement : la page se relit chaque minute. */
@@ -176,7 +177,28 @@ function StageTabs({ stages }: { stages: EventDetailData["stages"] }) {
 function EventPage({ event }: { event: EventDetailData }) {
   const { t, locale } = useI18n();
   const content = localizedEventDetail(event, locale);
-  usePageMeta(`${content.title} — Le Cercle`, content.summary ?? undefined);
+  usePageMeta(`${content.title} — Le Cercle`, clip(content.summary), {
+    image: event.cover_url,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "Event",
+      name: content.title,
+      description: clip(content.summary),
+      startDate: event.starts_at,
+      endDate: event.ends_at ?? undefined,
+      eventStatus: event.is_cancelled ? "https://schema.org/EventCancelled" : "https://schema.org/EventScheduled",
+      image: event.cover_url ? [absoluteUrl(event.cover_url)] : undefined,
+      url: `${SITE_URL}/events/${event.slug}`,
+      // Sans lieu saisi, c'est une compétition en ligne : la page elle-même en est l'adresse.
+      ...(event.location
+        ? { location: { "@type": "Place", name: event.location, address: event.location } }
+        : {
+            eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
+            location: { "@type": "VirtualLocation", url: `${SITE_URL}/events/${event.slug}` },
+          }),
+      organizer: { "@id": ORGANIZATION_ID },
+    },
+  });
 
   const hasBracket = event.stages.some((stage) => stage.matches.length > 0 || stage.standings.length > 0);
   const available: Record<SectionKey, boolean> = {
@@ -292,6 +314,7 @@ function EventLoader({ slug }: { slug: string }) {
   const { t } = useI18n();
   const { data: event, error, loading, reload } = usePolled(() => getEvent(slug), REFRESH_MS);
   const notFound = error instanceof ApiError && error.status === 404;
+  useNoIndex(notFound);
   return (
     <>
       {loading && (

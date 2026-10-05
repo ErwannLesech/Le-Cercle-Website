@@ -3,11 +3,24 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LEGAL_ENTITY } from "./src/legal/entity";
 
 const srcDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "./src");
 
+// L'adresse publique du site (src/legal/entity.ts) est reportée dans `index.html` à la
+// construction : balises canonical / Open Graph / JSON-LD présentes dès le HTML statique,
+// avant tout JavaScript (c'est ce que lisent les robots d'aperçu), sans la dupliquer à la main.
+const siteUrl = LEGAL_ENTITY.siteUrl.replace(/\/$/, "");
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: "site-url-in-html",
+      transformIndexHtml: (html) => html.replace(/__SITE_URL__/g, siteUrl),
+    },
+  ],
   resolve: {
     alias: {
       "@": srcDir,
@@ -32,6 +45,8 @@ export default defineConfig({
     proxy: {
       "/api": { target: process.env.VITE_API_PROXY_TARGET ?? "http://localhost:8000" },
       "/media": { target: process.env.VITE_API_PROXY_TARGET ?? "http://localhost:8000" },
+      // Plan du site (référencement) : en production, c'est Caddy qui l'aiguille vers le backend.
+      "/sitemap.xml": { target: process.env.VITE_API_PROXY_TARGET ?? "http://localhost:8000" },
     },
   },
 });
