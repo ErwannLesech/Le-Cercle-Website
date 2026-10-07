@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { PenLine } from "lucide-react";
 import { PageHero } from "@/components/da/PageHero";
 import { NewsScene } from "@/components/da/scenes";
 import { PostCard } from "@/components/news/PostCard";
-import { useI18n } from "@/contexts/AppProviders";
-import { listPosts, type PostFormat, type PostSummary } from "@/data/posts";
+import { useAuth, useI18n } from "@/contexts/AppProviders";
+import { listPosts, type PostFormat, type PostSort, type PostSourceFilter, type PostSummary } from "@/data/posts";
 import { usePageMotion } from "@/hooks/usePageMotion";
 import { usePageMeta } from "@/hooks/usePageMeta";
 
@@ -13,8 +15,11 @@ type Status = "loading" | "ready" | "error";
 
 export function News() {
   const { t } = useI18n();
+  const { user } = useAuth();
   usePageMeta(`${t.nav.news} — Le Cercle`, t.news.intro);
   const [filter, setFilter] = useState<Filter>("all");
+  const [source, setSource] = useState<PostSourceFilter>("all");
+  const [sort, setSort] = useState<PostSort>("recent");
   const [items, setItems] = useState<PostSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState<Status>("loading");
@@ -31,7 +36,7 @@ export function News() {
     // chargement : les vider tout de suite provoquait un flash de grille vide.
     setRefreshing(true);
     if (status !== "ready") setStatus("loading");
-    listPosts({ format, limit: PAGE_SIZE }).then(
+    listPosts({ format, source, sort, limit: PAGE_SIZE }).then(
       (page) => {
         if (!active) return;
         setItems(page.items);
@@ -49,12 +54,12 @@ export function News() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [format, attempt]);
+  }, [format, source, sort, attempt]);
 
   const loadMore = useCallback(async () => {
     setLoadingMore(true);
     try {
-      const page = await listPosts({ format, limit: PAGE_SIZE, offset: items.length });
+      const page = await listPosts({ format, source, sort, limit: PAGE_SIZE, offset: items.length });
       setItems((current) => [...current, ...page.items]);
       setTotal(page.total);
     } catch {
@@ -62,12 +67,22 @@ export function News() {
     } finally {
       setLoadingMore(false);
     }
-  }, [format, items.length]);
+  }, [format, source, sort, items.length]);
 
   const filters: { key: Filter; label: string }[] = [
     { key: "all", label: t.news.all },
     { key: "article", label: t.news.articles },
     { key: "video", label: t.news.videos },
+  ];
+
+  const sources: { key: PostSourceFilter; label: string }[] = [
+    { key: "all", label: t.news.sources.all },
+    { key: "official", label: t.news.sources.official },
+    { key: "community", label: t.news.sources.community },
+  ];
+  const sorts: { key: PostSort; label: string }[] = [
+    { key: "recent", label: t.news.sorts.recent },
+    { key: "top", label: t.news.sorts.top },
   ];
 
   return (
@@ -81,12 +96,39 @@ export function News() {
       />
 
       <section className="psec wrap" aria-label={t.nav.news}>
-        <div className="filters" role="group" aria-label={t.news.filterLabel}>
-          {filters.map(({ key, label }) => (
-            <button key={key} type="button" className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
-              {label}
-            </button>
-          ))}
+        <div className="news-bar">
+          <div className="filters" role="group" aria-label={t.news.filterLabel}>
+            {filters.map(({ key, label }) => (
+              <button key={key} type="button" className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="filters" role="group" aria-label={t.news.sourceLabel}>
+            {sources.map(({ key, label }) => (
+              <button key={key} type="button" className="chip" aria-pressed={source === key} onClick={() => setSource(key)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="filters" role="group" aria-label={t.news.sortLabel}>
+            {sorts.map(({ key, label }) => (
+              <button key={key} type="button" className="chip" aria-pressed={sort === key} onClick={() => setSort(key)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {user?.canContribute && (
+            <div className="news-write flex flex-wrap gap-2.5">
+              <Link className="btn btn-ghost" to="/contribuer">
+                {t.news.mine}
+              </Link>
+              <Link className="btn btn-ink" to="/contribuer/nouveau">
+                <PenLine className="size-4" aria-hidden="true" />
+                {t.news.write}
+              </Link>
+            </div>
+          )}
         </div>
 
         <div aria-live="polite" aria-busy={status === "loading" || refreshing}>

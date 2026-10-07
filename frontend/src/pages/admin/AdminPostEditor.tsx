@@ -1,21 +1,23 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Bold, ExternalLink, Heading2, Italic, Link2, List, Quote, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, Trash2, X } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
+import { MarkdownEditor } from "@/components/admin/MarkdownEditor";
 import { IMAGE_SPECS } from "@/lib/imageSpecs";
 import { StatusChip } from "@/components/admin/StatusChip";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
-import { RichText } from "@/components/news/RichText";
 import { VideoEmbed } from "@/components/news/VideoEmbed";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/data/http";
 import {
+  adminApprovePost,
   adminCreatePost,
   adminDeletePost,
   adminGetPost,
+  adminRejectPost,
   adminUpdatePost,
   postStatus,
   type PostAdmin,
@@ -113,41 +115,6 @@ function validate(form: Form): Record<string, string> {
   return errors;
 }
 
-// --- Barre de mise en forme du texte (Markdown léger) -----------------------
-
-type Format = "bold" | "italic" | "link" | "heading" | "list" | "quote";
-const TOOLBAR: { key: Format; label: string; icon: typeof Bold }[] = [
-  { key: "heading", label: "Titre de section", icon: Heading2 },
-  { key: "bold", label: "Gras", icon: Bold },
-  { key: "italic", label: "Italique", icon: Italic },
-  { key: "link", label: "Lien", icon: Link2 },
-  { key: "list", label: "Liste", icon: List },
-  { key: "quote", label: "Citation", icon: Quote },
-];
-
-/** Applique la mise en forme à la sélection du champ ; renvoie le nouveau texte et la nouvelle sélection. */
-function applyFormat(value: string, start: number, end: number, kind: Format) {
-  const selected = value.slice(start, end);
-  const wrap = (before: string, after: string, placeholder: string) => {
-    const inner = selected || placeholder;
-    return {
-      text: value.slice(0, start) + before + inner + after + value.slice(end),
-      from: start + before.length,
-      to: start + before.length + inner.length,
-    };
-  };
-  if (kind === "bold") return wrap("**", "**", "texte en gras");
-  if (kind === "italic") return wrap("*", "*", "texte en italique");
-  if (kind === "link") return wrap("[", "](https://)", "texte du lien");
-  const prefix = { heading: "## ", list: "- ", quote: "> " }[kind];
-  const lineStart = value.lastIndexOf("\n", start - 1) + 1;
-  return {
-    text: value.slice(0, lineStart) + prefix + value.slice(lineStart),
-    from: start + prefix.length,
-    to: end + prefix.length,
-  };
-}
-
 export function AdminPostEditor() {
   const { id } = useParams();
   const isNew = id === undefined;
@@ -157,13 +124,14 @@ export function AdminPostEditor() {
 
   const [form, setForm] = useState<Form>(blank);
   const [saved, setSaved] = useState<PostAdmin | null>(null); // dernière version enregistrée
-  const [tab, setTab] = useState<"edit" | "preview">("edit");
   const [lang, setLang] = useState<"fr" | "en">("fr");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const [rejecting, setRejecting] = useState(false);
+  const [note, setNote] = useState("");
+  const [moderating, setModerating] = useState(false);
 
   useEffect(() => {
     if (loaded.data) {
@@ -178,16 +146,23 @@ export function AdminPostEditor() {
       setErrors((current) => Object.fromEntries(Object.entries(current).filter(([name]) => name !== key)));
   };
 
-  const format = (kind: Format) => {
-    const field = bodyRef.current;
-    if (!field) return;
-    const bodyKey = lang === "fr" ? "body" : "body_en";
-    const { text, from, to } = applyFormat(form[bodyKey], field.selectionStart, field.selectionEnd, kind);
-    update(bodyKey, text);
-    requestAnimationFrame(() => {
-      field.focus();
-      field.setSelectionRange(from, to);
-    });
+  /** Valide ou refuse une actualité de la communauté ; le résultat remplace la version affichée. */
+  const moderate = async (action: "approve" | "reject") => {
+    if (!id) return;
+    setModerating(true);
+    setFormError(null);
+    try {
+      const result = action === "approve" ? await adminApprovePost(id) : await adminRejectPost(id, note.trim() || null);
+      setSaved(result);
+      setForm(fromPost(result));
+      setRejecting(false);
+      setNote("");
+      notify(action === "approve" ? "Actualité publiée sur le site." : "Actualité renvoyée à son auteur.");
+    } catch (failure) {
+      setFormError(failure instanceof Error ? failure.message : "L’opération a échoué.");
+    } finally {
+      setModerating(false);
+    }
   };
 
   const future = Boolean(form.published && form.publishedAt && new Date(form.publishedAt).getTime() > Date.now());
@@ -198,7 +173,6 @@ export function AdminPostEditor() {
     setErrors(found);
     setFormError(null);
     if (Object.keys(found).length > 0) {
-      setTab("edit");
       setLang("fr"); // les erreurs de validation portent sur les champs FR
       setFormError("Certains champs sont à corriger.");
       return;
@@ -250,6 +224,10 @@ export function AdminPostEditor() {
     );
 
   const status = saved ? postStatus(saved) : "draft";
+  const community = saved?.source === "community";
+  // Une actualité de la communauté n'est publiée que par la modération : pas de choix de date tant
+  // qu'elle n'est pas validée.
+  const moderated = community && saved?.review_status !== "approved";
   const describe = (key: keyof Form) => (errors[key] ? { "aria-invalid": true, "aria-describedby": `${key}-message` } : {});
 
   return (
@@ -268,7 +246,11 @@ export function AdminPostEditor() {
             {!isNew && <StatusChip status={status} />}
           </div>
           <BrushUnderline className="mt-1 h-2 w-24 text-primary" />
-          {saved?.author && <p className="mt-3 text-xs text-muted-foreground">Créée par {saved.author} · modifiée le {formatDate(saved.updated_at)}</p>}
+          {saved?.author && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              {community ? "Proposée par" : "Créée par"} {saved.author} · modifiée le {formatDate(saved.updated_at)}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {saved && status === "published" && (
@@ -379,61 +361,78 @@ export function AdminPostEditor() {
             </div>
           )}
 
-          <div>
-            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="body" className="text-xs font-semibold uppercase tracking-[.1em]">
-                {form.format === "video" ? "Texte d’accompagnement" : "Contenu"}
-              </label>
-              <div className="flex h-8 rounded-md border border-border p-0.5" role="group" aria-label="Mode d’édition">
-                {(["edit", "preview"] as const).map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={tab === key}
-                    onClick={() => setTab(key)}
-                    className="min-w-20 rounded-sm px-3 text-[11px] font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-foreground aria-pressed:text-background"
-                  >
-                    {key === "edit" ? "Écriture" : "Aperçu"}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {tab === "edit" ? (
-              <>
-                <div className="flex gap-1 border border-b-0 border-border bg-surface p-1" role="toolbar" aria-label="Mise en forme">
-                  {TOOLBAR.map(({ key, label, icon: Icon }) => (
-                    <Button key={key} type="button" variant="ghost" size="icon" className="size-8" aria-label={label} title={label} onClick={() => format(key)}>
-                      <Icon />
-                    </Button>
-                  ))}
-                </div>
-                <textarea
-                  id="body"
-                  ref={bodyRef}
-                  rows={16}
-                  value={lang === "fr" ? form.body : form.body_en}
-                  onChange={(e) => update(lang === "fr" ? "body" : "body_en", e.target.value)}
-                  className={cn(inputClass, "rounded-t-none py-3 font-mono leading-relaxed")}
-                  {...describe("body")}
-                />
-                <p id="body-message" className={cn("mt-1.5 text-xs", errors.body ? "text-primary" : "text-muted-foreground")}>
-                  {(lang === "fr" ? errors.body : undefined) ?? "Sépare les paragraphes par une ligne vide. Mise en forme : **gras**, *italique*, [lien](https://…), ## Titre, - liste, > citation, ![description](https://image)."}
-                </p>
-              </>
-            ) : (
-              <div className="min-h-48 border border-border p-5">
-                {(lang === "fr" ? form.body : form.body_en).trim() ? (
-                  <RichText source={lang === "fr" ? form.body : form.body_en} />
-                ) : (
-                  <p className="text-sm text-muted-foreground">Rien à afficher pour l’instant.</p>
-                )}
-              </div>
-            )}
-          </div>
+          <MarkdownEditor
+            id="body"
+            label={form.format === "video" ? "Texte d’accompagnement" : "Contenu"}
+            value={lang === "fr" ? form.body : form.body_en}
+            onChange={(value) => update(lang === "fr" ? "body" : "body_en", value)}
+            error={lang === "fr" ? errors.body : undefined}
+          />
         </div>
 
         <aside className="space-y-6 xl:border-l xl:border-border xl:pl-8">
+          {community && saved && (
+            <section aria-label="Modération" className="space-y-3 border border-border bg-surface p-4">
+              <p className="text-xs font-semibold uppercase tracking-[.1em] text-primary">Actualité de la communauté</p>
+              {saved.review_status === "pending" && (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    Relis le texte, puis publie-le ou renvoie-le à {saved.author ?? "son auteur"} avec un message.
+                  </p>
+                  {rejecting ? (
+                    <div className="space-y-2">
+                      <label htmlFor="review-note" className="text-xs font-semibold uppercase tracking-[.1em]">
+                        Motif du refus (facultatif)
+                      </label>
+                      <textarea
+                        id="review-note"
+                        rows={3}
+                        maxLength={500}
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        className={cn(inputClass, "py-2")}
+                        placeholder="Ce que l’auteur doit corriger."
+                      />
+                      <div className="flex gap-2">
+                        <Button type="button" variant="outline" size="sm" disabled={moderating} onClick={() => void moderate("reject")}>
+                          <X />
+                          Confirmer le refus
+                        </Button>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setRejecting(false)}>
+                          Annuler
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" size="sm" disabled={moderating} onClick={() => void moderate("approve")}>
+                        <Check />
+                        Publier
+                      </Button>
+                      <Button type="button" variant="outline" size="sm" disabled={moderating} onClick={() => setRejecting(true)}>
+                        <X />
+                        Refuser
+                      </Button>
+                    </div>
+                  )}
+                  <p className="text-[11px] text-muted-foreground">
+                    Les modifications du formulaire ne sont prises en compte qu’après « Enregistrer ».
+                  </p>
+                </>
+              )}
+              {saved.review_status === "rejected" && (
+                <p className="text-sm text-muted-foreground">
+                  Renvoyée à l’auteur{saved.review_note ? ` — « ${saved.review_note} »` : ""}. Elle reviendra ici s’il la renvoie.
+                </p>
+              )}
+              {saved.review_status === "approved" && (
+                <p className="text-sm text-muted-foreground">
+                  Validée. Si l’auteur la modifie, elle repassera « à confirmer » et sera retirée du site le temps de la relecture.
+                </p>
+              )}
+            </section>
+          )}
+
           <fieldset>
             <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Format</legend>
             <div className="grid grid-cols-2 rounded-md border border-border p-0.5">
@@ -451,39 +450,41 @@ export function AdminPostEditor() {
             </div>
           </fieldset>
 
-          <fieldset className="space-y-3">
-            <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Publication</legend>
-            {([[false, "Brouillon", "Invisible du public."], [true, "Publié", "Visible sur le site à la date choisie."]] as const).map(([value, label, help]) => (
-              <label key={label} className="flex cursor-pointer items-start gap-3 text-sm">
-                <input
-                  type="radio"
-                  name="publication"
-                  checked={form.published === value}
-                  onChange={() => update("published", value)}
-                  className="mt-1 size-4 accent-primary"
-                />
-                <span>
-                  <span className="font-medium">{label}</span>
-                  <span className="block text-xs text-muted-foreground">{help}</span>
-                </span>
-              </label>
-            ))}
-            {form.published && (
-              <Field
-                id="publishedAt"
-                label="Date de publication"
-                hint={future ? "Date à venir : l’actualité sera programmée." : "Modifiable pour antidater ou programmer."}
-              >
-                <input
+          {!moderated && (
+            <fieldset className="space-y-3">
+              <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Publication</legend>
+              {([[false, "Brouillon", "Invisible du public."], [true, "Publié", "Visible sur le site à la date choisie."]] as const).map(([value, label, help]) => (
+                <label key={label} className="flex cursor-pointer items-start gap-3 text-sm">
+                  <input
+                    type="radio"
+                    name="publication"
+                    checked={form.published === value}
+                    onChange={() => update("published", value)}
+                    className="mt-1 size-4 accent-primary"
+                  />
+                  <span>
+                    <span className="font-medium">{label}</span>
+                    <span className="block text-xs text-muted-foreground">{help}</span>
+                  </span>
+                </label>
+              ))}
+              {form.published && (
+                <Field
                   id="publishedAt"
-                  type="datetime-local"
-                  value={form.publishedAt}
-                  onChange={(e) => update("publishedAt", e.target.value)}
-                  className={cn(inputClass, "h-10")}
-                />
-              </Field>
-            )}
-          </fieldset>
+                  label="Date de publication"
+                  hint={future ? "Date à venir : l’actualité sera programmée." : "Modifiable pour antidater ou programmer."}
+                >
+                  <input
+                    id="publishedAt"
+                    type="datetime-local"
+                    value={form.publishedAt}
+                    onChange={(e) => update("publishedAt", e.target.value)}
+                    className={cn(inputClass, "h-10")}
+                  />
+                </Field>
+              )}
+            </fieldset>
+          )}
 
           <Field id="category" label="Catégorie" hint="Facultatif — s’affiche au-dessus du titre." error={errors.category}>
             <input

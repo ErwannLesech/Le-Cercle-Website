@@ -170,15 +170,24 @@ const fr: Record<LegalKind, LegalDocument> = {
         ],
       },
       {
+        id: "actualites",
+        title: "7. Actualités, notes et contributions",
+        body: [
+          "Les actualités du site sont soit publiées par l’équipe du Cercle (mention « Officiel »), soit écrites par des membres de la communauté dont la fiche est certifiée par l’équipe (mention « Communauté »). Chaque actualité de la communauté est relue par la modération avant d’être publiée ; elle peut être refusée, modifiée par la modération ou retirée à tout moment.",
+          "Si tu écris une actualité, tu en es l’auteur et le seul responsable : elle ne doit contenir aucun propos illicite, haineux, diffamatoire ni aucun contenu dont tu ne détiens pas les droits (texte, image, vidéo). Ton pseudo est affiché comme auteur. Tu peux la modifier ou la supprimer à tout moment ; la modifier une fois publiée la soumet à une nouvelle relecture.",
+          "Connecté, tu peux noter une actualité de 1 à 5 étoiles, une seule note par compte, que tu peux modifier ou retirer. Tu ne peux pas noter ta propre actualité. Les notes sont affichées sous forme de moyenne et servent à classer les actualités ; ta note individuelle n’est pas rendue publique.",
+        ],
+      },
+      {
         id: "candidatures",
-        title: "7. Candidatures",
+        title: "8. Candidatures",
         body: [
           "Envoyer une candidature n’engage ni le candidat ni Le Cercle et ne garantit aucune réponse. Les informations transmises sont partagées avec l’équipe de recrutement (voir la politique de confidentialité). Un candidat retenu au poste de créateur peut voir sa chaîne présentée sur la page Créateurs, avec son accord.",
         ],
       },
       {
         id: "pi",
-        title: "8. Propriété intellectuelle",
+        title: "9. Propriété intellectuelle",
         body: [
           "Les contenus du site sont protégés (voir les mentions légales). Les marques de Riot Games appartiennent à Riot Games, Inc. Ce site n’est ni approuvé ni sponsorisé par Riot Games.",
           "Le contenu que tu nous transmets (motivation d’une candidature, présentation de ta fiche) reste le tien ; tu nous autorises uniquement à l’utiliser pour étudier ta demande ou, pour ta fiche, à l’afficher sur le site tant qu’elle existe.",
@@ -186,28 +195,28 @@ const fr: Record<LegalKind, LegalDocument> = {
       },
       {
         id: "responsabilite",
-        title: "9. Responsabilité",
+        title: "10. Responsabilité",
         body: [
           "Le site est fourni « en l’état ». L’éditeur ne peut être tenu responsable des interruptions, erreurs de données Riot Games ou dommages indirects liés à l’utilisation du site, dans la limite permise par la loi. Rien dans ces conditions ne limite les droits que la loi reconnaît aux consommateurs.",
         ],
       },
       {
         id: "services-futurs",
-        title: "10. Services à venir",
+        title: "11. Services à venir",
         body: [
           "Le coaching et la boutique ne sont pas ouverts. Avant leur lancement, des conditions spécifiques (conditions générales de vente, droit de rétractation, médiation de la consommation…) seront publiées et devront être acceptées pour toute commande.",
         ],
       },
       {
         id: "evolution",
-        title: "11. Évolution des conditions",
+        title: "12. Évolution des conditions",
         body: [
           "Ces conditions peuvent évoluer. La date de dernière mise à jour figure en haut de page ; en cas de changement important, les titulaires de compte en seront informés.",
         ],
       },
       {
         id: "droit",
-        title: "12. Droit applicable et contact",
+        title: "13. Droit applicable et contact",
         body: [`Ces conditions sont soumises au droit français. Pour toute question : ${E.contactEmail}.`],
       },
     ],
@@ -261,13 +270,18 @@ const fr: Record<LegalKind, LegalDocument> = {
             `Finalité : étudier ta candidature et te répondre. Durée : ${RETENTION.applicationMonths} mois, puis suppression automatique si elle n’aboutit pas ; si tu es retenu, tes données rejoignent le dossier de ton rôle.`,
             "Elles sont partagées avec l’équipe de recrutement par un salon Discord privé et par email.",
           ],
+          "Noter et écrire des actualités — base : ton consentement (tu le fais toi-même) :",
+          [
+            "Note : le nombre d’étoiles (1 à 5) que tu donnes à une actualité, rattaché à ton compte pour qu’il n’y en ait qu’une par personne. Seule la moyenne est affichée ; ta note individuelle n’est jamais rendue publique. Supprimée avec ton compte.",
+            "Actualité écrite (membres certifiés) : titre, texte, image et lien éventuels, ton pseudo comme auteur. Un brouillon n’est visible que de toi ; une fois envoyée, l’équipe de modération la lit, et son titre, son extrait et ton pseudo sont signalés dans un salon Discord privé de l’équipe. Durée : tant que l’actualité existe ; suppression à ta demande, ou depuis ta page « Mes actualités ».",
+          ],
           "Créateurs :",
           [
             "Pseudo, avatar, chaîne Twitch, autres réseaux, présentation : affichés publiquement avec l’accord du créateur. Le statut « en direct » est reçu de Twitch (EventSub), sans identifiant de spectateur.",
           ],
           "Journal de modération — base : l’intérêt légitime de la structure (sécurité du site, lutte contre les contenus abusifs) :",
           [
-            "Quand un administrateur ou un joueur modifie une fiche, un compte Riot, une équipe ou des permissions, le site garde qui a modifié quoi, avec le texte avant et après (par exemple la présentation que tu as rédigée sur ta fiche).",
+            "Quand un administrateur ou un joueur modifie une fiche, un compte Riot, une équipe ou des permissions, ou qu’un modérateur valide ou refuse une actualité de la communauté, le site garde qui a modifié quoi, avec le texte avant et après (par exemple la présentation que tu as rédigée sur ta fiche).",
             `Ni adresse IP, ni mot de passe, ni jeton. Seuls les administrateurs y ont accès. Durée : ${RETENTION.auditMonths} mois, puis suppression automatique ; ton nom y est remplacé par « Compte supprimé » si tu supprimes ton compte.`,
           ],
         ],
@@ -515,15 +529,24 @@ const en: Record<LegalKind, LegalDocument> = {
         ],
       },
       {
+        id: "actualites",
+        title: "7. News, ratings and contributions",
+        body: [
+          "News on the site is either published by the Le Cercle team (“Official” label) or written by community members whose profile is certified by the team (“Community” label). Every community post is reviewed by moderation before publication; it may be declined, edited by moderation or removed at any time.",
+          "If you write a post, you are its author and solely responsible for it: it must not contain anything unlawful, hateful or defamatory, nor any content you do not hold the rights to (text, image, video). Your nickname is displayed as the author. You can edit or delete it at any time; editing a published post sends it back for review.",
+          "When signed in, you can rate a post from 1 to 5 stars, one rating per account, which you can change or remove. You cannot rate your own post. Ratings are shown as an average and are used to rank the news; your individual rating is not made public.",
+        ],
+      },
+      {
         id: "candidatures",
-        title: "7. Applications",
+        title: "8. Applications",
         body: [
           "Sending an application commits neither the applicant nor Le Cercle and guarantees no answer. Submitted information is shared with the recruitment team (see the privacy policy). An applicant accepted as a creator may have their channel featured on the Creators page, with their agreement.",
         ],
       },
       {
         id: "pi",
-        title: "8. Intellectual property",
+        title: "9. Intellectual property",
         body: [
           "Site content is protected (see the legal notice). Riot Games trademarks belong to Riot Games, Inc. This site is neither endorsed nor sponsored by Riot Games.",
           "Content you send us (an application’s motivation text, your profile bio) remains yours; you only allow us to use it to review your request or, for your profile, to display it on the site as long as it exists.",
@@ -531,28 +554,28 @@ const en: Record<LegalKind, LegalDocument> = {
       },
       {
         id: "responsabilite",
-        title: "9. Liability",
+        title: "10. Liability",
         body: [
           "The site is provided “as is”. The publisher cannot be held liable for interruptions, Riot Games data errors or indirect damage from using the site, within the limits of the law. Nothing here limits the rights the law gives consumers.",
         ],
       },
       {
         id: "services-futurs",
-        title: "10. Upcoming services",
+        title: "11. Upcoming services",
         body: [
           "Coaching and the shop are not open. Before launch, specific terms (terms of sale, right of withdrawal, consumer mediation…) will be published and must be accepted for any order.",
         ],
       },
       {
         id: "evolution",
-        title: "11. Changes to these terms",
+        title: "12. Changes to these terms",
         body: [
           "These terms may change. The last update date is shown at the top of the page; for significant changes, account holders will be informed.",
         ],
       },
       {
         id: "droit",
-        title: "12. Governing law and contact",
+        title: "13. Governing law and contact",
         body: [`These terms are governed by French law. Questions: ${E.contactEmail}.`],
       },
     ],
@@ -603,13 +626,18 @@ const en: Record<LegalKind, LegalDocument> = {
             `Purpose: review your application and reply. Retention: ${RETENTION.applicationMonths} months, then automatic deletion if it doesn’t go anywhere; if you are accepted, your data joins the file for your role.`,
             "It is shared with the recruitment team through a private Discord channel and by email.",
           ],
+          "Rating and writing posts — basis: your consent (you do it yourself):",
+          [
+            "Rating: the number of stars (1 to 5) you give a post, linked to your account so there is only one per person. Only the average is displayed; your individual rating is never made public. Deleted with your account.",
+            "Posts you write (certified members): title, text, optional image and link, your nickname as the author. A draft is only visible to you; once sent, the moderation team reads it, and its title, summary and your nickname are posted in a private team Discord channel. Retention: as long as the post exists; deletion on your request, or from your “My posts” page.",
+          ],
           "Creators:",
           [
             "Nickname, avatar, Twitch channel, other socials, bio: displayed publicly with the creator’s agreement. The “live” status is received from Twitch (EventSub), without any viewer identifier.",
           ],
           "Moderation log — basis: the organisation’s legitimate interest (site security, fighting abusive content):",
           [
-            "When an administrator or a player edits a profile, a Riot account, a team or permissions, the site keeps who changed what, with the text before and after (for instance the bio you wrote on your profile).",
+            "When an administrator or a player edits a profile, a Riot account, a team or permissions, or when a moderator approves or declines a community post, the site keeps who changed what, with the text before and after (for instance the bio you wrote on your profile).",
             `No IP address, password or token. Only administrators can see it. Retention: ${RETENTION.auditMonths} months, then automatic deletion; your name is replaced by “Deleted account” if you delete your account.`,
           ],
         ],

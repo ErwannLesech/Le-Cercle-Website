@@ -76,3 +76,42 @@ def test_slug_explicite_valide() -> None:
     assert PostIn(title="T", body="x", slug="mon-slug-2").slug == "mon-slug-2"
     with pytest.raises(ValidationError):
         PostIn(title="T", body="x", slug="Mon Slug")
+
+
+def test_source_et_etat_de_moderation_alignes_sur_le_schema() -> None:
+    from app.db.schema import TABLES
+    from app.models.post import POST_SOURCES, REVIEW_STATUSES
+
+    posts = dict(TABLES["posts"])
+    for allowed, column, default in (
+        (POST_SOURCES, "source", "official"),
+        (REVIEW_STATUSES, "review_status", "approved"),
+    ):
+        check = posts[column].split("IN (")[1].rstrip(")")
+        assert check.replace("'", "").split(", ") == list(allowed)
+        # Les actualités déjà en base restent officielles et publiables, sans migration de données.
+        assert f"NOT NULL DEFAULT '{default}'" in posts[column]
+
+
+def test_un_contributeur_ne_fixe_ni_la_date_ni_l_adresse() -> None:
+    from app.models.post import CommunityPostIn
+
+    data = CommunityPostIn.model_validate(
+        {
+            "title": "Récit",
+            "body": "Texte",
+            "published_at": "2020-01-01T00:00:00+00:00",
+            "slug": "x",
+        }
+    )
+    assert not hasattr(data, "published_at") and not hasattr(data, "slug")
+    assert data.submit is False
+
+
+def test_une_note_est_comprise_entre_1_et_5() -> None:
+    from app.models.post import RatingIn
+
+    assert RatingIn(score=1).score == 1 and RatingIn(score=5).score == 5
+    for score in (0, 6):
+        with pytest.raises(ValidationError):
+            RatingIn(score=score)

@@ -96,3 +96,7 @@ export function countdownParts(ms: number): { days: number; hours: number; minut
   const total = Math.max(0, Math.floor(ms / 60_000));
   return { days: Math.floor(total / 1440), hours: Math.floor((total % 1440) / 60), minutes: total % 60 };
 }
+
+/** « Entre %1 et %2 » → valeurs ; « %s » → première valeur (textes d'interface à trous). */
+export const fillTemplate = (template: string, ...values: (string | number)[]) =>
+  template.replace(/%(\d|s)/g, (_, key: string) => String(values[key === "s" ? 0 : Number(key) - 1] ?? ""));

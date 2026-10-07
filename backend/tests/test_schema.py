@@ -81,7 +81,11 @@ def test_anciennes_colonnes_signalees_sans_etre_supprimees() -> None:
     assert obsolete_columns(existing) == {}
     existing["riot_accounts"].add("user_id")
     assert obsolete_columns(existing) == {"riot_accounts": ["user_id"]}
-    assert not any("user_id" in s for s in build_statements(existing))
+    # Aucune instruction ne touche à la colonne obsolète (les index de `post_ratings`, eux,
+    # portent légitimement une colonne `user_id`).
+    assert not any(
+        "user_id" in s for s in build_statements(existing) if s.startswith("ALTER TABLE")
+    )
 
 
 def test_base_vierge_cree_toutes_les_tables() -> None:

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Play } from "lucide-react";
 import { useI18n } from "@/contexts/AppProviders";
-import { localizedPost, type PostSummary } from "@/data/posts";
+import { RatingBadge } from "@/components/news/StarRating";
+import { localizedPost, type PostSource, type PostSummary } from "@/data/posts";
 import { formatDate } from "@/lib/format";
 import { inkThumb } from "@/lib/inkThumb";
 import { MEDIA_SIZES, mediaSrcSet } from "@/lib/mediaSrcSet";
@@ -33,6 +34,7 @@ export function PostThumb({ post, index = 0 }: { post: PostSummary; index?: numb
       ) : (
         <img className="ink" src={inkThumb(index)} alt="" loading="lazy" />
       )}
+      <SourceBadge source={post.source} />
       {post.format === "video" && (
         <span className="play">
           <Play className="size-4 fill-current" aria-hidden="true" />
@@ -40,6 +42,16 @@ export function PostThumb({ post, index = 0 }: { post: PostSummary; index?: numb
         </span>
       )}
     </div>
+  );
+}
+
+/** Pastille d'origine : « Officiel » (équipe du Cercle) ou « Communauté » (joueur certifié, modéré). */
+export function SourceBadge({ source, className }: { source: PostSource; className?: string }) {
+  const { t } = useI18n();
+  return (
+    <span className={`src-pill is-${source}${className ? ` ${className}` : ""}`} title={t.news.badgeHint[source]}>
+      {t.news.badge[source]}
+    </span>
   );
 }
 
@@ -75,11 +87,14 @@ export function PostCard({ post, index = 0 }: { post: PostSummary; index?: numbe
         </span>
         <h3>{title}</h3>
         {excerpt && <p>{excerpt}</p>}
-        {post.author && (
-          <small className="by">
-            {t.news.by} <b>{post.author}</b>
-          </small>
-        )}
+        <div className="foot">
+          {post.author && (
+            <small className="by">
+              {t.news.by} <b>{post.author}</b>
+            </small>
+          )}
+          <RatingBadge average={post.rating_average} count={post.rating_count} />
+        </div>
       </div>
     </Link>
   );

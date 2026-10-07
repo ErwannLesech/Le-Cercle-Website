@@ -415,6 +415,17 @@ connexion / admin), données structurées schema.org (organisation, équipe, év
 partage `og-cover.png`. Sans dépendance ni traceur. Détail, limites (pas de prérendu) et démarches
 hors code : `docs/seo.md`.
 
+Décision développeur du 2026-10-07, à valider avec le client (ajout au DAT §4.1.3) : notes et
+contributions sur les actualités. (1) Chaque actualité reçoit des notes de 1 à 5 étoiles (une par compte
+connecté, modifiable ; l'auteur ne note pas la sienne), moyenne et nombre d'avis sur les cartes, tri « mieux
+notées » bayésien (`post_ratings`, `BAYES_PRIOR`). (2) `posts` gagne `source` (officielle / communauté, filtre
+et pastille sur la page Actualités) et un état de modération `review_status`. (3) Un joueur dont la fiche est
+certifiée (`players.is_approved`) écrit des actualités depuis le site (`/contribuer`, `/api/community/posts`) ;
+elles passent « à confirmer » et ne paraissent qu'après validation (permission `posts`, onglet « À confirmer »
+de l'administration, validation/refus journalisés), le bot Discord du recrutement prévenant un salon dédié
+(`DISCORD_MODERATION_CHANNEL_ID`, `DISCORD_MODERATION_ROLE_IDS`). Textes légaux et `LEGAL_VERSION` /
+`TERMS_VERSION` mis à jour (`2026-10-07`). Détail, garde-fous et limites : `docs/actualites-notes-contributions.md`.
+
 ## Points encore ouverts — ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le

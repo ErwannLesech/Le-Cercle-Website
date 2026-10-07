@@ -22,6 +22,7 @@ export function ImageField({
   previewClassName,
   previewAlt,
   spec,
+  uploader = uploadMedia,
 }: {
   id: string;
   label: string;
@@ -35,6 +36,8 @@ export function ImageField({
   previewAlt: string;
   /** Format conseillé de l'emplacement (cf. `lib/imageSpecs.ts`) : affiché sous le champ, contrôlé à l'import. */
   spec?: ImageSpec;
+  /** Envoi du fichier ; l'administration par défaut (les contributeurs ont leur propre route). */
+  uploader?: (file: File) => Promise<{ url: string }>;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -53,7 +56,7 @@ export function ImageField({
     }
     setUploading(true);
     try {
-      const { url } = await uploadMedia(file);
+      const { url } = await uploader(file);
       onChange(url);
     } catch (failure) {
       setUploadError(failure instanceof Error ? failure.message : "L’import a échoué.");

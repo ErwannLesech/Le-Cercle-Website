@@ -1,10 +1,12 @@
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { PostMeta } from "@/components/news/PostCard";
+import { PostMeta, SourceBadge } from "@/components/news/PostCard";
 import { RichText } from "@/components/news/RichText";
+import { PostRating, RatingBadge } from "@/components/news/StarRating";
 import { VideoEmbed } from "@/components/news/VideoEmbed";
-import { useI18n } from "@/contexts/AppProviders";
+import { useAuth, useI18n } from "@/contexts/AppProviders";
 import { ApiError } from "@/data/http";
-import { getPost, localizedPost } from "@/data/posts";
+import { getPost, getRating, localizedPost, type Rating } from "@/data/posts";
 import { useAsync } from "@/hooks/useAsync";
 import { usePageMeta, useNoIndex } from "@/hooks/usePageMeta";
 import { MEDIA_SIZES, mediaSrcSet } from "@/lib/mediaSrcSet";
@@ -14,6 +16,21 @@ export function NewsDetail() {
   const { t, locale } = useI18n();
   const { slug = "" } = useParams();
   const { data: post, error, loading, reload } = useAsync(() => getPost(slug), [slug]);
+  const { user, authReady } = useAuth();
+  // La note vient d'une requête à part : elle dépend du compte connecté (sa note, droit de noter).
+  const [rating, setRating] = useState<Rating | null>(null);
+  useEffect(() => {
+    setRating(null);
+    if (!post || !authReady) return;
+    let active = true;
+    getRating(post.slug).then(
+      (value) => active && setRating(value),
+      () => undefined, // la fiche reste lisible sans la note
+    );
+    return () => {
+      active = false;
+    };
+  }, [post?.slug, authReady, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const content = post ? localizedPost(post, locale) : null;
   const notFound = error instanceof ApiError && error.status === 404;
   const cover = post?.cover_url ?? post?.video_thumbnail_url ?? null;
@@ -69,6 +86,10 @@ export function NewsDetail() {
       {post && content && (
         <article className="mx-auto mt-8 max-w-3xl">
           <PostMeta post={post} />
+          <div className="detail-badges">
+            <SourceBadge source={post.source} />
+            <RatingBadge average={rating ? rating.average : post.rating_average} count={rating ? rating.count : post.rating_count} />
+          </div>
           <h1 className="mt-4 font-display text-4xl leading-tight sm:text-6xl">{content.title}</h1>
           <img className="uline detail-uline ink" src="/img/underline.webp" alt="" />
           {content.excerpt && <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{content.excerpt}</p>}
@@ -100,6 +121,8 @@ export function NewsDetail() {
               <RichText source={content.body} />
             </div>
           )}
+
+          <PostRating slug={post.slug} rating={rating} onChange={setRating} />
         </article>
       )}
     </main>

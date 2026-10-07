@@ -17,15 +17,20 @@ def _with_player_roles(
     """
     Ajoute au compte les rôles de la fiche joueur liée au même Discord (la plus ancienne,
     comme `teams.get_player_by_discord`) : `players.admin_roles` est la seule source des
-    rôles, et c'est cette valeur que lisent les droits d'accès.
+    rôles, et c'est cette valeur que lisent les droits d'accès. Même fiche pour le droit
+    d'écrire des actualités (`can_contribute`).
     """
     if row is None:
         return None
     sheet = conn.execute(
-        "SELECT admin_roles FROM players WHERE discord_id = %s ORDER BY created_at LIMIT 1",
+        "SELECT admin_roles, is_approved FROM players WHERE discord_id = %s "
+        "ORDER BY created_at LIMIT 1",
         (row["discord_id"],),
     ).fetchone()
     row["admin_roles"] = list(sheet["admin_roles"]) if sheet else []
+    # Écrire des actualités (modérées) : réservé aux fiches « certifiées par Le Cercle »
+    # (`players.is_approved`, cochée en administration) — décision du 2026-10-07.
+    row["can_contribute"] = bool(sheet and sheet["is_approved"])
     # Les administrateurs « racine » (ADMIN_DISCORD_IDS) le sont à chaque requête, sans
     # attendre une reconnexion, et ne peuvent pas être destitués depuis le site : ce sont eux
     # qui nomment les autres administrateurs (page Permissions).

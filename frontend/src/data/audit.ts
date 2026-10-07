@@ -30,6 +30,7 @@ export const ENTITY_LABEL: Record<string, string> = {
   player: "Joueur",
   riot_account: "Compte Riot",
   permissions: "Permissions",
+  post: "Actualité",
 };
 
 export const ACTION_LABEL: Record<string, string> = {
@@ -40,6 +41,8 @@ export const ACTION_LABEL: Record<string, string> = {
   unlink: "Détachement",
   roles: "Rôles",
   admin: "Statut d’administrateur",
+  approve: "Validation",
+  reject: "Refus",
 };
 
 export const ACTOR_ROLE_LABEL: Record<string, string> = {
@@ -92,4 +95,6 @@ export const FIELD_LABEL: Record<string, string> = {
   is_verified: "Vérifié",
   roles: "Rôles",
   is_admin: "Administrateur",
+  review_status: "Modération",
+  review_note: "Motif du refus",
 };

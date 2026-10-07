@@ -8,6 +8,8 @@ import { Ladder } from "@/pages/Ladder";
 import { NotFound } from "@/pages/NotFound";
 import { News } from "@/pages/News";
 import { NewsDetail } from "@/pages/NewsDetail";
+import { Contribute } from "@/pages/Contribute";
+import { ContributeEditor } from "@/pages/ContributeEditor";
 import { Partners } from "@/pages/Partners";
 import { Creators } from "@/pages/Creators";
 import { Teams } from "@/pages/Teams";
@@ -47,6 +49,9 @@ function App() {
               <Route path="/" element={<Home />} />
               <Route path="/actualites" element={<News />} />
               <Route path="/actualites/:slug" element={<NewsDetail />} />
+              <Route path="/contribuer" element={<Contribute />} />
+              <Route path="/contribuer/nouveau" element={<ContributeEditor />} />
+              <Route path="/contribuer/:id" element={<ContributeEditor />} />
               <Route path="/connexion" element={<Login />} />
               <Route path="/compte" element={<Account />} />
               <Route path="/admin" element={<AdminLayout />}>

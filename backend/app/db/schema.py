@@ -359,6 +359,39 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # Auteur = compte administrateur ayant créé le post. Compte supprimé (RGPD) :
         # le post est conservé, sans auteur affiché.
         ("author_id", "uuid REFERENCES users(id) ON DELETE SET NULL"),
+        # Décision développeur du 2026-10-07, à valider avec le client : une actualité est
+        # « officielle » (écrite par l'équipe, depuis l'administration) ou « communauté »
+        # (écrite par un joueur certifié, depuis le site). Liste alignée sur POST_SOURCES
+        # (app/models/post.py, vérifié par un test).
+        (
+            "source",
+            "varchar(10) NOT NULL DEFAULT 'official' CHECK (source IN ('official', 'community'))",
+        ),
+        # Modération d'une actualité de la communauté : draft (privé, chez son auteur) →
+        # pending (à confirmer) → approved (publiable) ou rejected (renvoyée avec un motif).
+        # Les actualités officielles restent 'approved' : seule `published_at` les pilote.
+        # Liste alignée sur REVIEW_STATUSES (app/models/post.py).
+        (
+            "review_status",
+            (
+                "varchar(10) NOT NULL DEFAULT 'approved' "
+                "CHECK (review_status IN ('draft', 'pending', 'approved', 'rejected'))"
+            ),
+        ),
+        # Motif d'un refus, montré à l'auteur.
+        ("review_note", "varchar(500)"),
+        ("submitted_at", "timestamptz"),
+        ("reviewed_at", "timestamptz"),
+        ("reviewed_by", "uuid REFERENCES users(id) ON DELETE SET NULL"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Notes des actualités (1 à 5 étoiles), une par compte connecté et par actualité,
+    # modifiable. Supprimée avec le compte (RGPD) ou avec l'actualité.
+    "post_ratings": (
+        ("post_id", "uuid NOT NULL REFERENCES posts(id) ON DELETE CASCADE"),
+        ("user_id", "uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE"),
+        ("score", "smallint NOT NULL CHECK (score BETWEEN 1 AND 5)"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
@@ -589,6 +622,9 @@ TABLES: dict[str, tuple[Column, ...]] = {
 # Index en plus des contraintes UNIQUE déjà créées avec les colonnes.
 INDEXES: tuple[str, ...] = (
     "CREATE INDEX IF NOT EXISTS ix_posts_kind_published_at ON posts (kind, published_at DESC)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ux_post_ratings_post_user ON post_ratings (post_id, user_id)",
+    "CREATE INDEX IF NOT EXISTS ix_post_ratings_user ON post_ratings (user_id)",
+    "CREATE INDEX IF NOT EXISTS ix_posts_author_id ON posts (author_id)",
     "CREATE INDEX IF NOT EXISTS ix_events_starts_at ON events (starts_at DESC)",
     "CREATE INDEX IF NOT EXISTS ix_event_stages_event_id ON event_stages (event_id)",
     "CREATE INDEX IF NOT EXISTS ix_event_matches_stage_id ON event_matches (stage_id)",
