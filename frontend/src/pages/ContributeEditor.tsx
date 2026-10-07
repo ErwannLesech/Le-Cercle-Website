@@ -344,6 +344,7 @@ function Editor() {
             previewAlt={e.cover}
             spec={IMAGE_SPECS.postCover}
             uploader={uploadCommunityMedia}
+            guide={false}
           />
 
           {formError && (

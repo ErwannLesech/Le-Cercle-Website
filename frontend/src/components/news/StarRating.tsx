@@ -127,55 +127,51 @@ export function PostRating({
 
   const mine = rating?.mine ?? null;
   const next = `/actualites/${encodeURIComponent(slug)}`;
+  const rated = rating && rating.average !== null && rating.count > 0;
+  const canRate = Boolean(user && rating?.can_rate);
   return (
     <section className="post-rating" aria-labelledby="post-rating-title">
-      <div>
+      <header className="post-rating-head">
         <h2 id="post-rating-title" className="display">
           {r.title}
         </h2>
-        <p className="post-rating-lede">{r.lede}</p>
-      </div>
-      <div className="post-rating-body">
-        {rating && rating.average !== null && rating.count > 0 ? (
-          <p className="post-rating-avg">
-            <Stars value={rating.average} />
-            <b>{formatAverage(rating.average)}</b> / 5 · {formatCount(rating.count)}
-          </p>
-        ) : (
-          rating && <p className="post-rating-avg is-empty">{r.empty}</p>
-        )}
+        {rating &&
+          (rated ? (
+            <p className="post-rating-avg">
+              <Stars value={rating.average ?? 0} />
+              <b>{formatAverage(rating.average ?? 0)}</b>
+              <span>/ 5 · {formatCount(rating.count)}</span>
+            </p>
+          ) : (
+            <p className="post-rating-avg is-empty">{r.none}</p>
+          ))}
+      </header>
 
+      <div className="post-rating-action">
         {authReady && !user && (
-          <p className="post-rating-note">
-            {r.login}{" "}
-            <Link className="btn btn-ghost btn-sm" to={`/connexion?next=${encodeURIComponent(next)}`}>
+          <>
+            <p className="post-rating-msg">{r.login}</p>
+            <Link className="btn btn-ink btn-sm" to={`/connexion?next=${encodeURIComponent(next)}`}>
               {r.loginCta}
             </Link>
-          </p>
+          </>
         )}
-        {user && rating && !rating.can_rate && <p className="post-rating-note">{r.own}</p>}
-        {user && rating?.can_rate && (
-          <div className="post-rating-input">
+        {user && rating && !rating.can_rate && <p className="post-rating-callout">{r.own}</p>}
+        {canRate && (
+          <>
+            <p className="post-rating-msg">{mine === null ? r.lede : fillTemplate(r.yours, mine)}</p>
             <StarInput value={mine} disabled={busy} onRate={(score) => void run(() => ratePost(slug, score), r.saved)} />
             {mine !== null && (
-              <>
-                <span className="post-rating-mine">{fillTemplate(r.yours, mine)}</span>
-                <button
-                  type="button"
-                  className="post-rating-remove"
-                  disabled={busy}
-                  onClick={() => void run(() => unratePost(slug), null)}
-                >
-                  {r.remove}
-                </button>
-              </>
+              <button type="button" className="post-rating-remove" disabled={busy} onClick={() => void run(() => unratePost(slug), null)}>
+                {r.remove}
+              </button>
             )}
-          </div>
+          </>
         )}
-        <p role="status" className={cn("post-rating-status", message?.kind === "error" && "is-error")}>
-          {message?.text}
-        </p>
       </div>
+      <p role="status" className={cn("post-rating-status", message?.kind === "error" && "is-error")}>
+        {message?.text}
+      </p>
     </section>
   );
 }

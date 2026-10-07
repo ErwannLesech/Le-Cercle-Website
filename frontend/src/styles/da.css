@@ -1003,10 +1003,11 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .rating-badge.is-empty{font-size:12px;letter-spacing:.06em}
 .rating-count{font-variant-numeric:tabular-nums}
 /* Pastille d'origine : « Officiel » (sceau rouge) ou « Communauté » (encre). */
-.src-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;border:1px solid var(--ink);background:rgba(var(--paper-rgb),.92);color:var(--ink);font:700 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
-.src-pill.is-official{border-color:var(--accent);color:var(--accent)}
-.src-pill.is-official::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
-.ncard .src-pill{position:absolute;top:12px;left:12px}
+.src-pill{display:inline-flex;align-items:center;padding:6px 12px;border-radius:2px;background:var(--paper);color:var(--ink);font:700 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.src-pill.is-official{background:var(--accent);color:#fff}
+.ncard .src-pill{position:absolute;top:0;left:0;border-radius:0 0 4px 0;box-shadow:none}
+/* Sur une carte d'actualité, le point devant la catégorie est neutre : le rouge est réservé à l'étiquette « Officiel ». */
+.ncard.post .cat i{background:var(--mid)}
 .ncard .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;margin-top:6px}
 .ncard .foot .by{margin-top:0}
 .detail-badges{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:14px}
@@ -1020,20 +1021,21 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .star-input button:hover:not(:disabled){transform:scale(1.14)}
 .star-input button:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
 .star-input button:disabled{cursor:progress;opacity:.7}
-.post-rating{margin-top:64px;padding-top:32px;border-top:2px solid var(--ink);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px 40px;align-items:center}
+.post-rating{margin-top:64px;padding:28px 32px;border:1px solid var(--line);border-top:3px solid var(--ink);border-radius:4px;background:var(--card);display:flex;flex-direction:column;gap:20px}
+.post-rating-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}
 .post-rating h2{font-size:clamp(28px,3.2vw,38px);line-height:1;text-transform:uppercase}
-.post-rating-lede{margin-top:8px;color:var(--ink-2);font-size:15px}
-.post-rating-body{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .post-rating-avg{display:flex;align-items:center;gap:10px;color:var(--mid);font-size:14px}
 .post-rating-avg .stars{font-size:18px}
-.post-rating-avg b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
-.post-rating-input{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
-.post-rating-mine{font-size:14px;font-weight:700}
+.post-rating-avg b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.post-rating-avg.is-empty{font-size:13px;letter-spacing:.06em}
+.post-rating-action{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-top:20px;border-top:1px solid var(--line)}
+.post-rating-msg{font-size:16px;font-weight:700;color:var(--ink)}
+.post-rating-callout{flex:1 1 100%;padding:14px 18px;border-left:4px solid var(--accent);background:var(--wash);font-size:16px;font-weight:700;color:var(--ink)}
 .post-rating-remove{background:none;border:0;padding:0;font:600 13px var(--sans);color:var(--mid);text-decoration:underline;cursor:pointer}
-.post-rating-note{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;font-size:15px;color:var(--ink-2)}
-.post-rating-status{min-height:1.3em;font-size:13px;color:var(--mid)}
+.post-rating-status{min-height:1.2em;margin-top:-8px;font-size:14px;color:var(--mid)}
+.post-rating-status:empty{display:none}
 .post-rating-status.is-error{color:var(--accent);font-weight:700}
-@media (max-width:760px){.post-rating{grid-template-columns:1fr}}
+@media (max-width:640px){.post-rating{padding:22px 18px}}
 @media (prefers-reduced-motion:reduce){.star-input button{transition:none}.star-input button:hover:not(:disabled){transform:none}}
 
 /* --- Espace des contributeurs : « Mes actualités » et éditeur --- */

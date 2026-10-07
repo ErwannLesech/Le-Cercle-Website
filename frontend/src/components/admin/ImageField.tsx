@@ -23,6 +23,7 @@ export function ImageField({
   previewAlt,
   spec,
   uploader = uploadMedia,
+  guide = true,
 }: {
   id: string;
   label: string;
@@ -38,6 +39,8 @@ export function ImageField({
   spec?: ImageSpec;
   /** Envoi du fichier ; l'administration par défaut (les contributeurs ont leur propre route). */
   uploader?: (file: File) => Promise<{ url: string }>;
+  /** Lien vers le tableau des formats de l'administration : faux hors administration (page inaccessible). */
+  guide?: boolean;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -127,10 +130,15 @@ export function ImageField({
           </p>
           {spec.tip && <p>{spec.tip}</p>}
           <p>
-            Viser moins de 500 Ko : le site charge plus vite, surtout sur mobile.{" "}
-            <Link to="/admin/visuels" target="_blank" className="underline">
-              Tableau de tous les formats
-            </Link>
+            Viser moins de 500 Ko : le site charge plus vite, surtout sur mobile.
+            {guide && (
+              <>
+                {" "}
+                <Link to="/admin/visuels" target="_blank" className="underline">
+                  Tableau de tous les formats
+                </Link>
+              </>
+            )}
           </p>
           {isImageUrl(value) &&
             warnings.map((warning) => (

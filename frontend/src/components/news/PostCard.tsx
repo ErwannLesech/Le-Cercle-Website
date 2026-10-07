@@ -72,7 +72,7 @@ export function PostCard({ post, index = 0 }: { post: PostSummary; index?: numbe
   const { title, excerpt } = localizedPost(post, locale);
   const category = post.category ?? (post.format === "video" ? t.news.video : t.news.article);
   return (
-    <Link className="ncard" to={`/actualites/${post.slug}`} data-cat={category}>
+    <Link className="ncard post" to={`/actualites/${post.slug}`} data-cat={category}>
       <PostThumb post={post} index={index} />
       <div className="body">
         <span className="cat">
