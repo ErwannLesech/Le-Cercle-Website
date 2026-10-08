@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = False
     # Version des conditions acceptées à l'inscription (enregistrée dans
     # users.terms_version). À changer quand les CGU évoluent.
-    terms_version: str = "2026-10-02"
+    terms_version: str = "2026-10-07"
 
     # Crée les tables et colonnes manquantes à chaque démarrage du backend
     # (cf. app/db/init_db.py). Mettre DB_AUTO_INIT=false pour désactiver.
@@ -103,6 +103,20 @@ class Settings(BaseSettings):
     # valider avec le client : le second s'ajoute à l'unique rôle d'origine.
     discord_recruitment_role_id: str = ""
     discord_recruitment_head_role_id: str = ""
+    # Actualités de la communauté (décision développeur du 2026-10-07, à valider avec le
+    # client) : chaque article soumis à confirmer est signalé par le MÊME bot (jeton
+    # `discord_bot_token`) dans un salon à part, avec les rôles à mentionner. Facultatifs et
+    # indépendants du recrutement : vide = pas de notification (l'article reste visible
+    # dans la rubrique Actualités de l'administration).
+    discord_moderation_channel_id: str = ""
+    # Identifiants de rôles séparés par des virgules (ex. « 123…,456… »).
+    discord_moderation_role_ids: str = ""
+    # Plafond d'articles de la communauté en attente de confirmation, par auteur.
+    community_max_pending_per_author: int = 3
+    # Anti-abus des contributeurs, par compte et par heure : imports d'images.
+    community_max_uploads_per_hour: int = 20
+    # Anti-abus des notes : modifications de notes par compte et par heure.
+    rating_max_per_user_per_hour: int = 120
     # Adresse publique du site (https://<domaine>, sans « / » final) : sert aux liens
     # des messages Discord et de l'email. Vide = ces messages n'ont simplement pas de lien.
     site_url: str = ""
@@ -163,6 +177,12 @@ class Settings(BaseSettings):
         """Rôles à mentionner (chef recruteur d'abord), identifiants valides seulement, sans doublon."""
         ids = (self.discord_recruitment_head_role_id, self.discord_recruitment_role_id)
         return list(dict.fromkeys(i.strip() for i in ids if i.strip().isdigit()))
+
+    @property
+    def moderation_role_ids(self) -> list[str]:
+        """Rôles à mentionner pour une actualité à confirmer : identifiants valides, sans doublon."""
+        parts = (part.strip() for part in self.discord_moderation_role_ids.split(","))
+        return list(dict.fromkeys(part for part in parts if part.isdigit()))
 
     @property
     def public_site_url(self) -> str:

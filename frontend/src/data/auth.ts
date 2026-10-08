@@ -9,6 +9,8 @@ export type SessionUser = {
   /** Rôles d'administration (rédacteur, manager…) et permissions effectives. */
   admin_roles: string[];
   permissions: string[];
+  /** Fiche joueur certifiée : peut écrire des actualités (modérées avant publication). */
+  can_contribute: boolean;
   locale: "fr" | "en";
   theme: "light" | "dark";
 };

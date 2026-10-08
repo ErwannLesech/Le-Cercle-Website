@@ -25,6 +25,8 @@ type User = {
   permissions: string[];
   /** Au moins une rubrique : ouvre l'entrée « Administration ». */
   hasAdminAccess: boolean;
+  /** Fiche joueur certifiée : peut écrire des actualités (page Actualités → « Écrire »). */
+  canContribute: boolean;
   avatarUrl: string | null;
   bannerUrl: string | null;
 };
@@ -58,6 +60,7 @@ const toUser = (session: SessionUser): User => ({
   isAdmin: session.is_admin,
   permissions: session.permissions,
   hasAdminAccess: session.permissions.length > 0,
+  canContribute: session.can_contribute,
   avatarUrl: session.avatar_url,
   bannerUrl: session.banner_url,
 });

@@ -1,5 +1,7 @@
 """
-Bot Discord du Cercle : publie chaque candidature dans le salon privé de l'équipe.
+Bot Discord du Cercle : publie chaque candidature dans le salon privé de l'équipe, et chaque
+actualité de la communauté à confirmer dans le salon de modération (décision développeur du
+2026-10-07, à valider avec le client).
 
 API REST uniquement (jeton du bot dans l'en-tête `Authorization: Bot …`) : aucune
 bibliothèque `discord.py`, aucune connexion gateway. Le bot n'a donc pas besoin
@@ -103,11 +105,10 @@ def _describe(response: httpx.Response) -> str:
         return f"HTTP {response.status_code}"
 
 
-def send_application(application: Mapping[str, Any], client: httpx.Client | None = None) -> None:
-    """Publie la candidature dans le salon ; lève `DiscordBotError` en cas d'échec."""
-    url = f"{DISCORD_API}/channels/{settings.discord_recruitment_channel_id}/messages"
+def _post(channel_id: str, payload: dict[str, Any], client: httpx.Client | None) -> None:
+    """Publie un message dans un salon ; lève `DiscordBotError` en cas d'échec."""
+    url = f"{DISCORD_API}/channels/{channel_id}/messages"
     headers = {"Authorization": f"Bot {settings.discord_bot_token}", "User-Agent": USER_AGENT}
-    payload = build_message(application)
     owns_client = client is None
     client = client or httpx.Client(timeout=TIMEOUT_SECONDS)
     try:
@@ -124,3 +125,59 @@ def send_application(application: Mapping[str, Any], client: httpx.Client | None
             client.close()
     if not response.is_success:
         raise DiscordBotError(_describe(response))
+
+
+def send_application(application: Mapping[str, Any], client: httpx.Client | None = None) -> None:
+    """Publie la candidature dans le salon ; lève `DiscordBotError` en cas d'échec."""
+    _post(settings.discord_recruitment_channel_id, build_message(application), client)
+
+
+# --- Actualités de la communauté à confirmer ---------------------------------------
+
+
+def is_moderation_configured() -> bool:
+    return bool(settings.discord_bot_token and settings.discord_moderation_channel_id.isdigit())
+
+
+def build_moderation_message(post: Mapping[str, Any]) -> dict[str, Any]:
+    """
+    Message « actualité à confirmer » : titre, auteur, extrait (en citation, jamais interprété)
+    et lien direct vers la modération du site, précédé des rôles à mentionner s'il y en a.
+    """
+    pings = settings.moderation_role_ids
+    fields = [
+        {"name": "Auteur", "value": post["author"] or "Compte supprimé", "inline": True},
+        {
+            "name": "Format",
+            "value": "Vidéo" if post["format"] == "video" else "Article",
+            "inline": True,
+        },
+    ]
+    if post["category"]:
+        fields.append({"name": "Catégorie", "value": post["category"], "inline": True})
+    embed: dict[str, Any] = {
+        "author": {"name": "LE CERCLE · ACTUALITÉS"},
+        "title": post["title"][:256],
+        "description": _quote((post["excerpt"] or post["body"])[:400]),
+        "color": EMBED_COLOR,
+        "fields": fields,
+        "footer": {"text": f"Actualité de la communauté {str(post['id'])[:8]}"},
+    }
+    site = settings.public_site_url
+    if site:
+        embed["url"] = f"{site}/admin/actualites/{post['id']}"
+    message: dict[str, Any] = {
+        "embeds": [embed],
+        # Comme pour les candidatures : le texte de l'auteur ne peut jamais mentionner
+        # @everyone ni un rôle, seuls les rôles voulus sont autorisés.
+        "allowed_mentions": {"parse": [], "roles": pings},
+    }
+    if pings:
+        mentions = " ".join(f"<@&{role_id}>" for role_id in pings)
+        message["content"] = f"{mentions} — une actualité de la communauté attend confirmation."
+    return message
+
+
+def send_post_for_review(post: Mapping[str, Any], client: httpx.Client | None = None) -> None:
+    """Prévient la modération ; lève `DiscordBotError` en cas d'échec."""
+    _post(settings.discord_moderation_channel_id, build_moderation_message(post), client)

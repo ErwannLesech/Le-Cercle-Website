@@ -43,3 +43,23 @@ def notify_new_application(application: Mapping[str, Any]) -> None:
             "(bot Discord, email) : elle n'est visible qu'en base.",
             reference,
         )
+
+
+def notify_post_for_review(post: Mapping[str, Any]) -> None:
+    """
+    Signale à la modération une actualité de la communauté à confirmer (bot Discord seulement,
+    salon et rôles facultatifs). Même règle que pour les candidatures : un échec n'est jamais
+    remonté à l'auteur, déjà enregistré en base, il est seulement écrit dans les logs.
+    """
+    reference = str(post["id"])[:8]
+    if not discord_bot.is_moderation_configured():
+        logger.info("Actualité %s à confirmer : aucun salon de modération configuré.", reference)
+        return
+    try:
+        discord_bot.send_post_for_review(post)
+    except discord_bot.DiscordBotError as error:
+        logger.warning("Actualité %s : notification Discord échouée : %s", reference, error)
+    except Exception:  # une notification ne doit jamais faire tomber la tâche
+        logger.exception("Actualité %s : erreur inattendue (Discord)", reference)
+    else:
+        logger.info("Actualité %s : modération prévenue par Discord", reference)

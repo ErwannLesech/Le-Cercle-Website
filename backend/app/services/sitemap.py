@@ -46,7 +46,7 @@ def _dynamic_entries(conn: psycopg.Connection) -> list[Entry]:
     ).fetchall()
     entries += [(f"/events/{r['slug']}", _day(r["updated_at"]), "weekly", "0.6") for r in events]
     posts = conn.execute(
-        "SELECT slug, updated_at FROM posts WHERE kind = 'news' "
+        "SELECT slug, updated_at FROM posts WHERE kind = 'news' AND review_status = 'approved' "
         "AND published_at IS NOT NULL AND published_at <= now() ORDER BY published_at DESC, id"
     ).fetchall()
     entries += [

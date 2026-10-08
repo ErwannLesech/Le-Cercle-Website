@@ -73,6 +73,20 @@ def require_permission(*needed: str) -> Callable[..., dict[str, Any]]:
     return dependency
 
 
+def require_contributor(user: CurrentUser) -> dict[str, Any]:
+    """Compte connecté dont la fiche joueur est certifiée : peut écrire des actualités."""
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Connexion requise")
+    if not user["can_contribute"]:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Réservé aux membres certifiés par Le Cercle : demande à l'équipe de certifier ta fiche.",
+        )
+    return user
+
+
+ContributorUser = Annotated[dict[str, Any], Depends(require_contributor)]
+
 # Une dépendance par rubrique de l'administration. Les partenaires, la page
 # Permissions et la synchronisation Riot restent sur `AdminUser`.
 PostsUser = Annotated[dict[str, Any], Depends(require_permission("posts"))]

@@ -27,13 +27,14 @@ export function AdminPosts() {
 
   const rows = useMemo(() => (data ?? []).map((post) => ({ post, status: postStatus(post) })), [data]);
   const counts = useMemo(() => {
-    const result: Record<Filter, number> = { all: rows.length, draft: 0, scheduled: 0, published: 0 };
+    const result: Record<Filter, number> = { all: rows.length, draft: 0, scheduled: 0, published: 0, pending: 0, rejected: 0 };
     for (const { status } of rows) result[status] += 1;
     return result;
   }, [rows]);
   const visible = rows.filter(({ status }) => filter === "all" || status === filter);
 
-  const filters: Filter[] = ["all", "published", "scheduled", "draft"];
+  // « À confirmer » : les actualités de la communauté qui attendent la modération (en tête de liste).
+  const filters: Filter[] = ["all", "pending", "published", "scheduled", "draft", "rejected"];
   const filterLabel = (key: Filter) => (key === "all" ? "Toutes" : STATUS_LABEL[key]);
 
   return (
@@ -52,7 +53,9 @@ export function AdminPosts() {
       </header>
 
       <div className="mt-8 flex flex-wrap gap-1 border-b border-border" role="group" aria-label="Filtrer par statut">
-        {filters.map((key) => (
+        {filters
+          .filter((key) => key !== "rejected" || counts.rejected > 0 || filter === "rejected")
+          .map((key) => (
           <button
             key={key}
             type="button"
@@ -62,7 +65,7 @@ export function AdminPosts() {
           >
             {filterLabel(key)} <span className="tabular-nums text-xs">({counts[key]})</span>
           </button>
-        ))}
+          ))}
       </div>
 
       {loading && (
@@ -96,6 +99,7 @@ export function AdminPosts() {
               </Link>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
                 <StatusChip status={status} />
+                {post.source === "community" && <span className="status-chip">Communauté</span>}
                 <span className="inline-flex items-center gap-1">
                   {post.format === "video" && <Play className="size-3 fill-current" />}
                   {post.format === "video" ? "Vidéo" : "Article"}
@@ -105,13 +109,18 @@ export function AdminPosts() {
                   {post.published_at ? formatDate(post.published_at) : `Modifié le ${formatDate(post.updated_at)}`}
                 </span>
                 {post.author && <span>par {post.author}</span>}
+                {post.rating_count > 0 && post.rating_average !== null && (
+                  <span className="tabular-nums">
+                    ★ {post.rating_average.toFixed(1)} ({post.rating_count})
+                  </span>
+                )}
               </div>
             </div>
             <div className="flex items-center gap-1">
               <Button asChild variant="ghost" size="sm">
                 <Link to={`/admin/actualites/${post.id}`}>
                   <Pencil />
-                  Modifier
+                  {status === "pending" ? "Examiner" : "Modifier"}
                 </Link>
               </Button>
               {status === "published" && (

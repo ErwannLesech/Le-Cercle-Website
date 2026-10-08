@@ -264,6 +264,11 @@ function AccountBody() {
           <p>{t.da.connectedWithDiscord}</p>
         </div>
         <div className="acc-id-actions">
+          {user.canContribute && (
+            <Link className="btn btn-ghost" to="/contribuer">
+              {t.news.mine}
+            </Link>
+          )}
           {user.hasAdminAccess && (
             <Link className="btn btn-ghost" to="/admin">
               {t.adminLink}

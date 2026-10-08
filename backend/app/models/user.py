@@ -16,6 +16,8 @@ class UserOut(BaseModel):
     # le frontend ne s'en sert que pour AFFICHER les rubriques, l'API refuse de toute façon.
     admin_roles: list[str]
     permissions: list[str]
+    # Fiche joueur certifiée : peut écrire des actualités de la communauté (modérées).
+    can_contribute: bool
     locale: str
     theme: str
 
@@ -29,6 +31,7 @@ class UserOut(BaseModel):
             is_admin=row["is_admin"],
             admin_roles=list(row["admin_roles"] or []),
             permissions=sorted(permissions_of(row)),
+            can_contribute=row["can_contribute"],
             locale=row["locale"],
             theme=row["theme"],
         )
