@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Field, inputClass } from "@/components/admin/Field";
 import { useToast } from "@/components/feedback/Toast";
+import { InfoTip } from "@/components/ui/info-tip";
 import { useI18n } from "@/contexts/AppProviders";
 import {
   PLAYER_SOCIAL_LABEL,
@@ -180,7 +181,10 @@ export function MyStoryForm({
         </Field>
 
         <fieldset>
-          <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">{text.champions}</legend>
+          <legend className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[.1em]">
+            {text.champions}
+            <InfoTip label={`${t.help} : ${text.champions}`}>{text.championsTip}</InfoTip>
+          </legend>
           <p className="mb-2 text-xs text-muted-foreground">{text.championsHint}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             {form.signature_champions.map((label, index) => (

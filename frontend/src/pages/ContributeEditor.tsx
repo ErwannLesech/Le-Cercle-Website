@@ -7,6 +7,7 @@ import { MarkdownEditor } from "@/components/admin/MarkdownEditor";
 import { PageHero } from "@/components/da/PageHero";
 import { NewsScene } from "@/components/da/scenes";
 import { useToast } from "@/components/feedback/Toast";
+import { InfoTip } from "@/components/ui/info-tip";
 import { useI18n } from "@/contexts/AppProviders";
 import { uploadCommunityMedia } from "@/data/media";
 import { ApiError } from "@/data/http";
@@ -234,7 +235,10 @@ function Editor() {
           )}
 
           <fieldset>
-            <legend className="eyebrow">{e.format}</legend>
+            <legend className="eyebrow inline-flex items-center gap-1.5">
+              {e.format}
+              <InfoTip>{e.formatTip}</InfoTip>
+            </legend>
             <div className="format-switch mt-2" role="group" aria-label={e.format}>
               {(["article", "video"] as const).map((key) => (
                 <button key={key} type="button" aria-pressed={form.format === key} onClick={() => update("format", key)}>

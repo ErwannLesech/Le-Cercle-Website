@@ -1292,3 +1292,78 @@
     transition: none;
   }
 }
+
+/* Pastille d'aide « ? » (components/ui/info-tip.tsx) : bulle au survol et au focus, sans dépendance. */
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+.info-tip-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  cursor: help;
+  transition: color 0.15s ease;
+}
+.info-tip-btn svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+.info-tip-btn:hover,
+.info-tip-btn:focus-visible {
+  color: var(--foreground);
+}
+.info-tip-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+.info-tip-bubble {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: -0.5rem;
+  z-index: 40;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2rem));
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--foreground);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans, inherit);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.45;
+  text-align: left;
+  text-transform: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-0.25rem);
+  pointer-events: none;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0.15s;
+}
+.info-tip[data-align="end"] .info-tip-bubble {
+  left: auto;
+  right: -0.5rem;
+}
+.info-tip:hover .info-tip-bubble,
+.info-tip:focus-within .info-tip-bubble {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .info-tip-bubble,
+  .info-tip-btn {
+    transition: none;
+  }
+}

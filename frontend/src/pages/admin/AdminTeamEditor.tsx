@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
-import { Field, inputClass } from "@/components/admin/Field";
+import { Field, SLUG_TIP, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
 import { IMAGE_SPECS } from "@/lib/imageSpecs";
 import {
@@ -285,7 +285,12 @@ export function AdminTeamEditor() {
                 className={cn(inputClass, "h-10")}
               />
             </Field>
-            <Field id="division" label="Division" hint="LFL2, Académie, Division 2…">
+            <Field
+              id="division"
+              label="Division"
+              hint="LFL2, Académie, Division 2…"
+              tip="Texte libre, affiché en pastille sur la bannière de l’équipe. Laisse vide pour ne rien afficher."
+            >
               <input
                 id="division"
                 value={form.division}
@@ -345,7 +350,7 @@ export function AdminTeamEditor() {
           <ImageField
             id="logo_url"
             label="Logo"
-            hint="Posé sur une plaque claire, comme les partenaires"
+            hint="Posé sur une plaque claire, comme les partenaires."
             value={form.logo_url}
             onChange={(value) => update("logo_url", value)}
             error={errors.logo_url}
@@ -357,7 +362,7 @@ export function AdminTeamEditor() {
           <ImageField
             id="banner_url"
             label="Bandeau"
-            hint="Illustration en trame derrière le titre (dessin plutôt que photo)"
+            hint="Illustration en trame derrière le titre (dessin plutôt que photo)."
             value={form.banner_url}
             onChange={(value) => update("banner_url", value)}
             error={errors.banner_url}
@@ -406,6 +411,7 @@ export function AdminTeamEditor() {
             id="slug"
             label="Adresse (slug)"
             hint={isNew ? "Déduite du nom si elle est vide." : "Modifier l’adresse casse les liens déjà partagés."}
+            tip={SLUG_TIP}
             error={errors.slug}
           >
             <input

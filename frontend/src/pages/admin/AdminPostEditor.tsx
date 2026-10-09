@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Check, ExternalLink, Trash2, X } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
-import { Field, inputClass } from "@/components/admin/Field";
+import { Field, SLUG_TIP, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
 import { MarkdownEditor } from "@/components/admin/MarkdownEditor";
 import { IMAGE_SPECS } from "@/lib/imageSpecs";
@@ -11,6 +11,7 @@ import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { VideoEmbed } from "@/components/news/VideoEmbed";
 import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/info-tip";
 import { ApiError } from "@/data/http";
 import {
   adminApprovePost,
@@ -291,7 +292,7 @@ export function AdminPostEditor() {
             </div>
             {lang === "en" && (
               <p className="text-xs text-muted-foreground">
-                Facultatif - affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
+                Facultatif : sans version anglaise, le texte français est affiché.
               </p>
             )}
           </div>
@@ -434,7 +435,12 @@ export function AdminPostEditor() {
           )}
 
           <fieldset>
-            <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Format</legend>
+            <legend className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[.1em]">
+              Format
+              <InfoTip label="Aide : format">
+                « Vidéo » place un lecteur (YouTube, Vimeo, Twitch ou TikTok) au-dessus du texte. « Article » est un texte seul.
+              </InfoTip>
+            </legend>
             <div className="grid grid-cols-2 rounded-md border border-border p-0.5">
               {([["article", "Article"], ["video", "Vidéo"]] as const).map(([key, label]) => (
                 <button
@@ -486,7 +492,7 @@ export function AdminPostEditor() {
             </fieldset>
           )}
 
-          <Field id="category" label="Catégorie" hint="Facultatif - s’affiche au-dessus du titre." error={errors.category}>
+          <Field id="category" label="Catégorie" hint="Facultatif : s’affiche au-dessus du titre." error={errors.category}>
             <input
               id="category"
               list="category-suggestions"
@@ -506,7 +512,7 @@ export function AdminPostEditor() {
           <ImageField
             id="cover_url"
             label="Image de couverture"
-            hint="Lien vers une image, ou importe un fichier"
+            hint="Lien vers une image, ou importe un fichier."
             value={form.cover_url}
             onChange={(value) => update("cover_url", value)}
             error={errors.cover_url}
@@ -518,6 +524,7 @@ export function AdminPostEditor() {
             id="slug"
             label="Adresse (slug)"
             hint={isNew ? "Générée depuis le titre si laissée vide." : "Modifier l’adresse casse les liens déjà partagés."}
+            tip={SLUG_TIP}
             error={errors.slug}
           >
             <input

@@ -144,6 +144,10 @@ export const HOME_COPY = {
     teamPodium: { fr: "Podium des équipes", en: "Team podium" },
     playerPodium: { fr: "Podium des joueurs", en: "Player podium" },
     cumulated: { fr: "LP cumulés", en: "total LP" },
+    teamPodiumHelp: {
+      fr: "Somme des LP SoloQ du compte principal de chaque joueur classé de l’équipe. Un joueur non classé ne compte pas.",
+      en: "Total SoloQ LP of each ranked player’s main account in the team. Unranked players don’t count.",
+    },
   },
   spotlight2: {
     all: { fr: "Tout voir", en: "See all" },

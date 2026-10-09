@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
+import { CheckField } from "@/components/admin/CheckField";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
@@ -8,6 +9,7 @@ import { IMAGE_SPECS } from "@/lib/imageSpecs";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/info-tip";
 import { ApiError } from "@/data/http";
 import { adminCreateAccount, adminDeleteAccount, adminUpdateAccount, type RiotAccount } from "@/data/riot";
 import {
@@ -37,10 +39,10 @@ import { cn } from "@/lib/utils";
   comptes Riot - enrichit la fiche publique, qui s'adapte à ce qui est rempli :
   un champ laissé vide ne laisse aucun trou sur le site.
 
-  La saisie est rangée en trois panneaux plutôt qu'empilée : « Général » (qui est
-  la personne, où elle joue), « Récit » (ce qui donne vie à la fiche) et
-  « Riot Games » (ses comptes de jeu). Les réglages de la fiche - avatar, pays,
-  visibilité - restent en colonne de droite, quel que soit le panneau.
+  La saisie est rangée en cinq onglets plutôt qu'empilée : Profil (qui est la personne,
+  où elle joue), Histoire (ce qui donne vie à la fiche), Réseaux, Riot Games (ses comptes
+  de jeu) et Réglages (visibilité, certification, modération). L'avatar, le pays et la date
+  d'arrivée restent en colonne de droite, quel que soit l'onglet.
 
   Aucune donnée d'état civil ici (RGPD) : un pseudo public, rien de plus.
 */
@@ -518,7 +520,7 @@ export function AdminPlayerEditor() {
                   ))}
                 </select>
               </Field>
-              <Field id="position" label="Poste" hint="La ligne de composition suit l’ordre de la carte : top, jungle, mid, ADC, support.">
+              <Field id="position" label="Poste" hint="Les titulaires s’affichent dans l’ordre top, jungle, mid, ADC, support.">
                 <select
                   id="position"
                   value={form.position}
@@ -534,15 +536,12 @@ export function AdminPlayerEditor() {
               </Field>
             </div>
 
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.is_substitute}
-                onChange={(e) => update("is_substitute", e.target.checked)}
-                className="size-4 accent-[var(--primary)]"
-              />
-              Remplaçant
-            </label>
+            <CheckField
+              id="is_substitute"
+              label="Remplaçant"
+              checked={form.is_substitute}
+              onChange={(checked) => update("is_substitute", checked)}
+            />
 
             <Field
               id={descriptionKey}
@@ -591,10 +590,14 @@ export function AdminPlayerEditor() {
 
               <div className="mt-5 space-y-6">
                 <fieldset>
-                  <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Champions signature</legend>
+                  <legend className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[.1em]">
+                    Champions signature
+                    <InfoTip label="Aide : champions signature">
+                      À remplir seulement pour en imposer d’autres, avec le nom du jeu (« Lee Sin »).
+                    </InfoTip>
+                  </legend>
                   <p className="mb-2 text-xs text-muted-foreground">
-                    Vide, ce sont les {MAX_SIGNATURE_CHAMPIONS} champions les plus joués du compte Riot. À remplir seulement
-                    pour en forcer d’autres, avec le nom du jeu (« Lee Sin »).
+                    Laisse vide pour afficher les {MAX_SIGNATURE_CHAMPIONS} champions les plus joués du compte Riot.
                   </p>
                   <div className="grid gap-3 sm:grid-cols-3">
                     {form.signature_champions.map((label, index) => (
@@ -734,7 +737,12 @@ export function AdminPlayerEditor() {
               </p>
             </div>
 
-          <Field id="discord_id" label="Identifiant Discord" hint="Relie la fiche au compte du site.">
+          <Field
+            id="discord_id"
+            label="Identifiant Discord"
+            hint="Relie la fiche au compte du site."
+            tip="C’est le numéro du compte, pas le pseudo. Dans Discord : Paramètres, Avancés, activer le mode développeur, puis clic droit sur le profil et « Copier l’identifiant utilisateur »."
+          >
             <input
               id="discord_id"
               inputMode="numeric"
@@ -756,67 +764,44 @@ export function AdminPlayerEditor() {
             />
           </Field>
 
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={form.is_visible}
-              onChange={(e) => update("is_visible", e.target.checked)}
-              className="size-4 accent-[var(--primary)]"
-            />
-            Visible sur le site
-          </label>
+          <CheckField
+            id="is_visible"
+            label="Visible sur le site"
+            checked={form.is_visible}
+            onChange={(checked) => update("is_visible", checked)}
+          />
 
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={form.is_global_staff}
-              onChange={(e) => update("is_global_staff", e.target.checked)}
-              className="size-4 accent-[var(--primary)]"
-            />
-            Staff global (sans équipe)
-          </label>
-          <p className="-mt-4 text-xs text-muted-foreground">
-            Sans équipe, seuls les joueurs cochés ici (head coach, manager général, recruteur…)
-            apparaissent sur la page publique Équipes. Un joueur du classement communauté
-            (ajouté via le bot Discord) reste décoché : géré ici, sans être public.
-          </p>
+          <CheckField
+            id="is_global_staff"
+            label="Staff global (sans équipe)"
+            checked={form.is_global_staff}
+            onChange={(checked) => update("is_global_staff", checked)}
+            tip="Pour le staff qui n’est dans aucune équipe (head coach, manager général, recruteur…). Seuls ces profils et les joueurs rattachés à une équipe apparaissent sur la page publique Équipes. Un joueur de la communauté ajouté par le bot Discord reste décoché : tu le gères ici, il n’est pas listé."
+          />
 
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={form.is_approved}
-              disabled={form.is_locked}
-              onChange={(e) => update("is_approved", e.target.checked)}
-              className="size-4 accent-[var(--primary)]"
-            />
-            Certifié par Le Cercle
-          </label>
-          <p className="-mt-4 text-xs text-muted-foreground">
-            Affiche une coche à côté du pseudo (classement, équipes, fiche) pour distinguer les
-            joueurs du Cercle et de sa communauté proche de n’importe qui ayant lié un compte.
-            Décoché par défaut ; le joueur ne peut pas le cocher lui-même.
-          </p>
+          <CheckField
+            id="is_approved"
+            label="Certifié par Le Cercle"
+            checked={form.is_approved}
+            disabled={form.is_locked}
+            onChange={(checked) => update("is_approved", checked)}
+            tip="Affiche un sceau dans la fiche du joueur, pour distinguer la structure et sa communauté proche de n’importe qui ayant lié un compte. Le joueur ne peut pas se certifier lui-même. Seul un joueur certifié peut proposer des actualités."
+          />
 
           {canLock && !isNew && (
             <>
-              <label className="flex items-center gap-2 text-sm font-semibold">
-                <input
-                  type="checkbox"
-                  checked={form.is_locked}
-                  onChange={(e) => {
-                    update("is_locked", e.target.checked);
-                    if (e.target.checked) update("is_approved", false);
-                  }}
-                  className="size-4 accent-[var(--primary)]"
-                />
-                Verrouiller la fiche (modération)
-              </label>
-              <p className="-mt-4 text-xs text-muted-foreground">
-                À réserver aux abus. À l’enregistrement, la présentation et le récit sont effacés (champs vides) et la
-                phrase signature devient « Le Cercle modération » ; la certification est retirée. Le joueur passe en lecture seule : il ne
-                peut plus modifier sa fiche, lier de compte Riot ni écrire d’actualité. Décocher lève le verrou
-                (les textes effacés ne reviennent pas, la certification est à re-cocher). Tout est tracé dans le journal.
-              </p>
+              <CheckField
+                id="is_locked"
+                strong
+                label="Verrouiller la fiche (modération)"
+                checked={form.is_locked}
+                onChange={(checked) => {
+                  update("is_locked", checked);
+                  if (checked) update("is_approved", false);
+                }}
+                hint="À réserver aux abus. À l’enregistrement, la présentation et le récit sont effacés et la certification est retirée."
+                tip="Le joueur passe en lecture seule : il ne peut plus modifier sa fiche, lier de compte Riot ni écrire d’actualité. La phrase signature devient « Le Cercle modération ». Décocher lève le verrou, mais les textes effacés ne reviennent pas et la certification est à re-cocher. Tout est tracé dans le journal."
+              />
             </>
           )}
             </>
@@ -827,7 +812,7 @@ export function AdminPlayerEditor() {
           <ImageField
             id="avatar_url"
             label="Avatar"
-            hint="Sans image : l’icône d’invocateur du compte Riot, puis les initiales"
+            hint="Sans image : l’icône d’invocateur du compte Riot, puis les initiales."
             value={form.avatar_url}
             onChange={(value) => update("avatar_url", value)}
             error={errors.avatar_url}
