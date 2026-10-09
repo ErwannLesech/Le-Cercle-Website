@@ -63,7 +63,7 @@ Chacune est notée « à valider avec le client » dans `CLAUDE.md` ; les écart
 
 ## Petits points relevés pendant la passe
 
-- Le podium d'équipes additionne les LP de palier (0 à 100) des comptes principaux : un Diamant à 10 LP
-  pèse moins qu'un Or à 90 LP. À trancher (note d'aide ajoutée sur la page Classement pour décrire le calcul actuel).
+- Le podium d'équipes compte Master 0 LP comme zéro et les paliers en dessous en négatif (Diamant I 10 LP = -90,
+  Émeraude I 90 LP = -410), cf. `team_points` : un total d'équipe peut donc être négatif.
 - Les textes d'accroche des pages (`i18n/da.ts`, `heroes`) viennent du kit d'Aton et restent volontairement
   dans sa voix, plus lyrique que le reste du site.

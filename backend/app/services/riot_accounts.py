@@ -275,26 +275,57 @@ def known_match_ids(conn: psycopg.Connection, match_ids: list[str]) -> set[str]:
     return {row["match_id"] for row in rows}
 
 
+def team_points(tier: str | None, division: str | None, league_points: int) -> int:
+    """
+    Points d'un joueur au podium d'équipes : Master 0 LP est le zéro, les LP s'y comptent à
+    partir de Master (Grand Maître et Challenger inclus), et tout palier en dessous est NÉGATIF
+    (une division vaut 100 points, un palier 400) : Diamant I 10 LP = -90, Émeraude I 90 LP = -410.
+    Un joueur non classé n'a pas de score (None côté appelant, il ne compte pas).
+    """
+    if tier in APEX_TIERS:
+        return league_points
+    below_master = TIERS.index("MASTER") - TIERS.index(tier)
+    rank = DIVISIONS.index(division) if division in DIVISIONS else 0
+    return -below_master * 400 + rank * 100 + league_points
+
+
 def team_standings(conn: psycopg.Connection) -> list[dict[str, Any]]:
     """
-    Classement d'équipes du podium : somme des LP SoloQ du compte principal de
-    chaque joueur classé. Un joueur non classé (UNRANKED) ou sans compte
-    principal ne compte pour rien - ni en positif, ni en négatif.
+    Classement d'équipes du podium : somme des points (`team_points`) du compte principal de
+    chaque joueur classé. Un joueur non classé (UNRANKED) ou sans compte principal ne compte
+    pour rien. Une équipe composée surtout de joueurs sous Master a donc un total négatif.
     """
-    return conn.execute(
+    teams = conn.execute(
         """
-        SELECT t.id AS team_id, t.slug, t.name, t.logo_url, t.color,
-               COALESCE(SUM(a.league_points), 0)::int AS total_league_points,
-               count(a.id) AS ranked_player_count
+        SELECT t.id AS team_id, t.slug, t.name, t.logo_url, t.color
         FROM teams t
-        JOIN players p ON p.team_id = t.id AND p.is_visible
-        LEFT JOIN riot_accounts a ON a.player_id = p.id AND a.is_main AND a.is_visible
-                                   AND a.tier <> 'UNRANKED'
         WHERE t.is_visible
-        GROUP BY t.id
-        ORDER BY total_league_points DESC, lower(t.name), t.id
         """
     ).fetchall()
+    accounts = conn.execute(
+        """
+        SELECT p.team_id, a.tier, a.division, a.league_points
+        FROM players p
+        JOIN riot_accounts a ON a.player_id = p.id AND a.is_main AND a.is_visible
+                            AND a.tier <> 'UNRANKED'
+        WHERE p.is_visible AND p.team_id IS NOT NULL
+        """
+    ).fetchall()
+    totals: dict[UUID, list[int]] = {}
+    for row in accounts:
+        totals.setdefault(row["team_id"], []).append(
+            team_points(row["tier"], row["division"], row["league_points"])
+        )
+    standings = [
+        {
+            **team,
+            "total_league_points": sum(totals.get(team["team_id"], [])),
+            "ranked_player_count": len(totals.get(team["team_id"], [])),
+        }
+        for team in teams
+    ]
+    standings.sort(key=lambda row: (-row["total_league_points"], row["name"].lower(), str(row["team_id"])))
+    return standings
 
 
 # --- Partie en cours, à l'échelle du roster -----------------------------------

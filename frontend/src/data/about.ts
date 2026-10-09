@@ -145,8 +145,8 @@ export const HOME_COPY = {
     playerPodium: { fr: "Podium des joueurs", en: "Player podium" },
     cumulated: { fr: "LP cumulés", en: "total LP" },
     teamPodiumHelp: {
-      fr: "Somme des LP SoloQ du compte principal de chaque joueur classé de l’équipe. Un joueur non classé ne compte pas.",
-      en: "Total SoloQ LP of each ranked player’s main account in the team. Unranked players don’t count.",
+      fr: "Master 0 LP sert de zéro. Le compte principal de chaque joueur classé rapporte ses LP à partir de Master, et un total négatif en dessous (Diamant I 10 LP = -90). Un joueur non classé ne compte pas.",
+      en: "Master 0 LP is the zero point. Each ranked player's main account scores its LP from Master up, and a negative total below it (Diamond I 10 LP = -90). Unranked players don't count.",
     },
   },
   spotlight2: {
