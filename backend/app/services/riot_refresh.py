@@ -9,7 +9,7 @@ la file d'attente de `riot_queue.py`.
 Ce qu'on rafraîchit se choisit par « périmètre » (`SCOPES`), parce que les
 usages n'ont pas le même coût :
 
-    ranks    1 appel   rangs SoloQ/Flex — le moins cher, pour un classement complet
+    ranks    1 appel   rangs SoloQ/Flex - le moins cher, pour un classement complet
     ladder   3 à 13    rangs + partie en cours + 10 dernières parties (bouton du site)
     live     1 appel   partie en cours seulement (« est-il en jeu maintenant ? »)
     profile  4 à 14    identité (pseudo, icône, niveau) + rangs + parties (fiches joueurs)
@@ -207,7 +207,7 @@ def _parse_live_participant(
 
     RGPD (cohérent avec `riot_match_players`) : le PUUID n'est jamais conservé, et
     aucune identité (Riot ID) n'est gardée pour un participant qui n'est pas un de
-    nos comptes — seulement son champion, son équipe et ses sorts.
+    nos comptes - seulement son champion, son équipe et ses sorts.
     """
     champion_id = participant.get("championId")
     account_id = accounts_by_puuid.get(participant.get("puuid") or "")

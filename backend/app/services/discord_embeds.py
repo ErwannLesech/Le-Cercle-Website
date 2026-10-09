@@ -2,7 +2,7 @@
 Mise en forme des messages du bot Discord du classement (« embeds »).
 
 Pur : reçoit des lignes de `riot_accounts` (dicts), renvoie des dicts JSON prêts
-pour Discord, sans réseau ni base — donc testable tel quel. Reprend la direction
+pour Discord, sans réseau ni base - donc testable tel quel. Reprend la direction
 artistique du site : rouge encre en accent (`--color-accent-red`), doré / argent /
 bronze pour le podium (`--color-medal-*`, cf. frontend/src/styles/theme.css).
 Décision développeur du 2026-09-30, à valider avec le client.
@@ -117,7 +117,7 @@ def _record(account: dict[str, Any]) -> str:
 
 def _winrate(account: dict[str, Any]) -> str:
     rate = winrate(account["wins"], account["losses"])
-    return "—" if rate is None else f"{rate:g} %"
+    return "-" if rate is None else f"{rate:g} %"
 
 
 def _streak(account: dict[str, Any]) -> str | None:
@@ -190,7 +190,7 @@ def _table_row(place: int, account: dict[str, Any]) -> str:
     name = display_name(account).replace("`", "'")
     name = name if len(name) <= NAME_WIDTH else name[: NAME_WIDTH - 1] + "…"
     label = tier_label(account)
-    rank = "—" if label is None else f"{label} {account['league_points']}LP"
+    rank = "-" if label is None else f"{label} {account['league_points']}LP"
     return f"{place:>2}. {name:<{NAME_WIDTH}} {rank:<18} {_winrate(account):>7}"
 
 

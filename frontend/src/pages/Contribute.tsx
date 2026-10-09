@@ -60,7 +60,7 @@ export function ContributorSteps() {
 export function Contribute() {
   const { t } = useI18n();
   const c = t.contribute;
-  usePageMeta(`${c.listTitle} — Le Cercle`, undefined, { noindex: true });
+  usePageMeta(`${c.listTitle} - Le Cercle`, undefined, { noindex: true });
   const root = useRef<HTMLElement>(null);
   usePageMotion(root);
   return (

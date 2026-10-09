@@ -30,7 +30,7 @@
   enregistrée dans `users.terms_version`) sont alignées sur `2026-10-07`. À
   changer ensemble quand les CGU ou la politique évoluent.
 - **Pied de page restructuré** (`Footer.tsx`) : une seule grille de quatre colonnes
-  (marque, **Le site**, **Contact** — Discord, email, Partenariats, Recrutement —,
+  (marque, **Le site**, **Contact** (Discord, email, Partenariats, Recrutement),
   **Légal**), puis le copyright en bas à gauche avec le disclaimer Riot
   (contrainte n°2). L'ancien bloc « La communauté / Rejoindre le Discord » a
   disparu ; Partenaires et Recrutement ne sont plus répétés dans la navigation.
@@ -55,8 +55,8 @@ thème « système », hébergeur OVH. Nouvelles sections « Signaler un contenu
 | Riot ID, puuid, icône, niveau, rang SoloQ/Flex, LP, V/D, champions, historique de NOS comptes, partie en cours | `riot_*` | intérêt légitime (joueurs) / consentement (comptes liés par la personne) | tant que le compte est lié |
 | Fiche créateur | `creators` | accord de la personne | tant que la fiche existe |
 | Qui a modifié quoi (texte avant/après), sans IP | `audit_logs` | intérêt légitime (modération) | 12 mois (`AUDIT_RETENTION_DAYS`) |
-| Cookies `lc_session` (14 j), `lc_oauth_state` (10 min), `lc_pending_signup` (10 min) | navigateur | strictement nécessaires (exemptés) | — |
-| `localStorage` langue/thème, `sessionStorage` annonce | navigateur | exemptés (préférence demandée par l'utilisateur) | — |
+| Cookies `lc_session` (14 j), `lc_oauth_state` (10 min), `lc_pending_signup` (10 min) | navigateur | strictement nécessaires (exemptés) | - |
+| `localStorage` langue/thème, `sessionStorage` annonce | navigateur | exemptés (préférence demandée par l'utilisateur) | - |
 | Journaux serveur (IP, date, page) | Caddy (stdout Docker) / uvicorn | intérêt légitime (sécurité) | **12 mois max : à configurer sur le VPS** |
 | IP en mémoire pour l'anti-abus | `request_limit`, jamais écrite en base | intérêt légitime | quelques heures, en RAM |
 | Sauvegardes de la base | `deploy/backup-postgres.sh` | intérêt légitime | 14 jours (`BACKUP_KEEP_DAYS`) |

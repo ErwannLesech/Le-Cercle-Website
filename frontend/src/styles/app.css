@@ -7,7 +7,7 @@
 
 /*
   Cette couche ne redéfinit jamais de couleur : elle aliase les tokens
-  sémantiques Tailwind sur les variables de theme.css (source unique —
+  sémantiques Tailwind sur les variables de theme.css (source unique -
   cf. contrainte n°7 du CLAUDE.md). Le mode sombre passe par l'attribut
   data-theme="dark" sur <html> (cf. ThemeProvider), pas par une classe
   ".dark" : theme.css bascule déjà ses valeurs via [data-theme="dark"],
@@ -205,7 +205,7 @@
 }
 
 /* Texte des actualités (rendu de lib/markdown.ts) : le reset de Tailwind retire
-   les styles natifs des titres, listes, etc. — on les redonne ici, aux couleurs du thème. */
+   les styles natifs des titres, listes, etc. - on les redonne ici, aux couleurs du thème. */
 .prose-cercle {
   font-size: 1.0625rem;
   line-height: 1.75;
@@ -411,12 +411,12 @@
 
 /*
   ============================================================================
-  Page Équipes — une identité à part
+  Page Équipes - une identité à part
   ============================================================================
   La structure s'appelle Le Cercle : les équipes sont posées sur un même
   anneau (aucune au-dessus d'une autre), les joueurs sont des médaillons
   ronds plutôt que des cartes, et la chronologie est un trait vertical que
-  traversent des pastilles OUVERTES — le cercle, encore. Aucune couleur n'est
+  traversent des pastilles OUVERTES - le cercle, encore. Aucune couleur n'est
   codée en dur : tout passe par les jetons de theme.css.
 */
 
@@ -932,7 +932,7 @@
 */
 
 /* Liseré d'équipe : une pastille de la couleur choisie en administration (grise,
-   discrète, tant qu'aucune couleur n'est renseignée — jamais de couleur en dur). */
+   discrète, tant qu'aucune couleur n'est renseignée - jamais de couleur en dur). */
 .team-swatch {
   display: inline-block;
   height: 0.6rem;
@@ -943,7 +943,7 @@
 }
 
 /* Une des 5 dernières games : le champion, avec un liseré doré (victoire) ou rouge
-   encre (défaite) — la DA n'a pas de bleu, cf. CLAUDE.md. */
+   encre (défaite) - la DA n'a pas de bleu, cf. CLAUDE.md. */
 .recent-game {
   display: block;
   width: 1.85rem;
@@ -968,7 +968,7 @@
 
 /*
   Icône de rôle (Community Dragon) : recolorée en rouge encre via un masque CSS
-  plutôt qu'affichée telle quelle (blanc/gris) — l'adresse de l'icône passe par la
+  plutôt qu'affichée telle quelle (blanc/gris) - l'adresse de l'icône passe par la
   variable --icon, posée en style inline par RoleGlyph.tsx. Fonctionne dans les
   deux thèmes sans filtre, --color-accent-red bascule déjà tout seul.
 */

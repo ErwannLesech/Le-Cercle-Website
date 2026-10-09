@@ -8,7 +8,7 @@ const loserName = (match: Match) => (match.winner === "a" ? match.b_name : match
 
 /**
  * Classement final déduit d'un arbre à élimination : le vainqueur de la finale est 1er, son
- * adversaire 2e, puis les équipes éliminées au même tour se partagent une plage de places — les
+ * adversaire 2e, puis les équipes éliminées au même tour se partagent une plage de places - les
  * quatre perdants des quarts de finale d'un tableau de 8 sont « 5 à 8 », les deux des demies « 3 à 4 ».
  * En double élimination, chaque tour du loser bracket élimine à son tour (3e = perdant de sa finale).
  *

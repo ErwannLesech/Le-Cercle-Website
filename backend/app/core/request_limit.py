@@ -4,7 +4,7 @@ Limiteur de débit en mémoire (fenêtre glissante) pour les routes publiques.
 Sert au formulaire de recrutement, ouvert à tout le monde : sans plafond, un
 script pourrait inonder la base, la boîte mail et le salon Discord de l'équipe.
 (Sans rapport avec le limiteur des appels vers l'API Riot, prévu dans
-`app/core/rate_limiter.py` — cf. CLAUDE.md, contrainte n°1.)
+`app/core/rate_limiter.py` - cf. CLAUDE.md, contrainte n°1.)
 
 En mémoire : un seul processus backend (cf. CLAUDE.md), donc pas de Redis. Un
 redémarrage remet les compteurs à zéro, ce qui est acceptable ici.

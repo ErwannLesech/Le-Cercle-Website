@@ -1,6 +1,6 @@
 /*
   Icônes de rôle (Community Dragon), même CDN et mêmes noms de fichiers que le
-  backend (app/services/riot_assets.py) — utile côté client quand aucun compte
+  backend (app/services/riot_assets.py) - utile côté client quand aucun compte
   n'est encore là pour porter l'adresse déjà construite (ex. les boutons de
   filtre par rôle, affichés même sans résultat pour ce poste).
 */

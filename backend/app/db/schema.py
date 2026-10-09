@@ -1,5 +1,5 @@
 """
-Schéma de la base de données du Lot 1 — source de vérité côté code.
+Schéma de la base de données du Lot 1 - source de vérité côté code.
 
 Aligné sur `docs/Mapping_BDD_Le_Cercle_v1.1.xlsx` (onglet « Colonnes »).
 Toute évolution du schéma se fait à la fois ici et dans ce classeur.
@@ -66,7 +66,7 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("tagline", "varchar(120)"),
         ("tagline_en", "varchar(120)"),
         ("logo_url", "varchar(500)"),
-        # Bandeau illustré de la fiche d'équipe (dessin, pas photo — cf. DA encre de chine).
+        # Bandeau illustré de la fiche d'équipe (dessin, pas photo - cf. DA encre de chine).
         ("banner_url", "varchar(500)"),
         ("description", "varchar(500)"),
         # Version anglaise facultative : NULL = on retombe sur `description`.
@@ -155,7 +155,7 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
     # Chronologie d'une équipe : création, mouvements de roster, résultats de
-    # compétition, annonces. Saisie à la main par l'administration — aucun lien
+    # compétition, annonces. Saisie à la main par l'administration - aucun lien
     # automatique avec `events` : une équipe du Cercle n'est pas identifiable dans un
     # bracket saisi en texte libre (décision développeur du 2026-09-22).
     # Les jalons de type « result » alimentent À LA FOIS la frise et le palmarès :
@@ -305,7 +305,7 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("team_id", "smallint NOT NULL DEFAULT 0"),
         ("win", "boolean NOT NULL DEFAULT false"),
     ),
-    # Partie EN COURS (spectator-v5), un instantané par `game_id` — remplacé en bloc à
+    # Partie EN COURS (spectator-v5), un instantané par `game_id` - remplacé en bloc à
     # chaque passage du suivi live, jamais historisé. Alimente les tuiles de l'onglet
     # « En ce moment » du classement. RGPD : pour les participants qui ne sont pas un de
     # nos comptes, seuls champion/équipe/sorts sont gardés (jamais un pseudo), cohérent
@@ -318,7 +318,7 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # Bans des deux équipes, dans l'ordre Riot : [{ "team_id": 100, "champion_id": … }, …].
         ("bans", "jsonb NOT NULL DEFAULT '[]'::jsonb"),
         # Les 10 participants : [{ "team_id", "champion_id", "champion_name", "spell1_id",
-        # "spell2_id", "keystone_id", "is_ours", "account_id" }, …] — jamais de pseudo pour
+        # "spell2_id", "keystone_id", "is_ours", "account_id" }, …] - jamais de pseudo pour
         # un participant qui n'est pas un de nos comptes.
         ("participants", "jsonb NOT NULL DEFAULT '[]'::jsonb"),
         ("checked_at", "timestamptz NOT NULL DEFAULT now()"),

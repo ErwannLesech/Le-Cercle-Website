@@ -19,7 +19,7 @@ export function useFiche(): FicheContextValue {
 
 /**
  * Pour qu'un bloc entier (podium, ligne de tableau, barre, joueur d'un effectif) ouvre une fiche
- * au clic ou à la touche Entrée / Espace — comme le `data-player` du prototype.
+ * au clic ou à la touche Entrée / Espace - comme le `data-player` du prototype.
  */
 export function useFicheTrigger() {
   const { openPlayer } = useFiche();

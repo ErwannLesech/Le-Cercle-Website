@@ -5,7 +5,7 @@ import { RM } from "@/lib/motion";
 /*
   Le gong cliquable de la page Recrutement (kit : « son “DONG” en WebAudio, aucun fichier audio »). Le son est
   synthétisé (six partiels qui s'éteignent) ; le disque oscille et trois anneaux se propagent (animations CSS,
-  cf. .gong dans da.css — rejouées en changeant la clé).
+  cf. .gong dans da.css - rejouées en changeant la clé).
 */
 
 type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };

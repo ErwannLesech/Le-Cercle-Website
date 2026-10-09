@@ -1,4 +1,4 @@
-# Refonte graphique « Saison 1 — le sceau rouge »
+# Refonte graphique « Saison 1 - le sceau rouge »
 
 Intégration du kit d'Aton (`le-cercle-da-kit/`, 2026-10-01) dans le frontend. Branche `feature/refonte-da-saison-1`.
 Back-end, API et routes : **inchangés**. Le kit lui-même (prototype, CSS, JS de référence) reste hors du dépôt.
@@ -38,7 +38,7 @@ fichier**, `src/lib/motion.ts`, que seuls les hooks et quelques composants appel
 | `initMotion()` | Lenis branché sur le ticker GSAP + ScrollTrigger, classes `.has-motion` / `.low` sur `<html>` | `AppProviders` |
 | `animateHero(main, {logo})` | Hero de l'accueil : couches, logo tracé au pinceau, titre, profondeur au scroll et sous la souris | `Hero.tsx` |
 | `animatePage(main)` | Hero des pages intérieures (entrée, parallaxe `data-speed`), carpe → dragon du Classement | `usePageMotion` |
-| `animateContent(main)` | Apparitions au scroll (grilles, podiums, barres, compteurs), bande de recrutement, chiffres, frise, organigramme — **relancé quand les données arrivent** | `usePageMotion`, `useContentMotion` |
+| `animateContent(main)` | Apparitions au scroll (grilles, podiums, barres, compteurs), bande de recrutement, chiffres, frise, organigramme - **relancé quand les données arrivent** | `usePageMotion`, `useContentMotion` |
 | `pageTransition(navigate)` | Tache d'encre entre deux pages ; `InkTransition.tsx` y route tous les liens internes (clic en phase de capture), sans modifier les `<Link>` | `SiteLayout` |
 
 Garde-fous du kit repris : `prefers-reduced-motion` coupe tout (logo net, navigation instantanée, scroll natif) ; petite machine
@@ -61,14 +61,14 @@ les survols CSS (cartes qui se soulèvent) reprennent la main.
   mêmes sources de données qu'avant la refonte. La flèche « Défiler » du hero y descend directement.
 - **Bannières d'équipe** : sans tige (seul le rail du haut reste, il prend la couleur de l'équipe au survol) ; une
   bannière mène directement à la fiche complète de l'équipe, le panneau d'effectif de la page Équipes est supprimé.
-- **Classement** : trois onglets comme avant la refonte — Classement (tableau), Podium (podium des équipes, podium des
+- **Classement** : trois onglets comme avant la refonte - Classement (tableau), Podium (podium des équipes, podium des
   joueurs, places suivantes, meilleurs par poste), En ce moment. L'onglet « Équipes » du kit disparaît.
 - **Podiums** (accueil et Classement, 2026-10-02) : cartes aux couleurs or / argent / bronze (jetons `--color-medal-*`) avec la
   photo du joueur ou le blason de l'équipe en grand, médaille numérotée, sans tache d'encre ni mention « Tête du cercle ».
   Chaque carte d'équipe porte « Voir l'équipe → » (lien vers sa page), chaque carte de joueur public « Voir la fiche → ».
   L'accueil montre désormais aussi le podium des équipes (3 premières) et non plus seulement l'équipe n°1.
 - **Hero de l'accueil** : hauteur d'un écran (100 vh, plus de décor « collant » : le kit en faisait 190 vh, puis 150 vh ici,
-  et rien ne bougeait pendant ce palier avant que la page ne reparte d'un coup — décision du 2026-10-02) et défilement Lenis
+  et rien ne bougeait pendant ce palier avant que la page ne reparte d'un coup - décision du 2026-10-02) et défilement Lenis
   un peu plus vif (0,95 s), pour que la sortie du logo ne donne plus l'impression d'un scroll freiné. Le parallaxe des couches
   n'est branché qu'à la fin de l'animation d'entrée (sinon saut au premier coup de molette) ; les brumes s'effacent dès les
   premiers pixels de scroll ; le hero suspend ses animations en boucle une fois hors de l'écran. Les grues battent des ailes (CSS) : `h_cranes.webp` du kit est
@@ -93,15 +93,15 @@ les survols CSS (cartes qui se soulèvent) reprennent la main.
 - **Créateurs / Partenaires** : le kit les donne « statiques » (textes entre crochets) ; ce sont les vraies données.
 - **Barres du classement** : largeur sur un score absolu (palier + division + LP), pas sur les seuls LP du palier
   (`lib/ladderScore.ts`) ; le LP affiché reste celui de l'API.
-- **Menu mobile** : le kit n'a pas de menu latéral — la navigation passe sur une seconde ligne qui défile (< 1060 px).
+- **Menu mobile** : le kit n'a pas de menu latéral - la navigation passe sur une seconde ligne qui défile (< 1060 px).
 - **Non repris** : curseur personnalisé du prototype ; réseaux sociaux factices du pied de page (liens `example.com`).
 - Correctifs du kit (mode sombre : bandeau, `.teampod`, barres ; marges latérales écrasées par `.sect`/`.psec` ; couches
   d'encre plafonnées à 100 % de largeur) : marqués `[ADAPT]` dans `da.css`.
 - Le disclaimer légal Riot reste en pied de page de toutes les pages (contrainte n°2).
 
-## Recette (checklist du kit) — état
+## Recette (checklist du kit) - état
 
-Non vérifié ici : Lighthouse (performance ≥ 85, accessibilité ≥ 90), 60 i/s sur portable standard — à mesurer sur une vraie machine. Vérifié visuellement (Chrome, données simulées) : clair/sombre, desktop/mobile 390 px, pas de défilement
+Non vérifié ici : Lighthouse (performance ≥ 85, accessibilité ≥ 90), 60 i/s sur portable standard - à mesurer sur une vraie machine. Vérifié visuellement (Chrome, données simulées) : clair/sombre, desktop/mobile 390 px, pas de défilement
 horizontal, fiche ouverte depuis `?joueur=`, aperçu de fiche du Compte. Reste à confirmer sur le vrai back-end.
 
 ## Photos de joueurs en couleur

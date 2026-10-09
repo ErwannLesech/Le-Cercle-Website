@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Charge des données et les relit régulièrement (onglet visible seulement), pour que ce qui est
- * déduit côté serveur — badge « En direct », événement qui vient de commencer — se mette à
+ * déduit côté serveur - badge « En direct », événement qui vient de commencer - se mette à
  * jour sans recharger la page. Ne lit que notre API. Une relecture qui échoue garde les
  * dernières données affichées : l'erreur ne remonte que tant qu'on n'a rien à montrer.
  */

@@ -2,7 +2,7 @@
 
 Guide pas à pas pour mettre en ligne le site (backend, frontend, bot Discord,
 base PostgreSQL) sur un seul VPS. Décisions développeur du 2026-09-28, à
-valider avec le client — cf. le résumé en fin de document.
+valider avec le client - cf. le résumé en fin de document.
 
 ## Vue d'ensemble
 
@@ -32,7 +32,7 @@ valider avec le client — cf. le résumé en fin de document.
 
 Points clés, cohérents avec `CLAUDE.md` :
 
-- **PostgreSQL tourne en conteneur, sur le même VPS** — décision développeur
+- **PostgreSQL tourne en conteneur, sur le même VPS** - décision développeur
   du 2026-09-28 : l'offre de base de données managée d'OVH (Public Cloud
   Databases) a été écartée pour son coût, jugé trop élevé pour ce projet.
   Conséquence directe : le VPS devient l'**unique copie des données** ; les
@@ -43,7 +43,7 @@ Points clés, cohérents avec `CLAUDE.md` :
   backend, comme le reste de l'API (contrainte n°9). Les notifications de
   recrutement partent aussi du backend, en HTTP sortant vers l'API Discord.
   Il n'y a donc rien à isoler : un bot qui « plante » n'est jamais un
-  processus à part qui pourrait faire tomber autre chose — juste une requête
+  processus à part qui pourrait faire tomber autre chose - juste une requête
   HTTP en échec, comme n'importe quel appel à l'API Discord ou Riot,
   gérée dans le même code (déjà écrit) que le reste du backend.
 - **Un seul processus backend, toujours** (contrainte n°1) : le limiteur Riot
@@ -52,7 +52,7 @@ Points clés, cohérents avec `CLAUDE.md` :
   `--workers`, pas de replicas).
 - **Caddy** sert de reverse proxy et de terminaison TLS : HTTPS automatique
   et renouvelé sans intervention. Un simple conteneur Docker officiel, pas
-  une dépendance de code — remplaçable par Traefik ou nginx+certbot si le
+  une dépendance de code - remplaçable par Traefik ou nginx+certbot si le
   client ou une reprise du projet le préfère.
 
 Ce guide suppose un VPS Debian/Ubuntu chez OVH, mais rien n'y est spécifique
@@ -62,12 +62,12 @@ au choix d'hébergement agnostique du DAT.
 
 ---
 
-## Étape 1 — Le VPS
+## Étape 1 - Le VPS
 
 1. Commander un VPS OVH (gamme peu importe pour démarrer ; 2 Go de RAM
-   suffisent largement pour ce site — backend + Caddy, pas de base locale).
+   suffisent largement pour ce site - backend + Caddy, pas de base locale).
 2. Se connecter en SSH, créer un utilisateur non-root avec `sudo`, désactiver
-   la connexion SSH root et par mot de passe (clé publique uniquement) —
+   la connexion SSH root et par mot de passe (clé publique uniquement) -
    pratique standard, indépendante de ce projet.
 3. Installer Docker et le plugin Compose :
 
@@ -88,7 +88,7 @@ au choix d'hébergement agnostique du DAT.
 
    Le port 8000 (backend) et le port 5432 (PostgreSQL) n'ont **jamais** à
    être ouverts : `docker-compose.prod.yml` les expose seulement au réseau
-   Docker interne (`expose`, pas `ports`) — Caddy seul atteint le backend, et
+   Docker interne (`expose`, pas `ports`) - Caddy seul atteint le backend, et
    le backend seul atteint la base.
 
 5. Cloner le dépôt sur le VPS, dans le compte non-root :
@@ -100,7 +100,7 @@ au choix d'hébergement agnostique du DAT.
 
 ---
 
-## Étape 2 — PostgreSQL (conteneur, sur le VPS)
+## Étape 2 - PostgreSQL (conteneur, sur le VPS)
 
 Le service `db` de `docker-compose.prod.yml` reprend l'image
 `postgres:16-alpine` déjà utilisée en développement, avec un volume nommé
@@ -108,11 +108,11 @@ Le service `db` de `docker-compose.prod.yml` reprend l'image
 
 1. Dans `.env` (étape 4), définir `POSTGRES_USER`, `POSTGRES_PASSWORD` et
    `POSTGRES_DB` avec une **vraie valeur générée** pour le mot de passe
-   (jamais `changeme`, la valeur de développement) — par exemple
+   (jamais `changeme`, la valeur de développement) - par exemple
    `openssl rand -base64 24`.
 2. `DATABASE_URL` garde le même format qu'en développement
    (`postgresql://<user>:<mot de passe>@db:5432/<base>`), `db` étant le nom
-   du service dans le réseau Docker interne — à adapter seulement si
+   du service dans le réseau Docker interne - à adapter seulement si
    `POSTGRES_USER`/`POSTGRES_DB` changent de valeur.
 3. Le backend crée lui-même les tables manquantes à son démarrage
    (`DB_AUTO_INIT=true`, pas d'outil de migration dans ce projet) : rien à
@@ -131,12 +131,12 @@ docker compose -f docker-compose.prod.yml exec db psql -U "$POSTGRES_USER" "$POS
 
 Compromis assumé de ce choix (coût contre exploitation) : contrairement à une
 offre managée, les sauvegardes, les mises à jour de sécurité de PostgreSQL et
-la capacité disque du VPS deviennent la responsabilité de l'équipe — cf. la
+la capacité disque du VPS deviennent la responsabilité de l'équipe - cf. la
 section Sauvegardes plus bas, désormais critique.
 
 ---
 
-## Étape 3 — Nom de domaine
+## Étape 3 - Nom de domaine
 
 1. Le domaine doit être acheté et sa zone DNS accessible (cf. les mêmes
    questions que `mise-en-production-recrutement.md`, étape 1 : quel domaine,
@@ -154,7 +154,7 @@ section Sauvegardes plus bas, désormais critique.
 
 ---
 
-## Étape 4 — Le fichier `.env` de production
+## Étape 4 - Le fichier `.env` de production
 
 Sur le VPS uniquement, **jamais commité** :
 
@@ -178,12 +178,12 @@ documentées dans `.env.example` :
 | `RIOT_API_KEY` | La clé Riot en cours (développement pour l'instant, cf. `CLAUDE.md`) |
 
 Pour le reste (recrutement par email/Discord, bot Discord du classement,
-Twitch), suivre `notifications-recrutement.md` et `discord-classement.md` —
+Twitch), suivre `notifications-recrutement.md` et `discord-classement.md` -
 inchangés en production, seules les adresses de callback changent (étape 3).
 
 ---
 
-## Étape 5 — Premier déploiement
+## Étape 5 - Premier déploiement
 
 ```bash
 cd /home/deploy/Le-Cercle-Website
@@ -205,7 +205,7 @@ Ensuite, une seule fois :
 docker compose -f docker-compose.prod.yml exec backend python -m app.cli.register_discord_commands
 ```
 
-## Étape 6 — Vérifications
+## Étape 6 - Vérifications
 
 - `https://<domaine>` répond, avec un cadenas valide.
 - `https://<domaine>/api/...` (n'importe quelle route publique, ex.
@@ -248,7 +248,7 @@ Ajouter, par exemple pour une sauvegarde quotidienne à 3h du matin :
 0 3 * * * /home/deploy/Le-Cercle-Website/deploy/backup-postgres.sh >> /var/log/le-cercle-backup.log 2>&1
 ```
 
-### 2. Copie hors du VPS — à ne pas repousser
+### 2. Copie hors du VPS - à ne pas repousser
 
 Tant que les sauvegardes ne vivent que dans `/var/backups/le-cercle`, **une
 panne ou une perte du VPS emporte la base et ses sauvegardes en même temps.**
@@ -260,7 +260,7 @@ paquets du projet) :
 - **`rsync`/`scp`** vers une autre machine (poste personnel, autre VPS),
   déclenché par cron juste après le script de sauvegarde.
 - **Stockage objet** (OVH Object Storage ou équivalent, S3-compatible,
-  facturé au Go stocké — nettement moins cher qu'une base managée pour ce
+  facturé au Go stocké - nettement moins cher qu'une base managée pour ce
   seul usage) synchronisé avec `rclone`.
 
 Choisir une des deux options et la mettre en place avant l'ouverture au
@@ -269,7 +269,7 @@ public, pas après.
 ### Tester une restauration
 
 Une sauvegarde qui n'a jamais été restaurée n'est qu'une hypothèse. À faire
-au moins une fois après la mise en place, puis périodiquement — sur une base
+au moins une fois après la mise en place, puis périodiquement - sur une base
 de test, **jamais** sur celle de production :
 
 ```bash
@@ -289,7 +289,7 @@ et y restaurer, plutôt que de risquer la base réelle.
 
 Décision développeur du 2026-09-29, à valider avec le client : ces commandes
 sont désormais rejouées automatiquement par `.github/workflows/deploy.yml` à
-chaque push sur `main` (cf. section CI/CD ci-dessous) — la procédure manuelle
+chaque push sur `main` (cf. section CI/CD ci-dessous) - la procédure manuelle
 reste valable en secours (panne du runner GitHub, déploiement ponctuel hors
 `main`, diagnostic) :
 
@@ -305,7 +305,7 @@ docker compose -f docker-compose.prod.yml up -d
 garde les fichiers envoyés depuis l'administration (volume `backend_uploads`).
 Une coupure de quelques secondes du backend est normale le temps du
 redémarrage (toujours un seul process, donc pas de bascule sans interruption
-possible sans en ajouter un second — ce que la contrainte n°1 interdit
+possible sans en ajouter un second - ce que la contrainte n°1 interdit
 justement).
 
 Pour ne recréer qu'un seul service (ex. après un changement de `.env` qui ne
@@ -315,14 +315,14 @@ touche que le backend) :
 docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps backend
 ```
 
-### CI/CD — déploiement automatique depuis GitHub Actions
+### CI/CD - déploiement automatique depuis GitHub Actions
 
 Décision développeur du 2026-09-29, à valider avec le client (ajout au DAT,
 hébergement §3) : `.github/workflows/deploy.yml` se connecte en SSH au VPS à
 chaque push sur `main` et rejoue exactement les commandes ci-dessus (`git
 pull` en réalité `git fetch` + `merge --ff-only`, `build`, `up -d`, puis
 `docker image prune -f`). Rien d'autre ne change : pas de nouveau service, pas
-de nouvelle dépendance de code — seul un utilisateur SSH dédié apparaît sur le
+de nouvelle dépendance de code - seul un utilisateur SSH dédié apparaît sur le
 VPS. Deux déploiements ne se chevauchent jamais (`concurrency` du workflow),
 cohérent avec la contrainte n°1 (un seul processus backend).
 
@@ -355,7 +355,7 @@ communiquée à Claude Code : secrets GitHub et clé du VPS uniquement) :**
 
 Limite assumée : un `.env` modifié sur le VPS ne redémarre pas seul le
 service concerné (`docker compose up -d` ne recrée que les images changées,
-pas la configuration d'environnement) — après une modification de `.env`,
+pas la configuration d'environnement) - après une modification de `.env`,
 relancer à la main la commande `--force-recreate --no-deps` ci-dessus.
 
 ---
@@ -373,7 +373,7 @@ docker compose -f docker-compose.prod.yml logs -f caddy
 - Le backend : une ligne `notification … échouée` (recrutement, cf.
   `mise-en-production-recrutement.md`), ou un passage en échec de la
   synchronisation Riot (l'indicateur « synchronisé il y a Xmin » de la page
-  Classement cesse d'avancer — clé Riot expirée, à renouveler quotidiennement
+  Classement cesse d'avancer - clé Riot expirée, à renouveler quotidiennement
   tant qu'elle reste une clé de développement).
 - `docker system df` de temps en temps : les images des anciens déploiements
   s'accumulent (`docker image prune` pour nettoyer).
@@ -383,7 +383,7 @@ docker compose -f docker-compose.prod.yml logs -f caddy
 ## Checklist avant ouverture au public
 
 Cette checklist complète celle de `mise-en-production-recrutement.md`
-(notifications, anti-spam, RGPD) — ne pas la dupliquer, la lire aussi.
+(notifications, anti-spam, RGPD) - ne pas la dupliquer, la lire aussi.
 
 - [ ] DNS propagé, certificat HTTPS valide (Caddy, automatique).
 - [ ] `.env` de production rempli, `chmod 600`, absent du dépôt git.
@@ -409,12 +409,12 @@ Cette checklist complète celle de `mise-en-production-recrutement.md`
 Ajouts au DAT (hébergement §3, non détaillé au niveau de ces choix) :
 
 1. **PostgreSQL en conteneur sur le VPS**, plutôt que l'offre managée OVH
-   (Public Cloud Databases) envisagée initialement — écartée pour son coût,
+   (Public Cloud Databases) envisagée initialement - écartée pour son coût,
    jugé trop élevé pour ce projet. Reste cohérent avec le choix d'un
    hébergement agnostique du provider (le code ne dépend que d'une URL
    PostgreSQL standard). Contrepartie assumée : les sauvegardes et les mises
    à jour de sécurité de PostgreSQL deviennent la responsabilité de l'équipe,
-   plus celle de l'hébergeur — cf. `deploy/backup-postgres.sh` et la section
+   plus celle de l'hébergeur - cf. `deploy/backup-postgres.sh` et la section
    Sauvegardes, qui n'est plus un filet secondaire mais le seul.
 2. **Caddy comme reverse proxy / terminaison TLS**, pour un HTTPS automatique
    sans certificat à renouveler à la main.
@@ -429,6 +429,6 @@ Ajouts au DAT (hébergement §3, non détaillé au niveau de ces choix) :
 
 **Déploiement continu par GitHub Actions** (`.github/workflows/deploy.yml`) :
 un push sur `main` déclenche automatiquement, par SSH, exactement les
-commandes déjà documentées dans « Mises à jour » — aucun nouveau service, pas
+commandes déjà documentées dans « Mises à jour » - aucun nouveau service, pas
 de nouvelle dépendance de code, un seul utilisateur SSH dédié en plus sur le
 VPS. Détail et mise en place : section « CI/CD » ci-dessus.

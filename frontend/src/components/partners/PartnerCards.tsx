@@ -53,7 +53,7 @@ function VisitLink({ partner, className, children }: { partner: Partner; classNa
       target="_blank"
       // `sponsored` : lien commercial, au sens des recommandations des moteurs de recherche.
       rel="noopener sponsored"
-      aria-label={`${t.partners.visitSite.replace("%s", partner.name)} — ${t.external}`}
+      aria-label={`${t.partners.visitSite.replace("%s", partner.name)} - ${t.external}`}
       className={cn(
         "after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring",
         className,

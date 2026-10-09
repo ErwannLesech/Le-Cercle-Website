@@ -5,7 +5,7 @@
   TikTok. Tout autre lien renvoie null : le site affiche alors seulement le
   lien et le texte d'accompagnement. YouTube passe par le domaine
   « nocookie » et Vimeo en mode « do not track » ; le lecteur n'est de toute
-  façon chargé qu'après un clic (cf. VideoEmbed.tsx) — seule la miniature
+  façon chargé qu'après un clic (cf. VideoEmbed.tsx) - seule la miniature
   s'affiche sans interaction.
 
   Miniatures : YouTube se calcule ici (URL déterministe, aucun appel réseau).

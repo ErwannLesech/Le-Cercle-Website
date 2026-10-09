@@ -12,7 +12,7 @@ import { formatDate } from "@/lib/format";
 
   Deux lectures des mêmes jalons :
   - la frise verticale, du plus récent au plus ancien ; les pastilles sont
-    ouvertes et le trait passe derrière — encore un cercle. En pleine largeur,
+    ouvertes et le trait passe derrière - encore un cercle. En pleine largeur,
     date d'un côté et étape de l'autre, en alternance ; en colonne (`compact`),
     tout se range à droite d'un trait posé à gauche ;
   - le palmarès, qui ne retient que les jalons portant un classement.

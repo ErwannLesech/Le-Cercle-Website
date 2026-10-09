@@ -5,7 +5,7 @@ actualité de la communauté à confirmer dans le salon de modération (décisio
 
 API REST uniquement (jeton du bot dans l'en-tête `Authorization: Bot …`) : aucune
 bibliothèque `discord.py`, aucune connexion gateway. Le bot n'a donc pas besoin
-d'être « en ligne » et apparaît hors ligne dans le serveur — c'est normal.
+d'être « en ligne » et apparaît hors ligne dans le serveur - c'est normal.
 Mise en place pas à pas : docs/notifications-recrutement.md.
 
 Distinct de `app/services/discord.py`, qui gère la connexion des membres (OAuth2).
@@ -79,7 +79,7 @@ def build_message(application: Mapping[str, Any]) -> dict[str, Any]:
         "embeds": [
             {
                 "author": {"name": "LE CERCLE · RECRUTEMENT"},
-                "title": f"Nouvelle candidature — {ROLE_LABELS_FR[role]}",
+                "title": f"Nouvelle candidature - {ROLE_LABELS_FR[role]}",
                 "description": _quote(application["motivation"]),
                 "color": EMBED_COLOR,
                 "fields": fields,
@@ -93,14 +93,14 @@ def build_message(application: Mapping[str, Any]) -> dict[str, Any]:
     }
     if pings:
         mentions = " ".join(f"<@&{role_id}>" for role_id in pings)
-        message["content"] = f"{mentions} — nouvelle candidature à examiner."
+        message["content"] = f"{mentions} - nouvelle candidature à examiner."
     return message
 
 
 def _describe(response: httpx.Response) -> str:
     try:
         body = response.json()
-        return f"HTTP {response.status_code} — {body.get('message')} (code {body.get('code')})"
+        return f"HTTP {response.status_code} - {body.get('message')} (code {body.get('code')})"
     except (ValueError, AttributeError):
         return f"HTTP {response.status_code}"
 
@@ -174,7 +174,7 @@ def build_moderation_message(post: Mapping[str, Any]) -> dict[str, Any]:
     }
     if pings:
         mentions = " ".join(f"<@&{role_id}>" for role_id in pings)
-        message["content"] = f"{mentions} — une actualité de la communauté attend confirmation."
+        message["content"] = f"{mentions} - une actualité de la communauté attend confirmation."
     return message
 
 

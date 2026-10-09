@@ -90,7 +90,7 @@ function TwitchLink({ creator, className }: { creator: Creator; className?: stri
       href={twitchUrl(creator.twitch_login)}
       target="_blank"
       rel="noopener"
-      aria-label={`${t.creators.watchChannel.replace("%s", creator.handle)} — ${t.external}`}
+      aria-label={`${t.creators.watchChannel.replace("%s", creator.handle)} - ${t.external}`}
       className={cn(
         "group/link inline-flex items-center gap-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
@@ -119,7 +119,7 @@ export function SocialLinks({ creator }: { creator: Creator }) {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${t.creators.onNetwork.replace("%s", creator.handle).replace("%s", name)} — ${t.external}`}
+              aria-label={`${t.creators.onNetwork.replace("%s", creator.handle).replace("%s", name)} - ${t.external}`}
               title={name}
               className="grid size-9 place-items-center rounded-sm text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -187,7 +187,7 @@ export function LiveCard({ creator }: { creator: Creator }) {
         href={twitchUrl(creator.twitch_login)}
         target="_blank"
         rel="noopener"
-        aria-label={`${t.creators.watchChannel.replace("%s", creator.handle)} — ${t.external}`}
+        aria-label={`${t.creators.watchChannel.replace("%s", creator.handle)} - ${t.external}`}
       >
         <FaTwitch />
         {t.creators.watch}

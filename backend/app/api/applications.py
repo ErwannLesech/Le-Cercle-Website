@@ -1,7 +1,7 @@
 """
 Recrutement : envoi d'une candidature (`POST /api/applications`).
 
-Route publique — aucun compte requis (DAT §4.1.6). La liste des candidatures dans
+Route publique - aucun compte requis (DAT §4.1.6). La liste des candidatures dans
 l'espace d'administration viendra ensuite ; en attendant, l'équipe les reçoit sur
 Discord et par email (cf. app/services/notifications.py).
 """

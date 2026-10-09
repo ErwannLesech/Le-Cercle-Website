@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
   portrait. L'identité vient donc de l'icône d'invocateur (déjà en base, aucune
   saisie), traitée en encre (noir et blanc, couleur au survol), du pseudo en
   typographie d'affichage et de l'emblème de rang. Tout est facultatif : sans
-  compte Riot ni avatar, il reste les initiales et le pseudo — la fiche ne
+  compte Riot ni avatar, il reste les initiales et le pseudo - la fiche ne
   laisse aucun trou.
 */
 
@@ -109,7 +109,7 @@ export function EmptySlot({ position }: { position: string }) {
         <span className="player-disc is-empty" />
       </span>
       <span className="player-position">{positionLabel(position, t.teams.positions)}</span>
-      <span className="player-handle font-display text-muted-foreground">—</span>
+      <span className="player-handle font-display text-muted-foreground">-</span>
       <span className="player-meta">{t.teams.emptySlot}</span>
     </div>
   );

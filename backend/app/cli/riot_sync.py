@@ -1,5 +1,5 @@
 """
-Synchronisation Riot en ligne de commande — pour déclencher une mise à jour
+Synchronisation Riot en ligne de commande - pour déclencher une mise à jour
 quand on le décide, sans passer par le site.
 
 Depuis le dépôt (Docker) :
@@ -17,7 +17,7 @@ cinq comptes en périmètre complet, et bien davantage au premier passage, quand
 tout l'historique est à télécharger. C'est normal : le script attend.
 
 Attention : lancé pendant que le backend synchronise de son côté, on additionne
-deux débits vers Riot, que le limiteur — propre à chaque processus — ne voit
+deux débits vers Riot, que le limiteur - propre à chaque processus - ne voit
 pas. Éviter de faire les deux en même temps tant que la clé est une clé de
 développement (RIOT_SYNC_ENABLED=false par défaut, justement).
 """
@@ -43,9 +43,9 @@ def _print_account(account: dict[str, Any]) -> None:
     rank = account["tier"]
     if account["division"]:
         rank = f"{rank} {account['division']}"
-    player = f" — {account['player_handle']}" if account["player_handle"] else ""
-    live = " — en jeu" if account["is_in_game"] else ""
-    error = f" — ERREUR : {account['refresh_error']}" if account["refresh_error"] else ""
+    player = f" - {account['player_handle']}" if account["player_handle"] else ""
+    live = " - en jeu" if account["is_in_game"] else ""
+    error = f" - ERREUR : {account['refresh_error']}" if account["refresh_error"] else ""
     print(
         f"  {riot_id(account['game_name'], account['tag_line']):<28} {rank:<16}"
         f" {account['league_points']:>4} LP  {account['wins']}V/{account['losses']}D"
@@ -106,7 +106,7 @@ def command_add(conn: psycopg.Connection, args: argparse.Namespace) -> int:
 
 def _report(result: riot_refresh.RefreshResult) -> None:
     mark = {"ok": "ok", "skipped": "ignoré (rafraîchi récemment)", "error": "ERREUR"}
-    detail = f" — {result.error}" if result.error else ""
+    detail = f" - {result.error}" if result.error else ""
     print(f"  {result.riot_id:<28} {mark.get(result.status, result.status)}{detail}")
 
 
@@ -134,7 +134,7 @@ def command_sync(conn: psycopg.Connection, args: argparse.Namespace) -> int:
     scope = riot_refresh.scope_of(args.scope)
     print(
         f"Synchronisation de {len(accounts)} compte(s), périmètre « {args.scope} »"
-        f"{' (forcée)' if args.force else ''} — plafonds : {settings.riot_rate_limits}"
+        f"{' (forcée)' if args.force else ''} - plafonds : {settings.riot_rate_limits}"
     )
     results = riot_refresh.refresh_accounts(
         conn, accounts, scope, force=args.force, on_result=_report

@@ -128,7 +128,7 @@ export type RiotAccount = {
   live: LiveGame | null;
   player: AccountPlayer | null;
   refreshed_at: string | null;
-  /** Rangs par file (SoloQ, Flex) — vide au classement, qui n'affiche que la SoloQ. */
+  /** Rangs par file (SoloQ, Flex) - vide au classement, qui n'affiche que la SoloQ. */
   ranks: RankedEntry[];
   /** 5 dernières games SoloQ (mini-frise du classement) ; vide sur les fiches joueurs. */
   recent_matches: Match[];
@@ -207,7 +207,7 @@ export type LiveBan = {
 
 /**
  * Un des 10 participants d'une partie en cours. RGPD : `is_ours` seul distingue nos
- * comptes — aucune identité n'est envoyée pour les autres participants.
+ * comptes - aucune identité n'est envoyée pour les autres participants.
  */
 export type LiveParticipant = {
   team_id: number | null;

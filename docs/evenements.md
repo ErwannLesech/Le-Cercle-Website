@@ -1,4 +1,4 @@
-# Événements — compétitions, bracket, résultats
+# Événements - compétitions, bracket, résultats
 
 La page **Events** présente les tournois, compétitions internes, concours et animations du
 staff : ce qui se joue en ce moment, ce qui arrive, ce qui s'est passé. Chaque événement a sa
@@ -36,7 +36,7 @@ public (choix « Publication » dans l'éditeur).
 
 ## Saisir un événement
 
-L'éditeur a quatre onglets ; une barre **« Modifications non enregistrées — Enregistrer »** reste
+L'éditeur a quatre onglets ; une barre **« Modifications non enregistrées - Enregistrer »** reste
 collée en bas de l'écran dès qu'il y a quelque chose à sauvegarder (inutile de remonter en haut).
 
 1. **Informations** : titre et résumé FR/EN, type, dates, jeu, lieu, dotation, présentation
@@ -56,7 +56,7 @@ collée en bas de l'écran dès qu'il y a quelque chose à sauvegarder (inutile 
   ou 64 participants exactement** (sans exempts).
 - **Poules** : chaque équipe rencontre les autres de sa poule ; répartition « en serpentin » selon
   les têtes de série ; classement calculé (3 points la victoire, 1 le nul, puis différence de
-  score) — barème dans `POINTS_WIN` / `POINTS_DRAW` (`backend/app/services/brackets.py`).
+  score) - barème dans `POINTS_WIN` / `POINTS_DRAW` (`backend/app/services/brackets.py`).
 - **Championnat** (`league`) : une seule poule où tout le monde rencontre tout le monde, en
   **aller simple ou aller-retour** (les matchs retour suivent l'aller, côtés inversés ; « Journée N »).
   Même classement calculé que les poules. Les **poules** proposent aussi aller / aller-retour.
@@ -78,7 +78,7 @@ collée en bas de l'écran dès qu'il y a quelque chose à sauvegarder (inutile 
 2. Colle la liste des participants (un par ligne, de la tête de série n° 1 à la dernière), puis
    **Générer** : le tableau vide se crée.
 3. Saisis les scores. **Dès que tu sors d'un match** (clic ailleurs, tabulation), le serveur
-   recalcule la suite du tableau — le vainqueur avance, le perdant « tombe » dans le loser bracket —
+   recalcule la suite du tableau - le vainqueur avance, le perdant « tombe » dans le loser bracket -
    **sans enregistrer l'événement**. Les emplacements grisés « Automatique » sont calculés, jamais
    saisis ; corriger un score met à jour la suite. Rien n'est conservé tant que tu n'enregistres pas
    (la barre du bas te le rappelle).
@@ -107,17 +107,17 @@ puis le déroulé de la compétition.
 
 Tables **ajoutées** (créées toutes seules au démarrage du backend) :
 
-- `events` — l'événement (dates, type, textes FR/EN, liens, publication). Remplace l'usage de
+- `events` - l'événement (dates, type, textes FR/EN, liens, publication). Remplace l'usage de
   `posts.kind = 'event'` prévu au départ ; les colonnes « événement » de `posts` (`starts_at`,
   `game`, `registration_status`, `external_url`) restent en base, inutilisées.
-- `event_stages` — les phases d'un événement (nom FR/EN, format, ordre).
-- `event_matches` — les matchs, repérés par **coordonnées** (`bracket`, `group_name`, `round_no`,
+- `event_stages` - les phases d'un événement (nom FR/EN, format, ordre).
+- `event_matches` - les matchs, repérés par **coordonnées** (`bracket`, `group_name`, `round_no`,
   `match_no`) plus noms, scores, vainqueur, exempt.
-- `event_results` — podium / classement final (`place`, `place_to` pour une plage « 5 à 8 »,
+- `event_results` - podium / classement final (`place`, `place_to` pour une plage « 5 à 8 »,
   `name`, `detail`).
-- `event_images` — visuels (`url`, `caption`, ordre).
+- `event_images` - visuels (`url`, `caption`, ordre).
 
-Valeurs fermées : `events.type` (`tournament`, `internal`, `contest`, `community` — liste
+Valeurs fermées : `events.type` (`tournament`, `internal`, `contest`, `community` - liste
 `EVENT_TYPES`, backend `app/models/event.py` et frontend `data/events.ts`),
 `events.registration_status` (`soon`, `open`, `closed`, ou vide), `event_stages.format`,
 `event_matches.bracket`.

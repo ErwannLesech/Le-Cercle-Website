@@ -11,7 +11,7 @@ retoucher un ne demande aucune migration. `users.is_admin` reste le rôle
 Permissions (clé = rubrique de l'administration) :
 - posts, events, creators, partners, teams, players : la rubrique entière ;
 - own_team_players : les joueurs de SA seule équipe (l'équipe de la fiche joueur
-  rattachée à son compte par `discord_id`) — cf. app/api/deps.py.
+  rattachée à son compte par `discord_id`) - cf. app/api/deps.py.
 La page Permissions et la synchronisation Riot restent réservées aux administrateurs.
 """
 

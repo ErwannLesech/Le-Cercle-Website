@@ -25,7 +25,7 @@ const ALL = "all";
 
 export function Teams() {
   const { t } = useI18n();
-  usePageMeta(`${t.nav.teams} — Le Cercle`, t.teams.intro);
+  usePageMeta(`${t.nav.teams} - Le Cercle`, t.teams.intro);
   const { teams, error, loading, reload } = useTeams();
   const { players: freeStaff } = usePlayersWithoutTeam();
   const { openPlayer } = useFiche();

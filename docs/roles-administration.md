@@ -53,5 +53,5 @@ Le backend relit les droits en base à chaque requête ; le frontend relit la se
 au retour sur l'onglet et toutes les minutes : un rôle accordé apparaît sans se déconnecter.
 
 ## Où ça se vérifie
-Côté API (`app/api/deps.py` : `require_permission`, `player_scope`) — l'interface
+Côté API (`app/api/deps.py` : `require_permission`, `player_scope`) - l'interface
 (`frontend/src/nav/adminSections.ts`) ne fait que masquer les rubriques interdites.

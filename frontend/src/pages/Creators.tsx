@@ -11,7 +11,7 @@ import { usePageMotion } from "@/hooks/usePageMotion";
 
 export function Creators() {
   const { t } = useI18n();
-  usePageMeta(`${t.nav.creators} — Le Cercle`, t.creators.intro);
+  usePageMeta(`${t.nav.creators} - Le Cercle`, t.creators.intro);
   const { creators, error, loading, reload } = useCreators();
   const root = useRef<HTMLElement>(null);
   usePageMotion(root, [creators?.length]);

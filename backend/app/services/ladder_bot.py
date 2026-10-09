@@ -4,7 +4,7 @@ Commandes du bot Discord du classement : /lier, /delier, /rang, /classement.
 Ouvre le classement du site à la communauté du Discord (décision développeur du
 2026-09-27, à valider avec le client). `/lier` rattache le compte Riot à un
 VRAI joueur (`players`, visible et gérable en administration), retrouvé ou créé
-par identifiant Discord (`players.discord_id`, stable — jamais par pseudo, qui
+par identifiant Discord (`players.discord_id`, stable - jamais par pseudo, qui
 peut changer) :
 
 - un joueur existe déjà pour ce Discord (un joueur de la structure qui a lié

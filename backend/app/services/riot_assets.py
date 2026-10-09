@@ -3,7 +3,7 @@ Images et libellés du jeu : icône de profil, champions, emblème de rang.
 
 Ces ressources ne viennent PAS de l'API Riot mais de Data Dragon, le CDN public
 de Riot : aucune clé, donc aucun quota, donc aucun passage par le limiteur
-(`app/core/rate_limiter.py`) — c'est la seule exception, et elle ne touche pas
+(`app/core/rate_limiter.py`) - c'est la seule exception, et elle ne touche pas
 à l'API Riot.
 
 Rien n'est stocké en base : on garde `profile_icon_id`, `champion_id` et
@@ -13,7 +13,7 @@ où Riot change l'arborescence de son CDN, seul ce fichier bouge.
 Data Dragon est versionné par patch. La version est rafraîchie par la
 synchronisation (`refresh()`, une fois par jour au plus), jamais depuis une
 requête du site : un affichage ne doit pas dépendre d'un CDN joignable. Tant
-qu'aucune synchronisation n'a eu lieu, `FALLBACK_VERSION` sert de repli — une
+qu'aucune synchronisation n'a eu lieu, `FALLBACK_VERSION` sert de repli - une
 version un peu ancienne affiche les images existantes, tout au plus pas celles
 d'un champion sorti depuis.
 """
@@ -34,7 +34,7 @@ COMMUNITY_DRAGON_CRESTS = (
     "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets"
     "/global/default/images/ranked-mini-crests"
 )
-# Icônes de rôle (svg) — même CDN, confirmées présentes sous ces noms. La Faille a
+# Icônes de rôle (svg) - même CDN, confirmées présentes sous ces noms. La Faille a
 # cinq postes ; les autres (coach, manager…) n'ont pas d'icône de jeu.
 COMMUNITY_DRAGON_POSITIONS = (
     "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/svg"

@@ -134,7 +134,7 @@ Avec le mode développeur activé (étape 1) :
   salon** → c'est `DISCORD_RECRUITMENT_CHANNEL_ID` (un nombre de 17 à 20
   chiffres).
 - **Rôles à prévenir** *(facultatifs)* : le bot peut mentionner **deux** rôles à
-  chaque candidature — *Chef recruteur* et *Recruteur*. *Paramètres du
+  chaque candidature - *Chef recruteur* et *Recruteur*. *Paramètres du
   serveur* → **Rôles** → clic droit sur le rôle → **Copier l'identifiant du
   rôle** → `DISCORD_RECRUITMENT_HEAD_ROLE_ID` (chef recruteur) et
   `DISCORD_RECRUITMENT_ROLE_ID` (recruteur). Chacun est indépendant : un seul
@@ -219,8 +219,8 @@ enregistrée en base).
 Un « embed » à la couleur du site (rouge encre) :
 
 ```
-@Chef recruteur @Recruteur — nouvelle candidature à examiner.   ← si les rôles sont renseignés
-┃ Nouvelle candidature — Joueur
+@Chef recruteur @Recruteur - nouvelle candidature à examiner.   ← si les rôles sont renseignés
+┃ Nouvelle candidature - Joueur
 ┃ Support depuis trois saisons, Diamant 2. Je cherche une structure
 ┃ sérieuse pour progresser en équipe.
 ┃
@@ -245,9 +245,9 @@ Le détail est dans les logs : `docker compose logs backend`, ligne
 | Message dans les logs | Cause probable | Correction |
 | --- | --- | --- |
 | `HTTP 401` | Jeton invalide, ou régénéré depuis | Copier à nouveau le jeton (étape 3), recréer le backend (étape 7) |
-| `HTTP 403 — Missing Access (code 50001)` | Le bot n'est pas sur le serveur, ou **ne voit pas le salon** | Vérifier l'invitation (étape 5) et surtout l'autorisation **dans le salon** (piège de l'étape 5) |
-| `HTTP 403 — Missing Permissions (code 50013)` | Il manque « Envoyer des messages » ou « Intégrer des liens » | Ajouter la permission dans le salon |
-| `HTTP 404 — Unknown Channel (code 10003)` | Mauvais identifiant de salon | Recopier l'identifiant du **salon** (pas du serveur ni du message) |
+| `HTTP 403 - Missing Access (code 50001)` | Le bot n'est pas sur le serveur, ou **ne voit pas le salon** | Vérifier l'invitation (étape 5) et surtout l'autorisation **dans le salon** (piège de l'étape 5) |
+| `HTTP 403 - Missing Permissions (code 50013)` | Il manque « Envoyer des messages » ou « Intégrer des liens » | Ajouter la permission dans le salon |
+| `HTTP 404 - Unknown Channel (code 10003)` | Mauvais identifiant de salon | Recopier l'identifiant du **salon** (pas du serveur ni du message) |
 | `HTTP 429` | Trop de messages d'un coup | Le backend réessaie une fois si l'attente est courte ; sinon la candidature reste en base |
 | `Discord injoignable` | Réseau du serveur, panne Discord | Réessayer ; la candidature est déjà en base |
 | Aucun message, aucun log | `DISCORD_BOT_TOKEN` ou `DISCORD_RECRUITMENT_CHANNEL_ID` vide | Le canal est désactivé : renseigner les deux |
@@ -283,7 +283,7 @@ Dans le `.env` :
 Exemples (à confirmer dans l'aide de ton fournisseur) :
 
 ```env
-# Gmail / Google Workspace — nécessite la validation en deux étapes et un
+# Gmail / Google Workspace - nécessite la validation en deux étapes et un
 # « mot de passe d'application » (compte Google → Sécurité), pas le mot de
 # passe habituel.
 SMTP_HOST=smtp.gmail.com

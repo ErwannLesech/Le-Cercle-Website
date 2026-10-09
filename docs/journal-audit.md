@@ -5,7 +5,7 @@ Décision développeur du 2026-09-30, à valider avec le client (ajout au DAT §
 Les administrateurs disposent d'une rubrique **Journal** (`/admin/journal`) qui liste, du plus
 récent au plus ancien, qui a modifié quoi sur le site, **avec le texte avant et après**. Le
 cas type : un joueur change sa phrase signature depuis `/compte` et y met des mots
-vulgaires — l'entrée est là, avec l'ancien et le nouveau texte, et la recherche retrouve un
+vulgaires - l'entrée est là, avec l'ancien et le nouveau texte, et la recherche retrouve un
 mot précis dans le texte modifié.
 
 ## Ce qui est journalisé
@@ -30,7 +30,7 @@ créateurs, candidatures.
   routes **après** la validation de la modification. Un échec d'écriture du journal est
   signalé dans les logs du serveur mais ne fait pas échouer l'action.
   Limite connue : les services valident leur propre transaction, donc modification et
-  journal ne sont pas dans la même transaction — si le processus s'arrête pile entre les deux,
+  journal ne sont pas dans la même transaction - si le processus s'arrête pile entre les deux,
   la modification existe sans sa trace.
 - Lecture : `GET /api/admin/audit` (`app/api/audit.py`), **administrateurs seulement** (les
   managers et rédacteurs n'y ont pas accès). Filtres : recherche texte (acteur, élément, texte

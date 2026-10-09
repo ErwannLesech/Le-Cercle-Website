@@ -7,7 +7,7 @@ import { PROVIDER_LABEL, parseVideoUrl } from "@/lib/video";
 /**
  * Vidéo d'une actualité. La miniature s'affiche sans interaction ; le lecteur
  * du fournisseur, lui, n'est chargé qu'après un clic explicite (la page
- * n'appelle donc aucun lecteur tiers — ni cookie de lecture — tant que la
+ * n'appelle donc aucun lecteur tiers - ni cookie de lecture - tant que la
  * personne n'a pas choisi de regarder). Lien non reconnu : simple lien.
  */
 export function VideoEmbed({
@@ -55,7 +55,7 @@ export function VideoEmbed({
           <button
             type="button"
             onClick={() => setPlaying(true)}
-            aria-label={`${t.news.playVideo} — ${title}`}
+            aria-label={`${t.news.playVideo} - ${title}`}
             className="video-facade group absolute inset-0 grid place-items-center bg-cover bg-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             style={thumbnail ? { backgroundImage: `url(${JSON.stringify(thumbnail)})` } : undefined}
           >

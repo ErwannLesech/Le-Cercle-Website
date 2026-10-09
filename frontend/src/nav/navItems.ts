@@ -25,7 +25,7 @@ export type NavItem = { key: NavKey; href?: EnabledPath; disabled?: boolean; hid
 /*
   Entrées de menu du Lot 1, + Coaching/Boutique (Lot 2 / Lot 3, hors périmètre
   actuel). Décision du 2026-09-19 : masquées entièrement plutôt que
-  visibles-désactivées (cf. CLAUDE.md "Périmètre actuel") — `hidden: true`
+  visibles-désactivées (cf. CLAUDE.md "Périmètre actuel") - `hidden: true`
   isole ce choix, facilement réversible en repassant à `false`.
 */
 export const navItems: NavItem[] = [

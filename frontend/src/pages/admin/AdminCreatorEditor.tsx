@@ -201,7 +201,7 @@ export function AdminCreatorEditor() {
       setForm(fromCreator(result));
       setTwitchError(null);
       notify(
-        `Créateur enregistré — ${result.is_visible ? "visible sur le site" : "masqué du site"}${
+        `Créateur enregistré - ${result.is_visible ? "visible sur le site" : "masqué du site"}${
           result.twitch_tracking ? "." : ". Suivi Twitch inactif : voir « Statut Twitch »."
         }`,
       );
@@ -355,14 +355,14 @@ export function AdminCreatorEditor() {
               </div>
               {lang === "en" && (
                 <p className="text-xs text-muted-foreground">
-                  Facultatif — affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
+                  Facultatif - affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
                 </p>
               )}
             </div>
             <Field
               id="role"
               label="Spécialité"
-              hint="Facultatif — « Streamer », « Vidéaste », « Coach »… s’affiche sous le pseudo."
+              hint="Facultatif - « Streamer », « Vidéaste », « Coach »… s’affiche sous le pseudo."
               error={errors.role ?? errors.role_en}
               counter={`${form[roleKey].length}/${LIMITS.role}`}
               className="mb-6"
@@ -400,7 +400,7 @@ export function AdminCreatorEditor() {
           <fieldset>
             <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Autres réseaux</legend>
             <p className="mb-3 text-xs text-muted-foreground">
-              Facultatif — un lien par réseau ; les champs vides sont ignorés. Le lien Twitch est déjà couvert par la chaîne ci-dessus.
+              Facultatif - un lien par réseau ; les champs vides sont ignorés. Le lien Twitch est déjà couvert par la chaîne ci-dessus.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               {SOCIAL_NETWORKS.map((network) => (

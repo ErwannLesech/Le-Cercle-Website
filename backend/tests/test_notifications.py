@@ -53,7 +53,7 @@ def discord_client(handler: Any) -> httpx.Client:
 def test_message_discord_lisible_et_sans_mention_possible() -> None:
     message = discord_bot.build_message(APPLICATION)
     (embed,) = message["embeds"]
-    assert embed["title"] == "Nouvelle candidature — Joueur"
+    assert embed["title"] == "Nouvelle candidature - Joueur"
     # La motivation est citée ligne par ligne, saut de ligne vide compris.
     assert embed["description"] == (
         "> Support depuis trois saisons.\n>\n> Je cherche une structure sérieuse."
@@ -245,7 +245,7 @@ def fake_smtp(monkeypatch: pytest.MonkeyPatch) -> type[FakeSMTP]:
 
 def test_email_complet_avec_repondre_a_quand_le_contact_est_un_email() -> None:
     message = mailer.build_email(APPLICATION)
-    assert message["Subject"] == "[Le Cercle] Nouvelle candidature — Joueur (Nova)"
+    assert message["Subject"] == "[Le Cercle] Nouvelle candidature - Joueur (Nova)"
     assert message["From"] == "bot@example.com"  # à défaut de SMTP_FROM : l'identifiant SMTP
     assert message["To"] == "recrutement@example.com, aton@example.com"
     assert message["Reply-To"] == "nova@example.com"

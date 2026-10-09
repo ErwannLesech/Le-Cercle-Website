@@ -5,7 +5,7 @@ lecture publique et gestion par l'administration.
 Le statut d'un événement (`phase`) n'est pas stocké : il se déduit des dates à chaque lecture,
 pour ne jamais être en retard sur l'horloge.
 - à venir : `starts_at` dans le futur ;
-- en cours : commencé et pas fini — la fin est `ends_at`, ou à défaut `starts_at` +
+- en cours : commencé et pas fini - la fin est `ends_at`, ou à défaut `starts_at` +
   DEFAULT_DURATION_HOURS ;
 - terminé : le reste.
 Un événement annulé garde sa phase (il reste visible, marqué « annulé »).
@@ -30,7 +30,7 @@ from app.models.event import (
 from app.services import brackets
 from app.services.posts import MAX_SLUG_ATTEMPTS, SlugTaken, candidate_slug, slugify
 
-# Durée d'un événement sans heure de fin annoncée — réglage isolé.
+# Durée d'un événement sans heure de fin annoncée - réglage isolé.
 DEFAULT_DURATION_HOURS = 3
 
 SELECT_EVENT = f"""

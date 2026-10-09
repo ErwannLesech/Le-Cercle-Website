@@ -3,7 +3,7 @@ Limiteur de débit des appels à l'API Riot Games (CLAUDE.md, contrainte n°1).
 
 TOUT appel Riot passe par ici, sans exception : tâche périodique, bouton
 « Actualiser » du site, script en ligne de commande. C'est la seule garantie
-que le projet ne dépasse jamais les plafonds de la clé — un dépassement répété
+que le projet ne dépasse jamais les plafonds de la clé - un dépassement répété
 peut coûter la clé elle-même.
 
 Différence avec `app/core/request_limit.py` : celui-ci limite ce qui ENTRE
@@ -13,7 +13,7 @@ une synchronisation qui peut durer plusieurs minutes : c'est voulu.
 
 Plafonds : `RIOT_RATE_LIMITS`, au format « nombre/secondes » séparés par des
 virgules. Une clé de DÉVELOPPEMENT vaut 20 appels/s et 100 appels/2 min ; une
-clé de production, bien plus — il suffira alors de changer la variable
+clé de production, bien plus - il suffira alors de changer la variable
 d'environnement, sans toucher au code.
 
 En mémoire, donc valable pour UN SEUL processus backend (cf. CLAUDE.md). Lancer
@@ -211,7 +211,7 @@ _limiter: tuple[str, RiotRateLimiter] | None = None
 
 def get_limiter() -> RiotRateLimiter:
     """
-    Le limiteur du processus — un seul, partagé par tous les appels Riot.
+    Le limiteur du processus - un seul, partagé par tous les appels Riot.
 
     Construit à la première utilisation (et non à l'import) pour que
     `RIOT_RATE_LIMITS` soit lu une fois la configuration chargée ; il est

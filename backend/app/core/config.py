@@ -51,20 +51,20 @@ class Settings(BaseSettings):
     #
     # Fréquence de la tâche périodique, en secondes. Décision développeur du
     # 2026-09-23 (point du DAT §10 tranché) : 5 minutes, avec l'indicateur « synchronisé
-    # il y a Xmin » de la page Classement — ajustable sans redéploiement.
+    # il y a Xmin » de la page Classement - ajustable sans redéploiement.
     riot_sync_interval_seconds: int = 300
     # true = synchronisation automatique au démarrage. Activé par défaut depuis le
     # 2026-09-23 : la page Classement affiche sa fraîcheur, ce qui rend une tâche
     # périodique utile même avec une clé de développement (qui expire toutes les
-    # 24 h — si elle expire, chaque passage échoue et l'indicateur cesse d'avancer,
+    # 24 h - si elle expire, chaque passage échoue et l'indicateur cesse d'avancer,
     # signal visible qu'il faut la renouveler). Budget documenté dans docs/joueurs-riot.md.
     riot_sync_enabled: bool = True
     # Périmètre de la tâche périodique (cf. SCOPES dans app/services/riot_refresh.py) :
-    # « ladder » = rangs, partie en cours et parties SoloQ récentes — de quoi tenir à
+    # « ladder » = rangs, partie en cours et parties SoloQ récentes - de quoi tenir à
     # jour le classement ET les fiches joueurs. « ranks » coûte un seul appel par compte.
     riot_sync_scope: str = "ladder"
     # --- Suivi « en direct » du roster (onglet « En ce moment » du classement) ---
-    # Décision développeur du 2026-09-23 : tout le roster, toutes les 2 minutes — tient
+    # Décision développeur du 2026-09-23 : tout le roster, toutes les 2 minutes - tient
     # dans le budget d'une clé de développement à côté du rafraîchissement ci-dessus
     # (~88 % du plafond combiné, cf. docs/joueurs-riot.md). Repose sur le même
     # limiteur/file que la synchronisation ladder : jamais de débit doublé.
@@ -132,7 +132,7 @@ class Settings(BaseSettings):
     # Destinataires (séparés par des virgules) des candidatures.
     recruitment_email_to: str = ""
     # Durée de conservation d'une candidature non acceptée (DAT §4.1.6 / §10 :
-    # point encore ouvert, 12 à 24 mois évoqués) — réglage isolé, sans migration.
+    # point encore ouvert, 12 à 24 mois évoqués) - réglage isolé, sans migration.
     application_retention_days: int = 365
     # Anti-spam du formulaire public : plafond par adresse IP, puis global, par heure.
     application_max_per_ip_per_hour: int = 5

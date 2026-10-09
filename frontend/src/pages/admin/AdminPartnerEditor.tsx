@@ -168,7 +168,7 @@ export function AdminPartnerEditor() {
       const result = isNew ? await adminCreatePartner(toInput(form)) : await adminUpdatePartner(id, toInput(form));
       setSaved(result);
       setForm(fromPartner(result));
-      notify(form.is_visible ? "Partenaire enregistré — visible sur le site." : "Partenaire enregistré — masqué du site.");
+      notify(form.is_visible ? "Partenaire enregistré - visible sur le site." : "Partenaire enregistré - masqué du site.");
       if (isNew) navigate(`/admin/partenaires/${result.id}`, { replace: true });
     } catch (failure) {
       if (failure instanceof ApiError && Object.keys(failure.fields).length > 0) setErrors(failure.fields);
@@ -291,14 +291,14 @@ export function AdminPartnerEditor() {
               </div>
               {lang === "en" && (
                 <p className="text-xs text-muted-foreground">
-                  Facultatif — affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
+                  Facultatif - affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
                 </p>
               )}
             </div>
             <Field
               id="category"
               label="Secteur"
-              hint="Facultatif — « Périphériques », « Boissons »… s’affiche sous le nom."
+              hint="Facultatif - « Périphériques », « Boissons »… s’affiche sous le nom."
               error={errors.category ?? errors.category_en}
               counter={`${form[categoryKey].length}/${LIMITS.category}`}
               className="mb-6"

@@ -34,13 +34,13 @@ const isFed = (format: StageFormat, match: Match) =>
 
 function roundTitle(format: StageFormat, matches: Match[], match: Match): string {
   if (format === "league") return `Journée ${match.round_no}`;
-  if (format === "round_robin") return `Poule ${match.group_name} — ronde ${match.round_no}`;
+  if (format === "round_robin") return `Poule ${match.group_name} - ronde ${match.round_no}`;
   if (match.bracket === "final") return "Grande finale";
-  if (match.bracket === "losers") return `Loser bracket — tour ${match.round_no}`;
+  if (match.bracket === "losers") return `Loser bracket - tour ${match.round_no}`;
   const total = Math.max(...matches.filter((m) => m.bracket === "winners").map((m) => m.round_no));
   const fromEnd = total - match.round_no;
   const name = ["Finale", "Demi-finales", "Quarts de finale"][fromEnd] ?? `Tour ${match.round_no}`;
-  return format === "double_elimination" ? `Winner bracket — ${name}` : name;
+  return format === "double_elimination" ? `Winner bracket - ${name}` : name;
 }
 
 /** Les matchs regroupés par ronde, dans l'ordre d'affichage. */
@@ -141,7 +141,7 @@ function MatchEditorCard({
     >
       <SideRow match={match} side="a" fed={fed} onChange={onChange} />
       {match.is_bye ? (
-        <p className="px-3 py-2 text-sm italic text-muted-foreground">Exempt — qualifié d’office</p>
+        <p className="px-3 py-2 text-sm italic text-muted-foreground">Exempt - qualifié d’office</p>
       ) : (
         <SideRow match={match} side="b" fed={fed} onChange={onChange} />
       )}
@@ -193,7 +193,7 @@ export function StageEditor({
 
   /*
     Recalcul automatique : dès qu'on sort d'un match (ou qu'on désigne un vainqueur), le serveur
-    recalcule la suite du tableau — qualifiés, perdants qui « tombent » — sans enregistrer
+    recalcule la suite du tableau - qualifiés, perdants qui « tombent » - sans enregistrer
     l'événement. Une réponse n'est appliquée que si rien n'a bougé entre-temps (sinon la
     prochaine sortie de champ relance un calcul sur les données à jour).
   */

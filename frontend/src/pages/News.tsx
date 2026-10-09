@@ -16,7 +16,7 @@ type Status = "loading" | "ready" | "error";
 export function News() {
   const { t } = useI18n();
   const { user } = useAuth();
-  usePageMeta(`${t.nav.news} — Le Cercle`, t.news.intro);
+  usePageMeta(`${t.nav.news} - Le Cercle`, t.news.intro);
   const [filter, setFilter] = useState<Filter>("all");
   const [source, setSource] = useState<PostSourceFilter>("all");
   const [sort, setSort] = useState<PostSort>("recent");

@@ -1,5 +1,5 @@
 /*
-  Traductions d'interface uniquement (cf. DAT §10 — point ouvert "CMS bilingue
+  Traductions d'interface uniquement (cf. DAT §10 - point ouvert "CMS bilingue
   ou interface seule ?" tranché provisoirement en faveur de l'interface seule).
   Le contenu éditorial (actus, events) restera piloté par le CMS plus tard.
 */
@@ -10,7 +10,7 @@ export const dictionaries = {
     da: daFr,
     skip: "Aller au contenu",
     dismiss: "Fermer l’annonce",
-    announcement: "Recrutement ouvert — candidate maintenant →",
+    announcement: "Recrutement ouvert - candidate maintenant →",
     navLabel: "Navigation principale",
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
@@ -203,7 +203,7 @@ export const dictionaries = {
         videoUrl: "Lien de la vidéo",
         videoHint: "YouTube, Vimeo, Twitch ou TikTok : lisible directement sur le site.",
         category: "Catégorie",
-        categoryHint: "Facultatif — s’affiche au-dessus du titre.",
+        categoryHint: "Facultatif - s’affiche au-dessus du titre.",
         cover: "Image de couverture",
         coverHint: "Lien vers une image, ou importe un fichier",
         english: "Version anglaise (facultatif)",
@@ -484,7 +484,7 @@ export const dictionaries = {
       intro: "Rejoins le Cercle avec ton compte Discord.",
       copy: "Que tu aies déjà un compte ou non, tout se passe par le même bouton : on te propose de créer ton compte seulement si tu n’en as pas encore.",
       continueWithDiscord: "Continuer avec Discord",
-      newAccountNote: "Nouveau sur Le Cercle ? Ton compte est créé à la volée, avec ton accord — aucun mot de passe à retenir.",
+      newAccountNote: "Nouveau sur Le Cercle ? Ton compte est créé à la volée, avec ton accord - aucun mot de passe à retenir.",
       collected: "Ce que nous enregistrons",
       collectedList: [
         "Ton identifiant Discord",
@@ -549,7 +549,7 @@ export const dictionaries = {
         cta: "Lier",
         linking: "Liaison…",
         invalid: "Riot ID attendu sous la forme « Pseudo#TAG ».",
-        success: "Compte lié — le rang arrivera à la prochaine synchronisation.",
+        success: "Compte lié - le rang arrivera à la prochaine synchronisation.",
         notFound: "Riot ID introuvable : vérifie l’orthographe et le tag.",
         conflict: "Ce compte est déjà lié, ou tu as atteint le maximum de comptes liés.",
         failed: "La liaison a échoué. Réessaie plus tard.",
@@ -599,7 +599,7 @@ export const dictionaries = {
         other: { label: "Autre", description: "Un profil qu’on n’a pas prévu ? Écris-nous.", hint: "Dis-nous qui tu es et comment tu imagines ta place au Cercle." },
       },
       aboutTitle: "Parle-nous de toi",
-      handle: { label: "Pseudo", hint: "Ton pseudo en jeu ou sur Discord — ton Riot ID si tu es joueur." },
+      handle: { label: "Pseudo", hint: "Ton pseudo en jeu ou sur Discord - ton Riot ID si tu es joueur." },
       contact: {
         label: "Contact",
         hint: "Ton pseudo Discord (recommandé) ou ton email : c’est là qu’on te répond.",
@@ -666,7 +666,7 @@ export const dictionaries = {
     da: daEn,
     skip: "Skip to content",
     dismiss: "Dismiss announcement",
-    announcement: "Recruitment is open — apply now →",
+    announcement: "Recruitment is open - apply now →",
     navLabel: "Main navigation",
     openMenu: "Open menu",
     closeMenu: "Close menu",
@@ -859,7 +859,7 @@ export const dictionaries = {
         videoUrl: "Video link",
         videoHint: "YouTube, Vimeo, Twitch or TikTok: playable right on the site.",
         category: "Category",
-        categoryHint: "Optional — shown above the title.",
+        categoryHint: "Optional - shown above the title.",
         cover: "Cover image",
         coverHint: "Link to an image, or upload a file",
         english: "English version (optional)",
@@ -1138,9 +1138,9 @@ export const dictionaries = {
     auth: {
       title: "Log in",
       intro: "Join Le Cercle with your Discord account.",
-      copy: "Whether you already have an account or not, it's the same button — we only offer to create one if you don't have one yet.",
+      copy: "Whether you already have an account or not, it's the same button - we only offer to create one if you don't have one yet.",
       continueWithDiscord: "Continue with Discord",
-      newAccountNote: "New to Le Cercle? Your account is created on the spot, with your consent — no password to remember.",
+      newAccountNote: "New to Le Cercle? Your account is created on the spot, with your consent - no password to remember.",
       collected: "What we store",
       collectedList: [
         "Your Discord ID",
@@ -1205,7 +1205,7 @@ export const dictionaries = {
         cta: "Link",
         linking: "Linking…",
         invalid: "Riot ID expected as « Nickname#TAG ».",
-        success: "Account linked — its rank will arrive at the next sync.",
+        success: "Account linked - its rank will arrive at the next sync.",
         notFound: "Riot ID not found: check the spelling and the tag.",
         conflict: "This account is already linked, or you’ve reached the maximum of linked accounts.",
         failed: "Linking failed. Please try again later.",
@@ -1255,7 +1255,7 @@ export const dictionaries = {
         other: { label: "Other", description: "A profile we didn’t plan for? Write to us.", hint: "Tell us who you are and how you picture your place at Le Cercle." },
       },
       aboutTitle: "Tell us about you",
-      handle: { label: "Nickname", hint: "Your in-game or Discord nickname — your Riot ID if you’re a player." },
+      handle: { label: "Nickname", hint: "Your in-game or Discord nickname - your Riot ID if you’re a player." },
       contact: {
         label: "Contact",
         hint: "Your Discord username (recommended) or your email: that’s where we’ll answer.",

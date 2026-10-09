@@ -4,8 +4,8 @@ import { lineup, type Player } from "@/data/teams";
 
 /*
   L'effectif d'une équipe, rangé comme sur la Faille : la ligne de composition
-  (top, jungle, mid, ADC, support) — tous les postes au même niveau, aucun n'est
-  mis en avant —, puis les remplaçants et le staff côte à côte, chacun sur une
+  (top, jungle, mid, ADC, support), tous les postes au même niveau, aucun n'est
+  mis en avant, puis les remplaçants et le staff côte à côte, chacun sur une
   moitié de page : ces deux groupes dépassent rarement trois fiches.
 
   Un poste sans titulaire garde sa place : on lit la composition d'un coup d'œil,

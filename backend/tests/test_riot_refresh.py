@@ -2,7 +2,7 @@
 Rafraîchissement d'un compte Riot : ce qui est réellement écrit en base.
 
 Riot est simulé au niveau du module `riot_api` (aucun réseau) ; la base, elle,
-est réelle — c'est tout l'intérêt : rangs, parties, série en cours et champions
+est réelle - c'est tout l'intérêt : rangs, parties, série en cours et champions
 récents se vérifient sur les vraies tables (cf. TEST_DATABASE_URL).
 """
 

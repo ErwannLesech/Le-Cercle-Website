@@ -3,7 +3,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 
 /*
-  Mouvement du site (DA « Saison 1 », kit d'intégration d'Aton : js/motion.js — GSAP 3.12 + ScrollTrigger + Lenis).
+  Mouvement du site (DA « Saison 1 », kit d'intégration d'Aton : js/motion.js - GSAP 3.12 + ScrollTrigger + Lenis).
 
   Ce module est l'UNIQUE porte d'entrée des animations : les pages et les composants n'importent jamais GSAP ni
   Lenis directement. API du kit : initMotion, animateHero, animatePage, pageTransition ; en plus, pour un site dont

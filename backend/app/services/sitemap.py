@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape
 
 import psycopg
 
-# (chemin, fréquence de mise à jour indicative, priorité) — pages sans paramètre.
+# (chemin, fréquence de mise à jour indicative, priorité) - pages sans paramètre.
 STATIC_PAGES: tuple[tuple[str, str, str], ...] = (
     ("/", "daily", "1.0"),
     ("/actualites", "daily", "0.8"),

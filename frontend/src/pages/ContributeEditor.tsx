@@ -88,7 +88,7 @@ export function ContributeEditor() {
   const { t } = useI18n();
   const c = t.contribute;
   const { id } = useParams();
-  usePageMeta(`${id ? c.editTitle : c.newTitle} — Le Cercle`, undefined, { noindex: true });
+  usePageMeta(`${id ? c.editTitle : c.newTitle} - Le Cercle`, undefined, { noindex: true });
   const root = useRef<HTMLElement>(null);
   usePageMotion(root);
   return (

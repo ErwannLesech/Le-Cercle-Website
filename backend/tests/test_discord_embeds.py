@@ -50,7 +50,7 @@ def test_compte_non_classe_sans_emblem_ni_jauge() -> None:
     )
     assert card["author"]["name"] == "Non classé" and "icon_url" not in card["author"]
     assert "▰" not in card["description"] and "▱" not in card["description"]
-    assert {f["name"]: f["value"] for f in card["fields"]}["Winrate"] == "—"
+    assert {f["name"]: f["value"] for f in card["fields"]}["Winrate"] == "-"
 
 
 def test_palier_apex_sans_division_ni_jauge() -> None:

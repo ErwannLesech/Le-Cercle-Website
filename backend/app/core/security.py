@@ -8,12 +8,12 @@ l'inscription en attente.
 - État OAuth : cookie éphémère posé au départ vers Discord, relu au retour pour
   s'assurer que la réponse correspond bien à NOTRE demande (protection CSRF).
 - Inscription en attente : décision développeur du 2026-09-27 (à valider avec
-  le client) — connexion et inscription ne sont plus deux chemins choisis par
+  le client) - connexion et inscription ne sont plus deux chemins choisis par
   la personne AVANT de passer par Discord (elle ne sait pas encore si un
   compte existe), mais UNE seule action ; le backend découvre après coup, au
   retour de Discord, s'il faut créer le compte. S'il le faut, le profil Discord
   est mis de côté dans ce jeton (cookie éphémère) le temps que la personne
-  confirme son consentement (RGPD) sur une seconde page — jamais de compte créé
+  confirme son consentement (RGPD) sur une seconde page - jamais de compte créé
   sans ce passage explicite.
 """
 

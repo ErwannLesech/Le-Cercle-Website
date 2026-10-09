@@ -1,28 +1,28 @@
 # Documentation de cadrage
 
-- `DAT_Le_Cercle_v1.3.docx` — Document d'Architecture Technique
+- `DAT_Le_Cercle_v1.3.docx` - Document d'Architecture Technique
   (référence contractuelle du projet)
-- `DAT_Le_Cercle_v1.2.docx` — version précédente, conservée pour
+- `DAT_Le_Cercle_v1.2.docx` - version précédente, conservée pour
   l'historique
 - Roadmap indicative : voir §9 du DAT
-- `equipes.md` — page Équipes : l'anneau des équipes, la fiche d'une équipe
+- `equipes.md` - page Équipes : l'anneau des équipes, la fiche d'une équipe
   (composition, palmarès, chronologie) et l'administration qui la remplit
-- `joueurs-riot.md` — équipes, fiches joueurs et classement SoloQ :
+- `joueurs-riot.md` - équipes, fiches joueurs et classement SoloQ :
   comment la base se remplit depuis l'API Riot, à quel rythme, et comment
   déclencher une synchronisation à la main
-- `notifications-recrutement.md` — créer le bot Discord et configurer
+- `notifications-recrutement.md` - créer le bot Discord et configurer
   l'email qui préviennent l'équipe à chaque candidature
-- `mise-en-production-recrutement.md` — feuille de route pour créer l'adresse
+- `mise-en-production-recrutement.md` - feuille de route pour créer l'adresse
   mail du Cercle, envoyer depuis celle-ci, et checklist avant ouverture au public
-- `roles-administration.md` — rôles (rédacteur, manager, manager d'équipe) et page Permissions
-- `journal-audit.md` — journal des modifications pour la modération (texte avant/après),
+- `roles-administration.md` - rôles (rédacteur, manager, manager d'équipe) et page Permissions
+- `journal-audit.md` - journal des modifications pour la modération (texte avant/après),
   périmètre, RGPD et conservation
-- `deploiement-vps.md` — mise en production sur un VPS : Docker Compose,
+- `deploiement-vps.md` - mise en production sur un VPS : Docker Compose,
   base PostgreSQL managée OVH, reverse proxy Caddy (HTTPS), sauvegardes
-- `legal.md` — pages légales (mentions, CGU, confidentialité, cookies), pied de
+- `legal.md` - pages légales (mentions, CGU, confidentialité, cookies), pied de
   page, données collectées, points à traiter avant la production, et pistes
   tracking / boutique / monétisation
-- `riot-legal-disclaimer.txt` — mention légale obligatoire à afficher
+- `riot-legal-disclaimer.txt` - mention légale obligatoire à afficher
   sur le site tant que l'intégration Riot API est active
 
 Toute décision de développement doit rester cohérente avec le DAT. Les

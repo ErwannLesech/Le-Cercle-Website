@@ -1,5 +1,5 @@
 /*
-  Variables centralisées — DA « Saison 1 : le sceau rouge » (kit d'intégration d'Aton, 2026-10-01).
+  Variables centralisées - DA « Saison 1 : le sceau rouge » (kit d'intégration d'Aton, 2026-10-01).
   Encre noire sur papier blanc, un seul accent de saison : le rouge. Les noms de variables du site
   sont conservés (--color-bg, --color-fg, --color-accent-red…) : le kit redéfinit leurs valeurs et
   en ajoute quelques-unes (--color-bg-2, --color-wash, --color-on-ink, --paper-rgb…). Ne pas coder

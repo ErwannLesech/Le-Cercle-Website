@@ -37,7 +37,7 @@ async def _riot_sync_loop() -> None:
 
     Elle ne fait que DÉPOSER une demande dans la file : les appels à Riot ont
     lieu dans le thread de `riot_queue`, jamais dans la boucle d'événements. Une
-    synchronisation plus longue que l'intervalle ne s'empile pas — la file
+    synchronisation plus longue que l'intervalle ne s'empile pas - la file
     dédoublonne les demandes identiques encore en attente.
     """
     for job in riot_queue.periodic_jobs():

@@ -1,4 +1,4 @@
-# Créateurs — roster et statut « En direct » Twitch
+# Créateurs - roster et statut « En direct » Twitch
 
 La page **Créateurs** est un roster : chaque créateur a une fiche (avatar, pseudo, spécialité,
 jeu, présentation FR/EN, chaîne Twitch, autres réseaux). Quand une chaîne est en live, son

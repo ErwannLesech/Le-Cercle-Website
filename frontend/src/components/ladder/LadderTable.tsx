@@ -18,7 +18,7 @@ import { positionIconUrl } from "@/lib/riotAssets";
 import { cn } from "@/lib/utils";
 
 /*
-  Le tableau du classement : recherche + filtres (rôle, équipe) client-side — une
+  Le tableau du classement : recherche + filtres (rôle, équipe) client-side - une
   quarantaine de comptes au plus, un aller-retour serveur serait inutile. Trois
   en-têtes sont triables (palier, winrate, rôle) ; le rang affiché, lui, reste
   toujours celui du classement complet (pas la position dans le tri courant).
@@ -46,7 +46,7 @@ function RecentGames({ matches }: { matches: Match[] }) {
             key={match.match_id}
             data-win={match.win}
             className="recent-game"
-            title={`${championLabel(match.champion_name)} — ${kda}`}
+            title={`${championLabel(match.champion_name)} - ${kda}`}
           >
             {match.champion_icon_url && (
               <img src={match.champion_icon_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
@@ -349,7 +349,7 @@ export function LadderTable({
                       {player && player.position_icon_url ? (
                         <RoleGlyph url={player.position_icon_url} label={positionLabel(player.position, t.teams.positions)} />
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </td>
                     <td>
@@ -378,7 +378,7 @@ export function LadderTable({
                       {account.wins} / {account.losses}
                     </td>
                     <td className={cn("lt-wr", winRate !== null && winRate >= 55 && "is-high")}>
-                      {winRate !== null ? `${winRate}%` : "—"}
+                      {winRate !== null ? `${winRate}%` : "-"}
                     </td>
                     <td className="champ-col">
                       <RecentGames matches={account.recent_matches} />

@@ -35,7 +35,7 @@ export function NewsDetail() {
   const notFound = error instanceof ApiError && error.status === 404;
   const cover = post?.cover_url ?? post?.video_thumbnail_url ?? null;
   usePageMeta(
-    content ? `${content.title} — Le Cercle` : `${t.nav.news} — Le Cercle`,
+    content ? `${content.title} - Le Cercle` : `${t.nav.news} - Le Cercle`,
     clip(content?.excerpt),
     {
       type: "article",

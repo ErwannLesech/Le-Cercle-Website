@@ -1,4 +1,4 @@
-/** 14.09.2026 — même écriture que les maquettes (points, jour en premier). */
+/** 14.09.2026 - même écriture que les maquettes (points, jour en premier). */
 export function formatDate(iso: string): string {
   const date = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, "0");

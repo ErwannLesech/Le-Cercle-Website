@@ -60,7 +60,7 @@ def _text_body(application: Mapping[str, Any], role: str, received: str) -> str:
         "Motivation :",
         application["motivation"],
         "",
-        f"Reçue le {received} — candidature {str(application['id'])[:8]}",
+        f"Reçue le {received} - candidature {str(application['id'])[:8]}",
     ]
     return "\n".join(lines)
 
@@ -148,7 +148,7 @@ def build_html(application: Mapping[str, Any], role: str, received: str) -> str:
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><title>Nouvelle candidature</title></head>
 <body style="margin:0;padding:0;background:{PAPER};">
-<div style="display:none;max-height:0;overflow:hidden;">{handle} — {escape(role)}</div>
+<div style="display:none;max-height:0;overflow:hidden;">{handle} - {escape(role)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{PAPER};">
 <tr><td align="center" style="padding:32px 12px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0"
@@ -181,7 +181,7 @@ def build_html(application: Mapping[str, Any], role: str, received: str) -> str:
 def build_email(application: Mapping[str, Any]) -> EmailMessage:
     role = ROLE_LABELS_FR[application["role_sought"]]
     message = EmailMessage()
-    message["Subject"] = f"[Le Cercle] Nouvelle candidature — {role} ({application['handle']})"
+    message["Subject"] = f"[Le Cercle] Nouvelle candidature - {role} ({application['handle']})"
     message["From"] = _sender()
     message["To"] = ", ".join(settings.recruitment_email_recipients)
     # Si le candidat a donné son email, « Répondre » lui écrit directement.

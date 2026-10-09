@@ -12,14 +12,14 @@ import { cn } from "@/lib/utils";
 /*
   Onglet « En ce moment » : une tuile par compte en jeu, lue en cache (aucun appel
   Riot déclenché par l'affichage, cf. useLiveGames). Riot ne fournit aucun score en
-  direct par son API publique — la tuile montre qui joue quoi, pas le déroulé de
+  direct par son API publique - la tuile montre qui joue quoi, pas le déroulé de
   la partie (cf. docs/joueurs-riot.md).
 
   Composition en 5 rangées (top/jungle/mid/bot/support) : Riot ne renvoie le poste
   d'AUCUN participant d'une partie en cours (contrairement à l'historique). On
   place avec certitude nos propres comptes, à leur poste habituel (`riot_accounts`
-  en base, jamais un appel Riot) ; les autres participants — dont tous les
-  adversaires — sont ensuite calés sur un poste vacant compatible avec leur
+  en base, jamais un appel Riot) ; les autres participants - dont tous les
+  adversaires - sont ensuite calés sur un poste vacant compatible avec leur
   champion (`championRoles.ts`, seule donnée dont on dispose en partie en cours),
   et seulement à défaut de correspondance dans l'ordre renvoyé par Riot : un
   classement plausible, pas une certitude.

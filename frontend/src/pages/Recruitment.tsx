@@ -49,7 +49,7 @@ const lineLength = (value: string) => Array.from(value.split(/\s+/).filter(Boole
 export function Recruitment() {
   const { t } = useI18n();
   const r = t.recruitment;
-  usePageMeta(`${t.nav.recruitment} — Le Cercle`, r.intro);
+  usePageMeta(`${t.nav.recruitment} - Le Cercle`, r.intro);
   const reduceMotion = useReducedMotion();
   const root = useRef<HTMLElement>(null);
   usePageMotion(root);

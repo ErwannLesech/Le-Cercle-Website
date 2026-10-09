@@ -1,9 +1,9 @@
 """
-Connexion / création de compte avec Discord — un seul geste, quelle que soit
+Connexion / création de compte avec Discord - un seul geste, quelle que soit
 la situation de la personne (décision développeur du 2026-09-27, à valider
 avec le client : avant, « se connecter » et « créer un compte » étaient deux
 chemins choisis AVANT même de passer par Discord, alors que rien ne permet de
-savoir si un compte existe déjà tant que Discord n'a pas répondu — une
+savoir si un compte existe déjà tant que Discord n'a pas répondu - une
 personne sans compte qui cliquait « Se connecter » repartait de zéro après un
 aller-retour Discord complet, juste pour recliquer sur l'autre onglet).
 
@@ -20,7 +20,7 @@ Déroulé :
      consentement RGPD (elle voit déjà son pseudo Discord : l'aller-retour a
      déjà eu lieu, il ne reste que la confirmation).
 3. `GET /api/auth/discord/pending` : ce que la page de confirmation affiche
-   (pseudo, avatar) — jamais le jeton lui-même.
+   (pseudo, avatar) - jamais le jeton lui-même.
 4. `GET /api/auth/discord/complete-signup` : la personne a coché la case et
    cliqué « Créer mon compte » → le compte est créé à partir du profil mis de
    côté, cookie de session posé, redirection vers le site.
@@ -133,7 +133,7 @@ def discord_callback(
         return _session_response(next_path or default_target, str(existing["id"]))
 
     # Aucun compte pour ce Discord : le profil est mis de côté le temps de la
-    # confirmation RGPD (page suivante) — RIEN n'est créé avant ce geste explicite.
+    # confirmation RGPD (page suivante) - RIEN n'est créé avant ce geste explicite.
     pending_token = create_pending_signup_token(
         discord_id=profile.discord_id,
         display_name=profile.display_name,
@@ -158,7 +158,7 @@ def discord_callback(
 @router.get("/discord/pending", response_model=None)
 def discord_pending(request: Request) -> PendingSignupOut | Response:
     """
-    Ce que la page de confirmation affiche (pseudo, avatar) — jamais le jeton
+    Ce que la page de confirmation affiche (pseudo, avatar) - jamais le jeton
     lui-même. 404 si rien n'est en attente ou que ça a expiré (10 min) : la page
     invite alors simplement à recommencer.
     """
@@ -173,7 +173,7 @@ def discord_pending(request: Request) -> PendingSignupOut | Response:
 def complete_signup(request: Request, conn: Conn) -> RedirectResponse:
     """
     Atteindre cette adresse EST le consentement (la page de confirmation ne
-    l'active qu'une fois la case cochée) — même niveau de garantie que l'ancien
+    l'active qu'une fois la case cochée) - même niveau de garantie que l'ancien
     paramètre `terms=1`, simplement demandé une fois le profil déjà connu.
     """
     token = request.cookies.get(PENDING_SIGNUP_COOKIE)

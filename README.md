@@ -1,11 +1,11 @@
-# Le Cercle — Site web officiel
+# Le Cercle - Site web officiel
 
 Site web de la structure esport **Le Cercle** : vitrine, classement SoloQ
 communautaire, actualités, partenaires, créateurs et recrutement.
 
 ## Statut
 
-En développement — Lot 1 (voir `docs/`). Développé sans attendre le
+En développement - Lot 1 (voir `docs/`). Développé sans attendre le
 retour final du client sur les points encore ouverts (voir `CLAUDE.md`).
 
 ## Stack technique
@@ -39,7 +39,7 @@ docker compose exec backend python -m app.db.init_db   # lancement manuel
 
 - Désactivation : `DB_AUTO_INIT=false` dans `.env`.
 - Limite : une colonne déjà créée n'est ni modifiée (type, contrainte, nom)
-  ni supprimée par ce mécanisme — ces changements se font en SQL manuel.
+  ni supprimée par ce mécanisme - ces changements se font en SQL manuel.
 - Nettoyage pour les tests : `backend/app/db/clean_db.py` (code entièrement
   commenté, voir les instructions en tête de fichier).
 
@@ -134,13 +134,13 @@ joueur : poste, avatar, pays, présentation FR/EN, réseaux) et le **classement
 SoloQ** (une ligne par compte Riot : palier, LP, victoires/défaites, série en
 cours, 5 derniers champions, badge « en jeu »). Un joueur est une personne
 (`players`), un compte Riot est un compte de jeu (`riot_accounts`) : un joueur
-peut en avoir plusieurs, et un compte peut n'appartenir à personne — c'est le
+peut en avoir plusieurs, et un compte peut n'appartenir à personne - c'est le
 cas des membres de la communauté présents au seul classement.
 
 Le site ne parle **jamais** à Riot : il lit la base, remplie par le backend
 (DAT §3.3). Une seule fonction de rafraîchissement, une file d'attente qui ne
 traite qu'une demande à la fois, et un limiteur de débit central par lequel
-passe chaque appel — il fait attendre plutôt que refuser, d'où des
+passe chaque appel - il fait attendre plutôt que refuser, d'où des
 synchronisations de plusieurs minutes avec une clé de développement.
 
 ```bash
@@ -169,14 +169,14 @@ Production. Rythme, coût en appels, API et décisions à valider :
 
 Le cadrage fonctionnel et technique complet est dans `docs/` (Document
 d'Architecture Technique). Toute décision de développement doit s'y
-référer — voir aussi `CLAUDE.md` pour le contexte destiné aux sessions
+référer - voir aussi `CLAUDE.md` pour le contexte destiné aux sessions
 Claude Code.
 
 ## Licence
 
-Voir [LICENSE](./LICENSE) — projet propriétaire, tous droits réservés
+Voir [LICENSE](./LICENSE) - projet propriétaire, tous droits réservés
 (à ajuster selon le contrat de prestation, voir note dans le fichier).
 
 ## Auteur
 
-Erwann « R-One » Lesech — développeur indépendant
+Erwann « R-One » Lesech - développeur indépendant

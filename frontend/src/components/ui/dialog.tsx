@@ -37,7 +37,7 @@ const DialogContent = React.forwardRef<
       Centrage par flexbox plutôt que `top-1/2 translate-y-[-50%]` (retour du
       2026-09-23) : ce `transform` permanent sur un élément `position: fixed`
       fait perdre à Chromium le scroll à la molette d'un enfant `overflow-auto`
-      (bug de hit-testing du compositeur) — la fiche joueur ne défilait plus,
+      (bug de hit-testing du compositeur) - la fiche joueur ne défilait plus,
       seule la page derrière bougeait. Le wrapper ci-dessous ne porte aucun
       transform, seul `DialogPrimitive.Content` (positionné en `relative`)
       anime son ouverture/fermeture.

@@ -433,7 +433,7 @@ class MatchOut(BaseModel):
 # `RiotAccountOut.recent_matches` renvoie vers `MatchOut`, défini plus bas dans ce
 # fichier (avant lui, on obtiendrait une partie de son propre historique) : sans
 # `from __future__ import annotations` ici, l'annotation est une chaîne, que
-# pydantic ne peut résoudre qu'une fois MatchOut existant — donc juste après.
+# pydantic ne peut résoudre qu'une fois MatchOut existant - donc juste après.
 RiotAccountOut.model_rebuild()
 
 
@@ -545,7 +545,7 @@ class LiveParticipant(BaseModel):
     Un des 10 participants d'une partie en cours.
 
     RGPD : aucune identité (Riot ID) pour un participant qui n'est pas un de nos
-    comptes — seulement son champion, son équipe et ses sorts (`is_ours` le dit).
+    comptes - seulement son champion, son équipe et ses sorts (`is_ours` le dit).
     Pour un des nôtres, `display_name`/`position` viennent de `riot_accounts` en
     base (jamais de Riot) : cf. `riot_accounts._attach_participant_identities`.
     """
@@ -582,7 +582,7 @@ class LiveGameTile(BaseModel):
     """
     Tuile de l'onglet « En ce moment » : un de nos comptes en jeu, avec l'instantané
     de sa partie. Pas de score en direct (kills, objectifs) : Riot ne l'expose pas
-    publiquement (cf. docs/joueurs-riot.md) — seulement qui joue quoi.
+    publiquement (cf. docs/joueurs-riot.md) - seulement qui joue quoi.
     """
 
     account_id: UUID

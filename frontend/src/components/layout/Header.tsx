@@ -13,7 +13,7 @@ const isActive = (href: string, pathname: string) => pathname === href || pathna
   En-tête fixe de la DA : marque, navigation, FR/EN, thème, compte (le lien Discord est dans le menu du compte et sur l'accueil). Il reste toujours
   visible (décision d'Erwann : il ne se masque plus quand on descend) et, après 60 px de défilement, prend un fond
   légèrement translucide avec un flou. Pas de menu latéral : sous 1060 px la navigation passe sur une seconde ligne
-  qui défile. La classe `solid` est posée directement sur l'élément (kit : headerOnScroll) — un rendu React par pixel
+  qui défile. La classe `solid` est posée directement sur l'élément (kit : headerOnScroll) - un rendu React par pixel
   de scroll serait du gaspillage.
 */
 export function Header() {

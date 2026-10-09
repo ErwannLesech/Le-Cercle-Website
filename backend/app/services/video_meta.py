@@ -1,6 +1,6 @@
 """
 Miniatures des vidéos intégrées (YouTube, Twitch, TikTok), résolues une seule
-fois à l'enregistrement du post — jamais au rendu ni à la lecture publique
+fois à l'enregistrement du post - jamais au rendu ni à la lecture publique
 (même principe que le classement Riot, cf. CLAUDE.md : pas d'appel tiers dans
 le chemin de rendu).
 
@@ -8,7 +8,7 @@ Nécessaire même pour YouTube (dont l'URL de miniature est pourtant
 déterministe, cf. `frontend/src/lib/video.ts`) : les listes d'actualités
 (page d'accueil, page Actualités) n'envoient que le résumé du post, sans
 `video_url`, donc le frontend n'a pas de quoi calculer la vignette lui-même
-à cet endroit — d'où l'écriture de `video_thumbnail_url` ici, pour tous les
+à cet endroit - d'où l'écriture de `video_thumbnail_url` ici, pour tous les
 fournisseurs, une bonne fois à l'enregistrement.
 
 Toute erreur (réseau, contenu introuvable, identifiants Twitch absents) est
