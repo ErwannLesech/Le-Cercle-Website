@@ -15,8 +15,6 @@ import { playerCount } from "@/lib/teamFacts";
 
 /** Nombre de logos de partenaires sur l'accueil ; le reste est sur la page Partenaires. */
 const HOME_PARTNERS = 6;
-/** Places 4 et suivantes montrées en barres, sous les podiums. */
-const BARS = 5;
 /** Largeur d'une bannière + son espacement, pour les flèches de la rangée. */
 const BANNER_STEP = 260;
 
@@ -63,8 +61,8 @@ export function TeamsSection() {
 }
 
 /**
- * Aperçu du classement : équipe n°1, podium des joueurs et barres des places suivantes, lus en base (mêmes données
- * que la page Classement). Rien à montrer (API injoignable, aucun compte) : la section disparaît.
+ * Aperçu du classement : podium des équipes et podium des joueurs côte à côte en petites cartes, lus en base (mêmes
+ * données que la page Classement). Rien à montrer (API injoignable, aucun compte) : la section disparaît.
  */
 export function LadderSection() {
   const { t, locale } = useI18n();
@@ -88,7 +86,7 @@ export function LadderSection() {
         {loading || !accounts ? (
           <div className="skeleton-block" role="status" aria-label={t.loading} />
         ) : (
-          <RankingPodiums accounts={accounts} standings={standings ?? []} bars={BARS} />
+          <RankingPodiums accounts={accounts} standings={standings ?? []} compact />
         )}
       </div>
     </section>

@@ -1045,6 +1045,31 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .rk-block .rk-label::before{content:"";flex:none;width:12px;height:12px;background:var(--accent);transform:rotate(45deg)}
 .rk-block .team-rank-list,.rk-block .bars{margin-top:22px}
 
+/* Accueil : podium des équipes et podium des joueurs côte à côte, en petites cartes (retour du 2026-10-09). */
+.rk-split .rk-block+.rk-block{margin-top:44px;padding-top:0;border-top:0}
+.rk-split.single{max-width:560px;margin-inline:auto}
+@media (min-width:761px){
+  .rk-split .rk-block .rk-label{margin-bottom:10px;font-size:26px}
+  .rk-split .podium{gap:12px;padding-top:20px}
+  .rk-split .pod{gap:4px;padding:30px 8px 14px}
+  .rk-split .pod.p1{min-height:236px;padding-top:36px}
+  .rk-split .pod.p2{min-height:206px}
+  .rk-split .pod.p3{min-height:186px}
+  .rk-split .pod .medal{width:34px;height:34px;font-size:19px}
+  .rk-split .pod .art{width:70px;height:70px;margin-top:6px;border-width:3px;font-size:26px}
+  .rk-split .pod.p1 .art{width:88px;height:88px}
+  .rk-split .pod .art .sym{font-size:32px}
+  .rk-split .pod .name,.rk-split .pod.p1 .name{margin-top:8px;font-size:20px;line-height:1.05}
+  .rk-split .pod .meta{font-size:12px;line-height:1.35}
+  .rk-split .pod .go{display:none}
+}
+@media (min-width:900px){
+  .rk-split:not(.single){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rk-split:not(.single) .rk-block{margin-top:0;padding-inline:40px}
+  .rk-split .rk-block:first-child{padding-left:0}
+  .rk-split .rk-block+.rk-block{padding-right:0;border-left:2px solid var(--ink)}
+}
+
 /* --- Notes (1 à 5 étoiles) et origine des actualités - décision développeur du 2026-10-07 --- */
 .stars{position:relative;display:inline-flex;flex:none;color:var(--light)}
 .stars-row{display:inline-flex}
