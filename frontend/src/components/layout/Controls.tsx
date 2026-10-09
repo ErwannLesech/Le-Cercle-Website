@@ -92,14 +92,16 @@ export function AuthControl() {
         <User className="size-5" aria-hidden="true" />
       </Link>
     );
+  // `modal={false}` : un menu modal verrouille le défilement et décale la page (sur mobile, une large bande blanche
+  // apparaissait à gauche à l'ouverture). Le menu se ferme au tap en dehors, sans rien bloquer.
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button type="button" className="ico" aria-label={t.userMenu}>
           <Avatar user={user} />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="acct-pop">
+      <DropdownMenuContent align="end" sideOffset={8} collisionPadding={12} className="acct-pop">
         <div className="am-head">
           <Avatar user={user} className="sm" />
           <div className="min-w-0">
