@@ -174,6 +174,22 @@ def test_joueur_masque_absent_du_site(admin: TestClient) -> None:
     assert len(admin.get("/api/admin/players").json()) == 1
 
 
+def test_fiches_demandees_par_discord(admin: TestClient) -> None:
+    """Organigramme de l'accueil : seules les fiches visibles des Discord demandés sont servies."""
+    create_player(admin, handle="Aton", discord_id="111111111111111111")
+    create_player(admin, handle="Masque", discord_id="222222222222222222", is_visible=False)
+    create_player(admin, handle="Autre", discord_id="333333333333333333")
+
+    ids = "111111111111111111,222222222222222222,444444444444444444,pas-un-id"
+    found = admin.get("/api/players/by-discord", params={"ids": ids}).json()
+    assert [(entry["discord_id"], entry["player"]["handle"]) for entry in found] == [
+        ("111111111111111111", "Aton")
+    ]
+    # Rien de plus que ce qui est demandé, et aucun identifiant exposé dans la fiche.
+    assert "discord_id" not in found[0]["player"]
+    assert admin.get("/api/players/by-discord", params={"ids": "x,,"}).json() == []
+
+
 def test_joueurs_sans_equipe(admin: TestClient) -> None:
     """
     La section publique « sans équipe » ne montre que le staff global explicitement

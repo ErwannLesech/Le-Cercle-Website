@@ -309,6 +309,10 @@ function englishOrdinal(place: number): string {
 
 // --- Lecture publique ---
 export const listTeams = () => api<Team[]>("/api/teams");
+
+/** Fiches visibles des Discord demandés (organigramme de l'accueil) : seulement celles qui existent. */
+export const listPlayersByDiscord = (discordIds: string[]) =>
+  api<{ discord_id: string; player: Player }[]>(`/api/players/by-discord?ids=${discordIds.join(",")}`);
 export const getTeam = (slug: string) => api<Team>(`/api/teams/${slug}`);
 export const listPlayers = (withoutTeam = false) =>
   api<Player[]>(`/api/players${withoutTeam ? "?without_team=true" : ""}`);
