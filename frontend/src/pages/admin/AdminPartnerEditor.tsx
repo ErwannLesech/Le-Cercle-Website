@@ -291,14 +291,14 @@ export function AdminPartnerEditor() {
               </div>
               {lang === "en" && (
                 <p className="text-xs text-muted-foreground">
-                  Facultatif - affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
+                  Facultatif : sans version anglaise, le texte français est affiché.
                 </p>
               )}
             </div>
             <Field
               id="category"
               label="Secteur"
-              hint="Facultatif - « Périphériques », « Boissons »… s’affiche sous le nom."
+              hint="Facultatif : « Périphériques », « Boissons »… s’affiche sous le nom."
               error={errors.category ?? errors.category_en}
               counter={`${form[categoryKey].length}/${LIMITS.category}`}
               className="mb-6"
@@ -388,7 +388,7 @@ export function AdminPartnerEditor() {
           <ImageField
             id="logo_url"
             label="Logo"
-            hint="Lien vers un logo (fond transparent conseillé), ou importe un fichier. Un SVG s’ajoute par lien"
+            hint="Lien vers un logo (fond transparent conseillé), ou importe un fichier. Un SVG s’ajoute par lien."
             value={form.logo_url}
             onChange={(value) => update("logo_url", value)}
             error={errors.logo_url}

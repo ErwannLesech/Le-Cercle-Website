@@ -9,6 +9,8 @@
   informations n'étant pas dans le DAT, elles sont laissées en marqueurs explicites
   plutôt qu'inventées - à obtenir auprès du client (Aton).
 */
+import { CONTACT_EMAIL } from "../data/socials";
+
 export const TODO = "À COMPLÉTER";
 
 export const LEGAL_ENTITY = {
@@ -29,9 +31,9 @@ export const LEGAL_ENTITY = {
   /** Directeur de la publication (personne physique). */
   publicationDirector: "Antoine (« Aton »), fondateur - nom complet " + TODO,
   /** Adresse de contact publique, affichée dans le pied de page et le formulaire partenaires. */
-  contactEmail: "contact@lecercle.example",
+  contactEmail: CONTACT_EMAIL,
   /** Adresse dédiée aux demandes RGPD ; à défaut, la même que le contact. */
-  privacyEmail: "contact@lecercle.example",
+  privacyEmail: CONTACT_EMAIL,
   /** Réalisation du site. */
   developer: "Erwann Lesech (« R-One »)",
   /** Hébergeur : obligatoire (LCEN). VPS OVH (décision du 2026-09-28, cf. docs/deploiement-vps.md). */

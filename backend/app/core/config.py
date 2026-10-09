@@ -167,6 +167,9 @@ class Settings(BaseSettings):
         # "../.env" retrouve le .env racine ; un backend/.env local reste
         # possible pour surcharger ponctuellement une valeur.
         env_file = ("../.env", ".env")
+        # Le .env racine sert aussi au frontend (VITE_*) : ces variables ne concernent pas le backend
+        # et ne doivent pas l'empêcher de démarrer quand il est lancé hors Docker.
+        extra = "ignore"
 
     @property
     def admin_discord_id_set(self) -> frozenset[str]:

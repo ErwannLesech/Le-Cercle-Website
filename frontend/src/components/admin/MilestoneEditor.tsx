@@ -188,7 +188,12 @@ function MilestoneCard({
               className={cn(inputClass, "h-10")}
             />
           </Field>
-          <Field id={key("place")} label="Place" hint="1, 2, 3…">
+          <Field
+            id={key("place")}
+            label="Place"
+            hint="1, 2, 3…"
+            tip="Une place renseignée ajoute aussi ce résultat au palmarès de l’équipe, en plus de la chronologie. Pas besoin de le saisir deux fois."
+          >
             <input
               id={key("place")}
               inputMode="numeric"

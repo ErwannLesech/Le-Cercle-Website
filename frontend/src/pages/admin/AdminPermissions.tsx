@@ -4,6 +4,7 @@ import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { inputClass } from "@/components/admin/Field";
 import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/info-tip";
 import {
   adminListRoles,
   adminSearchPeople,
@@ -115,12 +116,10 @@ export function AdminPermissions() {
       </header>
 
       <p className="mt-6 max-w-2xl text-sm text-muted-foreground">
-        Chaque rôle ouvre certaines rubriques de l’administration. Les administrateurs ont tout.
-        {canManageAdmins
-          ? " Tu peux aussi nommer des administrateurs, une fois qu’ils se sont connectés au site."
-          : " Seuls les administrateurs principaux peuvent en nommer d’autres."}{" "}
-        Pour nommer quelqu’un, recherche son pseudo puis ajoute-le : les droits s’appliquent aussitôt, sans que la
-        personne ait à se reconnecter.
+        Chaque rôle ouvre certaines rubriques de l’administration ; les administrateurs ont accès à tout. Pour donner
+        des droits à quelqu’un, cherche son pseudo, ajoute-le, puis coche ses rôles : ils s’appliquent aussitôt, sans
+        reconnexion.
+        {!canManageAdmins && " Seuls les administrateurs principaux peuvent nommer d’autres administrateurs."}
       </p>
 
       {roles.length > 0 && (
@@ -152,7 +151,7 @@ export function AdminPermissions() {
             {searching && <li className="px-3 py-2 text-sm text-muted-foreground">Recherche…</li>}
             {!searching && results.length === 0 && (
               <li className="px-3 py-2 text-sm text-muted-foreground">
-                Personne trouvée. Un membre doit avoir lié un compte Riot (Discord) ou s’être connecté au site.
+                Personne ne correspond. La personne doit avoir lié un compte Riot ou s’être connectée au site.
               </li>
             )}
             {results.map((person) => (
@@ -251,18 +250,21 @@ export function AdminPermissions() {
                 </span>
               ) : (
                 canManageAdmins && (
-                  <label
-                    className="inline-flex items-center gap-2 text-sm font-medium"
-                    title={!person.has_account ? "Pas encore connectée : elle sera administratrice dès sa première connexion." : undefined}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={person.is_admin}
-                      disabled={saving === person.discord_id}
-                      onChange={(event) => void toggleAdmin(person, event.target.checked)}
-                    />
-                    Administrateur
-                  </label>
+                  <span className="inline-flex items-center gap-1.5">
+                    <label className="inline-flex items-center gap-2 text-sm font-medium">
+                      <input
+                        type="checkbox"
+                        checked={person.is_admin}
+                        disabled={saving === person.discord_id}
+                        onChange={(event) => void toggleAdmin(person, event.target.checked)}
+                      />
+                      Administrateur
+                    </label>
+                    <InfoTip align="end" label={`Aide : administrateur (${person.name})`}>
+                      Accès à toutes les rubriques, sans passer par les rôles.
+                      {!person.has_account && " Cette personne ne s’est pas encore connectée : le statut s’appliquera à sa première connexion."}
+                    </InfoTip>
+                  </span>
                 )
               )}
             </div>

@@ -577,6 +577,10 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .f-name img{width:58px;height:auto}
 .f-brand p{max-width:380px;color:#a9a9a9}
 .f-values{color:#7d7d7d;letter-spacing:.24em;font-size:12px;text-transform:uppercase;font-weight:700}
+.f-socials{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:4px 0 0;padding:0}
+.f-socials a{display:grid;place-items:center;width:40px;height:40px;border:1px solid #3a3a3a;color:#cfcfcf;transition:color .2s,border-color .2s,background .2s}
+.f-socials a:hover,.f-socials a:focus-visible{color:#fff;border-color:#fff}
+.f-socials svg{width:18px;height:18px}
 .f-side{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
 .f-label{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#7d7d7d}
 .f-contact{display:flex;flex-direction:column;gap:14px;list-style:none;margin:0;padding:0}

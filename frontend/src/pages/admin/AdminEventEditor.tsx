@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Plus, Trash2, Wand2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
-import { Field, inputClass } from "@/components/admin/Field";
+import { Field, SLUG_TIP, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
 import { IMAGE_SPECS } from "@/lib/imageSpecs";
 import { StageEditor, type StageForm } from "@/components/admin/StageEditor";
@@ -441,7 +441,7 @@ export function AdminEventEditor() {
               </div>
               {lang === "en" && (
                 <p className="text-xs text-muted-foreground">
-                  Facultatif - affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
+                  Facultatif : sans version anglaise, le texte français est affiché.
                 </p>
               )}
             </div>
@@ -487,7 +487,8 @@ export function AdminEventEditor() {
               <Field
                 id="ends_at"
                 label="Fin"
-                hint="Facultatif. Sans fin, l’événement est « en cours » pendant 3 h après son début : indique une fin pour un tournoi sur plusieurs jours."
+                hint="Facultatif."
+                tip="Sans date de fin, l’événement est « en cours » pendant 3 h après son début. Indique une fin pour un tournoi sur plusieurs jours."
                 error={errors.ends_at}
               >
                 <input
@@ -512,7 +513,7 @@ export function AdminEventEditor() {
                   className={cn(inputClass, "h-10")}
                 />
               </Field>
-              <Field id="location" label="Lieu" hint="Facultatif - « En ligne », une ville…" counter={`${form.location.length}/${LIMITS.location}`}>
+              <Field id="location" label="Lieu" hint="Facultatif : « En ligne », une ville…" counter={`${form.location.length}/${LIMITS.location}`}>
                 <input
                   id="location"
                   value={form.location}
@@ -523,7 +524,7 @@ export function AdminEventEditor() {
               </Field>
             </div>
 
-            <Field id="prize" label="Dotation" hint="Facultatif - cashprize, lots…" counter={`${form[localized("prize")].length}/${LIMITS.prize}`}>
+            <Field id="prize" label="Dotation" hint="Facultatif : cashprize, lots…" counter={`${form[localized("prize")].length}/${LIMITS.prize}`}>
               <input
                 id="prize"
                 value={form[localized("prize")]}
@@ -536,7 +537,8 @@ export function AdminEventEditor() {
             <Field
               id="body"
               label="Présentation"
-              hint="Règlement, format, déroulé… Markdown léger : ## titre, **gras**, *italique*, - liste, [lien](https://…)."
+              hint="Règlement, format, déroulé…"
+              tip="Raccourcis : ## titre, **gras**, *italique*, - liste, [lien](https://…). Une ligne vide sépare deux paragraphes."
               counter={`${form[localized("body")].length}/${LIMITS.body}`}
             >
               <textarea
@@ -684,7 +686,7 @@ export function AdminEventEditor() {
             <ImageField
               id="cover_url"
               label="Image de couverture"
-              hint="Lien vers une image, ou importe un fichier. À défaut, un fond aux couleurs du Cercle s’affiche"
+              hint="Lien vers une image, ou importe un fichier. À défaut, un fond aux couleurs du Cercle s’affiche."
               value={form.cover_url}
               onChange={(value) => update("cover_url", value)}
               error={errors.cover_url}
@@ -695,7 +697,8 @@ export function AdminEventEditor() {
             <Field
               id="slug"
               label="Adresse"
-              hint={isNew ? "Facultatif - générée depuis le titre. Ne change plus ensuite." : "Fixée à la création : /events/" + form.slug}
+              hint={isNew ? "Facultatif : générée depuis le titre. Ne change plus ensuite." : "Fixée à la création : /events/" + form.slug}
+              tip={SLUG_TIP}
               error={errors.slug}
             >
               <input
@@ -893,7 +896,7 @@ export function AdminEventEditor() {
                 <ImageField
                   id={`image-${index}`}
                   label={`Visuel ${index + 1}`}
-                  hint="Lien vers une image, ou importe un fichier"
+                  hint="Lien vers une image, ou importe un fichier."
                   value={image.url}
                   onChange={(value) => {
                     setForm((c) => ({ ...c, images: c.images.map((im, i) => (i === index ? { ...im, url: value } : im)) }));
@@ -903,7 +906,7 @@ export function AdminEventEditor() {
                   spec={IMAGE_SPECS.eventImage}
                   previewClassName="max-h-56 w-auto max-w-full object-contain"
                 />
-                <Field id={`caption-${index}`} label="Légende" hint="Facultatif - lue aussi par les lecteurs d’écran.">
+                <Field id={`caption-${index}`} label="Légende" hint="Facultatif : lue aussi par les lecteurs d’écran.">
                   <input
                     id={`caption-${index}`}
                     maxLength={200}

@@ -180,7 +180,7 @@ Publique - aucun compte requis :
 | `GET /api/teams/{slug}` | une équipe |
 | `GET /api/players` | tous les joueurs visibles (`?without_team=true` : le staff) |
 | `GET /api/ladder` | le classement, trié palier → division → LP, 5 dernières games SoloQ comprises |
-| `GET /api/ladder/teams` | podium d'équipes : LP SoloQ cumulés des comptes principaux classés |
+| `GET /api/ladder/teams` | podium d'équipes : points cumulés des comptes principaux classés (Master 0 LP = 0, négatif en dessous : Diamant I 10 LP = -90, cf. `team_points`) |
 | `GET /api/ladder/live` | onglet « En ce moment » : comptes en partie et instantané de leur game |
 | `GET /api/ladder/{compte}` | fiche d'un compte : rangs (SoloQ, Flex) et dernières parties |
 | `POST /api/ladder/{compte}/refresh` | bouton « Actualiser » (un compte) : `202` + état de la file |

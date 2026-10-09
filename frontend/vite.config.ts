@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LEGAL_ENTITY } from "./src/legal/entity";
+import { SAME_AS_URLS } from "./src/data/socials";
 
 const srcDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "./src");
 
@@ -18,7 +19,8 @@ export default defineConfig({
     tailwindcss(),
     {
       name: "site-url-in-html",
-      transformIndexHtml: (html) => html.replace(/__SITE_URL__/g, siteUrl),
+      transformIndexHtml: (html) =>
+        html.replace(/__SITE_URL__/g, siteUrl).replace(/"__SAME_AS__"/g, JSON.stringify(SAME_AS_URLS)),
     },
   ],
   resolve: {

@@ -37,8 +37,8 @@ les changements de DNS (étape 5) peuvent mettre du temps à se propager.
 
 ### Étape 1. Confirmer le nom de domaine
 
-Le site affiche pour l'instant `contact@lecercle.example` (adresse fictive) : le
-**nom de domaine réel n'est pas encore confirmé** (point ouvert du DAT §3.5, à
+Le site affiche pour l'instant `contact.lecercle1@gmail.com` (boîte Gmail, cf.
+`frontend/src/data/socials.ts`) : le **nom de domaine réel n'est pas encore confirmé** (point ouvert du DAT §3.5, à
 trancher avec le client).
 
 À établir avant toute chose :

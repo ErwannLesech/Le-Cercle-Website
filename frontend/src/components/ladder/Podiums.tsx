@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
+import { InfoTip } from "@/components/ui/info-tip";
 import { accountName, useAccountTrigger } from "@/components/ladder/useAccountTrigger";
 import { TeamStandings } from "@/components/ladder/TeamStandings";
 import { TeamSymbol } from "@/components/ladder/TeamSymbol";
@@ -165,7 +166,10 @@ export function RankingPodiums({
     <>
       {(detailed || hasTeams) && (
         <section className="rk-block" aria-label={pick(copy.teamPodium, locale)}>
-          <p className="rk-label">{pick(copy.teamPodium, locale)}</p>
+          <p className="rk-label">
+            {pick(copy.teamPodium, locale)}
+            <InfoTip>{pick(copy.teamPodiumHelp, locale)}</InfoTip>
+          </p>
           <TeamPodium standings={standings} />
           {detailed && <TeamStandings standings={standings} skip={3} />}
         </section>

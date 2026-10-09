@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
-import { DISCORD_URL } from "@/components/layout/Controls";
+import { DISCORD_URL } from "@/data/socials";
 import { useI18n } from "@/contexts/AppProviders";
 import { HOME_COPY, VALUES, pick } from "@/data/about";
 import { logoPainter, type LogoLines } from "@/lib/logoPainter";

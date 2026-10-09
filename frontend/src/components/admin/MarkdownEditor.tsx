@@ -3,6 +3,7 @@ import { Bold, Heading2, Italic, Link2, List, Quote } from "lucide-react";
 import { inputClass } from "@/components/admin/Field";
 import { RichText } from "@/components/news/RichText";
 import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/info-tip";
 import { cn } from "@/lib/utils";
 
 // --- Barre de mise en forme du texte (Markdown léger) -----------------------
@@ -25,6 +26,9 @@ export type MarkdownText = {
   mode: string;
   toolbar: string;
   hint: string;
+  /** Raccourcis Markdown, dans la pastille d'aide à côté du libellé. */
+  syntax: string;
+  syntaxLabel: string;
   actions: Record<Format, string>;
   boldPlaceholder: string;
   italicPlaceholder: string;
@@ -37,7 +41,9 @@ const FR_TEXT: MarkdownText = {
   empty: "Rien à afficher pour l’instant.",
   mode: "Mode d’édition",
   toolbar: "Mise en forme",
-  hint: "Sépare les paragraphes par une ligne vide. Mise en forme : **gras**, *italique*, [lien](https://…), ## Titre, - liste, > citation, ![description](https://image).",
+  hint: "Sépare les paragraphes par une ligne vide.",
+  syntax: "Raccourcis : **gras**, *italique*, [lien](https://…), ## Titre, - liste, > citation, ![description](https://image).",
+  syntaxLabel: "Aide : mise en forme",
   actions: {
     heading: "Titre de section",
     bold: "Gras",
@@ -115,9 +121,12 @@ export function MarkdownEditor({
   return (
     <div>
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-semibold uppercase tracking-[.1em]">
-          {label}
-        </label>
+        <span className="inline-flex items-center gap-1.5">
+          <label htmlFor={id} className="text-xs font-semibold uppercase tracking-[.1em]">
+            {label}
+          </label>
+          <InfoTip label={text.syntaxLabel}>{text.syntax}</InfoTip>
+        </span>
         <div className="flex h-8 rounded-md border border-border p-0.5" role="group" aria-label={text.mode}>
           {(["edit", "preview"] as const).map((key) => (
             <button

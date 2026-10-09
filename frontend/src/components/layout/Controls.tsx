@@ -10,9 +10,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { THEME_PREFERENCES, useAuth, useI18n, useTheme, type ThemePreference } from "@/contexts/AppProviders";
+import { DISCORD_URL } from "@/data/socials";
 import { cn } from "@/lib/utils";
-
-export const DISCORD_URL = "https://discord.gg/u45cfYAa4v";
 
 /** FR / EN : un petit sélecteur segmenté (classe `.seg` de la DA). */
 export function LanguageToggle({ className }: { className?: string }) {

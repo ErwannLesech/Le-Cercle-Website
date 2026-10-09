@@ -18,10 +18,12 @@
 - `journal-audit.md` - journal des modifications pour la modération (texte avant/après),
   périmètre, RGPD et conservation
 - `deploiement-vps.md` - mise en production sur un VPS : Docker Compose,
-  base PostgreSQL managée OVH, reverse proxy Caddy (HTTPS), sauvegardes
+  PostgreSQL en conteneur, reverse proxy Caddy (HTTPS), sauvegardes
 - `legal.md` - pages légales (mentions, CGU, confidentialité, cookies), pied de
   page, données collectées, points à traiter avant la production, et pistes
   tracking / boutique / monétisation
+- `a-faire.md` - ce qui reste à compléter avant l'ouverture au public (placeholders,
+  comptes à créer, points à valider avec le client)
 - `riot-legal-disclaimer.txt` - mention légale obligatoire à afficher
   sur le site tant que l'intégration Riot API est active
 
