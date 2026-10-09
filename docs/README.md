@@ -22,6 +22,8 @@
 - `legal.md` - pages légales (mentions, CGU, confidentialité, cookies), pied de
   page, données collectées, points à traiter avant la production, et pistes
   tracking / boutique / monétisation
+- `organigramme.md` - organigramme en cercle de l'accueil : pôles, liaison aux fiches joueur,
+  page d'administration
 - `a-faire.md` - ce qui reste à compléter avant l'ouverture au public (placeholders,
   comptes à créer, points à valider avec le client)
 - `riot-legal-disclaimer.txt` - mention légale obligatoire à afficher

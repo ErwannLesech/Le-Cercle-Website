@@ -232,6 +232,23 @@ def list_players(
     ).fetchall()
 
 
+def list_players_by_discord(
+    conn: psycopg.Connection, discord_ids: list[str]
+) -> list[dict[str, Any]]:
+    """
+    Fiches VISIBLES reliées à ces Discord (organigramme de l'accueil), une par Discord : la
+    plus ancienne fait foi, comme pour `get_player_by_discord`.
+    """
+    rows = conn.execute(
+        f"{SELECT_PLAYER} WHERE p.is_visible AND p.discord_id = ANY(%s) ORDER BY p.created_at, p.id",
+        (discord_ids,),
+    ).fetchall()
+    first: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        first.setdefault(row["discord_id"], row)
+    return list(first.values())
+
+
 def get_player(conn: psycopg.Connection, player_id: UUID) -> dict[str, Any] | None:
     return conn.execute(f"{SELECT_PLAYER} WHERE p.id = %s", (player_id,)).fetchone()
 

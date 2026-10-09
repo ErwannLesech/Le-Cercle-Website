@@ -7,11 +7,13 @@ avec son rang : la page de présentation des équipes n'a qu'un appel à faire, 
 ces données viennent de la base, jamais de Riot (cf. app/api/riot.py).
 """
 
+import re
 from typing import Any
 from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
+from pydantic import BaseModel
 
 from app.api.deps import (
     Conn,
@@ -389,6 +391,38 @@ def list_players(conn: Conn, without_team: bool = False) -> list[PlayerOut]:
     return _players_out(
         conn, teams.list_players(conn, without_team=without_team, global_staff_only=without_team)
     )
+
+
+class OrgPlayerOut(BaseModel):
+    """Fiche joueur reliée à un Discord de l'organigramme (le Discord est celui demandé)."""
+
+    discord_id: str
+    player: PlayerOut
+
+
+MAX_ORG_IDS = 20
+# Un identifiant Discord (chiffres) ; la colonne est libre, donc on tolère aussi un pseudo saisi à la main.
+DISCORD_ID = re.compile(r"[\w.\-]{1,20}")
+
+
+@public_router.get("/players/by-discord")
+def list_players_by_discord(
+    conn: Conn, ids: str = Query(max_length=MAX_ORG_IDS * 21)
+) -> list[OrgPlayerOut]:
+    """
+    Fiches visibles des Discord demandés (identifiants séparés par des virgules), pour
+    l'organigramme de l'accueil : photo et fiche s'y affichent quand la personne en a une.
+    Seuls les identifiants demandés sont renvoyés, jamais une liste de comptes.
+    """
+    wanted = [i for i in dict.fromkeys(ids.split(",")) if DISCORD_ID.fullmatch(i)]
+    if not wanted:
+        return []
+    rows = teams.list_players_by_discord(conn, wanted[:MAX_ORG_IDS])
+    players = _players_out(conn, rows)
+    return [
+        OrgPlayerOut(discord_id=row["discord_id"], player=player)
+        for row, player in zip(rows, players, strict=True)
+    ]
 
 
 # --- Équipes (administration) -----------------------------------------------
