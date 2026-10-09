@@ -41,7 +41,9 @@ def test_titre_obligatoire() -> None:
 
 def test_dates_avec_fuseau_et_fin_apres_debut() -> None:
     with pytest.raises(ValidationError, match="fuseau"):
-        event(starts_at=datetime.fromisoformat("2026-10-03T19:00:00"))  # sans fuseau, volontairement
+        event(
+            starts_at=datetime.fromisoformat("2026-10-03T19:00:00")
+        )  # sans fuseau, volontairement
     with pytest.raises(ValidationError, match="fin"):
         event(ends_at=START - timedelta(hours=1))
     assert event(ends_at=START + timedelta(days=2)).ends_at is not None
