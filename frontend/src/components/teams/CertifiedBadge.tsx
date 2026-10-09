@@ -2,10 +2,11 @@ import { useI18n } from "@/contexts/AppProviders";
 import { cn } from "@/lib/utils";
 
 /**
- * Coche « certifié par Le Cercle » (`players.is_approved`, cochée en administration) :
- * un sceau d'encre, cercle rouge et trait de pinceau, dans l'esprit des coches de réseaux
- * sociaux mais à la DA du site. L'infobulle est en CSS (`.certified-badge`) pour apparaître
- * aussi au focus clavier, et le libellé reste lu par les lecteurs d'écran.
+ * Sceau « certifié par Le Cercle » (`players.is_approved`, cochée en administration) :
+ * le logo du Cercle (le « C » en serpent, teinté à l'encre du thème par un masque CSS) avec un
+ * trait de pinceau rouge dans son ouverture, comme une coche de réseau social mais à la DA du
+ * site. L'infobulle est en CSS (`.certified-badge`) pour apparaître aussi au focus clavier, et le
+ * libellé reste lu par les lecteurs d'écran.
  */
 export function CertifiedBadge({ className }: { className?: string }) {
   const { t } = useI18n();
@@ -19,9 +20,9 @@ export function CertifiedBadge({ className }: { className?: string }) {
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
+      <i className="certified-badge-logo" aria-hidden="true" />
       <svg viewBox="0 0 20 20" aria-hidden="true">
-        <circle cx="10" cy="10" r="9" />
-        <path d="M5.6 10.4c1.3 1 2.2 2 3 3.2 1.6-3.2 3.6-5.4 6.1-7.1" />
+        <path d="M3.5 10.8c1.9 1.4 3.2 2.9 4.4 4.7 2.3-4.6 5.2-7.8 8.8-10.2" />
       </svg>
     </span>
   );

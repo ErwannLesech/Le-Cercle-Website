@@ -122,6 +122,12 @@ export type Player = {
   accounts: RiotAccount[];
 };
 
+/** La fiche vue par son propriétaire (page Compte) : l'état de verrouillage n'est jamais public. */
+export type MyPlayer = Player & {
+  /** Verrouillée par la modération : tout est en lecture seule (décision du 2026-10-09). */
+  is_locked: boolean;
+};
+
 export type PlayerAdmin = Player & {
   /** Photo saisie à la main ; `avatar_url` est la photo effective (repli sur l'avatar Discord). */
   custom_avatar_url: string | null;
@@ -135,6 +141,11 @@ export type PlayerAdmin = Player & {
    * cf. CLAUDE.md) reste à false : géré ici, jamais public tant que non coché.
    */
   is_global_staff: boolean;
+  /**
+   * Fiche verrouillée par la modération (abus) : à l'enregistrement, le serveur efface le récit,
+   * y écrit « Le Cercle modération », retire la certification et met la personne en lecture seule.
+   */
+  is_locked: boolean;
   created_at: string;
 };
 
@@ -302,7 +313,7 @@ export const getTeam = (slug: string) => api<Team>(`/api/teams/${slug}`);
 export const listPlayers = (withoutTeam = false) =>
   api<Player[]>(`/api/players${withoutTeam ? "?without_team=true" : ""}`);
 /** La fiche du compte connecté (retrouvée par son Discord), pour l'onglet Compte. */
-export const fetchMyPlayer = () => api<Player | null>("/api/players/me");
+export const fetchMyPlayer = () => api<MyPlayer | null>("/api/players/me");
 
 /**
  * Lier / délier un compte Riot depuis la page Compte - ce que fait `/lier` et
@@ -310,22 +321,22 @@ export const fetchMyPlayer = () => api<Player | null>("/api/players/me");
  * conservant la fiche joueur à jour en retour.
  */
 export const linkMyAccount = (riotId: string) =>
-  api<Player>("/api/players/me/riot-accounts", { method: "POST", json: { riot_id: riotId } });
+  api<MyPlayer>("/api/players/me/riot-accounts", { method: "POST", json: { riot_id: riotId } });
 /** Ce qu'un joueur modifie lui-même : le panneau « Récit » de l'administration. */
 export type PlayerStoryInput = Pick<
   PlayerInput,
-  "quote" | "quote_en" | "signature_champions" | "highlight" | "highlight_en" | "arrival" | "arrival_en" | "socials"
+  "description" | "description_en" | "quote" | "quote_en" | "signature_champions" | "highlight" | "highlight_en" | "arrival" | "arrival_en" | "socials"
 >;
 export const updateMyStory = (input: PlayerStoryInput) =>
-  api<Player>("/api/players/me/story", { method: "PUT", json: input });
+  api<MyPlayer>("/api/players/me/story", { method: "PUT", json: input });
 /** Pseudo, pays et date d'arrivée : ce que le joueur règle lui-même depuis sa page Compte. */
 export type PlayerProfileInput = { handle: string; country: string | null; joined_on: string | null };
 export const updateMyProfile = (input: PlayerProfileInput) =>
-  api<Player>("/api/players/me/profile", { method: "PUT", json: input });
+  api<MyPlayer>("/api/players/me/profile", { method: "PUT", json: input });
 /** Rôles de jeu qu'un joueur peut se donner lui-même (le staff reste posé par l'administration). */
 export const SELF_POSITIONS = ["top", "jungle", "mid", "adc", "support", "fill"] as const;
 export const updateMyPosition = (position: (typeof SELF_POSITIONS)[number]) =>
-  api<Player>("/api/players/me/position", { method: "PUT", json: { position } });
+  api<MyPlayer>("/api/players/me/position", { method: "PUT", json: { position } });
 export const unlinkMyAccount = (accountId: string) =>
   api<void>(`/api/players/me/riot-accounts/${accountId}`, { method: "DELETE" });
 

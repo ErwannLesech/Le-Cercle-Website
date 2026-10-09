@@ -357,6 +357,25 @@ avec le client puisque ça s'écarte du DAT signé.
    (4) L'icône d'invocateur et le niveau de chaque compte Riot s'affichent sur la
    page Compte et la fiche joueur (déjà récupérés par la synchronisation Riot).
 
+   Décision développeur du 2026-10-09, à valider avec le client : au classement, tout compte
+   rattaché à un joueur ouvre sa fiche, y compris un joueur de la communauté sans équipe (la règle
+   « jamais de fiche pour la communauté » est levée ; seul un compte sans joueur reste sans fiche).
+   L'annuaire des fiches (`playerDirectory.ts`) lit tous les joueurs visibles (`/api/players`) ; la
+   page publique Équipes, elle, ne montre toujours que les équipes et le staff global coché.
+
+   Décision développeur du 2026-10-09, à valider avec le client : coche « Verrouiller la fiche
+   (modération) » sur chaque fiche joueur de l'administration (`players.is_locked`, ajout au DAT,
+   permission `players` complète seulement, pas le manager d'équipe). À la pose du verrou, le
+   serveur efface la présentation (bio) et le récit, écrit « Le Cercle modération » en phrase signature (`LOCK_QUOTE`,
+   `teams.apply_lock`) et retire la certification ; la personne passe en lecture seule (page
+   Compte, `/lier` et `/delier`, plus d'actualité : `can_contribute` faux). L'état n'est exposé
+   qu'au propriétaire (`MyPlayerOut`, `GET /api/players/me`), jamais sur les routes publiques ;
+   journalisé dans l'audit (`is_locked`, avant/après du récit). Lever le verrou ne restaure ni le récit
+   ni la certification. Même jour : la présentation (`description` / `description_en`) rejoint
+   `PlayerStoryIn`, donc le joueur écrit sa propre bio depuis `/compte` ; et l'éditeur de fiche
+   de l'administration passe en cinq onglets (Profil, Histoire, Réseaux, Riot Games, Réglages) au lieu de
+   trois, pour alléger le premier et le récit.
+
    Décision développeur du 2026-09-23, à valider avec le client : sans logo,
    une équipe est représentée par la lettre grecque de son nom (`greekLetterOf`,
    `frontend/src/lib/teamStyle.ts`) sur sa couleur ; sans bandeau, l'en-tête de

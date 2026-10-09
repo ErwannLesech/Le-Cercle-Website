@@ -25,6 +25,7 @@ import {
   type PlayerSocialNetwork,
   type Position,
 } from "@/data/teams";
+import { useAuth } from "@/contexts/AppProviders";
 import { useAsync } from "@/hooks/useAsync";
 import { isHttpUrl, isImageUrl } from "@/lib/validation";
 import { cn } from "@/lib/utils";
@@ -53,17 +54,19 @@ const MAX_SIGNATURE_CHAMPIONS = 3;
 const MAX_RIOT_ACCOUNTS = 3;
 
 /** Panneaux de saisie, dans l'ordre des onglets. */
-const PANELS = ["general", "story", "riot"] as const;
+const PANELS = ["general", "story", "socials", "riot", "admin"] as const;
 type Panel = (typeof PANELS)[number];
 
 const PANEL_LABEL: Record<Panel, string> = {
-  general: "Général",
-  story: "Récit",
+  general: "Profil",
+  story: "Histoire",
+  socials: "Réseaux",
   riot: "Riot Games",
+  admin: "Réglages",
 };
 
 /** Où corriger une erreur : sert à ouvrir le bon panneau après un envoi refusé. */
-const PANEL_OF_ERROR: Record<string, Panel> = { handle: "general", socials: "story" };
+const PANEL_OF_ERROR: Record<string, Panel> = { handle: "general", socials: "socials" };
 
 type Form = {
   handle: string;
@@ -93,6 +96,7 @@ type Form = {
   is_visible: boolean;
   is_global_staff: boolean;
   is_approved: boolean;
+  is_locked: boolean;
 };
 
 const LIMITS = { handle: 60, description: 500, quote: 200, story: 300, champion: 24 };
@@ -136,6 +140,7 @@ const blank = (): Form => ({
   is_visible: true,
   is_global_staff: false,
   is_approved: false,
+  is_locked: false,
 });
 
 const fromPlayer = (player: PlayerAdmin): Form => ({
@@ -163,6 +168,7 @@ const fromPlayer = (player: PlayerAdmin): Form => ({
   is_visible: player.is_visible,
   is_global_staff: player.is_global_staff,
   is_approved: player.is_approved,
+  is_locked: player.is_locked,
 });
 
 /** Réseaux renseignés seulement (les champs vides sont ignorés). */
@@ -195,6 +201,7 @@ function toInput(form: Form): PlayerInput {
     is_visible: form.is_visible,
     is_global_staff: form.is_global_staff,
     is_approved: form.is_approved,
+    is_locked: form.is_locked,
   };
 }
 
@@ -252,6 +259,10 @@ export function AdminPlayerEditor() {
   const isNew = id === undefined;
   const navigate = useNavigate();
   const { notify } = useToast();
+  const { user } = useAuth();
+  // Le verrouillage de modération est réservé à la permission « joueurs » complète : un manager
+  // d'équipe n'a pas la main dessus (le serveur l'ignore de toute façon).
+  const canLock = Boolean(user?.permissions.includes("players"));
   const loaded = useAsync(() => (id ? adminGetPlayer(id) : Promise.resolve(null)), [id]);
   const teams = useAsync(adminListTeams, []);
 
@@ -409,6 +420,7 @@ export function AdminPlayerEditor() {
           <div className="flex items-center gap-3">
             <h1 className="font-display text-4xl">{isNew ? "Nouveau joueur" : "Modifier le joueur"}</h1>
             {!isNew && !form.is_visible && <span className="status-chip">Masqué</span>}
+            {!isNew && saved?.is_locked && <span className="status-chip">Verrouillée</span>}
           </div>
           <BrushUnderline className="mt-1 h-2 w-24 text-primary" />
         </div>
@@ -438,7 +450,8 @@ export function AdminPlayerEditor() {
         qui est rempli.
       </p>
 
-      {/* Trois panneaux : qui est la personne, ce qu'on raconte d'elle, ses comptes de jeu.
+      {/* Cinq panneaux : qui est la personne (profil), ce qu'on raconte d'elle (histoire), ses réseaux, ses
+          comptes de jeu, puis les réglages réservés à l'administration (visibilité, certification, modération).
           Tout reste dans le même formulaire : un seul bouton « Enregistrer ». */}
       <div className="mt-6 flex flex-wrap gap-1 border-b border-border" role="group" aria-label="Sections de la fiche">
         {PANELS.map((key) => (
@@ -460,7 +473,7 @@ export function AdminPlayerEditor() {
       <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
           {/* Le choix de la langue ne concerne que les panneaux qui portent du texte. */}
-          {panel !== "riot" && (
+          {(panel === "general" || panel === "story") && (
             <div className="flex gap-1 border-b border-border" role="group" aria-label="Langue du contenu">
               {(["fr", "en"] as const).map((key) => (
                 <button
@@ -547,6 +560,21 @@ export function AdminPlayerEditor() {
               />
             </Field>
 
+            <Field
+              id={quoteKey}
+              label={`Phrase signature${suffix}`}
+              hint="Ce qui le représente, en une phrase."
+              counter={`${form[quoteKey].length}/${LIMITS.quote}`}
+            >
+              <input
+                id={quoteKey}
+                value={form[quoteKey]}
+                maxLength={LIMITS.quote}
+                onChange={(e) => update(quoteKey, e.target.value)}
+                className={cn(inputClass, "h-10 font-brush")}
+              />
+            </Field>
+
             </>
           )}
 
@@ -557,25 +585,11 @@ export function AdminPlayerEditor() {
                 Son histoire
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Tout est facultatif : un bloc vide n’apparaît pas sur le site.
+                Champions, moment marquant, arrivée au Cercle. Tout est facultatif : un bloc vide n’apparaît pas sur
+                le site.
               </p>
 
               <div className="mt-5 space-y-6">
-                <Field
-                  id={quoteKey}
-                  label={`Phrase signature${suffix}`}
-                  hint="Ce qui le représente, en une phrase."
-                  counter={`${form[quoteKey].length}/${LIMITS.quote}`}
-                >
-                  <input
-                    id={quoteKey}
-                    value={form[quoteKey]}
-                    maxLength={LIMITS.quote}
-                    onChange={(e) => update(quoteKey, e.target.value)}
-                    className={cn(inputClass, "h-10 font-brush")}
-                  />
-                </Field>
-
                 <fieldset>
                   <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Champions signature</legend>
                   <p className="mb-2 text-xs text-muted-foreground">
@@ -631,7 +645,12 @@ export function AdminPlayerEditor() {
               </div>
             </section>
 
-            <section aria-labelledby="socials-title" className="border-t border-border pt-8">
+            </>
+          )}
+
+          {panel === "socials" && (
+            <>
+            <section aria-labelledby="socials-title">
               <h2 id="socials-title" className="font-display text-2xl">
                 Réseaux
               </h2>
@@ -657,7 +676,6 @@ export function AdminPlayerEditor() {
                 ))}
               </div>
             </section>
-
             </>
           )}
 
@@ -706,43 +724,15 @@ export function AdminPlayerEditor() {
             </p>
             </>
           )}
-        </div>
 
-        <aside className="space-y-6">
-          <ImageField
-            id="avatar_url"
-            label="Avatar"
-            hint="Sans image : l’icône d’invocateur du compte Riot, puis les initiales"
-            value={form.avatar_url}
-            onChange={(value) => update("avatar_url", value)}
-            error={errors.avatar_url}
-            previewAlt={`Avatar de ${form.handle || "ce joueur"}`}
-            previewClassName="aspect-square rounded-full object-cover"
-            spec={IMAGE_SPECS.playerAvatar}
-          />
-
-          <Field id="country" label="Pays" hint="Code à 2 lettres (fr, be, ch…), affiché en drapeau." error={errors.country}>
-            <input
-              id="country"
-              value={form.country}
-              maxLength={2}
-              autoCapitalize="none"
-              placeholder="fr"
-              onChange={(e) => update("country", e.target.value)}
-              className={cn(inputClass, "h-10 w-24")}
-              {...describe("country")}
-            />
-          </Field>
-
-          <Field id="joined_on" label="Arrivé le">
-            <input
-              id="joined_on"
-              type="date"
-              value={form.joined_on}
-              onChange={(e) => update("joined_on", e.target.value)}
-              className={cn(inputClass, "h-10")}
-            />
-          </Field>
+          {panel === "admin" && (
+            <>
+            <div>
+              <h2 className="font-display text-2xl">Réglages</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Visibilité, certification et modération : ce que seule l’administration règle.
+              </p>
+            </div>
 
           <Field id="discord_id" label="Identifiant Discord" hint="Relie la fiche au compte du site.">
             <input
@@ -795,6 +785,7 @@ export function AdminPlayerEditor() {
             <input
               type="checkbox"
               checked={form.is_approved}
+              disabled={form.is_locked}
               onChange={(e) => update("is_approved", e.target.checked)}
               className="size-4 accent-[var(--primary)]"
             />
@@ -805,6 +796,68 @@ export function AdminPlayerEditor() {
             joueurs du Cercle et de sa communauté proche de n’importe qui ayant lié un compte.
             Décoché par défaut ; le joueur ne peut pas le cocher lui-même.
           </p>
+
+          {canLock && !isNew && (
+            <>
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={form.is_locked}
+                  onChange={(e) => {
+                    update("is_locked", e.target.checked);
+                    if (e.target.checked) update("is_approved", false);
+                  }}
+                  className="size-4 accent-[var(--primary)]"
+                />
+                Verrouiller la fiche (modération)
+              </label>
+              <p className="-mt-4 text-xs text-muted-foreground">
+                À réserver aux abus. À l’enregistrement, la présentation et le récit sont effacés (champs vides) et la
+                phrase signature devient « Le Cercle modération » ; la certification est retirée. Le joueur passe en lecture seule : il ne
+                peut plus modifier sa fiche, lier de compte Riot ni écrire d’actualité. Décocher lève le verrou
+                (les textes effacés ne reviennent pas, la certification est à re-cocher). Tout est tracé dans le journal.
+              </p>
+            </>
+          )}
+            </>
+          )}
+        </div>
+
+        <aside className="space-y-6">
+          <ImageField
+            id="avatar_url"
+            label="Avatar"
+            hint="Sans image : l’icône d’invocateur du compte Riot, puis les initiales"
+            value={form.avatar_url}
+            onChange={(value) => update("avatar_url", value)}
+            error={errors.avatar_url}
+            previewAlt={`Avatar de ${form.handle || "ce joueur"}`}
+            previewClassName="aspect-square rounded-full object-cover"
+            spec={IMAGE_SPECS.playerAvatar}
+          />
+
+          <Field id="country" label="Pays" hint="Code à 2 lettres (fr, be, ch…), affiché en drapeau." error={errors.country}>
+            <input
+              id="country"
+              value={form.country}
+              maxLength={2}
+              autoCapitalize="none"
+              placeholder="fr"
+              onChange={(e) => update("country", e.target.value)}
+              className={cn(inputClass, "h-10 w-24")}
+              {...describe("country")}
+            />
+          </Field>
+
+          <Field id="joined_on" label="Arrivé le">
+            <input
+              id="joined_on"
+              type="date"
+              value={form.joined_on}
+              onChange={(e) => update("joined_on", e.target.value)}
+              className={cn(inputClass, "h-10")}
+            />
+          </Field>
 
           {!isNew && (
             <Button type="button" variant="outline" className="w-full" onClick={() => setConfirmingDelete(true)}>

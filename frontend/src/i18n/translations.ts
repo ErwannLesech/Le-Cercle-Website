@@ -409,7 +409,7 @@ export const dictionaries = {
       },
       emptySlot: "Poste à pourvoir",
       openPlayer: "Ouvrir la fiche de %s",
-      certified: "Compte certifié par Le Cercle",
+      certified: "Profil certifié par la structure",
       level: "Niv. %s",
       viewProfile: "Voir le profil",
       closePlayer: "Fermer la fiche",
@@ -514,6 +514,10 @@ export const dictionaries = {
       themeLabel: "Thème",
       themeOptions: { system: "Système", light: "Clair", dark: "Sombre" },
       playerTitle: "Mon profil joueur",
+      lockedNotice: {
+        title: "Fiche verrouillée par la modération",
+        body: "L’équipe du Cercle a verrouillé ta fiche joueur : elle est en lecture seule, tu ne peux plus la modifier, lier de compte ni écrire d’actualité. Contacte l’équipe sur le Discord pour en discuter.",
+      },
       team: "Équipe",
       noTeam: "Aucune équipe pour l’instant",
       role: {
@@ -557,6 +561,8 @@ export const dictionaries = {
       story: {
         title: "Mon histoire",
         intro: "Tout est facultatif : un bloc vide n’apparaît pas sur ta fiche publique.",
+        description: "Présentation",
+        descriptionHint: "Ta petite bio : qui tu es, comment tu joues.",
         quote: "Phrase signature",
         quoteHint: "Ce qui te représente, en une phrase.",
         champions: "Champions signature",
@@ -1065,7 +1071,7 @@ export const dictionaries = {
       },
       emptySlot: "Open spot",
       openPlayer: "Open %s’s profile",
-      certified: "Account certified by Le Cercle",
+      certified: "Profile certified by the organisation",
       level: "Lvl %s",
       viewProfile: "View profile",
       closePlayer: "Close profile",
@@ -1170,6 +1176,10 @@ export const dictionaries = {
       themeLabel: "Theme",
       themeOptions: { system: "System", light: "Light", dark: "Dark" },
       playerTitle: "My player profile",
+      lockedNotice: {
+        title: "Profile locked by moderation",
+        body: "The Le Cercle team has locked your player profile: it is read-only, so you can no longer edit it, link accounts or write posts. Contact the team on Discord to discuss it.",
+      },
       team: "Team",
       noTeam: "No team yet",
       role: {
@@ -1213,6 +1223,8 @@ export const dictionaries = {
       story: {
         title: "My story",
         intro: "Everything is optional: an empty block won’t appear on your public profile.",
+        description: "About you",
+        descriptionHint: "Your short bio: who you are, how you play.",
         quote: "Signature line",
         quoteHint: "What represents you, in one sentence.",
         champions: "Signature champions",

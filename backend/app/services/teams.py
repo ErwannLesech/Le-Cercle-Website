@@ -43,7 +43,7 @@ SELECT_PLAYER = """
     SELECT p.id, p.team_id, p.discord_id, p.handle, p.position, p.is_substitute, p.avatar_url,
            p.country, p.description, p.description_en, p.quote, p.quote_en,
            p.signature_champions, p.highlight, p.highlight_en, p.arrival, p.arrival_en,
-           p.socials, p.joined_on, p.sort_order, p.is_visible, p.is_global_staff, p.is_approved, p.created_at,
+           p.socials, p.joined_on, p.sort_order, p.is_visible, p.is_global_staff, p.is_approved, p.is_locked, p.created_at,
            t.name AS team_name, u.avatar_url AS discord_avatar_url
     FROM players p
     LEFT JOIN teams t ON t.id = p.team_id
@@ -280,6 +280,38 @@ def _player_fields(data: PlayerIn) -> dict[str, Any]:
     }
 
 
+# Mention écrite dans la phrase signature d'une fiche verrouillée, pour que la modération
+# se voie sur la fiche publique (FR et EN).
+LOCK_QUOTE = "Le Cercle modération"
+LOCK_QUOTE_EN = "Le Cercle moderation"
+
+
+def apply_lock(data: PlayerIn, *, was_locked: bool) -> PlayerIn:
+    """
+    Applique le verrou de modération à une fiche saisie par un administrateur. Verrouillée,
+    une fiche n'est jamais certifiée (donc plus de contribution possible). À la POSE du
+    verrou seulement (pas à chaque enregistrement d'une fiche déjà verrouillée), la
+    présentation et le récit sont effacés et la phrase signature porte la mention de modération.
+    """
+    if not data.is_locked:
+        return data
+    update: dict[str, Any] = {"is_approved": False}
+    if not was_locked:
+        update |= {
+            "description": None,
+            "description_en": None,
+            "quote": LOCK_QUOTE,
+            "quote_en": LOCK_QUOTE_EN,
+            "signature_champions": [],
+            "highlight": None,
+            "highlight_en": None,
+            "arrival": None,
+            "arrival_en": None,
+            "socials": {},
+        }
+    return data.model_copy(update=update)
+
+
 def create_player(conn: psycopg.Connection, data: PlayerIn) -> dict[str, Any]:
     row = conn.execute(
         """
@@ -287,12 +319,12 @@ def create_player(conn: psycopg.Connection, data: PlayerIn) -> dict[str, Any]:
                              country, description, description_en, quote, quote_en,
                              signature_champions, highlight, highlight_en, arrival, arrival_en,
                              socials, joined_on, sort_order, is_visible, is_global_staff,
-                             is_approved)
+                             is_approved, is_locked)
         VALUES (%(team_id)s, %(discord_id)s, %(handle)s, %(position)s, %(is_substitute)s,
                 %(avatar_url)s, %(country)s, %(description)s, %(description_en)s, %(quote)s,
                 %(quote_en)s, %(signature_champions)s, %(highlight)s, %(highlight_en)s,
                 %(arrival)s, %(arrival_en)s, %(socials)s, %(joined_on)s, %(sort_order)s,
-                %(is_visible)s, %(is_global_staff)s, %(is_approved)s)
+                %(is_visible)s, %(is_global_staff)s, %(is_approved)s, %(is_locked)s)
         RETURNING id
         """,
         _player_fields(data),
@@ -319,7 +351,7 @@ def update_player(
             socials = %(socials)s, joined_on = %(joined_on)s,
             sort_order = %(sort_order)s, is_visible = %(is_visible)s,
             is_global_staff = %(is_global_staff)s, is_approved = %(is_approved)s,
-            updated_at = now()
+            is_locked = %(is_locked)s, updated_at = now()
         WHERE id = %(id)s
         RETURNING id
         """,
@@ -333,13 +365,14 @@ def update_player_story(
     conn: psycopg.Connection, player_id: UUID, data: PlayerStoryIn
 ) -> dict[str, Any] | None:
     """
-    Le récit seul (page Compte, par le joueur lui-même) : aucune autre colonne n'est
+    Le récit seul, présentation comprise (page Compte, par le joueur lui-même) : aucune autre colonne n'est
     touchée, donc ni équipe, ni visibilité, ni certification.
     """
     row = conn.execute(
         """
         UPDATE players
-        SET quote = %(quote)s, quote_en = %(quote_en)s,
+        SET description = %(description)s, description_en = %(description_en)s,
+            quote = %(quote)s, quote_en = %(quote_en)s,
             signature_champions = %(signature_champions)s, highlight = %(highlight)s,
             highlight_en = %(highlight_en)s, arrival = %(arrival)s, arrival_en = %(arrival_en)s,
             socials = %(socials)s, updated_at = now()

@@ -24,6 +24,7 @@ from app.api.deps import (
 from app.core.config import settings
 from app.core.permissions import has_any
 from app.models.player import (
+    MyPlayerOut,
     PlayerAdmin,
     PlayerIn,
     PlayerOut,
@@ -48,14 +49,14 @@ TEAM_AUDIT_FIELDS = (
     "description", "description_en", "color", "founded_on", "sort_order", "is_visible",
 )  # fmt: skip
 PLAYER_STORY_AUDIT_FIELDS = (
-    "quote", "quote_en", "signature_champions", "highlight", "highlight_en", "arrival",
+    "description", "description_en", "quote", "quote_en", "signature_champions", "highlight", "highlight_en", "arrival",
     "arrival_en", "socials",
 )  # fmt: skip
 PLAYER_PROFILE_AUDIT_FIELDS = ("handle", "country", "joined_on")
 PLAYER_AUDIT_FIELDS = (
     "handle", "discord_id", "team_name", "position", "is_substitute", "avatar_url", "country",
-    "description", "description_en", *PLAYER_STORY_AUDIT_FIELDS, "joined_on", "sort_order",
-    "is_visible", "is_global_staff", "is_approved",
+    *PLAYER_STORY_AUDIT_FIELDS, "joined_on", "sort_order",
+    "is_visible", "is_global_staff", "is_approved", "is_locked",
 )  # fmt: skip
 
 
@@ -77,6 +78,13 @@ def _player_not_found() -> HTTPException:
 
 def _account_not_found() -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, "Compte introuvable")
+
+
+def _locked() -> HTTPException:
+    return HTTPException(
+        status.HTTP_403_FORBIDDEN,
+        "Ta fiche est verrouillée par la modération du Cercle : elle n'est plus modifiable.",
+    )
 
 
 def _slug_conflict() -> HTTPException:
@@ -148,7 +156,7 @@ def read_team(slug: str, conn: Conn) -> TeamOut:
 
 
 @public_router.get("/players/me")
-def read_my_player(user: CurrentUser, conn: Conn) -> PlayerOut | None:
+def read_my_player(user: CurrentUser, conn: Conn) -> MyPlayerOut | None:
     """
     Le joueur du compte connecté (retrouvé par son `discord_id`, comme le bot
     Discord du classement - cf. CLAUDE.md contrainte n°9 et `docs/discord-classement.md`),
@@ -163,7 +171,7 @@ def read_my_player(user: CurrentUser, conn: Conn) -> PlayerOut | None:
         return None
     accounts = riot_accounts.list_for_player(conn, row["id"], visible_only=False)
     ranks = riot_accounts.ranks_for_accounts(conn, [account["id"] for account in accounts])
-    return PlayerOut.from_row(row, accounts, ranks)
+    return MyPlayerOut.from_player(PlayerOut.from_row(row, accounts, ranks), row)
 
 
 def _require_login(user: CurrentUser) -> dict[str, Any]:
@@ -172,16 +180,16 @@ def _require_login(user: CurrentUser) -> dict[str, Any]:
     return user
 
 
-def _my_player_out(conn: psycopg.Connection, player_id: UUID) -> PlayerOut:
+def _my_player_out(conn: psycopg.Connection, player_id: UUID) -> MyPlayerOut:
     row = teams.get_player(conn, player_id)
     assert row is not None
     accounts = riot_accounts.list_for_player(conn, player_id, visible_only=False)
     ranks = riot_accounts.ranks_for_accounts(conn, [account["id"] for account in accounts])
-    return PlayerOut.from_row(row, accounts, ranks)
+    return MyPlayerOut.from_player(PlayerOut.from_row(row, accounts, ranks), row)
 
 
 @public_router.put("/players/me/story")
-def update_my_story(data: PlayerStoryIn, user: CurrentUser, conn: Conn) -> PlayerOut:
+def update_my_story(data: PlayerStoryIn, user: CurrentUser, conn: Conn) -> MyPlayerOut:
     """
     Le récit du joueur (phrase signature, champions, moment marquant, arrivée, réseaux),
     modifié par la personne connectée depuis sa page Compte : le panneau « Récit » de
@@ -192,6 +200,8 @@ def update_my_story(data: PlayerStoryIn, user: CurrentUser, conn: Conn) -> Playe
     player = teams.get_player_by_discord(conn, me["discord_id"])
     if player is None:
         raise _player_not_found()
+    if player["is_locked"]:
+        raise _locked()
     updated = teams.update_player_story(conn, player["id"], data)
     audit.record(
         conn,
@@ -207,7 +217,7 @@ def update_my_story(data: PlayerStoryIn, user: CurrentUser, conn: Conn) -> Playe
 
 
 @public_router.put("/players/me/profile")
-def update_my_profile(data: PlayerProfileIn, user: CurrentUser, conn: Conn) -> PlayerOut:
+def update_my_profile(data: PlayerProfileIn, user: CurrentUser, conn: Conn) -> MyPlayerOut:
     """
     Pseudo, pays et date d'arrivée au Cercle, réglés par la personne connectée depuis sa page
     Compte (retrouvée par `discord_id`). Décision développeur du 2026-09-30, à valider avec le
@@ -217,6 +227,8 @@ def update_my_profile(data: PlayerProfileIn, user: CurrentUser, conn: Conn) -> P
     player = teams.get_player_by_discord(conn, me["discord_id"])
     if player is None:
         raise _player_not_found()
+    if player["is_locked"]:
+        raise _locked()
     updated = teams.update_player_profile(conn, player["id"], data)
     audit.record(
         conn,
@@ -232,7 +244,7 @@ def update_my_profile(data: PlayerProfileIn, user: CurrentUser, conn: Conn) -> P
 
 
 @public_router.put("/players/me/position")
-def update_my_position(data: PlayerPositionIn, user: CurrentUser, conn: Conn) -> PlayerOut:
+def update_my_position(data: PlayerPositionIn, user: CurrentUser, conn: Conn) -> MyPlayerOut:
     """
     Le rôle de jeu (top, jungle…) déclaré par la personne connectée depuis sa page Compte :
     une fiche créée par le bot ou le site démarre à « staff » (`other`), donc sans poste.
@@ -243,6 +255,8 @@ def update_my_position(data: PlayerPositionIn, user: CurrentUser, conn: Conn) ->
     player = teams.get_player_by_discord(conn, me["discord_id"])
     if player is None:
         raise _player_not_found()
+    if player["is_locked"]:
+        raise _locked()
     if player["position"] in ("coach", "manager", "analyst"):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "Ton poste est géré par l'administration du Cercle"
@@ -262,7 +276,7 @@ def update_my_position(data: PlayerPositionIn, user: CurrentUser, conn: Conn) ->
 
 
 @public_router.post("/players/me/riot-accounts", status_code=status.HTTP_201_CREATED)
-def link_my_account(data: RiotIdIn, user: CurrentUser, conn: Conn) -> PlayerOut:
+def link_my_account(data: RiotIdIn, user: CurrentUser, conn: Conn) -> MyPlayerOut:
     """
     Lie un compte Riot au joueur de la personne connectée, depuis la page Compte -
     ce que fait `/lier` sur le Discord du classement (`docs/discord-classement.md`).
@@ -271,6 +285,9 @@ def link_my_account(data: RiotIdIn, user: CurrentUser, conn: Conn) -> PlayerOut:
     """
     me = _require_login(user)
     discord_id = me["discord_id"]
+    existing = teams.get_player_by_discord(conn, discord_id)
+    if existing is not None and existing["is_locked"]:
+        raise _locked()
     if not riot_api.is_configured():
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "Aucune clé Riot configurée sur ce serveur."
@@ -339,6 +356,8 @@ def unlink_my_account(account_id: UUID, user: CurrentUser, conn: Conn) -> Respon
     discord_id = me["discord_id"]
     player = teams.get_player_by_discord(conn, discord_id)
     account = riot_accounts.get(conn, account_id)
+    if player is not None and player["is_locked"]:
+        raise _locked()
     if player is None or not riot_accounts.delete_self_service(
         conn, discord_id, account_id=account_id
     ):
@@ -499,9 +518,14 @@ def admin_create_player(data: PlayerIn, conn: Conn, user: PlayersUser) -> Player
     scope = player_scope(conn, user)
     if scope is not None:  # manager d'équipe : sa seule équipe, aucune coche réservée
         data = data.model_copy(
-            update={"team_id": scope, "is_global_staff": False, "is_approved": False}
+            update={
+                "team_id": scope,
+                "is_global_staff": False,
+                "is_approved": False,
+                "is_locked": False,
+            }
         )
-    created = teams.create_player(conn, data)
+    created = teams.create_player(conn, teams.apply_lock(data, was_locked=False))
     audit.record(
         conn,
         user,
@@ -535,8 +559,11 @@ def admin_update_player(
                 "team_id": current["team_id"],
                 "is_global_staff": current["is_global_staff"],
                 "is_approved": current["is_approved"],
+                "is_locked": current["is_locked"],
             }
         )
+    # Verrouillage de modération : récit effacé à la pose, certification retirée.
+    data = teams.apply_lock(data, was_locked=current["is_locked"])
     row = teams.update_player(conn, player_id, data)
     if row is None:
         raise _player_not_found()

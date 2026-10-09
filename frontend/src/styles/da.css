@@ -620,7 +620,7 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 @keyframes fi-in{from{opacity:0;transform:translate3d(0,40px,0) scale(.96)}}
 .fi-head h2{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .fi-head .fi-flag{height:20px;width:auto;border-radius:2px}
-.fi-head .certified-badge{width:.45em;height:.45em;min-width:16px;min-height:16px}
+.fi-head .certified-badge{width:.62em;height:.6em;min-width:22px;min-height:21px}
 .fi-since{margin-top:4px;font-size:12px;color:var(--mid)}
 .fi-head .av.lg img{width:100%;height:100%;object-fit:cover}
 .fi-quote{margin:0;border-left:3px solid var(--accent);padding-left:14px;font:700 18px/1.5 var(--serif);color:var(--ink-2)}
@@ -887,6 +887,10 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .acc-handle{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .acc-handle .display{font-size:34px}
 .acc-handle small{color:var(--mid);letter-spacing:.12em;text-transform:uppercase;font-weight:700;font-size:12px}
+.acc-lock{border:1.5px solid var(--accent);border-radius:4px;padding:16px 20px;background:var(--wash);display:grid;gap:6px}
+.acc-lock strong{color:var(--accent);font-weight:800}
+.acc-lock p{font-size:14px;color:var(--ink-2)}
+.acc-form > fieldset:disabled{opacity:.6}
 .acc-locked{font-weight:700}
 .acc-locked span{margin-left:8px;font-weight:400;font-size:13px;color:var(--mid)}
 .acc-noplayer-title{font:400 26px/1.1 var(--display);text-transform:uppercase}

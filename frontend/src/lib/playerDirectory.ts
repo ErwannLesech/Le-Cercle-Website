@@ -3,7 +3,7 @@ import { listPlayers, listTeams, type Player, type Team } from "@/data/teams";
 /*
   Annuaire des joueurs publics, pour ouvrir une fiche à partir de `?joueur=<pseudo>` (lien partagé, clic depuis
   le classement, l'accueil ou une fiche d'équipe). Deux appels existants, aucun nouvel endpoint :
-  `/api/teams` (équipes + effectifs) et `/api/players?without_team=true` (staff global sans équipe).
+  `/api/teams` (équipes + effectifs) et `/api/players` (tous les joueurs visibles, dont la communauté sans équipe).
   Gardé en mémoire une minute : plusieurs ouvertures de fiche de suite ne rappellent pas l'API.
 */
 
@@ -14,10 +14,11 @@ let cache: { at: number; promise: Promise<DirectoryEntry[]> } | null = null;
 
 export function loadDirectory(): Promise<DirectoryEntry[]> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.promise;
-  const promise = Promise.all([listTeams(), listPlayers(true)]).then(([teams, free]): DirectoryEntry[] => [
-    ...teams.flatMap((team) => team.players.map((player) => ({ player, team }))),
-    ...free.map((player) => ({ player, team: null })),
-  ]);
+  const promise = Promise.all([listTeams(), listPlayers()]).then(([teams, everyone]): DirectoryEntry[] => {
+    const inTeam = teams.flatMap((team) => team.players.map((player) => ({ player, team })));
+    const placed = new Set(inTeam.map((entry) => entry.player.id));
+    return [...inTeam, ...everyone.filter((player) => !placed.has(player.id)).map((player) => ({ player, team: null }))];
+  });
   cache = { at: Date.now(), promise };
   // Un échec ne reste pas en cache : la tentative suivante repart d'un appel neuf.
   promise.catch(() => {

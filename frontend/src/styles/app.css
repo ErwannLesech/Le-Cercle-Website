@@ -1210,34 +1210,47 @@
   --medal: var(--color-medal-bronze);
 }
 
-/* Coche « certifié par Le Cercle » : sceau d'encre (cercle rouge, trait de pinceau blanc).
-   L'infobulle est en CSS pour suivre aussi le focus clavier. */
+/* Sceau « certifié par Le Cercle » : le logo (masque teinté à l'encre du thème, donc lisible en clair et en
+   sombre) et un trait de pinceau rouge dans l'ouverture du « C ». L'infobulle est en CSS pour suivre aussi le
+   focus clavier. */
 .certified-badge {
   position: relative;
-  display: inline-grid;
+  display: inline-block;
   flex-shrink: 0;
-  vertical-align: -0.12em;
-  width: 0.6em;
-  height: 0.6em;
-  min-width: 12px;
-  min-height: 12px;
-  place-items: center;
+  vertical-align: -0.2em;
+  width: 1.05em;
+  height: 1.02em;
+  min-width: 20px;
+  min-height: 19px;
   color: var(--color-accent-red);
   cursor: help;
 }
-.certified-badge svg {
-  width: 100%;
-  height: 100%;
+.certified-badge-logo {
+  position: absolute;
+  inset: 0;
+  background: var(--foreground);
+  -webkit-mask: url("/img/logo.webp") center / contain no-repeat;
+  mask: url("/img/logo.webp") center / contain no-repeat;
 }
-.certified-badge circle {
-  fill: currentColor;
+.certified-badge svg {
+  position: absolute;
+  left: 24%;
+  top: 31%;
+  width: 40%;
+  height: 40%;
+  overflow: visible;
+  transition: transform 0.2s ease;
 }
 .certified-badge path {
   fill: none;
-  stroke: var(--background);
-  stroke-width: 2.1;
+  stroke: currentColor;
+  stroke-width: 3.4;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.certified-badge:hover svg,
+.certified-badge:focus-visible svg {
+  transform: scale(1.15) rotate(-4deg);
 }
 .certified-badge::after {
   content: attr(data-tip);
@@ -1271,10 +1284,11 @@
 .certified-badge:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
-  border-radius: 9999px;
+  border-radius: 4px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .certified-badge::after {
+  .certified-badge::after,
+  .certified-badge svg {
     transition: none;
   }
 }

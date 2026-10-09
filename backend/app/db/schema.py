@@ -142,6 +142,11 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # de n'importe qui ayant lié un compte (bot, page Compte). Faux par défaut ; ne pas
         # confondre avec `users.is_approved` (validation d'un COMPTE du site).
         ("is_approved", "boolean NOT NULL DEFAULT false"),
+        # Fiche verrouillée par la modération (décision développeur du 2026-10-09) : le récit est
+        # effacé à la pose du verrou, la certification retirée, et la personne ne peut plus rien
+        # modifier de sa fiche ni écrire d'actualité (page Compte, bot du classement). Posé et
+        # levé par un administrateur seulement (jamais par le manager d'équipe).
+        ("is_locked", "boolean NOT NULL DEFAULT false"),
         # Rôles d'administration de la PERSONNE (clés de ROLES dans app/core/permissions.py),
         # effectifs dès qu'elle se connecte au site avec ce Discord : la fiche est la seule
         # source des rôles (le compte du site n'est que son moyen de connexion, relié par

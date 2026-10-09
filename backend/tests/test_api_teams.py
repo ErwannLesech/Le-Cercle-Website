@@ -243,6 +243,7 @@ def test_joueur_modifie_son_recit_sans_toucher_au_reste(
     response = client.put(
         "/api/players/me/story",
         json={
+            "description": "  Jungler depuis 2019.  ",
             "quote": "  Focus  ",
             "signature_champions": ["lee sin", "Lee Sin", "Viego"],
             "socials": {"twitch": "https://www.twitch.tv/rone"},
@@ -252,6 +253,7 @@ def test_joueur_modifie_son_recit_sans_toucher_au_reste(
     )
     assert response.status_code == 200, response.text
     mine = response.json()
+    assert mine["description"] == "Jungler depuis 2019."  # la bio est modifiable par le joueur
     assert mine["quote"] == "Focus"
     assert [c["label"] for c in mine["signature_champions"]] == ["lee sin", "Viego"]
     assert mine["socials"] == {"twitch": "https://www.twitch.tv/rone"}
@@ -503,3 +505,80 @@ def test_administration_reservee_aux_administrateurs(
     assert client.get(path).status_code == 401
     sign_in(client, monkeypatch, MEMBER_ID, "Membre")
     assert client.get(path).status_code == 403
+
+
+def test_verrouillage_de_moderation_efface_le_recit_et_met_la_fiche_en_lecture_seule(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`is_locked` (2026-10-09) : récit effacé, certification retirée, plus rien de modifiable."""
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    player = create_player(
+        client,
+        handle="R-One",
+        discord_id=MEMBER_ID,
+        position="mid",
+        is_approved=True,
+        description="Bio abusive",
+        description_en="Abusive bio",
+        quote="Texte abusif",
+        highlight="Autre texte",
+        signature_champions=["Viego"],
+        socials={"twitch": "https://www.twitch.tv/rone"},
+    )
+    assert player["is_locked"] is False
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, MEMBER_ID, "R-One (Discord)")
+    assert client.get("/api/auth/me").json()["user"]["can_contribute"] is True
+    assert client.get("/api/players/me").json()["is_locked"] is False
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    body = {"handle": "R-One", "discord_id": MEMBER_ID, "position": "mid", "is_approved": True}
+    locked = client.put(f"/api/admin/players/{player['id']}", json={**body, "is_locked": True})
+    assert locked.status_code == 200, locked.text
+    result = locked.json()
+    assert result["is_locked"] is True
+    assert result["is_approved"] is False  # jamais certifiée tant qu'elle est verrouillée
+    assert result["description"] is None  # la présentation (bio) est effacée aussi
+    assert result["description_en"] is None
+    assert result["quote"] == "Le Cercle modération"
+    assert result["quote_en"] == "Le Cercle moderation"
+    assert result["highlight"] is None
+    assert result["signature_champions"] == []
+    assert result["socials"] == {}
+    # Le verrou ne fuit pas sur les routes publiques.
+    assert "is_locked" not in client.get("/api/players").json()[0]
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, MEMBER_ID, "R-One (Discord)")
+    assert client.get("/api/auth/me").json()["user"]["can_contribute"] is False
+    mine = client.get("/api/players/me").json()
+    assert mine["is_locked"] is True
+    assert client.put("/api/players/me/story", json={"quote": "Retour"}).status_code == 403
+    profile = {"handle": "Autre", "country": None, "joined_on": None}
+    assert client.put("/api/players/me/profile", json=profile).status_code == 403
+    assert client.put("/api/players/me/position", json={"position": "top"}).status_code == 403
+    assert (
+        client.post("/api/players/me/riot-accounts", json={"riot_id": "Mage#EUW"}).status_code
+        == 403
+    )
+    assert client.get("/api/players/me").json()["quote"] == "Le Cercle modération"
+    client.post("/api/auth/logout")
+
+    # Un nouvel enregistrement admin d'une fiche déjà verrouillée n'écrase pas une mention
+    # corrigée à la main, mais ne rend pas la certification.
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    again = client.put(
+        f"/api/admin/players/{player['id']}",
+        json={**body, "is_locked": True, "quote": "Mention corrigée"},
+    )
+    assert again.json()["quote"] == "Mention corrigée"
+    assert again.json()["is_approved"] is False
+
+    # Levé, le joueur reprend la main sur sa fiche (sans retrouver sa certification).
+    lifted = client.put(f"/api/admin/players/{player['id']}", json=body | {"is_locked": False})
+    assert lifted.json()["is_locked"] is False
+    client.post("/api/auth/logout")
+    sign_in(client, monkeypatch, MEMBER_ID, "R-One (Discord)")
+    assert client.put("/api/players/me/story", json={"quote": "Retour"}).status_code == 200
