@@ -28,8 +28,10 @@ pages (le site est une application React).
    « Inspection de l'URL » sur l'accueil → « Demander une indexation ».
 2. Liens entrants (le premier facteur de classement) : bio Discord, Twitch, X, YouTube, Instagram,
    TikTok, Leaguepedia / Liquipedia, partenaires, profils des joueurs.
-3. Partout la même forme du nom : « Le Cercle Esport ». Ajouter les réseaux sociaux de la structure
-   dans `sameAs` du JSON-LD de `index.html` quand leurs adresses sont arrêtées (seul Discord y est).
+3. Partout la même forme du nom : « Le Cercle Esport ». Les réseaux de la structure (Discord, X,
+   Instagram, TikTok) sont déjà dans `sameAs` du JSON-LD de `index.html`, injectés depuis
+   `frontend/src/data/socials.ts` à la construction. Y ajouter Twitch et YouTube quand les comptes
+   du Cercle existent (ceux d'Aton, `provisional`, en sont exclus).
 4. Vérifier un événement / une fiche équipe dans le test des résultats enrichis de Google.
 
 ## Limites connues

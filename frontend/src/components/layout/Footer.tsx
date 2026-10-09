@@ -1,14 +1,23 @@
 import { Link } from "react-router-dom";
-import { FaDiscord } from "react-icons/fa6";
+import { FaDiscord, FaInstagram, FaTiktok, FaTwitch, FaXTwitter, FaYoutube } from "react-icons/fa6";
 import { Handshake, Mail, UserPlus } from "lucide-react";
 import { LOGO_WHITE } from "@/components/brand/Logo";
-import { DISCORD_URL } from "./Controls";
+import { DISCORD_URL, SOCIAL_LINKS, type SocialKey } from "@/data/socials";
 import { VALUES, pick } from "@/data/about";
 import { useI18n } from "@/contexts/AppProviders";
 import { LEGAL_ORDER, LEGAL_PATHS } from "@/legal/documents";
 import { LEGAL_ENTITY } from "@/legal/entity";
 import { RIOT_LEGAL_DISCLAIMER } from "@/legal/riotDisclaimer";
 import { visibleNavItems } from "@/nav/navItems";
+
+/* Discord a déjà sa ligne dans le bloc Contact : la rangée d'icônes ne reprend que les autres réseaux. */
+const SOCIAL_ICONS: Partial<Record<SocialKey, typeof FaXTwitter>> = {
+  x: FaXTwitter,
+  instagram: FaInstagram,
+  tiktok: FaTiktok,
+  twitch: FaTwitch,
+  youtube: FaYoutube,
+};
 
 /* Partenaires et recrutement sont les deux portes « écrire au Cercle » : elles vivent sous Contact, pas dans la navigation. */
 const CONTACT_KEYS = ["partners", "recruitment"];
@@ -34,6 +43,20 @@ export function Footer() {
           </div>
           <p>{t.footerTagline}</p>
           <span className="f-values">{VALUES.map((value) => pick(value, locale)).join(" · ")}</span>
+          <ul className="f-socials" aria-label={t.socialLabel}>
+            {SOCIAL_LINKS.map((link) => {
+              const Icon = SOCIAL_ICONS[link.key];
+              if (!Icon) return null;
+              const name = link.handle ? `${link.label} ${link.handle}` : link.label;
+              return (
+                <li key={link.key}>
+                  <a href={link.url} target="_blank" rel="noreferrer" aria-label={name} title={name}>
+                    <Icon aria-hidden="true" />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
         </div>
         <nav className="f-col" aria-label={f.navLabel}>
           <span className="f-label">{f.navLabel}</span>

@@ -4,7 +4,7 @@ import { SectionHead } from "@/components/da/SectionHead";
 import { EventsScene } from "@/components/da/scenes";
 import { EventBanner } from "@/components/events/EventBanner";
 import { EventNCard, EventRow } from "@/components/events/EventCards";
-import { DISCORD_URL } from "@/components/layout/Controls";
+import { DISCORD_URL } from "@/data/socials";
 import { useI18n } from "@/contexts/AppProviders";
 import { EVENT_TYPES, type EventSummary, type EventType } from "@/data/events";
 import { useEvents } from "@/hooks/useEvents";

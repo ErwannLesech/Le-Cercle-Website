@@ -21,8 +21,10 @@
   renseigner (aussi lu par le pied de page et la page Partenaires pour
   l'adresse de contact). Tout ce qui vaut `À COMPLÉTER` est à obtenir auprès du
   client : forme juridique, dénomination, siège, SIREN/RNA, directeur de la
-  publication (nom complet), **email de contact et RGPD** (le
-  `contact@lecercle.example` actuel est un placeholder). Déjà renseignés :
+  publication (nom complet). L'adresse de contact et RGPD vient de
+  `frontend/src/data/socials.ts` (`CONTACT_EMAIL`, 2026-10-09) : c'est une boîte
+  Gmail, à remplacer par une adresse au nom de domaine du Cercle quand il existe.
+  Déjà renseignés :
   l'adresse du site (`www.le-cercle-esport.fr`, cf. `deploy/Caddyfile`) et
   l'hébergeur OVH SAS (siège de Roubaix), **à confirmer** avec l'offre VPS
   réellement commandée.
