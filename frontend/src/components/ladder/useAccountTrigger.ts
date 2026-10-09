@@ -6,16 +6,15 @@ import type { RiotAccount } from "@/data/riot";
 export const accountName = (account: RiotAccount) => account.player?.handle ?? account.display_name;
 
 /**
- * Props à poser sur un bloc cliquable qui ouvre la fiche d'un compte. Rien si le compte n'a pas de fiche publique : seuls
- * les comptes d'un joueur rattaché à une équipe en ont une (règle du classement avant la refonte, jamais de fiche
- * pour la communauté).
+ * Props à poser sur un bloc cliquable qui ouvre la fiche d'un compte. Rien si le compte n'est rattaché à aucun joueur ;
+ * un joueur de la communauté, sans équipe, a lui aussi une fiche (décision du 2026-10-09).
  */
 export function useAccountTrigger() {
   const { t } = useI18n();
   const trigger = useFicheTrigger();
   return (account: RiotAccount) => {
     const player = account.player;
-    return player?.team_slug
+    return player
       ? { ...trigger(player.handle), "aria-label": t.teams.openPlayer.replace("%s", player.handle) }
       : {};
   };

@@ -357,6 +357,12 @@ avec le client puisque ça s'écarte du DAT signé.
    (4) L'icône d'invocateur et le niveau de chaque compte Riot s'affichent sur la
    page Compte et la fiche joueur (déjà récupérés par la synchronisation Riot).
 
+   Décision développeur du 2026-10-09, à valider avec le client : au classement, tout compte
+   rattaché à un joueur ouvre sa fiche, y compris un joueur de la communauté sans équipe (la règle
+   « jamais de fiche pour la communauté » est levée ; seul un compte sans joueur reste sans fiche).
+   L'annuaire des fiches (`playerDirectory.ts`) lit tous les joueurs visibles (`/api/players`) ; la
+   page publique Équipes, elle, ne montre toujours que les équipes et le staff global coché.
+
    Décision développeur du 2026-09-23, à valider avec le client : sans logo,
    une équipe est représentée par la lettre grecque de son nom (`greekLetterOf`,
    `frontend/src/lib/teamStyle.ts`) sur sa couleur ; sans bandeau, l'en-tête de

@@ -176,10 +176,10 @@ export function LadderTable({
     });
   }, [filtered, sort]);
 
-  /** Ouvre la fiche du joueur (modale, `?joueur=`) ; seuls les comptes d'un joueur public en ont une. */
+  /** Ouvre la fiche du joueur (modale, `?joueur=`) ; tout compte rattaché à un joueur en a une, équipe ou non. */
   function openFiche(account: RiotAccount) {
     const player = account.player;
-    if (!player?.team_slug) return;
+    if (!player) return;
     openPlayer(player.handle);
   }
 
@@ -296,7 +296,7 @@ export function LadderTable({
                 const player = account.player;
                 const rank = rankLabel(account, t.teams.tiers);
                 const winRate = winRatePercent(account);
-                const clickable = Boolean(player?.team_slug);
+                const clickable = Boolean(player);
                 const ladderPosition = rankById.get(account.id) ?? 0;
                 return (
                   <tr
