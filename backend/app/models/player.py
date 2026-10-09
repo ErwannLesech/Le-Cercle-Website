@@ -26,9 +26,23 @@ from app.services import riot_assets
 # CHECK de `players.position` (app/db/schema.py) et la liste du frontend se
 # modifient ensemble (un test vérifie les deux premières).
 Position = Literal[
-    "top", "jungle", "mid", "adc", "support", "fill", "coach", "manager", "analyst", "other"
+    "top",
+    "jungle",
+    "mid",
+    "adc",
+    "support",
+    "fill",
+    "coach",
+    "manager",
+    "analyst",
+    "stylist",
+    "community_manager",
+    "other",
 ]
 PLAYER_POSITIONS: tuple[str, ...] = get_args(Position)
+# Fonctions de staff posées par l'administration : la personne ne les change pas elle-même depuis
+# la page Compte (qui ne propose que les rôles de jeu), et elles ne rapportent rien au podium.
+STAFF_POSITIONS: tuple[str, ...] = ("coach", "manager", "analyst", "stylist", "community_manager")
 
 # Réseaux d'une fiche joueur, dans l'ordre d'affichage. Twitch y figure (un joueur
 # peut streamer sans être un « créateur » du roster, cf. app/models/creator.py).
@@ -44,6 +58,8 @@ COLOR_PATTERN = re.compile(r"#[0-9A-Fa-f]{6}")
 MAX_SIGNATURE_CHAMPIONS = 3
 # Jalons d'une chronologie d'équipe, enregistrés en une fois avec l'équipe.
 MAX_MILESTONES = 80
+# Équipes d'une même personne (un manager en suit deux ou trois, rarement plus).
+MAX_PLAYER_TEAMS = 10
 
 # Nature d'un jalon de la chronologie. Point isolé : cette liste, la contrainte CHECK
 # de `team_milestones.kind` (app/db/schema.py) et la liste du frontend se modifient
@@ -273,7 +289,7 @@ class PlayerStoryIn(BaseModel):
 class PlayerPositionIn(BaseModel):
     """
     Le rôle de jeu que le joueur déclare lui-même (page Compte, décision développeur du
-    2026-09-30) : les rôles de jeu seulement, coach/manager/analyste restent à l'administration.
+    2026-09-30) : les rôles de jeu seulement, les fonctions de staff (STAFF_POSITIONS) restent à l'administration.
     """
 
     position: Literal["top", "jungle", "mid", "adc", "support", "fill"]
@@ -320,8 +336,9 @@ class PlayerIn(PlayerStoryIn):
     """Fiche joueur ou staff saisie par un administrateur."""
 
     handle: str = Field(max_length=60)
-    # None = joueur sans équipe (staff, joueur en pause).
-    team_id: UUID | None = None
+    # Équipes de la personne, la première étant la principale. Vide = sans équipe (staff,
+    # joueur en pause). Plusieurs possibles : un manager de deux équipes figure dans chacune.
+    team_ids: list[UUID] = Field(default_factory=list, max_length=MAX_PLAYER_TEAMS)
     position: Position = "other"
     is_substitute: bool = False
     avatar_url: str | None = Field(default=None, max_length=500)
@@ -352,6 +369,11 @@ class PlayerIn(PlayerStoryIn):
         if not value:
             raise ValueError("le pseudo est obligatoire")
         return value
+
+    @field_validator("team_ids")
+    @classmethod
+    def _team_ids(cls, value: list[UUID]) -> list[UUID]:
+        return list(dict.fromkeys(value))  # un doublon ne compte qu'une fois, l'ordre est gardé
 
     @field_validator("discord_id", mode="before")
     @classmethod
@@ -394,7 +416,16 @@ class SignatureChampion(BaseModel):
         )
 
 
+class PlayerTeamOut(BaseModel):
+    """Une équipe d'une personne (lien vers sa fiche d'équipe)."""
+
+    id: UUID
+    slug: str
+    name: str
+
+
 def _player_fields(row: dict[str, Any]) -> dict[str, Any]:
+    player_teams = [PlayerTeamOut(**team) for team in row["teams"]]
     return {
         "id": row["id"],
         "handle": row["handle"],
@@ -418,7 +449,7 @@ def _player_fields(row: dict[str, Any]) -> dict[str, Any]:
         "arrival_en": row["arrival_en"],
         "socials": row["socials"],
         "joined_on": row["joined_on"],
-        "team_id": row["team_id"],
+        "teams": player_teams,
         "team_name": row.get("team_name"),
         "is_approved": row["is_approved"],
     }
@@ -447,7 +478,9 @@ class PlayerOut(BaseModel):
     arrival_en: str | None
     socials: dict[str, str]
     joined_on: date | None
-    team_id: UUID | None
+    # Toutes les équipes de la personne, la principale en premier ; vide = sans équipe.
+    teams: list[PlayerTeamOut]
+    # Leurs noms bout à bout (« Alpha, Bravo »), pour un sous-titre de fiche.
     team_name: str | None
     # Certifié par le Cercle : la coche de la fiche publique.
     is_approved: bool

@@ -166,10 +166,16 @@ def unlink_accounts(*, discord_id: str) -> dict[str, Any]:
                 role="bot",
             )
             # La fiche ne disparaît que si elle redevient vide ET n'est rattachée à
-            # AUCUNE équipe ni cochée staff global : un joueur de la structure ou du
-            # staff garde sa fiche même sans plus aucun compte Riot.
+            # AUCUNE équipe ni cochée staff global ET que la personne n'a pas de compte sur le
+            # site (sa fiche est alors son profil) : un joueur de la structure ou du staff
+            # garde sa fiche même sans plus aucun compte Riot.
             remaining = riot_accounts.list_for_player(conn, player["id"], visible_only=False)
-            if not remaining and player["team_id"] is None and not player["is_global_staff"]:
+            if (
+                not remaining
+                and not player["teams"]
+                and not player["is_global_staff"]
+                and not teams.has_site_account(conn, discord_id)
+            ):
                 teams.delete_player(conn, player["id"])
     if removed == 0:
         return error_reply(

@@ -408,6 +408,8 @@ export const dictionaries = {
         coach: "Coach",
         manager: "Manager",
         analyst: "Analyste",
+        stylist: "Styliste",
+        community_manager: "Community manager",
         other: "Staff",
       },
       emptySlot: "Poste à pourvoir",
@@ -493,10 +495,11 @@ export const dictionaries = {
         "Ton identifiant Discord",
         "Ton pseudo Discord",
         "Ta photo de profil et ta bannière Discord",
+        "Un profil créé à ton nom avec ton pseudo Discord (modifiable), qui reste invisible du site tant que tu n’as lié aucun compte de jeu ni été rattaché à une équipe",
       ],
       notCollected: "Ni email, ni mot de passe, ni accès à tes serveurs ou à tes messages.",
       consent:
-        "J’accepte que Le Cercle enregistre mon identifiant, mon pseudo, ma photo de profil et ma bannière Discord pour créer mon compte, et j’ai pris connaissance des conditions d’utilisation et de la politique de confidentialité.",
+        "J’accepte que Le Cercle enregistre mon identifiant, mon pseudo, ma photo de profil et ma bannière Discord pour créer mon compte et mon profil, et j’ai pris connaissance des conditions d’utilisation et de la politique de confidentialité.",
       signedInAs: "Tu es connecté avec le compte",
       pending: {
         greeting: "Bonjour, %s !",
@@ -1074,6 +1077,8 @@ export const dictionaries = {
         coach: "Coach",
         manager: "Manager",
         analyst: "Analyst",
+        stylist: "Stylist",
+        community_manager: "Community manager",
         other: "Staff",
       },
       emptySlot: "Open spot",
@@ -1159,10 +1164,11 @@ export const dictionaries = {
         "Your Discord ID",
         "Your Discord username",
         "Your Discord profile picture and banner",
+        "A profile created in your name from your Discord username (editable), which stays hidden on the site until you link a game account or are attached to a team",
       ],
       notCollected: "No email, no password, and no access to your servers or messages.",
       consent:
-        "I agree that Le Cercle stores my Discord ID, username, profile picture and banner to create my account, and I have read the terms of use and the privacy policy.",
+        "I agree that Le Cercle stores my Discord ID, username, profile picture and banner to create my account and my profile, and I have read the terms of use and the privacy policy.",
       signedInAs: "You are signed in as",
       pending: {
         greeting: "Hi, %s!",

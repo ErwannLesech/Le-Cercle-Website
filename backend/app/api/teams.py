@@ -26,6 +26,7 @@ from app.api.deps import (
 from app.core.config import settings
 from app.core.permissions import has_any
 from app.models.player import (
+    STAFF_POSITIONS,
     MyPlayerOut,
     PlayerAdmin,
     PlayerIn,
@@ -44,8 +45,8 @@ public_router = APIRouter(prefix="/api", tags=["équipes"])
 admin_router = APIRouter(prefix="/api/admin", tags=["administration"])
 
 
-# Champs suivis par le journal d'audit (cf. app/services/audit.py). L'équipe d'un joueur est
-# journalisée par son NOM (`team_name`), plus parlant qu'un identifiant.
+# Champs suivis par le journal d'audit (cf. app/services/audit.py). Les équipes d'un joueur sont
+# journalisées par leurs NOMS (`team_name`, « Alpha, Bravo »), plus parlants que des identifiants.
 TEAM_AUDIT_FIELDS = (
     "name", "slug", "game", "division", "tagline", "tagline_en", "logo_url", "banner_url",
     "description", "description_en", "color", "founded_on", "sort_order", "is_visible",
@@ -86,6 +87,13 @@ def _locked() -> HTTPException:
     return HTTPException(
         status.HTTP_403_FORBIDDEN,
         "Ta fiche est verrouillée par la modération du Cercle : elle n'est plus modifiable.",
+    )
+
+
+def _discord_conflict() -> HTTPException:
+    return HTTPException(
+        status.HTTP_409_CONFLICT,
+        "Une autre fiche porte déjà ce Discord : modifiez-la plutôt que d'en créer une seconde.",
     )
 
 
@@ -136,8 +144,8 @@ def list_teams(conn: Conn) -> list[TeamOut]:
     players = _players_out(conn, teams.list_players(conn))
     by_team: dict[UUID, list[PlayerOut]] = {}
     for player in players:
-        if player.team_id is not None:
-            by_team.setdefault(player.team_id, []).append(player)
+        for team in player.teams:  # une personne de plusieurs équipes figure dans chacune
+            by_team.setdefault(team.id, []).append(player)
     milestones = _milestones_by_team(conn)
     return [
         TeamOut.from_row(row, by_team.get(row["id"], []), milestones.get(row["id"], []))
@@ -152,7 +160,7 @@ def read_team(slug: str, conn: Conn) -> TeamOut:
         raise _team_not_found()
     return TeamOut.from_row(
         row,
-        _players_out(conn, teams.list_players(conn, team_id=row["id"])),
+        _players_out(conn, teams.list_players(conn, team_ids=[row["id"]])),
         teams.list_milestones(conn, team_id=row["id"]),
     )
 
@@ -250,7 +258,8 @@ def update_my_position(data: PlayerPositionIn, user: CurrentUser, conn: Conn) ->
     """
     Le rôle de jeu (top, jungle…) déclaré par la personne connectée depuis sa page Compte :
     une fiche créée par le bot ou le site démarre à « staff » (`other`), donc sans poste.
-    Un poste de staff posé par l'administration (coach, manager, analyste) n'est pas modifiable
+    Une fonction de staff posée par l'administration (coach, manager, analyste, styliste, community
+    manager) n'est pas modifiable
     ici. Décision développeur du 2026-09-30, à valider avec le client.
     """
     me = _require_login(user)
@@ -259,7 +268,7 @@ def update_my_position(data: PlayerPositionIn, user: CurrentUser, conn: Conn) ->
         raise _player_not_found()
     if player["is_locked"]:
         raise _locked()
-    if player["position"] in ("coach", "manager", "analyst"):
+    if player["position"] in STAFF_POSITIONS:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "Ton poste est géré par l'administration du Cercle"
         )
@@ -375,7 +384,12 @@ def unlink_my_account(account_id: UUID, user: CurrentUser, conn: Conn) -> Respon
         role="player",
     )
     remaining = riot_accounts.list_for_player(conn, player["id"], visible_only=False)
-    if not remaining and player["team_id"] is None and not player["is_global_staff"]:
+    if (
+        not remaining
+        and not player["teams"]
+        and not player["is_global_staff"]
+        and not teams.has_site_account(conn, discord_id)
+    ):
         teams.delete_player(conn, player["id"])
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -389,7 +403,13 @@ def list_players(conn: Conn, without_team: bool = False) -> list[PlayerOut]:
     il reste géré en administration jusqu'à ce qu'un administrateur l'y rattache ou le coche.
     """
     return _players_out(
-        conn, teams.list_players(conn, without_team=without_team, global_staff_only=without_team)
+        conn,
+        teams.list_players(
+            conn,
+            without_team=without_team,
+            global_staff_only=without_team,
+            listed_only=not without_team,
+        ),
     )
 
 
@@ -441,8 +461,8 @@ def admin_list_teams(conn: Conn, user: TeamsReader) -> list[TeamAdmin]:
     milestones = _milestones_by_team(conn, visible_only=False)
     rows = teams.list_teams(conn, visible_only=False)
     if not has_any(user, ("teams", "players")):
-        scope = player_scope(conn, user)
-        rows = [row for row in rows if row["id"] == scope]
+        scope = player_scope(conn, user) or []
+        rows = [row for row in rows if row["id"] in scope]
     return [TeamAdmin.from_row(row, milestones.get(row["id"], [])) for row in rows]
 
 
@@ -468,7 +488,7 @@ def admin_create_team(data: TeamIn, conn: Conn, user: TeamsUser) -> TeamAdmin:
 
 @admin_router.get("/teams/{team_id}")
 def admin_read_team(team_id: UUID, conn: Conn, user: TeamsReader) -> TeamAdmin:
-    if not has_any(user, ("teams", "players")) and team_id != player_scope(conn, user):
+    if not has_any(user, ("teams", "players")) and team_id not in (player_scope(conn, user) or []):
         raise _team_not_found()
     row = teams.get_team(conn, team_id)
     if row is None:
@@ -531,17 +551,34 @@ def _player_admin(conn: psycopg.Connection, row: dict[str, Any]) -> PlayerAdmin:
 def _scoped_player(
     conn: psycopg.Connection, user: dict[str, Any], player_id: UUID
 ) -> dict[str, Any] | None:
-    """Le joueur, ou None s'il n'existe pas OU sort de l'équipe gérée (404 dans les deux cas)."""
+    """Le joueur, ou None s'il n'existe pas OU sort des équipes gérées (404 dans les deux cas)."""
     row = teams.get_player(conn, player_id)
     scope = player_scope(conn, user)
-    if row is not None and scope is not None and row["team_id"] != scope:
+    if (
+        row is not None
+        and scope is not None
+        and not {t["id"] for t in row["teams"]} & {str(team_id) for team_id in scope}
+    ):
         return None
     return row
 
 
+def _manager_team_ids(
+    scope: list[UUID], submitted: list[UUID], current: list[dict[str, Any]] | None = None
+) -> list[UUID]:
+    """
+    Équipes d'une fiche saisie par un manager d'équipe : il ne choisit que parmi les siennes
+    (`scope`), et les équipes de la fiche hors de son périmètre (`current`, au format de
+    `players.teams`) restent intactes - un joueur partagé avec une autre équipe n'en est pas retiré.
+    """
+    chosen = [team_id for team_id in submitted if team_id in scope]
+    kept = [UUID(team["id"]) for team in current or [] if UUID(team["id"]) not in scope]
+    return chosen + kept
+
+
 @admin_router.get("/players")
 def admin_list_players(conn: Conn, user: PlayersUser) -> list[PlayerAdmin]:
-    rows = teams.list_players(conn, team_id=player_scope(conn, user), visible_only=False)
+    rows = teams.list_players(conn, team_ids=player_scope(conn, user), visible_only=False)
     accounts = riot_accounts.list_for_players(conn, [row["id"] for row in rows], visible_only=False)
     ranks = _ranks_of(conn, accounts)
     return [PlayerAdmin.from_row(row, accounts.get(row["id"], []), ranks) for row in rows]
@@ -549,11 +586,18 @@ def admin_list_players(conn: Conn, user: PlayersUser) -> list[PlayerAdmin]:
 
 @admin_router.post("/players", status_code=status.HTTP_201_CREATED)
 def admin_create_player(data: PlayerIn, conn: Conn, user: PlayersUser) -> PlayerAdmin:
+    if teams.discord_taken(conn, data.discord_id):
+        raise _discord_conflict()
     scope = player_scope(conn, user)
-    if scope is not None:  # manager d'équipe : sa seule équipe, aucune coche réservée
+    if scope is not None:  # manager d'équipe : ses équipes seulement, aucune coche réservée
+        team_ids = _manager_team_ids(scope, data.team_ids)
+        if not team_ids:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, "Choisissez au moins une de vos équipes."
+            )
         data = data.model_copy(
             update={
-                "team_id": scope,
+                "team_ids": team_ids,
                 "is_global_staff": False,
                 "is_approved": False,
                 "is_locked": False,
@@ -587,10 +631,17 @@ def admin_update_player(
     current = _scoped_player(conn, user, player_id)
     if current is None:
         raise _player_not_found()
-    if player_scope(conn, user) is not None:  # manager d'équipe : ni équipe ni coches
+    if teams.discord_taken(conn, data.discord_id, except_player=player_id):
+        raise _discord_conflict()
+    scope = player_scope(conn, user)
+    if scope is not None:  # manager d'équipe : déplace entre ses équipes, aucune coche réservée
+        team_ids = _manager_team_ids(scope, data.team_ids, current["teams"])
+        in_scope = [team_id for team_id in team_ids if team_id in scope]
+        if not in_scope:  # il ne peut pas sortir la personne de toutes ses équipes
+            team_ids = [UUID(team["id"]) for team in current["teams"]]
         data = data.model_copy(
             update={
-                "team_id": current["team_id"],
+                "team_ids": team_ids,
                 "is_global_staff": current["is_global_staff"],
                 "is_approved": current["is_approved"],
                 "is_locked": current["is_locked"],

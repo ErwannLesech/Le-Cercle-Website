@@ -269,6 +269,15 @@ class LiveGame(BaseModel):
         )
 
 
+class AccountTeam(BaseModel):
+    """Une équipe du joueur d'un compte (filtre par équipe du classement)."""
+
+    id: UUID
+    slug: str
+    name: str
+    color: str | None
+
+
 class AccountPlayer(BaseModel):
     """Le joueur de la structure à qui appartient le compte (None = communauté)."""
 
@@ -279,7 +288,10 @@ class AccountPlayer(BaseModel):
     avatar_url: str | None
     # Certifié par le Cercle (`players.is_approved`) : la coche à côté du pseudo.
     is_approved: bool
+    # Équipe principale (le badge n'en montre qu'une) ; `teams` les liste toutes, pour que
+    # le filtre par équipe retrouve un joueur de plusieurs équipes.
     team_id: UUID | None
+    teams: list[AccountTeam]
     team_slug: str | None
     team_name: str | None
     team_color: str | None
@@ -296,6 +308,7 @@ class AccountPlayer(BaseModel):
             avatar_url=row["player_avatar_url"],
             is_approved=row["player_is_approved"],
             team_id=row["team_id"],
+            teams=[AccountTeam(**team) for team in row.get("teams") or []],
             team_slug=row["team_slug"],
             team_name=row["team_name"],
             team_color=row["team_color"],

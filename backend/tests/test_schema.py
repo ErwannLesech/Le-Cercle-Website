@@ -10,9 +10,11 @@ from app.db.init_db import init_db
 from app.db.schema import (
     INDEXES,
     TABLES,
+    backfill_statements,
     build_statements,
     is_valid_identifier,
     obsolete_columns,
+    position_statements,
 )
 
 # --- Tests purs (aucune base requise) ---------------------------------------
@@ -189,5 +191,128 @@ def test_table_posts_existante_et_remplie_est_completee_sans_perte() -> None:
                 f"SELECT format, video_url, author_id, title FROM {schema}.posts"
             ).fetchone()
             assert row == ("article", None, None, "t")
+        finally:
+            admin.execute(f"DROP SCHEMA {schema} CASCADE")
+
+
+def test_equipes_d_un_joueur_recopiees_une_seule_fois() -> None:
+    avant = {"players": {"id", "team_id", "handle"}, "teams": {"id"}}
+    [copie] = backfill_statements(avant)
+    assert "INSERT INTO player_teams" in copie and "FROM players WHERE team_id IS NOT NULL" in copie
+    # Table déjà créée (démarrage suivant) ou base vierge : rien à recopier.
+    assert backfill_statements({**avant, "player_teams": {"id"}}) == []
+    assert backfill_statements({}) == []
+    assert backfill_statements({"players": {"id", "handle"}}) == []
+
+
+def test_ancienne_colonne_team_id_n_est_plus_signalee() -> None:
+    assert "team_id" not in dict(TABLES["players"])
+    existing = {"players": {"id", "team_id", *(c for c, _ in TABLES["players"])}}
+    assert obsolete_columns(existing) == {}
+
+
+@pytest.mark.skipif(
+    not TEST_DATABASE_URL, reason="TEST_DATABASE_URL non défini (PostgreSQL requis)"
+)
+def test_base_a_une_equipe_par_joueur_migree_vers_plusieurs_equipes() -> None:
+    assert TEST_DATABASE_URL is not None
+    schema = f"test_{uuid.uuid4().hex[:10]}"
+    url = make_conninfo(TEST_DATABASE_URL, options=f"-c search_path={schema}")
+    with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as admin:
+        admin.execute(f"CREATE SCHEMA {schema}")
+        try:
+            # Schéma d'avant `player_teams` : une équipe au plus par joueur.
+            admin.execute(
+                f"""
+                CREATE TABLE {schema}.teams (
+                    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+                    slug varchar(80) NOT NULL UNIQUE, name varchar(80) NOT NULL
+                )
+                """
+            )
+            admin.execute(
+                f"""
+                CREATE TABLE {schema}.players (
+                    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+                    team_id uuid REFERENCES {schema}.teams(id) ON DELETE SET NULL,
+                    handle varchar(60) NOT NULL
+                )
+                """
+            )
+            admin.execute(f"INSERT INTO {schema}.teams (slug, name) VALUES ('alpha', 'Alpha')")
+            admin.execute(
+                f"""
+                INSERT INTO {schema}.players (team_id, handle)
+                SELECT id, 'Membre' FROM {schema}.teams
+                UNION ALL SELECT NULL, 'Staff'
+                """
+            )
+            init_db(url)
+            rows = admin.execute(
+                f"""
+                SELECT p.handle FROM {schema}.player_teams pt
+                JOIN {schema}.players p ON p.id = pt.player_id
+                """
+            ).fetchall()
+            assert rows == [("Membre",)]
+
+            # Retirer l'équipe puis redémarrer ne la ressuscite pas depuis l'ancienne colonne.
+            admin.execute(f"DELETE FROM {schema}.player_teams")
+            init_db(url)
+            assert admin.execute(f"SELECT count(*) FROM {schema}.player_teams").fetchone() == (0,)
+        finally:
+            admin.execute(f"DROP SCHEMA {schema} CASCADE")
+
+
+def test_contrainte_des_postes_remplacee_seulement_s_il_manque_un_poste() -> None:
+    ancienne = (
+        "players_position_check",
+        (
+            "CHECK ((\"position\")::text = ANY (ARRAY['top'::text, 'jungle'::text, 'mid'::text, "
+            "'adc'::text, 'support'::text, 'fill'::text, 'coach'::text, 'manager'::text, "
+            "'analyst'::text, 'other'::text]))"
+        ),
+    )
+    widen, drop, add = position_statements(ancienne, 12)
+    assert "varchar(20)" in widen
+    assert "DROP CONSTRAINT" in drop and "players_position_check" in drop
+    assert "'stylist'" in add and "'community_manager'" in add
+    # À jour (ou absente) : rien à faire, donc aucun verrou à chaque démarrage.
+    assert position_statements((ancienne[0], add), 20) == []
+    assert position_statements(None, None) == []
+
+
+@pytest.mark.skipif(
+    not TEST_DATABASE_URL, reason="TEST_DATABASE_URL non défini (PostgreSQL requis)"
+)
+def test_base_existante_accepte_les_nouveaux_postes_apres_demarrage() -> None:
+    assert TEST_DATABASE_URL is not None
+    schema = f"test_{uuid.uuid4().hex[:10]}"
+    url = make_conninfo(TEST_DATABASE_URL, options=f"-c search_path={schema}")
+    with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as admin:
+        admin.execute(f"CREATE SCHEMA {schema}")
+        try:
+            init_db(url)
+            # Base d'avant les nouveaux postes : l'ancienne liste de la contrainte.
+            admin.execute(f"ALTER TABLE {schema}.players DROP CONSTRAINT players_position_check")
+            admin.execute(f"ALTER TABLE {schema}.players ALTER COLUMN position TYPE varchar(12)")
+            admin.execute(
+                f"ALTER TABLE {schema}.players ADD CONSTRAINT players_position_check CHECK "
+                "(position IN ('top', 'jungle', 'mid', 'adc', 'support', 'fill', 'coach', "
+                "'manager', 'analyst', 'other'))"
+            )
+            insert = f"INSERT INTO {schema}.players (handle, position) VALUES ('Mode', 'stylist')"
+            with pytest.raises(psycopg.errors.CheckViolation):
+                admin.execute(insert)
+            init_db(url)
+            init_db(url)  # idempotent
+            admin.execute(insert)
+            admin.execute(
+                f"INSERT INTO {schema}.players (handle, position) VALUES ('Com', 'community_manager')"
+            )
+            with pytest.raises(psycopg.errors.CheckViolation):
+                admin.execute(
+                    f"INSERT INTO {schema}.players (handle, position) VALUES ('X', 'roi')"
+                )
         finally:
             admin.execute(f"DROP SCHEMA {schema} CASCADE")

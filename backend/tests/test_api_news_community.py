@@ -56,10 +56,15 @@ def visitor_for(
 
 
 def certify(db_conn: psycopg.Connection, discord_id: str, *, approved: bool = True) -> None:
-    db_conn.execute(
-        "INSERT INTO players (handle, discord_id, is_approved) VALUES (%s, %s, %s)",
-        (f"joueur-{discord_id[:3]}", discord_id, approved),
+    # La fiche existe depuis l'inscription ; sinon (Discord jamais connecté) on la crée.
+    updated = db_conn.execute(
+        "UPDATE players SET is_approved = %s WHERE discord_id = %s", (approved, discord_id)
     )
+    if updated.rowcount == 0:
+        db_conn.execute(
+            "INSERT INTO players (handle, discord_id, is_approved) VALUES (%s, %s, %s)",
+            (f"joueur-{discord_id[:3]}", discord_id, approved),
+        )
 
 
 def draft(**overrides: object) -> dict[str, object]:

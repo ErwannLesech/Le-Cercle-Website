@@ -120,15 +120,17 @@ PEOPLE_SELECT = """
            (COALESCE(u.is_admin, false) OR COALESCE(p.admin_invited, false)
             OR i.discord_id = ANY(%(root_ids)s)) AS is_admin,
            u.id IS NOT NULL AS has_account, p.id AS player_id, p.handle,
-           COALESCE(p.admin_roles, '{}') AS admin_roles, t.name AS team_name,
+           COALESCE(p.admin_roles, '{}') AS admin_roles,
+           (SELECT string_agg(t.name, ', ' ORDER BY pt.sort_order, pt.team_id)
+              FROM player_teams pt JOIN teams t ON t.id = pt.team_id
+             WHERE pt.player_id = p.id) AS team_name,
            i.discord_id = ANY(%(root_ids)s) AS is_root
     FROM ids i
     LEFT JOIN users u ON u.discord_id = i.discord_id
     LEFT JOIN LATERAL (
-        SELECT id, handle, admin_roles, admin_invited, team_id FROM players
+        SELECT id, handle, admin_roles, admin_invited FROM players
         WHERE discord_id = i.discord_id ORDER BY created_at LIMIT 1
     ) p ON true
-    LEFT JOIN teams t ON t.id = p.team_id
 """
 
 

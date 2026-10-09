@@ -17,6 +17,7 @@ import { useAuth, useI18n } from "@/contexts/AppProviders";
 import { ApiError } from "@/data/http";
 import type { RiotAccount } from "@/data/riot";
 import {
+  ADMIN_SET_POSITIONS,
   fetchMyPlayer,
   linkMyAccount,
   SELF_POSITIONS,
@@ -84,14 +85,14 @@ export function Account() {
 /**
  * Le rôle de jeu (top, jungle…) : une fiche créée par le bot ou le site n'en a pas, on le déclare ici, d'un clic sur une
  * pastille (enregistré dès le choix, sans texte d'aide - décision du 2026-09-30). Un poste de staff posé par
- * l'administration (coach, manager, analyste) n'est pas modifiable.
+ * l'administration (coach, manager, analyste, styliste, community manager) n'est pas modifiable.
  */
 function RoleField({ player, onSaved }: { player: MyPlayer; onSaved: (player: MyPlayer) => void }) {
   const { t } = useI18n();
   const { notify } = useToast();
   const [saving, setSaving] = useState(false);
   const text = t.accountPage.role;
-  const locked = ["coach", "manager", "analyst"].includes(player.position);
+  const locked = (ADMIN_SET_POSITIONS as string[]).includes(player.position);
 
   const choose = async (value: (typeof SELF_POSITIONS)[number]) => {
     if (value === player.position) return;
@@ -245,7 +246,7 @@ function AccountBody() {
     return () => {
       active = false;
     };
-  }, [handle, player?.team_id]);
+  }, [handle, player?.team_name]);
 
   const fiche = useMemo(
     () =>

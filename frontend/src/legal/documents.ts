@@ -135,6 +135,7 @@ const fr: Record<LegalKind, LegalDocument> = {
         body: [
           "Un compte se crée uniquement avec Discord : nous n’avons ni ton email ni de mot de passe. À ta première connexion, nous te demandons de confirmer explicitement ces conditions et la politique de confidentialité ; rien n’est créé sans ce geste. Il faut avoir au moins 15 ans, ou l’autorisation d’un parent ou tuteur légal.",
           "Tu es responsable de l’usage de ton compte Discord. Les informations issues de ton profil Discord (pseudo, photo, bannière) sont mises à jour à chaque connexion.",
+          "Créer ton compte crée aussi ta fiche (ton profil) à partir de ton pseudo Discord, que tu peux ensuite modifier. Si l’équipe t’avait déjà préparé une fiche avec ton identifiant Discord, tu la retrouves à la place. Ta fiche reste invisible du site tant que tu n’as lié aucun compte de jeu et que l’équipe ne t’a pas rattaché à une équipe ou à son staff.",
           "Tu peux demander la suppression de ton compte à tout moment (voir la politique de confidentialité).",
         ],
       },
@@ -254,6 +255,7 @@ const fr: Record<LegalKind, LegalDocument> = {
           "Profil joueur - base : ton consentement (tu le renseignes toi-même) ou l’accord de la personne quand c’est l’équipe qui le fait :",
           [
             "Fiche : pseudo, poste, photo (celle choisie par l’équipe ou, à défaut, ta photo Discord), pays, date d’arrivée, présentation, réseaux, parcours. Tu peux la modifier depuis la page Compte.",
+            "Création automatique : à ton inscription, une fiche est créée avec ton pseudo Discord (ou reprise si l’équipe t’en avait préparé une avec ton identifiant Discord). Tant qu’elle n’a ni compte de jeu lié ni équipe, elle n’est affichée nulle part sur le site.",
             "Aucune donnée d’état civil n’est demandée.",
             "Ton identifiant Discord est rattaché à ta fiche pour la retrouver de façon fiable (jamais ton pseudo, qui peut changer) : c’est ce qui relie ton compte du site, le bot Discord et ta fiche.",
             "Durée : tant que la fiche existe ; retrait à ta demande.",
@@ -494,6 +496,7 @@ const en: Record<LegalKind, LegalDocument> = {
         body: [
           "Accounts are created with Discord only: we have neither your email nor a password. At your first login, we ask you to explicitly confirm these terms and the privacy policy; nothing is created without that step. You must be at least 15, or have permission from a parent or legal guardian.",
           "You are responsible for your Discord account. Information from your Discord profile (username, picture, banner) is refreshed at each login.",
+          "Creating your account also creates your profile from your Discord username, which you can then edit. If the team had already prepared a profile with your Discord ID, you get that one instead. Your profile stays hidden on the site until you link a game account or the team attaches you to a team or to its staff.",
           "You can ask for your account to be deleted at any time (see the privacy policy).",
         ],
       },
@@ -610,6 +613,7 @@ const en: Record<LegalKind, LegalDocument> = {
           "Player profile - basis: your consent (you fill it in yourself) or the person’s agreement when the team does it:",
           [
             "Profile: nickname, role, photo (the one chosen by the team or, failing that, your Discord picture), country, joining date, bio, socials, career. You can edit it from the Account page.",
+            "Automatic creation: when you sign up, a profile is created with your Discord username (or reused if the team had prepared one with your Discord ID). As long as it has no linked game account and no team, it is not displayed anywhere on the site.",
             "No civil-status data is requested.",
             "Your Discord ID is attached to your profile to find it reliably (never your username, which can change): it links your site account, the Discord bot and your profile.",
             "Retention: while the profile exists; removal on request.",
