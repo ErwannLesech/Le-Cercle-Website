@@ -45,6 +45,10 @@ from app.services.discord_embeds import (
 logger = logging.getLogger("uvicorn.error")
 
 
+LOCKED_MESSAGE = (
+    "Ta fiche est verrouillée par la modération du Cercle : tu ne peux plus la modifier."
+)
+
 # --- /lier --------------------------------------------------------------------
 
 
@@ -62,6 +66,9 @@ def link_account(*, discord_id: str, raw_riot_id: str, display_name: str | None)
         return error_reply(str(error))
 
     with session.connect() as conn:
+        existing = teams.get_player_by_discord(conn, discord_id)
+        if existing is not None and existing["is_locked"]:
+            return error_reply(LOCKED_MESSAGE)
         # Plafond partagé avec la page Compte du site (`riot_accounts.SELF_SERVICE_SOURCES`) :
         # une même personne ne peut pas contourner la limite en mélangeant les deux canaux.
         linked = riot_accounts.count_self_service(conn, discord_id)
@@ -134,6 +141,8 @@ def unlink_accounts(*, discord_id: str) -> dict[str, Any]:
     """Retire TOUS les comptes self-service de la personne, liés par `/lier` ou la page Compte."""
     with session.connect() as conn:
         player = teams.get_player_by_discord(conn, discord_id)
+        if player is not None and player["is_locked"]:
+            return error_reply(LOCKED_MESSAGE)
         linked = (
             [
                 riot_id(a["game_name"], a["tag_line"])

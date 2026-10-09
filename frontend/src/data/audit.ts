@@ -88,6 +88,7 @@ export const FIELD_LABEL: Record<string, string> = {
   joined_on: "Arrivée le",
   is_global_staff: "Staff global",
   is_approved: "Certifié",
+  is_locked: "Fiche verrouillée",
   display_name: "Nom affiché",
   player_handle: "Joueur rattaché",
   joueur: "Joueur rattaché",

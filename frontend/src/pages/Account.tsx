@@ -22,6 +22,7 @@ import {
   SELF_POSITIONS,
   unlinkMyAccount,
   updateMyPosition,
+  type MyPlayer,
   type Player,
   type PlayerStoryInput,
   type Team,
@@ -85,7 +86,7 @@ export function Account() {
  * pastille (enregistré dès le choix, sans texte d'aide - décision du 2026-09-30). Un poste de staff posé par
  * l'administration (coach, manager, analyste) n'est pas modifiable.
  */
-function RoleField({ player, onSaved }: { player: Player; onSaved: (player: Player) => void }) {
+function RoleField({ player, onSaved }: { player: MyPlayer; onSaved: (player: MyPlayer) => void }) {
   const { t } = useI18n();
   const { notify } = useToast();
   const [saving, setSaving] = useState(false);
@@ -138,7 +139,7 @@ function RoleField({ player, onSaved }: { player: Player; onSaved: (player: Play
 }
 
 /** Formulaire « Lier ce compte » : le Riot ID est vérifié par le serveur auprès de Riot. */
-function LinkAccountForm({ onLinked }: { onLinked: (player: Player) => void }) {
+function LinkAccountForm({ onLinked }: { onLinked: (player: MyPlayer) => void }) {
   const { t } = useI18n();
   const { notify } = useToast();
   const [riotId, setRiotId] = useState("");
@@ -203,10 +204,12 @@ function LinkAccountForm({ onLinked }: { onLinked: (player: Player) => void }) {
 }
 
 /** Fiche avec le brouillon du récit appliqué, pour l'aperçu en direct. */
-function withDraft(player: Player, draft: PlayerStoryInput | null): Player {
+function withDraft<T extends Player>(player: T, draft: PlayerStoryInput | null): T {
   if (!draft) return player;
   return {
     ...player,
+    description: draft.description,
+    description_en: draft.description_en,
     quote: draft.quote,
     quote_en: draft.quote_en,
     highlight: draft.highlight,
@@ -224,7 +227,7 @@ function AccountBody() {
   const { t, locale } = useI18n();
   const { user, logout } = useAuth();
   const { data, loading, reload } = useAsync(fetchMyPlayer, []);
-  const [player, setPlayer] = useState<Player | null>(null);
+  const [player, setPlayer] = useState<MyPlayer | null>(null);
   const [draft, setDraft] = useState<PlayerStoryInput | null>(null);
   const [team, setTeam] = useState<Team | null>(null);
   const [toRemove, setToRemove] = useState<RiotAccount | null>(null);
@@ -309,7 +312,16 @@ function AccountBody() {
 
           {player && (
             <>
-              <fieldset>
+              {/* Fiche verrouillée par la modération : tout le reste de la colonne est en lecture seule
+                  (`fieldset disabled` désactive d'un coup champs, boutons et corbeilles), le serveur refuse
+                  de toute façon les écritures. */}
+              {player.is_locked && (
+                <div className="acc-lock" role="status">
+                  <strong>{t.accountPage.lockedNotice.title}</strong>
+                  <p>{t.accountPage.lockedNotice.body}</p>
+                </div>
+              )}
+              <fieldset disabled={player.is_locked}>
                 <legend>{t.accountPage.playerTitle}</legend>
                 <div className="acc-handle">
                   <span className="display">{player.handle}</span>
@@ -320,7 +332,7 @@ function AccountBody() {
                 <RoleField player={player} onSaved={setPlayer} />
               </fieldset>
 
-              <fieldset>
+              <fieldset disabled={player.is_locked}>
                 <legend>{t.teams.accountsTitle}</legend>
                 {player.accounts.length > 0 ? (
                   <ul className="acc-accounts">
@@ -335,7 +347,7 @@ function AccountBody() {
                 <p className="hint">{t.accountPage.discordHint}</p>
               </fieldset>
 
-              <fieldset>
+              <fieldset disabled={player.is_locked}>
                 <legend>{t.accountPage.story.title}</legend>
                 <MyStoryForm player={player} onSaved={setPlayer} onDraft={setDraft} />
               </fieldset>

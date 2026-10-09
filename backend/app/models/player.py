@@ -201,15 +201,19 @@ class TeamIn(BaseModel):
 
 class PlayerStoryIn(BaseModel):
     """
-    Le récit d'une fiche joueur : phrase signature, champions fétiches, moment marquant,
-    arrivée au Cercle, réseaux. TOUT est facultatif - une fiche sans rien de tout cela reste
+    Le récit d'une fiche joueur : présentation (la petite bio), phrase signature, champions
+    fétiches, moment marquant, arrivée au Cercle, réseaux. TOUT est facultatif - une fiche sans rien de tout cela reste
     complète à l'affichage.
 
     C'est aussi ce qu'un joueur modifie lui-même depuis sa page Compte (panneau « Récit » de
     l'administration, décision développeur du 2026-09-29) : équipe, poste, visibilité et
-    certification restent réservés à l'administration (`PlayerIn`).
+    certification restent réservés à l'administration (`PlayerIn`). La présentation en fait
+    partie depuis le 2026-10-09 : le joueur écrit sa propre bio.
     """
 
+    description: str | None = Field(default=None, max_length=500)
+    # Affichée à la place du français quand le site est en anglais (repli sur le FR si vide).
+    description_en: str | None = Field(default=None, max_length=500)
     quote: str | None = Field(default=None, max_length=200)
     quote_en: str | None = Field(default=None, max_length=200)
     signature_champions: list[str] = Field(default_factory=list, max_length=MAX_SIGNATURE_CHAMPIONS)
@@ -220,7 +224,15 @@ class PlayerStoryIn(BaseModel):
     socials: dict[PlayerSocialNetwork, str] = Field(default_factory=dict)
 
     @field_validator(
-        "quote", "quote_en", "highlight", "highlight_en", "arrival", "arrival_en", mode="before"
+        "description",
+        "description_en",
+        "quote",
+        "quote_en",
+        "highlight",
+        "highlight_en",
+        "arrival",
+        "arrival_en",
+        mode="before",
     )
     @classmethod
     def _story_text(cls, value: str | None) -> str | None:
@@ -315,8 +327,6 @@ class PlayerIn(PlayerStoryIn):
     avatar_url: str | None = Field(default=None, max_length=500)
     # Code pays ISO 3166-1 alpha-2 (« fr »), pour le drapeau.
     country: str | None = Field(default=None, max_length=2)
-    description: str | None = Field(default=None, max_length=500)
-    description_en: str | None = Field(default=None, max_length=500)
     # Compte Discord de la personne, s'il est connu (aucune obligation).
     discord_id: str | None = Field(default=None, max_length=20)
     joined_on: date | None = None
@@ -330,6 +340,10 @@ class PlayerIn(PlayerStoryIn):
     # Certifié par le Cercle (coche « à la Twitter » sur la fiche publique). Faux par défaut :
     # seul un administrateur le coche, jamais le joueur lui-même.
     is_approved: bool = False
+    # Fiche verrouillée par la modération (abus) : à la pose, le serveur efface le récit, y
+    # écrit la mention de modération et retire la certification ; la personne devient en
+    # lecture seule (cf. services/teams.py `apply_lock`).
+    is_locked: bool = False
 
     @field_validator("handle")
     @classmethod
@@ -339,12 +353,7 @@ class PlayerIn(PlayerStoryIn):
             raise ValueError("le pseudo est obligatoire")
         return value
 
-    @field_validator(
-        "description",
-        "description_en",
-        "discord_id",
-        mode="before",
-    )
+    @field_validator("discord_id", mode="before")
     @classmethod
     def _optional_text(cls, value: str | None) -> str | None:
         return clean(value)
@@ -471,6 +480,7 @@ class PlayerAdmin(PlayerOut):
     sort_order: int
     is_visible: bool
     is_global_staff: bool
+    is_locked: bool
     created_at: datetime
     # `avatar_url` (hérité) est la photo effective ; ce qui est saisi à la main reste
     # dans `custom_avatar_url`, pour que le formulaire n'enregistre pas l'avatar Discord.
@@ -495,8 +505,22 @@ class PlayerAdmin(PlayerOut):
             sort_order=row["sort_order"],
             is_visible=row["is_visible"],
             is_global_staff=row["is_global_staff"],
+            is_locked=row["is_locked"],
             created_at=row["created_at"],
         )
+
+
+class MyPlayerOut(PlayerOut):
+    """
+    La fiche vue par son propriétaire (page Compte) : en plus du public, l'état de verrouillage.
+    Jamais exposé sur les routes publiques, pour ne pas afficher une sanction de modération.
+    """
+
+    is_locked: bool
+
+    @classmethod
+    def from_player(cls, player: PlayerOut, row: dict[str, Any]) -> "MyPlayerOut":
+        return cls(**player.model_dump(), is_locked=row["is_locked"])
 
 
 def _team_fields(row: dict[str, Any]) -> dict[str, Any]:

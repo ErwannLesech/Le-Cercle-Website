@@ -23,14 +23,15 @@ def _with_player_roles(
     if row is None:
         return None
     sheet = conn.execute(
-        "SELECT admin_roles, is_approved FROM players WHERE discord_id = %s "
+        "SELECT admin_roles, is_approved, is_locked FROM players WHERE discord_id = %s "
         "ORDER BY created_at LIMIT 1",
         (row["discord_id"],),
     ).fetchone()
     row["admin_roles"] = list(sheet["admin_roles"]) if sheet else []
     # Écrire des actualités (modérées) : réservé aux fiches « certifiées par Le Cercle »
     # (`players.is_approved`, cochée en administration) - décision du 2026-10-07.
-    row["can_contribute"] = bool(sheet and sheet["is_approved"])
+    # Une fiche verrouillée par la modération n'écrit plus (décision du 2026-10-09).
+    row["can_contribute"] = bool(sheet and sheet["is_approved"] and not sheet["is_locked"])
     # Les administrateurs « racine » (ADMIN_DISCORD_IDS) le sont à chaque requête, sans
     # attendre une reconnexion, et ne peuvent pas être destitués depuis le site : ce sont eux
     # qui nomment les autres administrateurs (page Permissions).

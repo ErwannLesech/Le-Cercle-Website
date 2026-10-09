@@ -4,7 +4,7 @@ import { useToast } from "@/components/feedback/Toast";
 import { Flag } from "@/components/teams/Flag";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
-import { updateMyProfile, type Player } from "@/data/teams";
+import { updateMyProfile, type MyPlayer, type Player } from "@/data/teams";
 import { cn } from "@/lib/utils";
 
 /*
@@ -22,7 +22,7 @@ const fromPlayer = (player: Player): Form => ({
   joined_on: player.joined_on ?? "",
 });
 
-export function MyProfileForm({ player, onSaved }: { player: Player; onSaved: (player: Player) => void }) {
+export function MyProfileForm({ player, onSaved }: { player: Player; onSaved: (player: MyPlayer) => void }) {
   const { t } = useI18n();
   const { notify } = useToast();
   const text = t.accountPage.profile;

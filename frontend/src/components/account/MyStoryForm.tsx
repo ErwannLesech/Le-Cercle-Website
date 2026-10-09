@@ -6,6 +6,7 @@ import {
   PLAYER_SOCIAL_LABEL,
   PLAYER_SOCIAL_NETWORKS,
   updateMyStory,
+  type MyPlayer,
   type Player,
   type PlayerSocialNetwork,
   type PlayerStoryInput,
@@ -16,12 +17,12 @@ import { cn } from "@/lib/utils";
 /*
   « Mon histoire » : le panneau « Récit » de l'administration (AdminPlayerEditor),
   ouvert au joueur lui-même depuis sa page Compte - phrase signature, champions,
-  moment marquant, arrivée au Cercle, réseaux. Décision développeur du 2026-09-29,
+  présentation, moment marquant, arrivée au Cercle, réseaux. Décision développeur du 2026-09-29,
   à valider avec le client. Rien d'autre n'est modifiable ici (équipe, poste,
   visibilité, certification : administration seulement).
 */
 
-const LIMITS = { quote: 200, story: 300, champion: 24 };
+const LIMITS = { description: 500, quote: 200, story: 300, champion: 24 };
 const CHAMPION_SLOTS = 3;
 const CHAMPION_PLACEHOLDER = ["Lee Sin", "Viego", "Sett"];
 
@@ -35,7 +36,7 @@ const SOCIAL_PLACEHOLDER: Record<PlayerSocialNetwork, string> = {
   website: "https://…",
 };
 
-type TextKey = "quote" | "quote_en" | "highlight" | "highlight_en" | "arrival" | "arrival_en";
+type TextKey = "description" | "description_en" | "quote" | "quote_en" | "highlight" | "highlight_en" | "arrival" | "arrival_en";
 
 type Form = Record<TextKey, string> & {
   signature_champions: string[];
@@ -43,6 +44,8 @@ type Form = Record<TextKey, string> & {
 };
 
 const fromPlayer = (player: Player): Form => ({
+  description: player.description ?? "",
+  description_en: player.description_en ?? "",
   quote: player.quote ?? "",
   quote_en: player.quote_en ?? "",
   signature_champions: Array.from({ length: CHAMPION_SLOTS }, (_, index) => player.signature_champions[index]?.label ?? ""),
@@ -58,6 +61,8 @@ const fromPlayer = (player: Player): Form => ({
 const orNull = (value: string) => value.trim() || null;
 
 const toInput = (form: Form): PlayerStoryInput => ({
+  description: orNull(form.description),
+  description_en: orNull(form.description_en),
   quote: orNull(form.quote),
   quote_en: orNull(form.quote_en),
   signature_champions: form.signature_champions.map((label) => label.trim()).filter(Boolean),
@@ -78,7 +83,7 @@ export function MyStoryForm({
   onDraft,
 }: {
   player: Player;
-  onSaved: (player: Player) => void;
+  onSaved: (player: MyPlayer) => void;
   /** Brouillon en cours de saisie, pour l'aperçu en direct de la fiche (page Compte). */
   onDraft?: (draft: PlayerStoryInput) => void;
 }) {
@@ -99,6 +104,7 @@ export function MyStoryForm({
   useEffect(() => draftCallback.current?.(toInput(form)), [form]);
 
   const suffix = lang === "fr" ? "" : " (EN)";
+  const descriptionKey: TextKey = lang === "fr" ? "description" : "description_en";
   const quoteKey: TextKey = lang === "fr" ? "quote" : "quote_en";
   const highlightKey: TextKey = lang === "fr" ? "highlight" : "highlight_en";
   const arrivalKey: TextKey = lang === "fr" ? "arrival" : "arrival_en";
@@ -142,6 +148,22 @@ export function MyStoryForm({
       </div>
 
       <div className="mt-5 space-y-6">
+        <Field
+          id={`story-${descriptionKey}`}
+          label={`${text.description}${suffix}`}
+          hint={hint(text.descriptionHint)}
+          counter={`${form[descriptionKey].length}/${LIMITS.description}`}
+        >
+          <textarea
+            id={`story-${descriptionKey}`}
+            rows={4}
+            value={form[descriptionKey]}
+            maxLength={LIMITS.description}
+            onChange={(e) => setText(descriptionKey, e.target.value)}
+            className={cn(inputClass, "py-2")}
+          />
+        </Field>
+
         <Field
           id={`story-${quoteKey}`}
           label={`${text.quote}${suffix}`}
