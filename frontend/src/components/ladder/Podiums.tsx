@@ -20,6 +20,9 @@ import { inkOn } from "@/lib/teamStyle";
   équipe ou membre de la communauté).
 */
 
+/** Joueurs montrés en barres sous le podium, de la 4e place à la 8e. */
+const BARS = 5;
+
 /** Médaille posée sur le bord haut de la carte. */
 function Medal({ place }: { place: number }) {
   return (
@@ -145,26 +148,28 @@ export function RankBars({ accounts, from = 3, count = 5 }: { accounts: RiotAcco
 }
 
 /**
- * Les deux podiums l'un sous l'autre : équipes, puis joueurs. `detailed` (page Classement) ajoute les équipes classées
- * après le podium ; sans lui (accueil), le bloc des équipes n'apparaît que s'il y a une équipe à y mettre.
+ * Les deux podiums : équipes, puis joueurs. Par défaut l'un sous l'autre, avec les places suivantes (équipes classées
+ * avec `detailed`, barres des joueurs sinon). `compact` (accueil) les met côte à côte en petites cartes, sans les
+ * places suivantes ; le bloc des équipes n'apparaît alors que s'il y a une équipe à y mettre.
  */
 export function RankingPodiums({
   accounts,
   standings,
   detailed = false,
-  bars = 5,
+  compact = false,
 }: {
   accounts: RiotAccount[];
   standings: TeamStanding[];
   detailed?: boolean;
-  bars?: number;
+  compact?: boolean;
 }) {
   const { locale } = useI18n();
   const copy = HOME_COPY.ladder;
   const hasTeams = standings.some((team) => team.ranked_player_count > 0);
-  return (
+  const showTeams = detailed || hasTeams;
+  const blocks = (
     <>
-      {(detailed || hasTeams) && (
+      {showTeams && (
         <section className="rk-block" aria-label={pick(copy.teamPodium, locale)}>
           <p className="rk-label">
             {pick(copy.teamPodium, locale)}
@@ -177,8 +182,9 @@ export function RankingPodiums({
       <section className="rk-block" aria-label={pick(copy.playerPodium, locale)}>
         <p className="rk-label">{pick(copy.playerPodium, locale)}</p>
         <PlayerPodium accounts={accounts} />
-        <RankBars accounts={accounts} from={3} count={bars} />
+        {!compact && <RankBars accounts={accounts} from={3} count={BARS} />}
       </section>
     </>
   );
+  return compact ? <div className={showTeams ? "rk-split" : "rk-split single"}>{blocks}</div> : blocks;
 }
