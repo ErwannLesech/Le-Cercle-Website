@@ -32,14 +32,14 @@ import { cn } from "@/lib/utils";
 /*
   Fiche joueur côté administration.
 
-  Seul le pseudo est obligatoire (étoile rouge). Le reste — récit, réseaux,
-  comptes Riot — enrichit la fiche publique, qui s'adapte à ce qui est rempli :
+  Seul le pseudo est obligatoire (étoile rouge). Le reste - récit, réseaux,
+  comptes Riot - enrichit la fiche publique, qui s'adapte à ce qui est rempli :
   un champ laissé vide ne laisse aucun trou sur le site.
 
   La saisie est rangée en trois panneaux plutôt qu'empilée : « Général » (qui est
   la personne, où elle joue), « Récit » (ce qui donne vie à la fiche) et
-  « Riot Games » (ses comptes de jeu). Les réglages de la fiche — avatar, pays,
-  visibilité — restent en colonne de droite, quel que soit le panneau.
+  « Riot Games » (ses comptes de jeu). Les réglages de la fiche - avatar, pays,
+  visibilité - restent en colonne de droite, quel que soit le panneau.
 
   Aucune donnée d'état civil ici (RGPD) : un pseudo public, rien de plus.
 */
@@ -47,7 +47,7 @@ import { cn } from "@/lib/utils";
 const MAX_SIGNATURE_CHAMPIONS = 3;
 /**
  * Comptes Riot par joueur : le compte principal et deux smurfs. Limite de produit,
- * tenue ici seulement — la base et l'API n'en imposent aucune, pour ne pas gêner les
+ * tenue ici seulement - la base et l'API n'en imposent aucune, pour ne pas gêner les
  * comptes ajoutés par le bot Discord ni ceux de la communauté au classement.
  */
 const MAX_RIOT_ACCOUNTS = 3;
@@ -237,8 +237,8 @@ function validate(form: Form): Record<string, string> {
 /** État d'un compte déjà rattaché, en une ligne sous son Riot ID. */
 const accountState = (account: RiotAccount) =>
   account.tier === "UNRANKED"
-    ? "Rattaché — pas encore de rang (synchronisation en attente)."
-    : `Rattaché — ${account.tier} ${account.division ?? ""} · ${account.league_points} LP.`;
+    ? "Rattaché - pas encore de rang (synchronisation en attente)."
+    : `Rattaché - ${account.tier} ${account.division ?? ""} · ${account.league_points} LP.`;
 
 const messageOf = (failure: unknown, fallback: string) =>
   failure instanceof ApiError && failure.status === 401
@@ -310,7 +310,7 @@ export function AdminPlayerEditor() {
       return;
 
     const failures: Record<string, string> = {};
-    // Effacés : supprimés, pas seulement détachés — sinon le compte reste au
+    // Effacés : supprimés, pas seulement détachés - sinon le compte reste au
     // classement sans joueur et sans aucun moyen, ensuite, de le retrouver ou
     // de l'effacer (aucune page d'administration ne liste les comptes orphelins).
     for (const account of current.filter((entry) => !wanted.some((value) => same(value, entry.riot_id)))) {
@@ -336,7 +336,7 @@ export function AdminPlayerEditor() {
     setForm(fromPlayer(refreshed));
     setRiotErrors(failures);
     if (Object.keys(failures).length > 0) setPanel("riot");
-    else if (refreshed.accounts.length > current.length) notify("Compte rattaché — son rang arrivera à la prochaine synchronisation.");
+    else if (refreshed.accounts.length > current.length) notify("Compte rattaché - son rang arrivera à la prochaine synchronisation.");
   };
 
   const submit = async (event: FormEvent) => {
@@ -356,7 +356,7 @@ export function AdminPlayerEditor() {
       const result = isNew ? await adminCreatePlayer(toInput(form)) : await adminUpdatePlayer(id, toInput(form));
       setSaved(result);
       setForm(fromPlayer(result));
-      notify(`Joueur enregistré — ${result.is_visible ? "visible sur le site" : "masqué du site"}.`);
+      notify(`Joueur enregistré - ${result.is_visible ? "visible sur le site" : "masqué du site"}.`);
       await syncAccounts(result);
       if (isNew) navigate(`/admin/joueurs/${result.id}`, { replace: true });
     } catch (failure) {

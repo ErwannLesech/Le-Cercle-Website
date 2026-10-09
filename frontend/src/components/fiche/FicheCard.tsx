@@ -83,7 +83,7 @@ function QueueBox({ label, queue, hot }: { label: string; queue: FicheQueue | nu
       {games > 0 && (
         <>
           <span className="qm">
-            {queue.wins}V / {queue.losses}D · {queue.winrate === null ? "—" : `${queue.winrate} %`}
+            {queue.wins}V / {queue.losses}D · {queue.winrate === null ? "-" : `${queue.winrate} %`}
           </span>
           <span className="wr" aria-hidden="true">
             <i style={{ width: `${queue.winrate ?? 0}%` }} />
@@ -211,7 +211,7 @@ export function FicheCard({ fiche, onClose }: { fiche: Fiche; onClose?: () => vo
                   <a key={network} className="champ" href={url} target="_blank" rel="noopener noreferrer">
                     <Icon className="size-4" />
                     {PLAYER_SOCIAL_LABEL[network]}
-                    <span className="sr-only"> — {t.external}</span>
+                    <span className="sr-only"> - {t.external}</span>
                   </a>
                 );
               })}

@@ -17,7 +17,7 @@ const CONTACT = `mailto:${LEGAL_ENTITY.contactEmail}`;
 
 export function Partners() {
   const { t } = useI18n();
-  usePageMeta(`${t.nav.partners} — Le Cercle`, t.partners.intro);
+  usePageMeta(`${t.nav.partners} - Le Cercle`, t.partners.intro);
   const { data, error, loading, reload } = useAsync(listPartners, []);
   const root = useRef<HTMLElement>(null);
   usePageMotion(root, [data?.length]);

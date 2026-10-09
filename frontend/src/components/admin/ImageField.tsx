@@ -74,7 +74,7 @@ export function ImageField({
     <Field
       id={id}
       label={label}
-      hint={`${hint} — JPG, PNG, WEBP ou GIF, ${MAX_UPLOAD_MB} Mo maximum.`}
+      hint={`${hint} - JPG, PNG, WEBP ou GIF, ${MAX_UPLOAD_MB} Mo maximum.`}
       error={message}
     >
       <div className="flex gap-2">

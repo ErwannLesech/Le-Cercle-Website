@@ -8,7 +8,7 @@ Enregistre les commandes « slash » du bot Discord du classement.
 Enregistrées pour UN SEUL serveur (`DISCORD_LADDER_GUILD_ID`) : elles
 apparaissent tout de suite, contrairement à des commandes globales (jusqu'à une
 heure de propagation chez Discord). Un appel remplace TOUTE la liste : les
-commandes qui ne sont plus décrites ici disparaissent — normal pour un « bulk
+commandes qui ne sont plus décrites ici disparaissent - normal pour un « bulk
 overwrite », c'est le fonctionnement documenté par Discord.
 """
 
@@ -91,7 +91,7 @@ def main() -> int:
     registered = response.json()
     print(f"{len(registered)} commande(s) enregistrée(s) sur le serveur :")
     for command in registered:
-        print(f"  /{command['name']} — {command['description']}")
+        print(f"  /{command['name']} - {command['description']}")
     return 0
 
 

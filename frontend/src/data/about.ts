@@ -2,7 +2,7 @@ import type { Locale } from "@/i18n/translations";
 
 /*
   Contenu éditorial de l'accueil : valeurs, histoire, organigramme (décision développeur du
-  2026-09-25, à valider avec le client — ajout au DAT, aucune administration : ce
+  2026-09-25, à valider avec le client - ajout au DAT, aucune administration : ce
   fichier fait foi, Option A du CMS). Les textes ci-dessous sont PROVISOIRES : à
   remplacer par ceux d'Aton. Une section sans contenu disparaît de l'accueil.
 */

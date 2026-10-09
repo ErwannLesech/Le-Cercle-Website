@@ -66,7 +66,7 @@ def _session() -> httpx.Client:
 
 def _describe(response: httpx.Response) -> str:
     try:
-        return f"HTTP {response.status_code} — {response.json().get('message')}"
+        return f"HTTP {response.status_code} - {response.json().get('message')}"
     except (ValueError, AttributeError):
         return f"HTTP {response.status_code}"
 

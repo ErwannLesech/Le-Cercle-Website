@@ -19,7 +19,7 @@ const Block = ({ block }: { block: LegalBlock }) =>
 export function Legal({ kind }: { kind: LegalKind }) {
   const { t, locale } = useI18n();
   const doc = legalDocuments[locale][kind];
-  usePageMeta(`${doc.title} — Le Cercle`, doc.intro);
+  usePageMeta(`${doc.title} - Le Cercle`, doc.intro);
 
   return (
     <main id="main-content" className="detail wrap legal">

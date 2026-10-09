@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
   Panneau « À la une », juste sous le hero (le bouton « Défiler » du hero y descend). Décision développeur du
   2026-10-02, à valider avec le client : deux carrousels côte à côte plutôt qu'un seul, car sur grand écran le carrousel
   unique (visuel + texte sur une ligne) devenait un bandeau très étiré. À gauche, les événements (en cours, puis les
-  prochains), précédés du direct Twitch d'un créateur ; à droite, les dernières actualités — mêmes sources qu'avant
+  prochains), précédés du direct Twitch d'un créateur ; à droite, les dernières actualités - mêmes sources qu'avant
   (useHighlights, listPosts, créateurs en direct). Chaque diapositive : visuel 16:9 au-dessus, texte dessous ; les
   colonnes s'empilent sous 900 px. Défilement automatique sobre (cf. useCarousel : il s'arrête au survol, au clavier, sur pause, pendant un
   lecteur ouvert et avec prefers-reduced-motion). Le lecteur Twitch n'est chargé qu'au clic (aucun cookie tiers avant).
@@ -153,13 +153,13 @@ function LiveSlide({
     <>
       <div className="feat-media">
         {playing ? (
-          <iframe src={player} title={`${creator.handle} — Twitch`} allow="autoplay; fullscreen" allowFullScreen />
+          <iframe src={player} title={`${creator.handle} - Twitch`} allow="autoplay; fullscreen" allowFullScreen />
         ) : (
           <button
             type="button"
             className="live-play"
             onClick={() => onPlayingChange(true)}
-            aria-label={`${pick(copy.live, locale)} — ${creator.handle}`}
+            aria-label={`${pick(copy.live, locale)} - ${creator.handle}`}
           >
             {previewFailed ? (
               <img className="ink" src="/img/t1.webp" alt="" />
@@ -200,7 +200,7 @@ type ColumnSlide = { key: string; render: () => ReactNode };
 /**
  * Un carrousel du panneau « À la une » : titre de colonne + lien « Tout voir », puis une diapositive à la fois
  * (visuel 16:9 au-dessus, texte dessous). Deux colonnes côte à côte gardent un visuel de proportions fixes quelle que
- * soit la largeur de l'écran — l'ancien carrousel unique devenait un bandeau très étiré sur grand écran.
+ * soit la largeur de l'écran - l'ancien carrousel unique devenait un bandeau très étiré sur grand écran.
  */
 function FeatColumn({
   title,
@@ -218,7 +218,7 @@ function FeatColumn({
 }) {
   const { t } = useI18n();
   const carousel = useCarousel(slides.length, autoplayMs);
-  const label = `${t.events.carousel.label} — ${title}`;
+  const label = `${t.events.carousel.label} - ${title}`;
   const current = slides[carousel.index];
   const many = slides.length > 1;
   return (

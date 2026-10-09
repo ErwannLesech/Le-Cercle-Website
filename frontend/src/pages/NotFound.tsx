@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { usePageMeta } from "@/hooks/usePageMeta";
 
 export function NotFound() {
-  usePageMeta("404 — Le Cercle", undefined, { noindex: true });
+  usePageMeta("404 - Le Cercle", undefined, { noindex: true });
   return (
     <div className="grid min-h-[65svh] place-items-center px-4 text-center">
       <div>

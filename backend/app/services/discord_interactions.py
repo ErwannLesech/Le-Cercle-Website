@@ -1,12 +1,12 @@
 """
 Protocole « Interactions » de Discord : vérification de signature et réponses.
 
-Générique — ne connaît rien du classement. Un « Interactions Endpoint » reçoit
+Générique - ne connaît rien du classement. Un « Interactions Endpoint » reçoit
 en HTTP ce qu'une connexion gateway (`discord.py`) recevrait en flux continu :
 pas de connexion permanente à maintenir, donc pas de second processus (CLAUDE.md
 contrainte n°1). Chaque requête est signée par Discord (Ed25519) ; on vérifie
 cette signature avec `cryptography`, déjà présente via `python-jose[cryptography]`
-— aucune dépendance ajoutée.
+- aucune dépendance ajoutée.
 
 Doc Discord : https://discord.com/developers/docs/interactions/receiving-and-responding
 """
@@ -113,7 +113,7 @@ def edit_original_response(
     except httpx.HTTPError as error:
         raise DiscordInteractionError("Discord injoignable") from error
     if not response.is_success:
-        raise DiscordInteractionError(f"HTTP {response.status_code} — {response.text[:200]}")
+        raise DiscordInteractionError(f"HTTP {response.status_code} - {response.text[:200]}")
 
 
 def option_value(data: dict[str, Any], name: str) -> Any:
@@ -139,7 +139,7 @@ def invoker_display_name(interaction: dict[str, Any]) -> str | None:
     """
     Pseudo affiché de la personne qui a tapé la commande : le nom d'affichage global
     (« display name »), ou à défaut son identifiant Discord (« username »). Vient
-    directement de la charge Discord — aucun appel API supplémentaire.
+    directement de la charge Discord - aucun appel API supplémentaire.
     """
     user = _invoker_user(interaction)
     name = user.get("global_name") or user.get("username")

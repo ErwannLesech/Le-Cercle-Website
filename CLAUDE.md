@@ -1,4 +1,4 @@
-# Le Cercle — Contexte projet pour Claude Code
+# Le Cercle - Contexte projet pour Claude Code
 
 ## Résumé
 Site web pour « Le Cercle », structure esport League of Legends (France).
@@ -6,8 +6,8 @@ Développeur solo : Erwann « R-One » Lesech. Fondateur / client : Antoine
 « Aton ».
 
 Document de référence : `docs/DAT_Le_Cercle_v1.3.docx` (Document
-d'Architecture Technique). Il fixe le **minimum structurant** — les modules,
-l'architecture et les contraintes techniques —, pas un plan à suivre à la
+d'Architecture Technique). Il fixe le **minimum structurant** (les modules,
+l'architecture et les contraintes techniques), pas un plan à suivre à la
 lettre. Le développeur (Erwann) a **carte libre** pour faire évoluer le site
 comme il l'entend : champs, options, présentation, ergonomie, petites
 fonctionnalités en plus de celles du DAT, dès lors qu'elles restent dans
@@ -40,7 +40,7 @@ logique métier derrière. Le DAT §4.1.1 (document contractuel) prévoit des
 entrées de menu « visibles mais non actives » pour ces deux lots ; décision
 développeur du 2026-09-19 : masquées entièrement dans la navigation pour
 l'instant (bug d'affichage + choix produit), via `hidden: true` dans
-`frontend/src/nav/navItems.ts` — facilement réversible, mais à valider
+`frontend/src/nav/navItems.ts` - facilement réversible, mais à valider
 avec le client puisque ça s'écarte du DAT signé.
 
 ## Stack technique décidée
@@ -52,10 +52,10 @@ avec le client puisque ça s'écarte du DAT signé.
   choix : pas de dépendance à un service propriétaire type Vercel/Render).
   Décision développeur du 2026-09-28, à valider avec le client : PostgreSQL
   tourne en conteneur sur le VPS (l'offre managée d'OVH envisagée d'abord a
-  été écartée, jugée trop coûteuse — contrepartie : sauvegardes et copie hors
+  été écartée, jugée trop coûteuse - contrepartie : sauvegardes et copie hors
   du VPS à la charge de l'équipe, cf. `deploy/backup-postgres.sh`), reverse
   proxy Caddy pour le HTTPS automatique, bot Discord non externalisé (ses
-  commandes passent déjà par l'API HTTP du backend, contrainte n°9 — rien à
+  commandes passent déjà par l'API HTTP du backend, contrainte n°9 - rien à
   isoler). Guide pas à pas, y compris les sauvegardes : `docs/deploiement-vps.md`.
 
 ## Pages / modules du Lot 1
@@ -65,18 +65,18 @@ avec le client puisque ça s'écarte du DAT signé.
   premier onglet Compte (`/compte` : identité, langue/thème, récap du profil
   joueur) livrés le 2026-09-27. Lier et délier un compte Riot (formulaire et
   bouton corbeille, ajoutés le 2026-09-27) y font la même chose que `/lier` et
-  `/delier` sur le Discord du classement — cf. contrainte n°9.
+  `/delier` sur le Discord du classement - cf. contrainte n°9.
 - Classement SoloQ (cf. contrainte critique n°1 ci-dessous). Page livrée le
   2026-09-23 (`/classement`) : podium d'équipes (LP SoloQ cumulés), recherche et
   filtres joueur/équipe, tableau (rang, rôle, équipe, palier, V/D, winrate, 5
   dernières games), badge « en jeu » et onglet « En ce moment » (parties en
   cours de tout le roster). Détail et écarts au DAT : `docs/joueurs-riot.md`.
-- Équipes (présentation des joueurs de la structure) — ajout au DAT §4.1.1,
+- Équipes (présentation des joueurs de la structure) - ajout au DAT §4.1.1,
   décision développeur du 2026-09-22, à valider avec le client. Page livrée le
   2026-09-22 : anneau des équipes (`/equipes`), fiche par équipe
   (`/equipes/<slug>` : composition par poste, palmarès, chronologie) et
   administration Équipes / Joueurs. Détail et écarts au DAT : `docs/equipes.md`.
-- Refonte de l'accueil — décisions développeur des 2026-09-25 (v1) et 2026-09-26 (v2),
+- Refonte de l'accueil - décisions développeur des 2026-09-25 (v1) et 2026-09-26 (v2),
   à valider avec le client (ajout au DAT §4.1.1). Hero plein écran : texte + boutons
   Discord / classement à gauche ; à droite un carrousel unique mêlant événements (en
   cours, puis les 3 prochains) et 2 dernières actus (`HeroSpotlight.tsx`) ; sous lui,
@@ -87,10 +87,10 @@ avec le client puisque ça s'écarte du DAT signé.
   structure » en dernier (chiffres sobres calculés en base, frise d'histoire,
   organigramme provisoire `ORG_HEADS` (Aton et Kerrigan, co-CEO) / `ORG_BRANCHES` (recrutement, management,
   communauté ; pôle technique retiré le 2026-10-02) avec postes « à pourvoir » menant
-  au recrutement — aucune administration, Option A). Les sections Créateurs, Actualités
+  au recrutement - aucune administration, Option A). Les sections Créateurs, Actualités
   et Events ne sont plus sur l'accueil (elles vivent dans le Hero) ; le manifeste est
   supprimé. Animations sobres, `prefers-reduced-motion` respecté.
-- Pages légales et pied de page — décision développeur du 2026-10-02, à valider avec le
+- Pages légales et pied de page - décision développeur du 2026-10-02, à valider avec le
   client (ajout au DAT) : mentions légales, CGU, confidentialité et cookies
   (`/mentions-legales`, `/cgu`, `/confidentialite`, `/cookies`), bilingues, textes dans
   `frontend/src/legal/documents.ts`, identité de l'éditeur (à compléter) dans
@@ -98,14 +98,14 @@ avec le client puisque ça s'écarte du DAT signé.
   mettre à jour ces textes et `LEGAL_VERSION` / `TERMS_VERSION`. Pied de page restructuré :
   le bloc « La communauté » devient un bloc Contact (Discord, email, Partenariats,
   Recrutement) et une colonne Légal, copyright en bas à gauche. Détail et points ouverts : `docs/legal.md`.
-- Actualités / Event / Partenaire (CMS minimal — Option A, voir n°4)
+- Actualités / Event / Partenaire (CMS minimal - Option A, voir n°4)
 - Créateurs (roster + statut live Twitch, cf. n°3)
 - Recrutement (formulaire public + liste admin, cf. n°6)
 - Espace d'administration (CMS minimal)
   Décision développeur du 2026-09-30, à valider avec le client : rôles d'administration
   (rédacteur, manager général, manager d'équipe) et page Permissions réservée aux
   administrateurs. Un champ ajouté (`players.admin_roles`, une personne = un Discord, fiche et compte reliés par `discord_id`), rôles définis en code
-  (`app/core/permissions.py`) — cf. `docs/roles-administration.md`.
+  (`app/core/permissions.py`) - cf. `docs/roles-administration.md`.
   Ajustements du 2026-09-30 (même décision, à valider avec le client) : (1) les droits
   accordés depuis Permissions s'appliquent sans reconnexion (session relue par le frontend
   toutes les minutes et au retour sur l'onglet) ; (2) `ADMIN_DISCORD_IDS` désigne les
@@ -115,11 +115,11 @@ avec le client puisque ça s'écarte du DAT signé.
   rôle de jeu depuis `/compte` (`PUT /api/players/me/position`, postes de jeu seulement, un
   poste de staff posé par l'admin n'est pas modifiable).
   Décision développeur du 2026-09-30, à valider avec le client : journal d'audit pour la
-  modération (rubrique « Journal », administrateurs seulement) — table `audit_logs`, qui a
+  modération (rubrique « Journal », administrateurs seulement) - table `audit_logs`, qui a
   changé quoi avec le texte avant/après (dont le récit modifié par le joueur lui-même),
   écriture seule, sans IP, purge à 12 mois (`AUDIT_RETENTION_DAYS`), anonymisation de
   l'acteur possible (`audit.anonymize_actor`). Couvre pour l'instant équipes, joueurs, comptes
-  Riot et permissions — cf. `docs/journal-audit.md` (RGPD, limites, suite).
+  Riot et permissions - cf. `docs/journal-audit.md` (RGPD, limites, suite).
 
 ## Contraintes d'architecture critiques
 
@@ -137,8 +137,8 @@ avec le client puisque ça s'écarte du DAT signé.
    Garde-fous : un seul processus backend (verrou en mémoire contre les
    rafraîchissements simultanés) ; un délai minimum entre deux
    rafraîchissements d'un même compte ; pas de nouvelle dépendance
-   (APScheduler, Celery, Redis…) sans confirmation. **Tout** appel Riot —
-   tâche périodique ou bouton — passe par un limiteur de débit centralisé
+   (APScheduler, Celery, Redis…) sans confirmation. **Tout** appel Riot -
+   tâche périodique ou bouton - passe par un limiteur de débit centralisé
    (ex. `app/core/rate_limiter.py`, à créer) respectant les rate limits
    Riot ; la réponse peut être différée plutôt qu'instantanée, mais aucun
    appel ne doit jamais contourner ce limiteur. La clé API Riot est lue
@@ -159,9 +159,9 @@ avec le client puisque ça s'écarte du DAT signé.
 
    Décision développeur du 2026-09-23, à valider avec le client : la tâche
    périodique est activée par défaut (`RIOT_SYNC_ENABLED=true`, désormais
-   toutes les 5 min — `RIOT_SYNC_INTERVAL_SECONDS=300`, au lieu de 15 min
+   toutes les 5 min - `RIOT_SYNC_INTERVAL_SECONDS=300`, au lieu de 15 min
    désactivée), pour que l'indicateur « synchronisé il y a Xmin » de la page
-   Classement ait un sens même avec la clé de développement — un passage en
+   Classement ait un sens même avec la clé de développement - un passage en
    échec (clé expirée) s'y voit directement (l'indicateur cesse d'avancer),
    ce qui vaut mieux que l'éteindre. Un second suivi périodique, indépendant
    mais passant par la MÊME file et le MÊME limiteur (`riot_queue.py`,
@@ -170,11 +170,11 @@ avec le client puisque ça s'écarte du DAT signé.
    (`RIOT_LIVE_SYNC_ENABLED=true`, `RIOT_LIVE_SYNC_INTERVAL_SECONDS=120`).
    Ensemble, ces deux tâches consomment ~88 % du budget d'une clé de
    développement (~44 appels/min sur un plafond de ~50/min) : peu de marge
-   pour le bouton public ou l'administration en cas de pic — confortable en
+   pour le bouton public ou l'administration en cas de pic - confortable en
    revanche avec une clé de production. Détail des calculs :
    `docs/joueurs-riot.md`. Partie en cours : Riot n'expose AUCUN score en
    direct (kills, or, objectifs) par son API publique, seulement qui joue
-   quoi (champion, sorts, runes, bans, équipes) — l'onglet « En ce moment »
+   quoi (champion, sorts, runes, bans, équipes) - l'onglet « En ce moment »
    le dit explicitement plutôt que de laisser croire à une limitation du site.
 
 2. **Disclaimer légal Riot obligatoire**, à afficher en pied de page de
@@ -188,23 +188,23 @@ avec le client puisque ça s'écarte du DAT signé.
 
    Décision développeur du 2026-09-21 : la fiche créateur ajoute au DAT une
    spécialité et une présentation FR/EN, des liens vers d'autres réseaux
-   (YouTube, X, Instagram, TikTok, Discord, site — `SOCIAL_NETWORKS`, backend
+   (YouTube, X, Instagram, TikTok, Discord, site - `SOCIAL_NETWORKS`, backend
    et frontend), une visibilité et un ordre ; l'encart « En direct » figure en
    tête de la page Créateurs et dans le Hero de l'accueil. Twitch reste la
-   seule plateforme suivie en live (point ouvert n°11) — à valider avec le
+   seule plateforme suivie en live (point ouvert n°11) - à valider avec le
    client. L'abonnement EventSub reste inactif tant que Twitch n'est pas
    configuré : cf. `docs/createurs-twitch.md`.
 
-4. **CMS : Option A (minimale)** — gestion des posts Actualités/
+4. **CMS : Option A (minimale)** - gestion des posts Actualités/
    Événements uniquement (CRUD + média). Partenaires et Créateurs :
    liste simple (nom, logo/avatar, lien), sans éditeur de mise en page.
    Décision développeur du 2026-09-20 : les partenaires ont en plus un
    niveau (principal / officiel / soutien, isolé dans `PARTNER_TIERS`,
-   backend et frontend), une présentation FR/EN et une visibilité — à
+   backend et frontend), une présentation FR/EN et une visibilité - à
    valider avec le client (cf. Points ouverts du classeur de mapping).
    Décision développeur du 2026-09-21 : les événements ont leur propre
    modèle (tables `events`, `event_stages`, `event_matches`, `event_results`,
-   `event_images`) plutôt que `posts.kind = 'event'` — statut déduit des dates,
+   `event_images`) plutôt que `posts.kind = 'event'` - statut déduit des dates,
    bracket saisi dans l'administration (élimination directe, double élimination,
    poules, classement libre), podium et visuels, mise en avant à l'accueil.
    Le bracket est repéré par coordonnées pour qu'un futur import (Challonge,
@@ -213,7 +213,7 @@ avec le client puisque ça s'écarte du DAT signé.
    Décision développeur du 2026-09-25, à valider avec le client : nouveau format
    de phase « Championnat » (`league`, poule unique, aller ou aller-retour, aussi
    proposé aux poules) et classement de poule/championnat saisissable à la main
-   (`event_standings`) pour les compétitions rétroactives — cf. `docs/evenements.md`.
+   (`event_standings`) pour les compétitions rétroactives - cf. `docs/evenements.md`.
    Ne pas construire un système de menu dynamique ni un CMS headless
    complet.
 
@@ -225,13 +225,13 @@ avec le client puisque ça s'écarte du DAT signé.
    Décision développeur du 2026-09-27, à valider avec le client : connexion et
    inscription ne sont plus deux chemins choisis AVANT de passer par Discord
    (choix impossible à faire sans savoir si un compte existe déjà) mais un seul
-   bouton — le backend découvre après coup, au retour de Discord, s'il faut
+   bouton - le backend découvre après coup, au retour de Discord, s'il faut
    créer le compte. S'il le faut, le profil Discord est mis de côté le temps
    d'une confirmation RGPD explicite (`lc_pending_signup`, jeton signé, 10 min) ;
    rien n'est créé sans ce geste. Détail : `app/api/auth.py`.
 
    Décision développeur du 2026-09-27, à valider avec le client : premier onglet
-   Compte (`/compte`, DAT §4.1.2) — identité, langue/thème, et un récap du profil
+   Compte (`/compte`, DAT §4.1.2) - identité, langue/thème, et un récap du profil
    joueur retrouvé par le même `discord_id` que le bot du classement
    (`GET /api/players/me`, contrainte n°9) : équipe et comptes Riot avec leur
    rang, s'il y en a. Lier et délier un compte s'y fait maintenant aussi
@@ -246,9 +246,9 @@ avec le client puisque ça s'écarte du DAT signé.
 
    Décision développeur du 2026-09-20 : le formulaire propose 9 rôles au lieu
    des 4 du DAT §4.1.6 (joueur, coach, analyste, manager, staff, community
-   manager, créateur, design & vidéo, autre) — isolés dans `APPLICATION_ROLES`
+   manager, créateur, design & vidéo, autre) - isolés dans `APPLICATION_ROLES`
    (backend) / `ROLE_KEYS` (frontend) et la contrainte CHECK de
-   `applications.role_sought` — à valider avec le client. « Coach » = poste à
+   `applications.role_sought` - à valider avec le client. « Coach » = poste à
    pourvoir, pas le service payant du Lot 2. Chaque candidature notifie
    l'équipe par un bot Discord (API REST, salon privé) ET par email (SMTP),
    canaux facultatifs et indépendants (TODO du DAT §4.1.6 tranché) : cf.
@@ -260,17 +260,17 @@ avec le client puisque ça s'écarte du DAT signé.
    2026-09-19 : le doré n'est plus l'accent par défaut (reste disponible
    comme accent secondaire ponctuel si besoin, cf. `--color-accent-gold`
    dans theme.css). Variables CSS centralisées dans
-   `frontend/src/styles/theme.css` — ne pas coder de couleurs en dur
+   `frontend/src/styles/theme.css` - ne pas coder de couleurs en dur
    ailleurs dans les composants. Décision développeur du 2026-09-23 : la
    page Classement code victoire/défaite (5 dernières games) en doré
    (`--color-accent-gold`) / rouge encre (`--color-accent-red`) plutôt qu'en
-   bleu/rouge — la DA n'a pas de bleu, ces deux tokens existent déjà.
+   bleu/rouge - la DA n'a pas de bleu, ces deux tokens existent déjà.
 
 8. **Chronologie et résultats d'une équipe : saisis à la main** (décision
    développeur du 2026-09-22). Table `team_milestones`, enregistrée avec
    l'équipe et remplacée en bloc, comme les phases d'un événement. Un jalon de
    type « result » portant une place alimente À LA FOIS la frise et le palmarès :
-   une seule saisie, deux affichages — ne pas créer une seconde table de
+   une seule saisie, deux affichages - ne pas créer une seconde table de
    résultats. Aucun lien automatique avec le module Événements : une équipe du
    Cercle n'est pas identifiable dans un bracket saisi en texte libre. Le récit
    d'une fiche joueur (phrase signature, moment marquant, arrivée au Cercle) est
@@ -285,7 +285,7 @@ avec le client puisque ça s'écarte du DAT signé.
    (décision développeur du 2026-09-22). Un joueur (`players`) est une
    PERSONNE : poste, avatar, pays, présentation FR/EN, réseaux, aucune donnée
    d'état civil. Un compte Riot (`riot_accounts`) est un compte de jeu,
-   rattaché à un joueur ou non — les comptes de la communauté figurent au
+   rattaché à un joueur ou non - les comptes de la communauté figurent au
    classement sans fiche joueur. Ne pas fusionner les deux : un joueur peut
    avoir plusieurs comptes et ne doit apparaître qu'une fois sur la page
    Équipes. Les rangs de TOUTES les files classées sont enregistrés
@@ -302,7 +302,7 @@ avec le client puisque ça s'écarte du DAT signé.
    (`StageTabs`, `EventDetail.tsx`) au lieu de les empiler.
 
    Décision développeur du 2026-09-23 : `teams` gagne un champ `color` (hex,
-   facultatif) — ajout au DAT, à valider avec le client — qui liseré la ligne
+   facultatif) - ajout au DAT, à valider avec le client - qui liseré la ligne
    d'une équipe au classement et son bloc au podium. Les 10 participants
    d'une partie en cours (onglet « En ce moment ») ne sont, comme
    l'historique, jamais identifiés au-delà de nos propres comptes : champion,
@@ -310,17 +310,17 @@ avec le client puisque ça s'écarte du DAT signé.
 
    Décision développeur du 2026-09-27, à valider avec le client : le classement
    s'ouvre à la communauté du Discord via un bot (`/lier`, `/delier`, `/rang`,
-   `/classement`, Interactions Endpoint HTTP — pas de connexion gateway,
+   `/classement`, Interactions Endpoint HTTP - pas de connexion gateway,
    toujours un seul processus backend). `/lier` rattache le compte Riot (un
    seul appel Riot, même limiteur/même file que le reste) à un VRAI joueur
    (`players`), retrouvé par `discord_id` (stable, jamais le pseudo) ou créé à
    la volée (`team_id` NULL, `is_global_staff` false, pseudo Discord par
-   défaut) — jamais un compte orphelin : la fiche existe et se gère tout de
+   défaut) - jamais un compte orphelin : la fiche existe et se gère tout de
    suite en administration. `/delier` ne retire jamais un compte qu'un
    administrateur a rattaché à la main, et ne supprime la fiche que si elle
    redevient vide ET n'est rattachée à aucune équipe ni cochée staff global.
    `players` gagne un champ `is_global_staff` (ajout au DAT) : coché à la main
-   pour le staff sans équipe (head coach, manager général, recruteur…) — seuls
+   pour le staff sans équipe (head coach, manager général, recruteur…) - seuls
    ces joueurs-là apparaissent dans la section « sans équipe » de la page
    publique Équipes ; un joueur communauté (`is_global_staff` false) y reste
    invisible tant qu'un administrateur ne l'a pas coché ou rattaché à une
@@ -329,7 +329,7 @@ avec le client puisque ça s'écarte du DAT signé.
 
    Décision développeur du 2026-09-27, à valider avec le client : la page
    Compte du site (`/compte`) offre maintenant le même geste que `/lier` et
-   `/delier` — un formulaire Riot ID et un bouton corbeille par compte
+   `/delier` - un formulaire Riot ID et un bouton corbeille par compte
    (`POST`/`DELETE /api/players/me/riot-accounts`), qui passent par les MÊMES
    fonctions que le bot (`teams.get_or_create_player_by_discord`,
    `riot_accounts.count_self_service` / `delete_self_service`), avec
@@ -347,7 +347,7 @@ avec le client puisque ça s'écarte du DAT signé.
    seconde ligne. (2) `players` gagne `is_approved` (faux par défaut, ajout au DAT) :
    coché à la main en administration, il affiche une coche « certifié par Le Cercle »
    (`CertifiedBadge`, sceau d'encre + infobulle) UNIQUEMENT dans la modale de détail du
-   joueur (pas de coche partout ailleurs, retour du 2026-09-29) — pour distinguer la structure et sa communauté proche
+   joueur (pas de coche partout ailleurs, retour du 2026-09-29) - pour distinguer la structure et sa communauté proche
    de n'importe qui ayant lié un compte. Ne pas confondre avec `users.is_approved`
    (validation d'un compte du site) ; le joueur ne peut jamais le cocher lui-même.
    (3) Le panneau « Récit » de l'administration (phrase signature, champions, moment
@@ -365,11 +365,11 @@ avec le client puisque ça s'écarte du DAT signé.
 
    Correctif du 2026-09-27 : effacer un Riot ID dans la fiche joueur (admin)
    supprimait le compte (`riot_accounts.player_id = NULL`) plutôt que de le
-   détacher réellement — il restait donc au classement sans fiche, sans
+   détacher réellement - il restait donc au classement sans fiche, sans
    qu'aucune page d'administration permette de le retrouver ni de l'effacer
    ensuite. Le bouton supprime désormais le compte pour de bon
    (`AdminPlayerEditor.tsx`, `syncAccounts`). Le modèle (`player_id` nullable,
-   compte de communauté sans fiche) reste inchangé — seul ce point d'entrée,
+   compte de communauté sans fiche) reste inchangé - seul ce point d'entrée,
    le seul à produire un orphelin, est corrigé.
 
 Décision développeur du 2026-09-30, à valider avec le client : messages des bots Discord et
@@ -386,7 +386,7 @@ photo effective, `PlayerAdmin.custom_avatar_url` seulement la saisie. (2) Depuis
 joueur règle aussi son pseudo, son pays et sa date d'arrivée (`PUT /api/players/me/profile`,
 `PlayerProfileIn`, journalisé) ; le rôle de jeu devient une rangée de boutons, sans texte d'aide.
 
-Décision développeur du 2026-10-01, à valider avec le client : refonte graphique du frontend « Saison 1 — le sceau rouge »
+Décision développeur du 2026-10-01, à valider avec le client : refonte graphique du frontend « Saison 1 - le sceau rouge »
 (kit d'intégration d'Aton, branche `feature/refonte-da-saison-1`) ; back-end, API et routes inchangés. Tokens dans
 `theme.css`, composants dans `styles/da.css` (écarts au kit marqués `[ADAPT]`), animations GSAP isolées dans
 `lib/motion.ts` (`gsap` ajouté le 2026-10-02 sur validation d'Erwann). La pastille « statut » des bannières d'équipe est le
@@ -394,7 +394,7 @@ champ `division` ; le carrousel « À la une » (sous le hero, flèche « Défil
 par `?joueur=` ; les partenaires gardent une bande de logos à l'accueil. Détail et liste des écarts :
 `docs/refonte-da-saison-1.md`.
 
-Décision développeur du 2026-10-02, à valider avec le client : (1) mise en page fluide — marges latérales de 10 % de
+Décision développeur du 2026-10-02, à valider avec le client : (1) mise en page fluide - marges latérales de 10 % de
 chaque côté dès 1100 px (`--gut` / `--shell-gutter`, `theme.css`) au lieu d'un plafond à 1280 px ; (2) le panneau « À la
 une » devient deux carrousels côte à côte, événements (précédés du direct Twitch) à gauche, actualités à droite, visuel
 16:9 au-dessus du texte (`Spotlight.tsx`), car l'ancien carrousel unique était trop étiré sur grand écran ; vignettes
@@ -409,7 +409,7 @@ et réencodée en WebP, avec trois déclinaisons (480/960/1600) pour le `srcset`
 `lib/mediaSrcSet.ts`) ; les anciens fichiers et les liens externes restent servis tels quels.
 
 Décision développeur du 2026-10-05, à valider avec le client : socle de référencement Google
-(ajout au DAT) — balises par page (titre, description, canonical, Open Graph, `noindex` pour compte /
+(ajout au DAT) - balises par page (titre, description, canonical, Open Graph, `noindex` pour compte /
 connexion / admin), données structurées schema.org (organisation, équipe, événement, actualité),
 `/sitemap.xml` généré par le backend, vraie 404 côté Caddy pour les adresses inconnues, image de
 partage `og-cover.png`. Sans dépendance ni traceur. Détail, limites (pas de prérendu) et démarches
@@ -426,7 +426,7 @@ de l'administration, validation/refus journalisés), le bot Discord du recruteme
 (`DISCORD_MODERATION_CHANNEL_ID`, `DISCORD_MODERATION_ROLE_IDS`). Textes légaux et `LEGAL_VERSION` /
 `TERMS_VERSION` mis à jour (`2026-10-07`). Détail, garde-fous et limites : `docs/actualites-notes-contributions.md`.
 
-## Points encore ouverts — ne pas figer en dur (voir DAT §10)
+## Points encore ouverts - ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le
   sélecteur FR/EN sur l'interface uniquement pour l'instant ; prévoir
@@ -440,7 +440,7 @@ de l'administration, validation/refus journalisés), le bot Discord du recruteme
   contenu)** → ne pas les développer avant validation sur maquette avec
   le client, pour éviter de refaire le travail deux fois. Exception,
   décision développeur du 2026-09-21 : le bandeau des événements « en
-  cours » (page Events, Hero d'accueil) est un petit carrousel — un élément à
+  cours » (page Events, Hero d'accueil) est un petit carrousel - un élément à
   la fois, flèches, pause, arrêt au survol, `prefers-reduced-motion` respecté
   (`hooks/useCarousel.ts`, `components/events/`). Le défilement continu
   de blocs et la transition de page restent à valider.
@@ -461,14 +461,23 @@ de l'administration, validation/refus journalisés), le bot Discord du recruteme
 - Backend : formaté avec `ruff`, type hints obligatoires sur les
   fonctions publiques
 - Frontend : `eslint` + TypeScript strict
-- Auteur des commits : Erwann Lesech <lesech.erwann@gmail.com> —
+- Ponctuation : **jamais de tiret cadratin** (le long tiret, U+2014, que les
+  LLM sèment partout) nulle part dans la codebase : code, commentaires, textes
+  de l'interface, documentation, liens, messages de commit et de PR, y compris
+  dans ce fichier. Utiliser un trait d'union simple (`-`), une virgule, deux
+  points, des parenthèses ou un pipe (`|`) selon le cas. Pour une incise,
+  préférer les virgules ou les parenthèses à deux traits d'union. Décision
+  développeur du 2026-10-09 : tous les tirets cadratins existants ont été
+  remplacés. Vérification : `git grep -nI -P '\x{2014}'` ne doit rien renvoyer
+  (les documents Word du dossier `docs/`, binaires, sont hors périmètre).
+- Auteur des commits : Erwann Lesech <lesech.erwann@gmail.com> -
   uniquement. Ne jamais ajouter Claude comme co-auteur ou collaborateur
   (pas de ligne `Co-Authored-By: Claude`, pas de mention « Generated
   with Claude Code », ni aucune variante similaire) dans les messages
   de commit ou les descriptions de pull request.
 
 ## Ce que Claude Code ne doit jamais faire sans confirmation explicite
-- Ajouter une dépendance ou un flux de paiement (Stripe, etc.) — hors
+- Ajouter une dépendance ou un flux de paiement (Stripe, etc.) - hors
   périmètre du Lot 1
 - Modifier `docker-compose.yml` d'une manière qui impacterait un
   déploiement de production existant

@@ -85,7 +85,7 @@ function InfoBar({ event, prize }: { event: EventDetailData; prize: string | nul
           {/* `!` : la règle globale `a { color: inherit }` (theme.css) l'emporte sinon sur le texte du bouton. */}
           {canRegister && event.registration_url && (
             <Button asChild size="lg" className="text-primary-foreground!">
-              <a href={event.registration_url} target="_blank" rel="noopener" aria-label={`${t.events.register} — ${t.external}`}>
+              <a href={event.registration_url} target="_blank" rel="noopener" aria-label={`${t.events.register} - ${t.external}`}>
                 {t.events.register}
                 <ArrowUpRight />
               </a>
@@ -102,7 +102,7 @@ function InfoBar({ event, prize }: { event: EventDetailData; prize: string | nul
                 href={event.stream_url}
                 target="_blank"
                 rel="noopener"
-                aria-label={`${event.phase === "past" ? t.events.watchReplay : t.events.watchLive} — ${t.external}`}
+                aria-label={`${event.phase === "past" ? t.events.watchReplay : t.events.watchLive} - ${t.external}`}
               >
                 <FaTwitch />
                 {event.phase === "past" ? t.events.watchReplay : t.events.watchLive}
@@ -177,7 +177,7 @@ function StageTabs({ stages }: { stages: EventDetailData["stages"] }) {
 function EventPage({ event }: { event: EventDetailData }) {
   const { t, locale } = useI18n();
   const content = localizedEventDetail(event, locale);
-  usePageMeta(`${content.title} — Le Cercle`, clip(content.summary), {
+  usePageMeta(`${content.title} - Le Cercle`, clip(content.summary), {
     image: event.cover_url,
     jsonLd: {
       "@context": "https://schema.org",
@@ -223,7 +223,7 @@ function EventPage({ event }: { event: EventDetailData }) {
       href={event.bracket_url}
       target="_blank"
       rel="noopener"
-      aria-label={`${t.events.externalBracket} — ${t.external}`}
+      aria-label={`${t.events.externalBracket} - ${t.external}`}
       className="group/link inline-flex shrink-0 items-center gap-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span className="border-b border-transparent group-hover/link:border-primary group-hover/link:text-primary">
@@ -341,7 +341,7 @@ function EventLoader({ slug }: { slug: string }) {
 export function EventDetail() {
   const { t } = useI18n();
   const { slug = "" } = useParams();
-  usePageMeta(`${t.nav.events} — Le Cercle`);
+  usePageMeta(`${t.nav.events} - Le Cercle`);
   return (
     <main id="main-content" className="detail wrap">
       <nav className="crumb" aria-label={t.da.breadcrumb}>

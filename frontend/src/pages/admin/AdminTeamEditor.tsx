@@ -171,7 +171,7 @@ export function AdminTeamEditor() {
       const result = isNew ? await adminCreateTeam(toInput(form)) : await adminUpdateTeam(id, toInput(form));
       setSaved(result);
       setForm(fromTeam(result));
-      notify(`Équipe enregistrée — ${result.is_visible ? "visible sur le site" : "masquée du site"}.`);
+      notify(`Équipe enregistrée - ${result.is_visible ? "visible sur le site" : "masquée du site"}.`);
       if (isNew) navigate(`/admin/equipes/${result.id}`, { replace: true });
     } catch (failure) {
       if (failure instanceof ApiError && Object.keys(failure.fields).length > 0) setErrors(failure.fields);

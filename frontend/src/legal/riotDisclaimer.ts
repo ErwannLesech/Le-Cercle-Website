@@ -1,4 +1,4 @@
-// Texte exact — cf. docs/riot-legal-disclaimer.txt. Ne pas paraphraser.
+// Texte exact - cf. docs/riot-legal-disclaimer.txt. Ne pas paraphraser.
 export const RIOT_LEGAL_DISCLAIMER =
   "Le Cercle SoloQ Ladder is not endorsed by Riot Games and does not " +
   "reflect the views or opinions of Riot Games or anyone officially " +

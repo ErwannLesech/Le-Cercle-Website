@@ -15,13 +15,13 @@ type Tab = "ladder" | "podium" | "live";
 
 /*
   Classement SoloQ (DA « Saison 1 ») : la cascade et le bassin aux carpes en hero, puis trois onglets, comme avant la
-  refonte — Classement (le tableau complet : recherche, filtres, tris), Podium (les trois premières équipes puis les
+  refonte - Classement (le tableau complet : recherche, filtres, tris), Podium (les trois premières équipes puis les
   trois premiers joueurs, chacun suivi des places suivantes, et les meilleurs par poste) et « En ce moment » (parties
   en cours). Un clic sur un joueur ouvre sa fiche au centre de l'écran. Rien n'est lu chez Riot au rendu : tout vient de la base (contrainte n°1 du CLAUDE.md).
 */
 export function Ladder() {
   const { t } = useI18n();
-  usePageMeta(`${t.nav.ladder} — Le Cercle`, t.ladderPage.intro);
+  usePageMeta(`${t.nav.ladder} - Le Cercle`, t.ladderPage.intro);
   const { accounts, error, loading, reload } = useLadder();
   const { standings, reload: reloadStandings } = useTeamStandings();
   const { games } = useLiveGames();

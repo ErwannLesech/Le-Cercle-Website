@@ -6,8 +6,8 @@ la table sert aux deux, l'espace d'administration pourra donc s'étendre aux
 événements sans changer ce module.
 
 Décision développeur du 2026-10-07, à valider avec le client : une actualité a une
-source — officielle (équipe, depuis l'administration) ou communauté (joueur certifié,
-depuis le site, modérée avant publication) — et reçoit des notes de 1 à 5 étoiles
+source - officielle (équipe, depuis l'administration) ou communauté (joueur certifié,
+depuis le site, modérée avant publication) - et reçoit des notes de 1 à 5 étoiles
 (`post_ratings`). Cf. docs/actualites-notes-contributions.md.
 """
 

@@ -1,6 +1,6 @@
 """
 File d'attente des synchronisations : dédoublonnage, exécution en un seul fil,
-suivi de l'avancement. Ni base ni réseau — le rafraîchissement est simulé.
+suivi de l'avancement. Ni base ni réseau - le rafraîchissement est simulé.
 """
 
 from collections.abc import Iterator

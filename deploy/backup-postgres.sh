@@ -5,7 +5,7 @@ set -euo pipefail
 # Le VPS étant l'unique copie des données (pas de base managée en parallèle,
 # cf. docs/deploiement-vps.md), ce script EST la sauvegarde, pas un simple
 # complément : à descendre régulièrement hors du VPS (même document, section
-# « Sauvegardes ») — un répertoire sur la même machine que la base ne protège
+# « Sauvegardes ») - un répertoire sur la même machine que la base ne protège
 # de rien en cas de panne ou de perte du VPS.
 #
 # Usage : ./backup-postgres.sh

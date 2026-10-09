@@ -23,12 +23,12 @@ import { cn } from "@/lib/utils";
 const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
 
 function show(value: unknown): string {
-  if (value === null || value === undefined || value === "") return "—";
+  if (value === null || value === undefined || value === "") return "-";
   if (typeof value === "boolean") return value ? "oui" : "non";
-  if (Array.isArray(value)) return value.length ? value.map(show).join(", ") : "—";
+  if (Array.isArray(value)) return value.length ? value.map(show).join(", ") : "-";
   if (typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>);
-    return entries.length ? entries.map(([key, item]) => `${key} : ${show(item)}`).join(" · ") : "—";
+    return entries.length ? entries.map(([key, item]) => `${key} : ${show(item)}`).join(" · ") : "-";
   }
   return String(value);
 }
@@ -181,7 +181,7 @@ export function AdminAudit() {
                 <span className="text-xs text-muted-foreground">
                   ({ACTOR_ROLE_LABEL[entry.actor_role] ?? entry.actor_role})
                 </span>{" "}
-                — {ACTION_LABEL[entry.action] ?? entry.action} · {ENTITY_LABEL[entry.entity_type] ?? entry.entity_type}
+                - {ACTION_LABEL[entry.action] ?? entry.action} · {ENTITY_LABEL[entry.entity_type] ?? entry.entity_type}
                 {entry.entity_label ? <strong> « {entry.entity_label} »</strong> : null}
               </p>
               <time dateTime={entry.created_at} className="shrink-0 text-xs tabular-nums text-muted-foreground">

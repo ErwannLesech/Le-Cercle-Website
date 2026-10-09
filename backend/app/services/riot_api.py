@@ -1,5 +1,5 @@
 """
-Client HTTP de l'API Riot Games — la seule porte de sortie vers Riot.
+Client HTTP de l'API Riot Games - la seule porte de sortie vers Riot.
 
 Aucun autre module n'appelle Riot directement : tout passe par ici, et donc par
 le limiteur de débit (`app/core/rate_limiter.py`, CLAUDE.md contrainte n°1).
@@ -147,7 +147,7 @@ def _get(subdomain: str, path: str, *, method: str, params: dict[str, Any] | Non
             if response.status_code in (httpx.codes.UNAUTHORIZED, httpx.codes.FORBIDDEN):
                 raise RiotAuthError(
                     f"Clé Riot refusée (HTTP {response.status_code}) : clé absente, invalide "
-                    "ou expirée — une clé de développement est à renouveler chaque jour."
+                    "ou expirée - une clé de développement est à renouveler chaque jour."
                 )
             if response.status_code == httpx.codes.TOO_MANY_REQUESTS:
                 # Riot a le dernier mot : on suspend TOUS les appels le temps demandé.

@@ -13,7 +13,7 @@ le-cercle-esport.fr {
 	encode gzip
 
 	# API et médias : le backend FastAPI. Un seul processus, jamais appelé
-	# directement depuis l'extérieur (CLAUDE.md, contrainte n°1) — c'est ce
+	# directement depuis l'extérieur (CLAUDE.md, contrainte n°1) - c'est ce
 	# reverse proxy qui l'atteint sur le réseau Docker interne.
 	handle /api/* {
 		reverse_proxy backend:8000

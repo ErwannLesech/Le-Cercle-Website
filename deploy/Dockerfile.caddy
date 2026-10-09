@@ -9,7 +9,7 @@ RUN npm run build
 # --- Étape 2 : Caddy sert ces fichiers et fait reverse-proxy vers le backend ---
 # Caddy plutôt que nginx : HTTPS automatique (Let's Encrypt, renouvellement
 # inclus) sans configuration à maintenir. Reste un simple conteneur Docker
-# officiel, pas une dépendance de code — facilement remplaçable par
+# officiel, pas une dépendance de code - facilement remplaçable par
 # Traefik/nginx+certbot si besoin.
 FROM caddy:2-alpine
 COPY --from=frontend-build /app/dist /srv

@@ -211,7 +211,7 @@ def list_players(
     (staff, joueurs en pause), sinon tout le monde.
 
     `global_staff_only` (avec `without_team`) : ne garde que le staff global explicitement
-    coché en administration (head coach, manager général, recruteur…) — c'est ce que la page
+    coché en administration (head coach, manager général, recruteur…) - c'est ce que la page
     publique Équipes demande pour sa section « sans équipe ». Un joueur communauté créé par
     le bot Discord du classement (`is_global_staff` à false) n'y figure donc jamais tant qu'un
     administrateur ne l'a pas coché ; l'administration, elle, les voit tous (`global_staff_only=False`).

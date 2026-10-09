@@ -6,7 +6,7 @@ import { FicheModal } from "./FicheModal";
 
 /*
   La fiche joueur est une modale globale pilotée par l'adresse : `?joueur=<pseudo>` (paramètre déjà utilisé par
-  la page Classement → fiche d'équipe). L'ouvrir ajoute le paramètre, la fermer le retire — les liens restent
+  la page Classement → fiche d'équipe). L'ouvrir ajoute le paramètre, la fermer le retire - les liens restent
   donc partageables, et le bouton « précédent » du navigateur ferme la fiche.
 
   Cas d'un lien partagé (`/classement?joueur=Mage`) : le joueur est retrouvé dans l'annuaire (équipes + staff sans

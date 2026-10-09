@@ -151,7 +151,7 @@ def read_team(slug: str, conn: Conn) -> TeamOut:
 def read_my_player(user: CurrentUser, conn: Conn) -> PlayerOut | None:
     """
     Le joueur du compte connecté (retrouvé par son `discord_id`, comme le bot
-    Discord du classement — cf. CLAUDE.md contrainte n°9 et `docs/discord-classement.md`),
+    Discord du classement - cf. CLAUDE.md contrainte n°9 et `docs/discord-classement.md`),
     pour l'onglet Compte. `None` si visiteur non connecté ou si personne n'a
     encore lié de compte Riot à ce Discord (`/lier`, ou une fiche joueur
     classique). Masqué (`is_visible` false) inclus : c'est sa propre fiche.
@@ -264,7 +264,7 @@ def update_my_position(data: PlayerPositionIn, user: CurrentUser, conn: Conn) ->
 @public_router.post("/players/me/riot-accounts", status_code=status.HTTP_201_CREATED)
 def link_my_account(data: RiotIdIn, user: CurrentUser, conn: Conn) -> PlayerOut:
     """
-    Lie un compte Riot au joueur de la personne connectée, depuis la page Compte —
+    Lie un compte Riot au joueur de la personne connectée, depuis la page Compte -
     ce que fait `/lier` sur le Discord du classement (`docs/discord-classement.md`).
     Même garde-fou de plafond, partagé entre les deux canaux
     (`riot_accounts.count_self_service`) : voir CLAUDE.md contrainte n°9.
@@ -330,7 +330,7 @@ def link_my_account(data: RiotIdIn, user: CurrentUser, conn: Conn) -> PlayerOut:
 def unlink_my_account(account_id: UUID, user: CurrentUser, conn: Conn) -> Response:
     """
     Retire un compte Riot que la personne connectée a lié elle-même (bot ou site),
-    depuis la page Compte — ce que fait `/delier` sur Discord, restreint à un seul
+    depuis la page Compte - ce que fait `/delier` sur Discord, restreint à un seul
     compte. Ne touche jamais un compte qu'un administrateur a rattaché à la main,
     même sur sa propre fiche. Supprime la fiche joueur si elle redevient vide et
     n'est rattachée à aucune équipe ni cochée staff global (même règle que `/delier`).

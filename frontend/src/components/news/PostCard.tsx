@@ -55,7 +55,7 @@ export function SourceBadge({ source, className }: { source: PostSource; classNa
   );
 }
 
-/** Ligne « CATÉGORIE — date » commune aux cartes et à la page de détail. */
+/** Ligne « CATÉGORIE - date » commune aux cartes et à la page de détail. */
 export function PostMeta({ post }: { post: PostSummary }) {
   const { t } = useI18n();
   return (

@@ -1,4 +1,4 @@
-/* Le Cercle — Saison 1 « Le sceau rouge » — styles des composants.
+/* Le Cercle - Saison 1 « Le sceau rouge » - styles des composants.
    Porté depuis le kit d'intégration DA d'Aton (css/le-cercle.css, 2026-10-01) ; les noms de classes sont ceux
    du prototype, pour qu'un futur kit se compare ligne à ligne. Les variables (--paper, --ink, --accent…) sont des alias
    définis plus bas (:root) vers les jetons de theme.css (--color-bg, --color-fg…) : une seule source de couleurs.
@@ -21,7 +21,7 @@
 }
 :root[data-theme="dark"]{color-scheme:dark}
 
-/* Le Cercle — Saison 1 « Le sceau rouge ». Encre sur papier blanc : noir, gris de lavis, un seul accent de saison.
+/* Le Cercle - Saison 1 « Le sceau rouge ». Encre sur papier blanc : noir, gris de lavis, un seul accent de saison.
    Toute l'encre est pré-peinte en images : le navigateur n'anime que des transformations et des opacités. */
 /* [ADAPT] Inversion sombre : seulement les visuels d'encre (jamais une photo téléversée en administration, ni un logo d'équipe). */
 :root[data-theme="dark"] .ink{filter:invert(1) hue-rotate(180deg)}
@@ -546,7 +546,7 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .low .cranes .flock,.low .crane img{animation:none}.low .mist{animation-duration:80s}
 
 /* ==========================================================================
-   Compléments du site (hors kit) — ce que le prototype ne couvre pas (vraies données, accessibilité, outils
+   Compléments du site (hors kit) - ce que le prototype ne couvre pas (vraies données, accessibilité, outils
    du site existant). Chaque bloc dit pourquoi il existe.
    ========================================================================== */
 
@@ -992,7 +992,7 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .rk-block .rk-label::before{content:"";flex:none;width:12px;height:12px;background:var(--accent);transform:rotate(45deg)}
 .rk-block .team-rank-list,.rk-block .bars{margin-top:22px}
 
-/* --- Notes (1 à 5 étoiles) et origine des actualités — décision développeur du 2026-10-07 --- */
+/* --- Notes (1 à 5 étoiles) et origine des actualités - décision développeur du 2026-10-07 --- */
 .stars{position:relative;display:inline-flex;flex:none;color:var(--light)}
 .stars-row{display:inline-flex}
 .stars-fill{position:absolute;inset:0 auto 0 0;overflow:hidden;color:var(--accent)}

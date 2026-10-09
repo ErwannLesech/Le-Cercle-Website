@@ -164,7 +164,7 @@ export function PartnersStrip({ partners }: { partners: Partner[] }) {
                   href={partner.url}
                   target="_blank"
                   rel="noopener sponsored"
-                  aria-label={`${partner.name} — ${t.external}`}
+                  aria-label={`${partner.name} - ${t.external}`}
                 >
                   {logo}
                 </a>

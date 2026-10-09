@@ -124,7 +124,7 @@ def test_rien_n_est_cree_avant_la_confirmation_explicite(
     """
     Un Discord jamais vu ne crée PAS le compte tout de suite : la personne voit
     d'abord son pseudo Discord sur une page de confirmation (`/discord/pending`)
-    et doit explicitement la valider (`/discord/complete-signup`) — jamais de
+    et doit explicitement la valider (`/discord/complete-signup`) - jamais de
     compte créé sans ce geste, même si le reste du parcours a déjà eu lieu.
     """
     monkeypatch.setattr(

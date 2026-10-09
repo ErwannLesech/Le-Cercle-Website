@@ -6,7 +6,7 @@ Un joueur est une personne, pas un compte de jeu : ses comptes Riot vivent dans
 Équipes affiche donc un joueur une seule fois, même avec plusieurs comptes.
 
 Le sens de la dépendance est à garder : ce module importe `riot`, jamais
-l'inverse — un compte Riot existe sans joueur (membre de la communauté au
+l'inverse - un compte Riot existe sans joueur (membre de la communauté au
 classement SoloQ), un joueur existe sans compte Riot (staff, coach).
 """
 
@@ -202,7 +202,7 @@ class TeamIn(BaseModel):
 class PlayerStoryIn(BaseModel):
     """
     Le récit d'une fiche joueur : phrase signature, champions fétiches, moment marquant,
-    arrivée au Cercle, réseaux. TOUT est facultatif — une fiche sans rien de tout cela reste
+    arrivée au Cercle, réseaux. TOUT est facultatif - une fiche sans rien de tout cela reste
     complète à l'affichage.
 
     C'est aussi ce qu'un joueur modifie lui-même depuis sa page Compte (panneau « Récit » de

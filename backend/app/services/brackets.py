@@ -27,7 +27,7 @@ Slot = Literal["a", "b"]
 Target = tuple[str, int, int, Slot]  # (tableau, ronde, numéro, côté)
 
 MAX_PARTICIPANTS = 64
-# Barème des poules (points) — réglage isolé, à ajuster si le staff en décide autrement.
+# Barème des poules (points) - réglage isolé, à ajuster si le staff en décide autrement.
 POINTS_WIN = 3
 POINTS_DRAW = 1
 

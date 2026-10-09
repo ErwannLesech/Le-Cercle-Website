@@ -9,19 +9,19 @@ client** (cf. « Décisions à valider » plus bas), au même titre que le modè
 
 ## Ce que voit le visiteur
 
-### `/equipes` — l'anneau
+### `/equipes` - l'anneau
 
 Les équipes sont posées sur un **même anneau**, à égale distance du centre : la
 structure s'appelle Le Cercle, aucune équipe n'est affichée au-dessus d'une autre.
 Survoler (ou atteindre au clavier) un médaillon affiche l'équipe au centre de
-l'anneau — nom, devise, division, effectif, dernier résultat ; un clic ouvre sa fiche.
+l'anneau - nom, devise, division, effectif, dernier résultat ; un clic ouvre sa fiche.
 
 - Sous 640 px, l'anneau laisse la place à une **liste** (même contenu) : un cercle de
   320 px de large ne se survole pas au doigt. Une seule des deux formes est dans le
   flux à la fois, donc une seule est atteignable au clavier.
 - Le centre de l'anneau est décoratif (`aria-hidden`) : tout ce qu'il montre est
   répété dans le lien de chaque équipe pour les lecteurs d'écran.
-- Sous l'anneau : le **staff sans équipe** (`/api/players?without_team=true`) —
+- Sous l'anneau : le **staff sans équipe** (`/api/players?without_team=true`) -
   décision développeur du 2026-09-27 : uniquement les joueurs cochés
   `is_global_staff` en administration (head coach, manager général,
   recruteur…), pas tous les joueurs sans équipe. Un joueur communauté créé par
@@ -29,7 +29,7 @@ l'anneau — nom, devise, division, effectif, dernier résultat ; un clic ouvre 
   aussi sans équipe mais n'y apparaît pas tant qu'un administrateur ne l'a pas
   coché ou rattaché à une équipe.
 
-### `/equipes/<slug>` — la fiche d'une équipe
+### `/equipes/<slug>` - la fiche d'une équipe
 
 1. **En-tête** : bandeau illustré en trame (jamais en fond plein : le titre doit rester
    lisible dans les deux thèmes), logo, nom, devise.
@@ -40,12 +40,12 @@ l'anneau — nom, devise, division, effectif, dernier résultat ; un clic ouvre 
    - *Palmarès* : les jalons « Résultat » qui portent une place, du plus récent au plus
      ancien, avec la teinte de la médaille pour les trois premières places.
    - *Chronologie* : frise verticale, l'étape la plus récente en haut ; les pastilles
-     sont **ouvertes** (fond transparent) et le trait passe derrière — le cercle,
+     sont **ouvertes** (fond transparent) et le trait passe derrière - le cercle,
      encore. En colonne, tout se range à droite du trait (`compact`) ; la variante
      alternée (date d'un côté, étape de l'autre) reste dans le code pour un usage en
      pleine largeur.
-3. **Composition** : les cinq postes sur une seule ligne, dans l'ordre de la carte —
-   top, jungle, mid, ADC, support —, **tous au même niveau** : aucun poste n'est mis en
+3. **Composition** : les cinq postes sur une seule ligne, dans l'ordre de la carte
+   (top, jungle, mid, ADC, support), **tous au même niveau** : aucun poste n'est mis en
    avant. La ligne occupe 80 % de la largeur utile et les postes se répartissent d'un
    bord à l'autre. Un poste sans titulaire garde sa place. Sur petit écran la ligne
    **défile** plutôt que de se replier : l'ordre des postes est l'information.
@@ -55,16 +55,16 @@ l'anneau — nom, devise, division, effectif, dernier résultat ; un clic ouvre 
 ### Le médaillon d'un joueur
 
 Nos joueurs sont « en ligne » : pas de portrait. L'identité vient donc de
-l'**icône d'invocateur** (déjà en base, aucune saisie), traitée en encre — noir et
-blanc au repos, couleur au survol —, du pseudo en typographie d'affichage, du drapeau
+l'**icône d'invocateur** (déjà en base, aucune saisie), traitée en encre (noir et
+blanc au repos, couleur au survol), du pseudo en typographie d'affichage, du drapeau
 et de l'**emblème de rang**. Un point rouge signale une partie en cours.
 
 Un clic ouvre la fiche détaillée : phrase signature, présentation, champions fétiches,
-moment marquant, arrivée au Cercle, réseaux, puis **les comptes de jeu** — un bloc par
+moment marquant, arrivée au Cercle, réseaux, puis **les comptes de jeu** - un bloc par
 compte (le principal et ses smurfs), avec les rangs **SoloQ et Flex**, le bilan et les
 champions récents. **Tous ces blocs sont facultatifs** et n'apparaissent que s'ils sont
 remplis : une fiche sans récit affiche l'identité et les comptes, sans cadre vide ni
-« — » de remplissage. Sans avatar ni compte Riot, il reste les initiales et le pseudo.
+« - » de remplissage. Sans avatar ni compte Riot, il reste les initiales et le pseudo.
 
 Les rangs ne sont montrés qu'à cet endroit : pas de pastille en tête de fiche, le bloc
 des comptes suffit. Les deux files sont servies parce qu'elles arrivent dans le même
@@ -86,7 +86,7 @@ et signalé comme tel.
 ### Équipe
 
 Nom*, adresse (slug), jeu, division, devise FR/EN, logo, bandeau, présentation FR/EN,
-date de création, ordre d'affichage, visibilité — **et sa chronologie**, saisie dans le
+date de création, ordre d'affichage, visibilité - **et sa chronologie**, saisie dans le
 même formulaire.
 
 La chronologie envoyée **remplace** l'ancienne à l'enregistrement (même principe que les
@@ -123,12 +123,12 @@ n'apparaît que sur les panneaux qui portent du texte.
 Les **comptes Riot se saisissent en Riot ID directement** (« Pseudo#EUW »), dans trois
 emplacements fixes : le premier est le compte principal (rang SoloQ, rang Flex et
 champions les plus joués de la fiche), les deux autres ses smurfs. Rien n'oblige à
-enregistrer la fiche avant de les remplir — les trois emplacements sont saisissables dès
+enregistrer la fiche avant de les remplir - les trois emplacements sont saisissables dès
 la création, et rattachés en une fois à l'enregistrement (`syncAccounts`, comparaison
 avec les comptes déjà rattachés : les nouveaux sont créés, les emplacements vidés sont
 détachés). Effacer un Riot ID détache le compte (il reste au classement, simplement sans
 joueur) ; supprimer le joueur, lui, **supprime ses comptes** avec leurs rangs et leurs
-parties (voir plus bas — c'était l'inverse avant le 2026-09-23).
+parties (voir plus bas - c'était l'inverse avant le 2026-09-23).
 
 Chaque appel à Riot (résoudre un Riot ID) est volontairement **non bloquant** : la fiche
 est déjà enregistrée, une clé absente ou un Riot ID inconnu s'affiche sous l'emplacement
@@ -140,14 +140,14 @@ concerné sans faire échouer le reste.
 
 Les champions fétiches restent saisissables en clair (« Lee Sin ») pour forcer un choix :
 la vignette est retrouvée depuis Data Dragon, casse et espaces ignorés
-(`riot_assets.champion_key`). Laissés vides — le cas normal —, ce sont les champions les
+(`riot_assets.champion_key`). Laissés vides (le cas normal), ce sont les champions les
 plus joués qui s'affichent.
 
 ## Suppression d'un joueur
 
 Supprimer une fiche joueur supprime **aussi ses comptes Riot** (rangs et parties compris,
 en cascade SQL). Décision développeur du 2026-09-23 : auparavant les comptes restaient,
-simplement détachés — mais le PUUID étant unique, le même Riot ID ne pouvait alors plus
+simplement détachés - mais le PUUID étant unique, le même Riot ID ne pouvait alors plus
 être rattaché à une nouvelle fiche. Les comptes de la communauté (sans `player_id`) ne
 sont pas concernés.
 
@@ -161,7 +161,7 @@ toutes les 24 h (cf. CLAUDE.md, contrainte n°1). Concrètement :
 - **Activé** (`RIOT_SYNC_ENABLED=true`, clé Production) : chaque ajout de compte est
   synchronisé quasi tout de suite (le temps de vider la file), et une tâche périodique
   toutes les `RIOT_SYNC_INTERVAL_SECONDS` (15 min par défaut) rafraîchit tout le
-  classement — largement plus d'une fois par jour.
+  classement - largement plus d'une fois par jour.
 - **Désactivé** (valeur livrée) : un Riot ID ajouté en administration est résolu (la fiche
   connaît son PUUID), mais rang et champions restent vides tant qu'un rafraîchissement
   n'a pas été déclenché à la main (`app/cli/riot_sync.py`, ou le bouton admin
@@ -196,14 +196,14 @@ Aucune couleur n'est codée en dur : tout passe par les jetons de `theme.css`
    elle ne figure pas au DAT §4.1.1.
 2. **Le récit d'une fiche joueur** (phrase signature, champions fétiches, moment
    marquant, arrivée au Cercle) : ajout au DAT, entièrement facultatif. À confirmer
-   avec les joueurs eux-mêmes — quatre champs remplis valent mieux que dix à moitié.
+   avec les joueurs eux-mêmes - quatre champs remplis valent mieux que dix à moitié.
 3. **Devise, bandeau et date de création d'une équipe** : ajouts au DAT.
 4. **Chronologie et palmarès tenus à la main**, sans lien avec le module Événements
    (voir plus haut). Si le client veut un lien automatique, il faudra identifier les
-   équipes dans les brackets — donc changer la saisie des matchs.
+   équipes dans les brackets - donc changer la saisie des matchs.
 5. **Une seule table pour la frise et le palmarès** (`team_milestones`) plutôt que deux
    modèles séparés.
 6. **Le classement SoloQ n'est pas repris sur la page Équipes** : la fiche d'un joueur
    montre les rangs de ses comptes (SoloQ **et** Flex), le classement reste la page
    dédiée et SoloQ seule (DAT §4.1.4). Afficher la Flex sur les fiches est un ajout au
-   DAT — elle est déjà en base, cf. `docs/joueurs-riot.md`.
+   DAT - elle est déjà en base, cf. `docs/joueurs-riot.md`.

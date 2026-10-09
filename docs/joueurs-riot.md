@@ -1,18 +1,18 @@
-# Joueurs, équipes et classement SoloQ — synchronisation Riot
+# Joueurs, équipes et classement SoloQ - synchronisation Riot
 
 Cette brique alimente **deux pages** à partir des mêmes données :
 
-- la **présentation des équipes** — une fiche par joueur (pseudo, poste, photo, pays,
+- la **présentation des équipes** - une fiche par joueur (pseudo, poste, photo, pays,
   présentation FR/EN, réseaux), regroupée par équipe, avec le rang de son compte principal ;
-- le **classement SoloQ** — une ligne par compte Riot enregistré (icône, Riot ID, palier,
+- le **classement SoloQ** - une ligne par compte Riot enregistré (icône, Riot ID, palier,
   LP, victoires/défaites, série en cours, 5 derniers champions, badge « en jeu »).
 
 Un **joueur** est une personne ; un **compte Riot** est un compte de jeu. Un joueur peut en
 avoir plusieurs (il n'apparaît quand même qu'une fois sur la page Équipes), et un compte peut
-n'appartenir à aucun joueur — c'est le cas des membres de la communauté qui participent
+n'appartenir à aucun joueur - c'est le cas des membres de la communauté qui participent
 seulement au classement.
 
-> Lot 1 : la page Classement (`/classement`) est livrée depuis le 2026-09-23 — podium
+> Lot 1 : la page Classement (`/classement`) est livrée depuis le 2026-09-23 - podium
 > d'équipes, recherche/filtres, tableau, 5 dernières games, badge « en jeu » et onglet
 > « En ce moment » (partie en cours de tout le roster).
 
@@ -20,7 +20,7 @@ seulement au classement.
 
 Le site **ne parle jamais à Riot**, ni au rendu d'une page, ni depuis le navigateur
 (DAT §3.3). Il lit uniquement la base, remplie par une fonction de rafraîchissement unique
-(`app/services/riot_refresh.py`). Les données affichées datent donc du dernier passage —
+(`app/services/riot_refresh.py`). Les données affichées datent donc du dernier passage -
 c'est assumé, et c'est ce qui permet au classement de s'afficher instantanément.
 
 ```
@@ -32,9 +32,9 @@ Trois déclencheurs, tous derrière la même file d'attente (`app/services/riot_
 
 | Déclencheur | Ce qu'il fait |
 | --- | --- |
-| Bouton « Actualiser » du site | `POST /api/ladder/{compte}/refresh` (un compte) ou `POST /api/ladder/refresh-all` (tout le classement) — dépose une demande et répond aussitôt |
+| Bouton « Actualiser » du site | `POST /api/ladder/{compte}/refresh` (un compte) ou `POST /api/ladder/refresh-all` (tout le classement) - dépose une demande et répond aussitôt |
 | Tâche périodique du backend (ladder) | toutes les `RIOT_SYNC_INTERVAL_SECONDS` (300 s), si `RIOT_SYNC_ENABLED=true` (activé par défaut depuis le 2026-09-23) |
-| Tâche périodique du backend (live) | toutes les `RIOT_LIVE_SYNC_INTERVAL_SECONDS` (120 s), si `RIOT_LIVE_SYNC_ENABLED=true` — alimente l'onglet « En ce moment » (scope `live`), cf. plus bas |
+| Tâche périodique du backend (live) | toutes les `RIOT_LIVE_SYNC_INTERVAL_SECONDS` (120 s), si `RIOT_LIVE_SYNC_ENABLED=true` - alimente l'onglet « En ce moment » (scope `live`), cf. plus bas |
 | Ligne de commande | `python -m app.cli.riot_sync sync …`, pour déclencher à la main ou depuis un cron |
 
 Les deux tâches périodiques déposent leurs demandes dans la MÊME file
@@ -47,7 +47,7 @@ seule synchronisation.
 
 ## Le limiteur de débit, et pourquoi c'est lent
 
-Tout appel à Riot passe par `app/core/rate_limiter.py` — sans exception, quel que soit le
+Tout appel à Riot passe par `app/core/rate_limiter.py` - sans exception, quel que soit le
 déclencheur. Il ne refuse pas les appels : il les **fait attendre**. Avec une clé de
 développement (20 appels/s et **100 appels par 2 minutes**), une synchronisation complète
 prend donc plusieurs minutes, et c'est normal.
@@ -68,7 +68,7 @@ généralement 3 appels par compte. Comptez large au **premier** passage, quand 
 l'historique est à récupérer.
 
 Deux garde-fous supplémentaires : un compte n'est pas rafraîchi deux fois en moins de
-`RIOT_ACCOUNT_MIN_REFRESH_SECONDS` (300 s) — sauf demande forcée — et un verrou en mémoire
+`RIOT_ACCOUNT_MIN_REFRESH_SECONDS` (300 s) - sauf demande forcée - et un verrou en mémoire
 interdit deux rafraîchissements simultanés dans le processus.
 
 ⚠️ Le limiteur est **propre à chaque processus**. Lancer le script pendant que la tâche
@@ -79,14 +79,14 @@ une clé de développement, faire l'un **ou** l'autre.
 
 Décision développeur du 2026-09-23, à valider avec le client. Le scope `live` (1 appel
 Spectator par compte, cf. tableau ci-dessus) tourne toutes les `RIOT_LIVE_SYNC_INTERVAL_SECONDS`
-(120 s par défaut) sur TOUT le classement — pas seulement les joueurs de la structure — et
+(120 s par défaut) sur TOUT le classement - pas seulement les joueurs de la structure - et
 enregistre un instantané complet de chaque partie trouvée dans `riot_live_games` (les 10
 participants : champion, équipe, sorts, rune clé ; les bans), en plus du cache déjà existant
 sur `riot_accounts` (`is_in_game`, `live_*`).
 
 **Dédoublonnage** : dès qu'une partie est trouvée pour un compte, tous nos AUTRES comptes qui
 y participent (un 5 contre 5 interne, par exemple) sont marqués résolus pour ce passage sans
-appel Spectator supplémentaire — reconnus par leur PUUID dans la réponse Riot déjà reçue.
+appel Spectator supplémentaire - reconnus par leur PUUID dans la réponse Riot déjà reçue.
 
 **Budget (clé de développement, ~50 appels/min soutenus)** :
 
@@ -103,13 +103,13 @@ variables d'environnement). Combinaisons alternatives, pour ajuster si besoin :
 
 | Ladder | Live | Combiné | Budget dev (~50/min) |
 | --- | --- | --- | --- |
-| 15 min, 40 comptes | désactivé | ~8/min | 16 % — large marge |
-| 15 min, 40 comptes | 2 min, 40 comptes | ~28/min | 56 % — confortable |
-| 15 min, 40 comptes | 1 min, ~20 comptes (structure seule) | ~28/min | 56 % — confortable |
-| 5 min, 40 comptes | 1 min, 40 comptes | ~64/min | > 100 % — **impossible avec la clé de dev** |
+| 15 min, 40 comptes | désactivé | ~8/min | 16 % - large marge |
+| 15 min, 40 comptes | 2 min, 40 comptes | ~28/min | 56 % - confortable |
+| 15 min, 40 comptes | 1 min, ~20 comptes (structure seule) | ~28/min | 56 % - confortable |
+| 5 min, 40 comptes | 1 min, 40 comptes | ~64/min | > 100 % - **impossible avec la clé de dev** |
 
 **Ce qui n'est PAS possible, quel que soit le rythme** : Riot n'expose, pour une partie en
-cours, AUCUN score en direct par son API publique — pas de kills, morts, assists, or, CS ni
+cours, AUCUN score en direct par son API publique - pas de kills, morts, assists, or, CS ni
 objectifs (tours, dragons, nashor). Cette donnée n'existe que dans la Live Client Data API,
 locale à la machine qui joue la partie : inutilisable pour un site tiers qui regarde les
 parties des autres joueurs. L'onglet « En ce moment » le dit explicitement plutôt que de
@@ -117,13 +117,13 @@ laisser croire à une limitation du site.
 
 **RGPD** : comme pour l'historique, seuls nos comptes sont identifiés dans l'instantané d'une
 partie ; les neuf autres participants n'apparaissent que par leur champion, leur équipe et
-leurs sorts — jamais leur pseudo ni leur PUUID.
+leurs sorts - jamais leur pseudo ni leur PUUID.
 
 Décision développeur du 2026-09-23 : la composition affichée par la page (`LiveTiles.tsx`) range
 les 10 participants sur 5 rangées top/jungle/mid/bot/support. Riot ne renvoie le poste
 d'AUCUN participant d'une partie en cours (contrairement à l'historique, où `team_position`
 existe) : seuls nos propres comptes peuvent donc être placés à leur poste habituel (lu dans
-`players.position`, jamais un appel Riot supplémentaire — cf.
+`players.position`, jamais un appel Riot supplémentaire - cf.
 `riot_accounts._attach_participant_identities`) ; les autres participants, adversaires compris,
 remplissent les rangées restantes dans l'ordre renvoyé par Riot, sans garantie que ce soit
 leur poste réel. Pas de nouvel appel Riot : uniquement une jointure sur des comptes déjà en
@@ -137,7 +137,7 @@ et redémarrer le backend. Un `401`/`403` veut presque toujours dire « clé à 
 la synchronisation s'arrête alors immédiatement au lieu d'insister compte par compte.
 
 Décision développeur du 2026-09-23 : `RIOT_SYNC_ENABLED` et `RIOT_LIVE_SYNC_ENABLED` valent
-désormais **true** par défaut (plutôt que d'attendre la clé de production) — la page
+désormais **true** par défaut (plutôt que d'attendre la clé de production) - la page
 Classement affiche « synchronisé il y a Xmin », un signal qui n'a de sens que si quelque chose
 tourne réellement, et un passage en échec (clé expirée) s'y voit directement plutôt que de
 rester silencieux. À valider avec le client (budget détaillé plus haut).
@@ -172,7 +172,7 @@ les deux à la fois doubleraient le débit vers Riot.
 
 ## API
 
-Publique — aucun compte requis :
+Publique - aucun compte requis :
 
 | Route | Rôle |
 | --- | --- |
@@ -199,29 +199,29 @@ compte. Il ne peut donc pas servir à épuiser le quota Riot.
 Icônes de profil, vignettes de champions et emblèmes de rang **ne sont pas stockées** : la
 base garde `profile_icon_id`, `champion_id` et `champion_name`, et les adresses sont
 fabriquées à la lecture (`app/services/riot_assets.py`) depuis Data Dragon, le CDN public de
-Riot — sans clé, donc hors quota. Si Riot change son arborescence, un seul fichier bouge.
+Riot - sans clé, donc hors quota. Si Riot change son arborescence, un seul fichier bouge.
 
 ## Données (à reporter dans `Mapping_BDD_Le_Cercle`)
 
-- `teams` — slug, nom, jeu, division, devise FR/EN, logo, bandeau, présentation FR/EN,
+- `teams` - slug, nom, jeu, division, devise FR/EN, logo, bandeau, présentation FR/EN,
   date de création, ordre, visibilité.
-- `players` — équipe, pseudo, poste (10 valeurs), remplaçant, avatar, pays, présentation
+- `players` - équipe, pseudo, poste (10 valeurs), remplaçant, avatar, pays, présentation
   FR/EN, récit facultatif (phrase signature FR/EN, champions fétiches en jsonb, moment
   marquant FR/EN, arrivée au Cercle FR/EN), réseaux (jsonb), date d'arrivée, ordre,
   visibilité. **Aucune donnée d'état civil.**
-- `team_milestones` — chronologie d'une équipe saisie par l'administration : date,
+- `team_milestones` - chronologie d'une équipe saisie par l'administration : date,
   nature, titre FR/EN, détail FR/EN, compétition, place (et plage de places), lien,
   ordre, visibilité (cf. `docs/equipes.md`).
-- `riot_accounts` — joueur rattaché (facultatif), compte principal, PUUID, Riot ID,
+- `riot_accounts` - joueur rattaché (facultatif), compte principal, PUUID, Riot ID,
   plateforme, icône, niveau, cache SoloQ (palier, division, LP, V/D, série, champions
   récents), partie en cours, horodatages et dernière erreur.
-- `riot_ranks` — une ligne par compte et par file classée (SoloQ, Flex).
-- `riot_matches` / `riot_match_players` — parties récentes et performance de **nos** comptes
+- `riot_ranks` - une ligne par compte et par file classée (SoloQ, Flex).
+- `riot_matches` / `riot_match_players` - parties récentes et performance de **nos** comptes
   seulement : les neuf autres participants ne sont pas enregistrés (RGPD).
-- `riot_live_games` — instantané (remplacé en bloc, jamais historisé) d'une partie en cours :
-  les 10 participants (champion, équipe, sorts, rune clé — identité seulement pour nos
+- `riot_live_games` - instantané (remplacé en bloc, jamais historisé) d'une partie en cours :
+  les 10 participants (champion, équipe, sorts, rune clé - identité seulement pour nos
   comptes) et les bans. Alimente l'onglet « En ce moment ».
-- `teams.color` — liseré de l'équipe (hex), affiché au classement et sur son podium (ajout au
+- `teams.color` - liseré de l'équipe (hex), affiché au classement et sur son podium (ajout au
   DAT, décision développeur du 2026-09-23).
 
 ## Décisions à valider avec le client
@@ -241,11 +241,11 @@ Riot — sans clé, donc hors quota. Si Riot change son arborescence, un seul fi
    restent en base. Utile pour des statistiques plus tard ; à cadrer (durée de conservation)
    si le client veut le limiter.
 6. **Synchronisation automatique activée par défaut** (ladder 5 min, live 2 min) plutôt que
-   d'attendre la clé de production — budget détaillé plus haut, ~88 % du plafond d'une clé de
+   d'attendre la clé de production - budget détaillé plus haut, ~88 % du plafond d'une clé de
    développement. À reconsidérer si ça pose problème en pratique avant l'obtention de la clé.
 7. **Partie en cours suivie sur tout le classement**, pas seulement les joueurs de la
-   structure — cohérent avec le classement lui-même (ouvert à la communauté), mais consomme
+   structure - cohérent avec le classement lui-même (ouvert à la communauté), mais consomme
    une part du budget pour des comptes hors structure.
 8. **Absence de score en direct** : ce n'est pas un choix produit mais un plafond de l'API
-   publique de Riot (cf. section dédiée plus haut) — à expliquer au client si la demande
+   publique de Riot (cf. section dédiée plus haut) - à expliquer au client si la demande
    initiale (kills, objectifs en direct) revient.

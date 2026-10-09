@@ -2,12 +2,12 @@ import type { LinePosition } from "@/data/teams";
 
 /*
   Poste(s) habituel(s) d'un champion, par identifiant Riot interne (ex.
-  "MonkeyKing", "KSante" — le même format que `champion_name`). Sert UNIQUEMENT
+  "MonkeyKing", "KSante" - le même format que `champion_name`). Sert UNIQUEMENT
   à ranger de façon déterministe les participants d'une partie en cours que l'on
   ne peut pas identifier autrement (cf. LiveTiles.tsx) : Riot ne renvoie le poste
   d'AUCUN participant en partie en cours, contrairement à l'historique. Cette
   liste est une approximation du méta (certains champions se jouent à plusieurs
-  postes) — un ordre plausible plutôt qu'une vérité absolue, à ajuster au fil
+  postes) - un ordre plausible plutôt qu'une vérité absolue, à ajuster au fil
   des sorties de champions.
 */
 const TOP: string[] = [
@@ -65,7 +65,7 @@ for (const [role, champions] of ROLE_BUCKETS) {
   }
 }
 
-/** Postes plausibles d'un champion, par priorité — tableau vide si inconnu (ex. nouveau champion). */
+/** Postes plausibles d'un champion, par priorité - tableau vide si inconnu (ex. nouveau champion). */
 export function championRoleCandidates(championName: string | null): LinePosition[] {
   if (!championName) return [];
   return CHAMPION_ROLES[championName] ?? [];

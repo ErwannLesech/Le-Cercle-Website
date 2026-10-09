@@ -3,11 +3,11 @@
 #
 # PostgreSQL tourne ici en conteneur, sur le même VPS (décision développeur
 # du 2026-09-28 : l'offre managée OVH s'est révélée trop coûteuse). Le VPS est
-# donc l'unique copie des données — cf. docs/deploiement-vps.md, section
+# donc l'unique copie des données - cf. docs/deploiement-vps.md, section
 # « Sauvegardes », qui n'est plus un simple complément dans ce schéma.
 # Le bot Discord n'a pas de service à lui : ses commandes arrivent en HTTP
 # (Interactions Endpoint) sur le backend, comme le reste de l'API (CLAUDE.md,
-# contrainte n°9) — un seul processus, aucun conteneur de plus.
+# contrainte n°9) - un seul processus, aucun conteneur de plus.
 services:
   db:
     image: postgres:16-alpine

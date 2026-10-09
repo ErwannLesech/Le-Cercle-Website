@@ -196,7 +196,7 @@ def test_joueurs_sans_equipe(admin: TestClient) -> None:
 def test_mon_joueur_retrouve_par_discord_id(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`/api/players/me` — l'onglet Compte du site (décision développeur du 2026-09-27)."""
+    """`/api/players/me` - l'onglet Compte du site (décision développeur du 2026-09-27)."""
     assert client.get("/api/players/me").json() is None  # visiteur non connecté
 
     sign_in(client, monkeypatch, ADMIN_ID, "Aton")  # pour créer la fiche
@@ -285,7 +285,7 @@ def test_joueur_declare_son_role_de_jeu(
 
 
 def test_joueur_regle_son_profil(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    """`PUT /api/players/me/profile` : pseudo, pays, date d'arrivée — rien d'autre."""
+    """`PUT /api/players/me/profile` : pseudo, pays, date d'arrivée - rien d'autre."""
     body = {"handle": "R-One", "country": "CH", "joined_on": "2025-03-01"}
     assert client.put("/api/players/me/profile", json=body).status_code == 401
 

@@ -3,7 +3,7 @@
   Interface en français uniquement : outil interne de l'équipe, hors du
   périmètre du sélecteur FR/EN du site public.
   L'accès est vérifié ICI pour l'affichage, et surtout côté API : chaque route
-  /api/admin exige la permission de sa rubrique (401 / 403 sinon) — administrateur,
+  /api/admin exige la permission de sa rubrique (401 / 403 sinon) - administrateur,
   rédacteur, manager…, cf. nav/adminSections.ts.
 */
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export function AdminLayout() {
   const { user, authReady } = useAuth();
   const location = useLocation();
-  usePageMeta("Administration — Le Cercle", undefined, { noindex: true });
+  usePageMeta("Administration - Le Cercle", undefined, { noindex: true });
 
   if (!authReady)
     return (

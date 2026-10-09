@@ -29,7 +29,7 @@ def _with_player_roles(
     ).fetchone()
     row["admin_roles"] = list(sheet["admin_roles"]) if sheet else []
     # Écrire des actualités (modérées) : réservé aux fiches « certifiées par Le Cercle »
-    # (`players.is_approved`, cochée en administration) — décision du 2026-10-07.
+    # (`players.is_approved`, cochée en administration) - décision du 2026-10-07.
     row["can_contribute"] = bool(sheet and sheet["is_approved"])
     # Les administrateurs « racine » (ADMIN_DISCORD_IDS) le sont à chaque requête, sans
     # attendre une reconnexion, et ne peuvent pas être destitués depuis le site : ce sont eux

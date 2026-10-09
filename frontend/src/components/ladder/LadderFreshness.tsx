@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
   Le remplissage n'est PAS la vraie progression (`running.done`/`running.total`
   avance par à-coups, souvent en un seul saut instantané) : c'est une barre
   fictive calée sur une durée moyenne (`FILL_DURATION_MS`), qui se fige à 100 %
-  tant que le job n'est pas terminé plutôt que de retomber à 0 — le visiteur
+  tant que le job n'est pas terminé plutôt que de retomber à 0 - le visiteur
   comprend que la synchronisation continue en arrière-plan et qu'il est inutile
   de recliquer.
 
@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
   ou « queued » entre deux passages. `handleClick` interroge donc lui-même
   `/api/ladder/sync` à un rythme rapide, DÉDIÉ à ce clic, et ne relâche
   `pending` que lorsque ce job précis est terminé (ou après un délai de
-  sécurité) — indépendamment du hook partagé, plus lent.
+  sécurité) - indépendamment du hook partagé, plus lent.
 */
 
 const FILL_DURATION_MS = 10_000;

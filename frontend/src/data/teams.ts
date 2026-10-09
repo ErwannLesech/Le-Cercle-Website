@@ -305,7 +305,7 @@ export const listPlayers = (withoutTeam = false) =>
 export const fetchMyPlayer = () => api<Player | null>("/api/players/me");
 
 /**
- * Lier / délier un compte Riot depuis la page Compte — ce que fait `/lier` et
+ * Lier / délier un compte Riot depuis la page Compte - ce que fait `/lier` et
  * `/delier` sur le Discord du classement (docs/discord-classement.md), en
  * conservant la fiche joueur à jour en retour.
  */

@@ -1,4 +1,4 @@
-# Nettoyage COMPLET de la base de données — réservé aux tests.
+# Nettoyage COMPLET de la base de données - réservé aux tests.
 #
 # TOUT LE CODE DE CE FICHIER EST VOLONTAIREMENT COMMENTÉ : tant qu'on ne
 # l'active pas, il ne fait rien, si bien qu'aucun import, aucun lancement

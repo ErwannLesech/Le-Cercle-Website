@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
   un aperçu en direct de la fiche publique, qui réutilise le même modèle (`toFiche`) que la modale du site.
 
   Décision développeur du 2026-09-27, à valider avec le client : lier ou délier un compte Riot n'est plus réservé au bot
-  Discord — un formulaire et un bouton corbeille font ici la même chose que `/lier` et `/delier`, la fiche joueur
+  Discord - un formulaire et un bouton corbeille font ici la même chose que `/lier` et `/delier`, la fiche joueur
   restant la même donnée des deux côtés (`riot_accounts.source = 'site'`, même plafond partagé avec le bot, cf.
   `riot_accounts.count_self_service`).
 */
@@ -50,7 +50,7 @@ const RIOT_ID = /^[^#\s][^#]{1,14}[^#\s]#[A-Za-z0-9]{2,5}$/;
 export function Account() {
   const { t } = useI18n();
   const { user, authReady } = useAuth();
-  usePageMeta(`${t.account} — Le Cercle`, undefined, { noindex: true });
+  usePageMeta(`${t.account} - Le Cercle`, undefined, { noindex: true });
   const root = useRef<HTMLElement>(null);
   usePageMotion(root);
 
@@ -82,7 +82,7 @@ export function Account() {
 
 /**
  * Le rôle de jeu (top, jungle…) : une fiche créée par le bot ou le site n'en a pas, on le déclare ici, d'un clic sur une
- * pastille (enregistré dès le choix, sans texte d'aide — décision du 2026-09-30). Un poste de staff posé par
+ * pastille (enregistré dès le choix, sans texte d'aide - décision du 2026-09-30). Un poste de staff posé par
  * l'administration (coach, manager, analyste) n'est pas modifiable.
  */
 function RoleField({ player, onSaved }: { player: Player; onSaved: (player: Player) => void }) {

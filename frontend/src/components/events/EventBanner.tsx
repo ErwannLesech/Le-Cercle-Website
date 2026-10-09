@@ -75,7 +75,7 @@ export function EventBanner({ events }: { events: EventSummary[] }) {
                 </Button>
                 {event.stream_url && (
                   <Button asChild variant="outline" size="lg">
-                    <a href={event.stream_url} target="_blank" rel="noopener" aria-label={`${t.events.watchLive} — ${t.external}`}>
+                    <a href={event.stream_url} target="_blank" rel="noopener" aria-label={`${t.events.watchLive} - ${t.external}`}>
                       <FaTwitch />
                       {t.events.watchLive}
                     </a>

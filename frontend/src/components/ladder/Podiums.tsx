@@ -14,7 +14,7 @@ import { inkOn } from "@/lib/teamStyle";
 /*
   Les podiums de la DA, partagés par l'accueil et la page Classement : les trois premières équipes (LP SoloQ cumulés)
   et les trois premiers joueurs, chacun sur une carte aux couleurs de sa médaille (or, argent, bronze) avec son visage
-  en grand — la photo du joueur, le blason de l'équipe —, puis les places suivantes en liste ou en barres. Une carte
+  en grand (la photo du joueur, le blason de l'équipe), puis les places suivantes en liste ou en barres. Une carte
   mène à la page de l'équipe, ou ouvre la fiche du joueur quand le compte appartient à un joueur public (rattaché à une
   équipe) : la règle du classement avant la refonte, jamais de fiche pour la communauté.
 */

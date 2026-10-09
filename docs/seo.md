@@ -37,7 +37,7 @@ pages (le site est une application React).
 - Le site est rendu côté navigateur : Google l'indexe (avec un délai), mais Bing et les aperçus
   de liens (Discord, X) ne voient que le HTML statique de `index.html`, donc le titre et l'image par
   défaut, pas ceux de la page. Remède complet : prérendu des pages publiques (plugin de build,
-  nouvelle dépendance — à confirmer avant).
+  nouvelle dépendance - à confirmer avant).
 - Les pages `/equipes/<slug>` inexistantes répondent 200 côté serveur (le contenu est chargé
   ensuite) : elles sont marquées `noindex` par le frontend.
 - Le nom « Le Cercle » est très générique : compter sur la durée et les liens entrants.

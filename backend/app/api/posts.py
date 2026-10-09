@@ -1,7 +1,7 @@
 """
 Actualités : lecture et notation publiques (`/api/posts`), gestion et modération réservées
 à l'administration (`/api/admin/posts`), et espace des contributeurs certifiés
-(`/api/community/posts`) — décision développeur du 2026-10-07, à valider avec le client.
+(`/api/community/posts`) - décision développeur du 2026-10-07, à valider avec le client.
 """
 
 from typing import Annotated, Any

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 /*
   « Mon histoire » : le panneau « Récit » de l'administration (AdminPlayerEditor),
-  ouvert au joueur lui-même depuis sa page Compte — phrase signature, champions,
+  ouvert au joueur lui-même depuis sa page Compte - phrase signature, champions,
   moment marquant, arrivée au Cercle, réseaux. Décision développeur du 2026-09-29,
   à valider avec le client. Rien d'autre n'est modifiable ici (équipe, poste,
   visibilité, certification : administration seulement).

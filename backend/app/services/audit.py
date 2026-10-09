@@ -227,9 +227,9 @@ def list_logs(
 
 
 def milestone_lines(milestones: Iterable[Mapping[str, Any]]) -> list[str]:
-    """Une ligne lisible par jalon de chronologie (« 2026-05-01 — Titre (place 2) »), pour le journal."""
+    """Une ligne lisible par jalon de chronologie (« 2026-05-01 - Titre (place 2) »), pour le journal."""
     lines = []
     for item in milestones:
         place = f" (place {item['place']})" if item.get("place") else ""
-        lines.append(f"{_plain(item['happened_on'])} — {item['title']}{place}")
+        lines.append(f"{_plain(item['happened_on'])} - {item['title']}{place}")
     return sorted(lines)

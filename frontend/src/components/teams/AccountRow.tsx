@@ -44,7 +44,7 @@ function QueueRank({
           </div>
           {entry.wins + entry.losses > 0 && (
             <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">
-              {entry.wins}V / {entry.losses}D · {winrate === null ? "—" : `${winrate} %`}
+              {entry.wins}V / {entry.losses}D · {winrate === null ? "-" : `${winrate} %`}
             </p>
           )}
         </>
@@ -73,7 +73,7 @@ function SummonerIcon({ url }: { url: string | null }) {
 
 /**
  * Un compte de jeu : identité, puis SoloQ et Flex en parallèle. Réutilisé par l'onglet
- * Compte, avec `onRemove` en plus (bouton corbeille) — absent sur la fiche publique.
+ * Compte, avec `onRemove` en plus (bouton corbeille) - absent sur la fiche publique.
  */
 export function AccountRow({
   account,

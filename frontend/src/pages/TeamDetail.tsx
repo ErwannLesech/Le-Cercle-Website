@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 /*
   Fiche d'une équipe : identité, effectif rangé par poste, palmarès et
-  chronologie. Le contenu vient entièrement de l'administration — les résultats
+  chronologie. Le contenu vient entièrement de l'administration - les résultats
   ne sont pas déduits des événements (impossible d'y reconnaître une équipe
   saisie en texte libre).
 */
@@ -67,7 +67,7 @@ export function TeamDetail() {
   const notFound = error instanceof ApiError && error.status === 404;
   const content = team ? localizedTeam(team, locale) : null;
   usePageMeta(
-    team ? `${team.name} — Le Cercle` : `${t.nav.teams} — Le Cercle`,
+    team ? `${team.name} - Le Cercle` : `${t.nav.teams} - Le Cercle`,
     clip(content?.description) ?? t.teams.intro,
     {
       image: team?.banner_url ?? team?.logo_url,

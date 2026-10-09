@@ -7,7 +7,7 @@ import { RIOT_LEGAL_DISCLAIMER } from "./riotDisclaimer";
   RÉELLEMENT aujourd'hui (Lot 1) : chaque affirmation sur les données collectées
   renvoie à du code (cf. docs/legal.md, tableau « Ce que le site collecte »). Si le
   site change (analytics, boutique, nouveau champ…), ces textes changent avec lui
-  — et `LEGAL_VERSION` (entity.ts) avec eux.
+  - et `LEGAL_VERSION` (entity.ts) avec eux.
 
   Un paragraphe est une chaîne ; une liste est un tableau de chaînes.
 */
@@ -27,7 +27,7 @@ export const LEGAL_PATHS: Record<LegalKind, string> = {
 export const LEGAL_ORDER: LegalKind[] = ["notice", "terms", "privacy", "cookies"];
 
 const hostLine = () =>
-  `${E.host.name}, ${E.host.address}${E.host.phone ? `, ${E.host.phone}` : ""}${E.host.website ? ` — ${E.host.website}` : ""}`;
+  `${E.host.name}, ${E.host.address}${E.host.phone ? `, ${E.host.phone}` : ""}${E.host.website ? ` - ${E.host.website}` : ""}`;
 
 /* ------------------------------------------------------------------ FR */
 
@@ -243,7 +243,7 @@ const fr: Record<LegalKind, LegalDocument> = {
             "Aucun compte, aucun outil de mesure d’audience, aucune publicité, aucun cookie de suivi.",
             "Comme tout serveur web, l’hébergeur et le serveur du site enregistrent des journaux techniques (adresse IP, date, page demandée) pour la sécurité et le bon fonctionnement du site, conservés 12 mois au plus. Pour limiter les abus (formulaire de candidature, bouton d’actualisation du classement), l’adresse IP est aussi gardée quelques heures en mémoire, sans jamais être écrite en base de données.",
           ],
-          "Créer un compte (Discord) — base : ton consentement, donné à la création du compte :",
+          "Créer un compte (Discord) - base : ton consentement, donné à la création du compte :",
           [
             "Ton identifiant Discord, ton pseudo, l’adresse de ta photo de profil et de ta bannière : pour te connecter et t’identifier sur le site. Resynchronisés à chaque connexion.",
             `Pendant la confirmation de ta première inscription, ton profil Discord est gardé ${RETENTION.pendingSignupMinutes} minutes au plus dans un cookie signé, puis effacé ; rien n’est enregistré tant que tu n’as pas confirmé.`,
@@ -251,26 +251,26 @@ const fr: Record<LegalKind, LegalDocument> = {
             "Nous ne recevons ni ton email, ni ton mot de passe, et n’avons aucun accès à tes serveurs ou messages Discord (permission « identify » uniquement).",
             "Durée : jusqu’à la suppression du compte.",
           ],
-          "Profil joueur — base : ton consentement (tu le renseignes toi-même) ou l’accord de la personne quand c’est l’équipe qui le fait :",
+          "Profil joueur - base : ton consentement (tu le renseignes toi-même) ou l’accord de la personne quand c’est l’équipe qui le fait :",
           [
             "Fiche : pseudo, poste, photo (celle choisie par l’équipe ou, à défaut, ta photo Discord), pays, date d’arrivée, présentation, réseaux, parcours. Tu peux la modifier depuis la page Compte.",
             "Aucune donnée d’état civil n’est demandée.",
             "Ton identifiant Discord est rattaché à ta fiche pour la retrouver de façon fiable (jamais ton pseudo, qui peut changer) : c’est ce qui relie ton compte du site, le bot Discord et ta fiche.",
             "Durée : tant que la fiche existe ; retrait à ta demande.",
           ],
-          "Classement et comptes Riot — base : ton consentement quand tu lies toi-même un compte (site ou bot Discord « /lier »), l’intérêt légitime de la structure pour ses joueurs :",
+          "Classement et comptes Riot - base : ton consentement quand tu lies toi-même un compte (site ou bot Discord « /lier »), l’intérêt légitime de la structure pour ses joueurs :",
           [
             "Riot ID, région, identifiant de compte Riot, icône et niveau d’invocateur, rang (SoloQ et Flex), points, victoires/défaites, champions joués, historique des parties de nos comptes uniquement, et partie en cours.",
             "Les autres participants d’une partie (adversaires, coéquipiers hors Le Cercle) ne sont jamais identifiés ni enregistrés : seuls leur champion, leur équipe et leurs sorts servent à afficher une partie en cours.",
             "Durée : tant que le compte est lié ; retrait à ta demande (page Compte, « /delier » ou email).",
           ],
-          "Envoyer une candidature (sans compte) — base : ton consentement, donné en cochant la case du formulaire :",
+          "Envoyer une candidature (sans compte) - base : ton consentement, donné en cochant la case du formulaire :",
           [
             "Rôle recherché, pseudo ou Riot ID, moyen de contact (pseudo Discord ou email), lien (OP.GG, chaîne…), texte de motivation.",
             `Finalité : étudier ta candidature et te répondre. Durée : ${RETENTION.applicationMonths} mois, puis suppression automatique si elle n’aboutit pas ; si tu es retenu, tes données rejoignent le dossier de ton rôle.`,
             "Elles sont partagées avec l’équipe de recrutement par un salon Discord privé et par email.",
           ],
-          "Noter et écrire des actualités — base : ton consentement (tu le fais toi-même) :",
+          "Noter et écrire des actualités - base : ton consentement (tu le fais toi-même) :",
           [
             "Note : le nombre d’étoiles (1 à 5) que tu donnes à une actualité, rattaché à ton compte pour qu’il n’y en ait qu’une par personne. Seule la moyenne est affichée ; ta note individuelle n’est jamais rendue publique. Supprimée avec ton compte.",
             "Actualité écrite (membres certifiés) : titre, texte, image et lien éventuels, ton pseudo comme auteur. Un brouillon n’est visible que de toi ; une fois envoyée, l’équipe de modération la lit, et son titre, son extrait et ton pseudo sont signalés dans un salon Discord privé de l’équipe. Durée : tant que l’actualité existe ; suppression à ta demande, ou depuis ta page « Mes actualités ».",
@@ -279,7 +279,7 @@ const fr: Record<LegalKind, LegalDocument> = {
           [
             "Pseudo, avatar, chaîne Twitch, autres réseaux, présentation : affichés publiquement avec l’accord du créateur. Le statut « en direct » est reçu de Twitch (EventSub), sans identifiant de spectateur.",
           ],
-          "Journal de modération — base : l’intérêt légitime de la structure (sécurité du site, lutte contre les contenus abusifs) :",
+          "Journal de modération - base : l’intérêt légitime de la structure (sécurité du site, lutte contre les contenus abusifs) :",
           [
             "Quand un administrateur ou un joueur modifie une fiche, un compte Riot, une équipe ou des permissions, ou qu’un modérateur valide ou refuse une actualité de la communauté, le site garde qui a modifié quoi, avec le texte avant et après (par exemple la présentation que tu as rédigée sur ta fiche).",
             `Ni adresse IP, ni mot de passe, ni jeton. Seuls les administrateurs y ont accès. Durée : ${RETENTION.auditMonths} mois, puis suppression automatique ; ton nom y est remplacé par « Compte supprimé » si tu supprimes ton compte.`,
@@ -599,7 +599,7 @@ const en: Record<LegalKind, LegalDocument> = {
             "No account, no audience-measurement tool, no advertising, no tracking cookie.",
             "Like any web server, the host and the site’s server record technical logs (IP address, date, requested page) for security and proper operation, kept for 12 months at most. To limit abuse (application form, ladder refresh button), the IP address is also kept in memory for a few hours, never written to the database.",
           ],
-          "Creating an account (Discord) — basis: your consent, given when you create the account:",
+          "Creating an account (Discord) - basis: your consent, given when you create the account:",
           [
             "Your Discord ID, username, and the addresses of your profile picture and banner: to log you in and identify you on the site. Refreshed at each login.",
             `While you confirm your first sign-up, your Discord profile is held for ${RETENTION.pendingSignupMinutes} minutes at most in a signed cookie, then erased; nothing is stored until you confirm.`,
@@ -607,26 +607,26 @@ const en: Record<LegalKind, LegalDocument> = {
             "We receive neither your email nor your password, and have no access to your Discord servers or messages (“identify” permission only).",
             "Retention: until the account is deleted.",
           ],
-          "Player profile — basis: your consent (you fill it in yourself) or the person’s agreement when the team does it:",
+          "Player profile - basis: your consent (you fill it in yourself) or the person’s agreement when the team does it:",
           [
             "Profile: nickname, role, photo (the one chosen by the team or, failing that, your Discord picture), country, joining date, bio, socials, career. You can edit it from the Account page.",
             "No civil-status data is requested.",
             "Your Discord ID is attached to your profile to find it reliably (never your username, which can change): it links your site account, the Discord bot and your profile.",
             "Retention: while the profile exists; removal on request.",
           ],
-          "Ladder and Riot accounts — basis: your consent when you link an account yourself (site or Discord bot “/lier”), the organisation’s legitimate interest for its players:",
+          "Ladder and Riot accounts - basis: your consent when you link an account yourself (site or Discord bot “/lier”), the organisation’s legitimate interest for its players:",
           [
             "Riot ID, region, Riot account identifier, summoner icon and level, rank (SoloQ and Flex), points, wins/losses, champions played, match history of our accounts only, and current game.",
             "Other participants in a game (opponents, non-Le Cercle teammates) are never identified or stored: only their champion, team and spells are used to display a live game.",
             "Retention: while the account is linked; removal on request (Account page, “/delier” or email).",
           ],
-          "Sending an application (no account) — basis: your consent, given by ticking the form’s box:",
+          "Sending an application (no account) - basis: your consent, given by ticking the form’s box:",
           [
             "Role sought, nickname or Riot ID, contact (Discord username or email), link (OP.GG, channel…), motivation text.",
             `Purpose: review your application and reply. Retention: ${RETENTION.applicationMonths} months, then automatic deletion if it doesn’t go anywhere; if you are accepted, your data joins the file for your role.`,
             "It is shared with the recruitment team through a private Discord channel and by email.",
           ],
-          "Rating and writing posts — basis: your consent (you do it yourself):",
+          "Rating and writing posts - basis: your consent (you do it yourself):",
           [
             "Rating: the number of stars (1 to 5) you give a post, linked to your account so there is only one per person. Only the average is displayed; your individual rating is never made public. Deleted with your account.",
             "Posts you write (certified members): title, text, optional image and link, your nickname as the author. A draft is only visible to you; once sent, the moderation team reads it, and its title, summary and your nickname are posted in a private team Discord channel. Retention: as long as the post exists; deletion on your request, or from your “My posts” page.",
@@ -635,7 +635,7 @@ const en: Record<LegalKind, LegalDocument> = {
           [
             "Nickname, avatar, Twitch channel, other socials, bio: displayed publicly with the creator’s agreement. The “live” status is received from Twitch (EventSub), without any viewer identifier.",
           ],
-          "Moderation log — basis: the organisation’s legitimate interest (site security, fighting abusive content):",
+          "Moderation log - basis: the organisation’s legitimate interest (site security, fighting abusive content):",
           [
             "When an administrator or a player edits a profile, a Riot account, a team or permissions, or when a moderator approves or declines a community post, the site keeps who changed what, with the text before and after (for instance the bio you wrote on your profile).",
             `No IP address, password or token. Only administrators can see it. Retention: ${RETENTION.auditMonths} months, then automatic deletion; your name is replaced by “Deleted account” if you delete your account.`,

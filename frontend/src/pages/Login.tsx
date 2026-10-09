@@ -12,14 +12,14 @@ import { usePageMeta } from "@/hooks/usePageMeta";
   page ne sait pas d'avance si la personne a déjà un compte, seul Discord le
   dit. Un Discord jamais vu revient ici avec `?pending=1` : le backend a mis
   son profil de côté (`lc_pending_signup`, 10 min) et attend la confirmation
-  RGPD explicite avant de créer quoi que ce soit — cf. docs/discord-classement.md
+  RGPD explicite avant de créer quoi que ce soit - cf. docs/discord-classement.md
   pour le pendant côté bot, et app/api/auth.py pour le détail du parcours.
 */
 
 export function Login() {
   const { t } = useI18n();
   const { user } = useAuth();
-  usePageMeta(`${t.auth.title} — Le Cercle`, t.auth.intro, { noindex: true });
+  usePageMeta(`${t.auth.title} - Le Cercle`, t.auth.intro, { noindex: true });
   const [params] = useSearchParams();
   const errorCode = params.get("error");
   const pending = params.get("pending") === "1";

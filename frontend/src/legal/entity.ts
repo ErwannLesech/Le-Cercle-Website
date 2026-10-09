@@ -1,5 +1,5 @@
 /*
-  Identité de l'éditeur du site — point ISOLÉ : c'est ICI (et nulle part ailleurs)
+  Identité de l'éditeur du site - point ISOLÉ : c'est ICI (et nulle part ailleurs)
   qu'on renseigne les informations légales, lues par les pages Mentions légales,
   CGU, Confidentialité et Cookies, ainsi que par le pied de page (adresse de contact).
   Toute valeur « À COMPLÉTER » doit être remplacée avant l'ouverture au public
@@ -7,7 +7,7 @@
 
   Décision développeur du 2026-10-02, à valider avec le client (ajout au DAT) : ces
   informations n'étant pas dans le DAT, elles sont laissées en marqueurs explicites
-  plutôt qu'inventées — à obtenir auprès du client (Aton).
+  plutôt qu'inventées - à obtenir auprès du client (Aton).
 */
 export const TODO = "À COMPLÉTER";
 
@@ -27,7 +27,7 @@ export const LEGAL_ENTITY = {
   /** Numéro de TVA intracommunautaire, si assujetti. */
   vatNumber: null as string | null,
   /** Directeur de la publication (personne physique). */
-  publicationDirector: "Antoine (« Aton »), fondateur — nom complet " + TODO,
+  publicationDirector: "Antoine (« Aton »), fondateur - nom complet " + TODO,
   /** Adresse de contact publique, affichée dans le pied de page et le formulaire partenaires. */
   contactEmail: "contact@lecercle.example",
   /** Adresse dédiée aux demandes RGPD ; à défaut, la même que le contact. */
@@ -54,13 +54,13 @@ export const LEGAL_UPDATED = { fr: "7 octobre 2026", en: "7 October 2026" } as c
 
 /** Durées de conservation, alignées sur le code (cf. docs/legal.md). */
 export const RETENTION = {
-  /** `APPLICATION_RETENTION_DAYS` (backend) — candidatures non abouties. */
+  /** `APPLICATION_RETENTION_DAYS` (backend) - candidatures non abouties. */
   applicationMonths: 12,
-  /** `SESSION_MAX_AGE_SECONDS` (backend) — 14 jours. */
+  /** `SESSION_MAX_AGE_SECONDS` (backend) - 14 jours. */
   sessionDays: 14,
-  /** `AUDIT_RETENTION_DAYS` (backend) — journal des modifications d'administration. */
+  /** `AUDIT_RETENTION_DAYS` (backend) - journal des modifications d'administration. */
   auditMonths: 12,
-  /** `BACKUP_KEEP_DAYS` (deploy/backup-postgres.sh) — sauvegardes de la base. */
+  /** `BACKUP_KEEP_DAYS` (deploy/backup-postgres.sh) - sauvegardes de la base. */
   backupDays: 14,
   /** Durée du cookie `lc_pending_signup` (backend, `auth.py`). */
   pendingSignupMinutes: 10,

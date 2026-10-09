@@ -6,7 +6,7 @@ Tout le SQL du domaine Riot est ici ; les appels à Riot sont dans
 permet de lire le classement sans jamais toucher au réseau (DAT §3.3) : les
 pages du site n'utilisent que ce module.
 
-Tri du classement : palier, puis division, puis LP — l'ordre du jeu. Les listes
+Tri du classement : palier, puis division, puis LP - l'ordre du jeu. Les listes
 de référence (`TIERS`, `DIVISIONS`) viennent de `app/models/riot.py` et sont
 passées en paramètres SQL, jamais concaténées dans la requête.
 """
@@ -40,7 +40,7 @@ SELECT_ACCOUNT = """
 # la valeur dans la liste de référence ; NULL (division d'un Master+) en dernier.
 # Les paliers apex (Master/GM/Challenger) n'ont pas de division : Riot laisse
 # parfois une ancienne division en base (compte rétrogradé puis re-promu, par
-# exemple) qui ne doit JAMAIS départager deux comptes apex avant les LP — sinon un
+# exemple) qui ne doit JAMAIS départager deux comptes apex avant les LP - sinon un
 # compte à 261 LP avec une division « I » résiduelle passerait devant un compte à
 # 302 LP sans division. On neutralise donc la division pour ces paliers.
 LADDER_ORDER = """
@@ -123,7 +123,7 @@ def list_by_discord(conn: psycopg.Connection, discord_id: str) -> list[dict[str,
 
 
 # Canaux « self-service » : la personne a lié le compte elle-même (bot Discord
-# `/lier`, ou page Compte du site) — jamais un compte qu'un administrateur a
+# `/lier`, ou page Compte du site) - jamais un compte qu'un administrateur a
 # rattaché à la main (`source = 'admin'`), même sur sa propre fiche.
 SELF_SERVICE_SOURCES = ("bot", "site")
 
@@ -279,7 +279,7 @@ def team_standings(conn: psycopg.Connection) -> list[dict[str, Any]]:
     """
     Classement d'équipes du podium : somme des LP SoloQ du compte principal de
     chaque joueur classé. Un joueur non classé (UNRANKED) ou sans compte
-    principal ne compte pour rien — ni en positif, ni en négatif.
+    principal ne compte pour rien - ni en positif, ni en négatif.
     """
     return conn.execute(
         """
@@ -330,7 +330,7 @@ def live_games(conn: psycopg.Connection) -> list[dict[str, Any]]:
 def _attach_participant_identities(conn: psycopg.Connection, rows: list[dict[str, Any]]) -> None:
     """
     Complète, pour les participants « à nous » d'une partie en cours, le pseudo et le
-    poste habituel du compte — seule une identité RIEN QUE POUR NOS COMPTES (`is_ours`),
+    poste habituel du compte - seule une identité RIEN QUE POUR NOS COMPTES (`is_ours`),
     jamais pour les autres participants (RGPD, cf. LiveParticipant). Aucun appel Riot :
     tout vient de `riot_accounts`, déjà en base.
     """
@@ -652,7 +652,7 @@ def save_recent_form(
     streak: int,
     last_match_at: Any,
 ) -> None:
-    """Champions récents, série en cours et dernière partie — calculés sur l'historique."""
+    """Champions récents, série en cours et dernière partie - calculés sur l'historique."""
     conn.execute(
         """
         UPDATE riot_accounts

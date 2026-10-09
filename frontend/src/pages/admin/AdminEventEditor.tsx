@@ -299,7 +299,7 @@ export function AdminEventEditor() {
       setSaved(result);
       setForm(fresh);
       setBaseline(JSON.stringify(fresh));
-      notify(result.published_at ? "Événement enregistré — visible sur le site." : "Événement enregistré — brouillon (invisible du public).");
+      notify(result.published_at ? "Événement enregistré - visible sur le site." : "Événement enregistré - brouillon (invisible du public).");
       if (isNew) navigate(`/admin/evenements/${result.id}`, { replace: true });
     } catch (failure) {
       if (failure instanceof ApiError && Object.keys(failure.fields).length > 0) {
@@ -441,7 +441,7 @@ export function AdminEventEditor() {
               </div>
               {lang === "en" && (
                 <p className="text-xs text-muted-foreground">
-                  Facultatif — affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
+                  Facultatif - affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
                 </p>
               )}
             </div>
@@ -512,7 +512,7 @@ export function AdminEventEditor() {
                   className={cn(inputClass, "h-10")}
                 />
               </Field>
-              <Field id="location" label="Lieu" hint="Facultatif — « En ligne », une ville…" counter={`${form.location.length}/${LIMITS.location}`}>
+              <Field id="location" label="Lieu" hint="Facultatif - « En ligne », une ville…" counter={`${form.location.length}/${LIMITS.location}`}>
                 <input
                   id="location"
                   value={form.location}
@@ -523,7 +523,7 @@ export function AdminEventEditor() {
               </Field>
             </div>
 
-            <Field id="prize" label="Dotation" hint="Facultatif — cashprize, lots…" counter={`${form[localized("prize")].length}/${LIMITS.prize}`}>
+            <Field id="prize" label="Dotation" hint="Facultatif - cashprize, lots…" counter={`${form[localized("prize")].length}/${LIMITS.prize}`}>
               <input
                 id="prize"
                 value={form[localized("prize")]}
@@ -695,7 +695,7 @@ export function AdminEventEditor() {
             <Field
               id="slug"
               label="Adresse"
-              hint={isNew ? "Facultatif — générée depuis le titre. Ne change plus ensuite." : "Fixée à la création : /events/" + form.slug}
+              hint={isNew ? "Facultatif - générée depuis le titre. Ne change plus ensuite." : "Fixée à la création : /events/" + form.slug}
               error={errors.slug}
             >
               <input
@@ -903,7 +903,7 @@ export function AdminEventEditor() {
                   spec={IMAGE_SPECS.eventImage}
                   previewClassName="max-h-56 w-auto max-w-full object-contain"
                 />
-                <Field id={`caption-${index}`} label="Légende" hint="Facultatif — lue aussi par les lecteurs d’écran.">
+                <Field id={`caption-${index}`} label="Légende" hint="Facultatif - lue aussi par les lecteurs d’écran.">
                   <input
                     id={`caption-${index}`}
                     maxLength={200}

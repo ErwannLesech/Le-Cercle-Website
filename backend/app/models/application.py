@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, ValidationInfo, field_validator
 # en décide autrement. « coach » désigne ici un poste à pourvoir dans la
 # structure, sans rapport avec le service de coaching payant du Lot 2.
 # Décision développeur du 2026-09-20 : élargit les 4 rôles du DAT §4.1.6
-# (joueur, staff, community manager, créateur) — à valider avec le client.
+# (joueur, staff, community manager, créateur) - à valider avec le client.
 ApplicationRole = Literal[
     "player",
     "coach",

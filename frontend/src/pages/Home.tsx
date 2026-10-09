@@ -21,7 +21,7 @@ import { useTeams } from "@/hooks/useTeams";
 */
 export function Home() {
   usePageMeta(
-    "Le Cercle Esport — Structure esport League of Legends (France)",
+    "Le Cercle Esport - Structure esport League of Legends (France)",
     "Le Cercle est une structure esport française sur League of Legends : équipes, classement SoloQ de la communauté, événements, créateurs de contenu et recrutement.",
   );
   const root = useRef<HTMLElement>(null);
@@ -52,7 +52,7 @@ export function Home() {
 }
 
 /*
-  TEMPORAIRE — aperçu du Hero avec des créateurs en direct, pour valider le rendu sans
+  TEMPORAIRE - aperçu du Hero avec des créateurs en direct, pour valider le rendu sans
   attendre un vrai live : ajouter `?demo=live` (un créateur) ou `?demo=lives` (trois) à
   l'adresse de l'accueil. À supprimer une fois le rendu validé (cette fonction, son appel
   ci-dessus et l'import de useSearchParams).

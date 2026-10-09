@@ -4,7 +4,7 @@ Décision développeur du 2026-09-27, à valider avec le client (ajout au DAT) :
 ouvre le classement à la communauté du serveur Discord, sans compte sur le
 site. `/lier` rattache le compte Riot à un **vrai joueur** (`players`), pas à
 un compte orphelin : retrouvé par `discord_id` (stable, jamais le pseudo,
-qui peut changer) s'il existe déjà, sinon créé à la volée — la fiche se gère
+qui peut changer) s'il existe déjà, sinon créé à la volée - la fiche se gère
 tout de suite en administration, comme n'importe quel joueur.
 
 ```
@@ -34,14 +34,14 @@ processus backend, comme le reste du projet (CLAUDE.md contrainte n°1).
    « Le Cercle Classement » (application séparée de celle du recrutement : un
    jeton qui fuit ne compromet que ce bot).
 3. Inviter le bot sur le serveur, **scope `applications.commands` seulement**
-   (pas de scope `bot`, pas de permission à cocher — les commandes « slash »
+   (pas de scope `bot`, pas de permission à cocher - les commandes « slash »
    fonctionnent en HTTP pur, sans utilisateur bot classique) :
 
    ```
    https://discord.com/api/oauth2/authorize?client_id=<APPLICATION_ID>&scope=applications.commands
    ```
 4. Copier trois valeurs (page *General Information* et menu *Bot*) : l'**Application
-   ID**, la **Public Key**, et le **jeton du bot** (*Bot* → *Reset Token* — ne
+   ID**, la **Public Key**, et le **jeton du bot** (*Bot* → *Reset Token* - ne
    s'affiche qu'une fois).
 5. Clic droit sur le serveur du Cercle → *Copier l'identifiant du serveur*.
 
@@ -91,13 +91,13 @@ tunnel pointe bien sur le port 8000). En production, c'est l'adresse du VPS.
 
 ## Les commandes
 
-- **`/lier riot_id:Pseudo#TAG`** — rattache un compte Riot au joueur de la
+- **`/lier riot_id:Pseudo#TAG`** - rattache un compte Riot au joueur de la
   personne qui tape la commande :
   - un joueur existe déjà pour son `discord_id` (un joueur de la structure qui
     lie ses comptes, ou un joueur communauté d'un précédent `/lier`) → le
     compte s'y ajoute, jamais de doublon ;
   - sinon, un nouveau joueur **communauté** est créé (`team_id` NULL,
-    `is_global_staff` false, pseudo Discord par défaut) — visible et éditable
+    `is_global_staff` false, pseudo Discord par défaut) - visible et éditable
     tout de suite en administration, mais invisible sur la page publique
     Équipes tant qu'un administrateur ne l'a pas rattaché à une équipe ou coché
     « Staff global » (cf. plus bas).
@@ -113,9 +113,9 @@ tunnel pointe bien sur le port 8000). En production, c'est l'adresse du VPS.
   d'autre) est refusé, de même qu'au-delà de
   `DISCORD_LADDER_MAX_ACCOUNTS_PER_PERSON` comptes **self-service**
   (`source` IN `('bot', 'site')`, cf. [page Compte du site](#page-compte-du-site)
-  plus bas) pour la même personne — les comptes qu'un administrateur a
+  plus bas) pour la même personne - les comptes qu'un administrateur a
   ajoutés à la main (`source='admin'`) ne comptent pas dans ce plafond.
-- **`/delier`** — retire TOUS les comptes self-service (`source` IN
+- **`/delier`** - retire TOUS les comptes self-service (`source` IN
   `('bot', 'site')`) de la personne qui exécute la commande, qu'ils aient été
   liés par `/lier` ou depuis la page Compte du site (RGPD). Ne touche jamais
   un compte qu'un administrateur a rattaché à la main (`source='admin'`),
@@ -123,11 +123,11 @@ tunnel pointe bien sur le port 8000). En production, c'est l'adresse du VPS.
   (plus aucun compte Riot) ET qu'elle n'est rattachée à aucune équipe ni
   cochée « Staff global », elle est supprimée avec ; sinon (joueur de la
   structure, staff) elle est conservée, vide, en attendant un nouveau compte.
-- **`/rang`** — rang SoloQ de ses propres comptes liés, une carte par compte
+- **`/rang`** - rang SoloQ de ses propres comptes liés, une carte par compte
   (icône d'invocateur, emblème et jauge de LP, bilan, winrate). Réponse privée,
   lecture seule (aucun appel Riot : la donnée vient de la dernière
   synchronisation, comme la page Classement du site).
-- **`/classement top:10`** — le haut du classement (10 par défaut, 25 au
+- **`/classement top:10`** - le haut du classement (10 par défaut, 25 au
   maximum). Réponse **publique** dans le salon : c'est le but recherché
   (« se comparer »), contrairement à `/lier`/`/delier`/`/rang`. Mise en forme
   façon page Classement : **podium en trois cartes** (or, argent, bronze, avec
@@ -150,7 +150,7 @@ Un joueur sans équipe (`team_id` NULL) n'apparaît sur la page publique
 Équipes, section « sans équipe », que si cette case est cochée en
 administration (fiche joueur, panneau de droite). Coché pour le staff qui
 n'appartient à aucune équipe (head coach, manager général, recruteur…) ;
-décoché par défaut — en particulier pour un joueur communauté créé par
+décoché par défaut - en particulier pour un joueur communauté créé par
 `/lier`, qui reste géré en administration sans être public tant qu'un
 administrateur ne l'a pas explicitement coché ou rattaché à une équipe.
 L'administration, elle, voit toujours tout le monde, coché ou non.
@@ -159,7 +159,7 @@ L'administration, elle, voit toujours tout le monde, coché ou non.
 
 Décision développeur du 2026-09-27, à valider avec le client : la page Compte
 du site (`/compte`) fait maintenant la même chose que `/lier` et `/delier`,
-pour qui préfère un formulaire à une commande Discord — un champ Riot ID et,
+pour qui préfère un formulaire à une commande Discord - un champ Riot ID et,
 sous chaque compte déjà lié, un bouton corbeille.
 
 ```
@@ -167,15 +167,15 @@ Site (page Compte) ──► POST/DELETE /api/players/me/riot-accounts ──┬
                                                                      └─► base de données (mêmes tables)
 ```
 
-Mêmes fonctions, mêmes garde-fous que le bot — pas un second chemin parallèle :
+Mêmes fonctions, mêmes garde-fous que le bot - pas un second chemin parallèle :
 
 - `POST /api/players/me/riot-accounts` appelle
   `teams.get_or_create_player_by_discord` (retrouve ou crée le joueur par
   `discord_id`, comme `/lier`) puis `riot_refresh.add_account`, avec
   `source='site'` au lieu de `source='bot'`.
 - `DELETE /api/players/me/riot-accounts/{id}` appelle
-  `riot_accounts.delete_self_service` restreint à UN compte — jamais un
-  compte `source='admin'`, même sur sa propre fiche — et supprime la fiche
+  `riot_accounts.delete_self_service` restreint à UN compte - jamais un
+  compte `source='admin'`, même sur sa propre fiche - et supprime la fiche
   joueur dans les mêmes conditions que `/delier` (vide, sans équipe, sans
   « Staff global »).
 - Le plafond (`DISCORD_LADDER_MAX_ACCOUNTS_PER_PERSON`,
@@ -195,7 +195,7 @@ Mêmes fonctions, mêmes garde-fous que le bot — pas un second chemin parallè
   la structure. À surveiller ; une clé de production lève largement cette
   contrainte.
 - **Usurpation.** Rien ne prouve que la personne qui lie un compte (Discord ou
-  site) possède réellement ce compte Riot — le pseudo est de toute façon
+  site) possède réellement ce compte Riot - le pseudo est de toute façon
   public sur le classement, et un administrateur peut supprimer un compte ou
   une fiche joueur (`/admin/joueurs`) en cas d'abus.
 - **Handle par défaut.** Un joueur communauté créé à la volée reprend le

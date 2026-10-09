@@ -17,7 +17,7 @@ visiteurs qui cliquent sur « Actualiser » pour le même compte, c'est une seul
 synchronisation.
 
 Tout est en mémoire : au redémarrage, la file est vide et les demandes en cours
-sont perdues. C'est assumé — la tâche périodique repassera, et l'état durable
+sont perdues. C'est assumé - la tâche périodique repassera, et l'état durable
 est en base.
 """
 
@@ -161,7 +161,7 @@ def _forget_old_jobs() -> None:
     Purge les demandes TERMINÉES les plus anciennes au-delà de `JOB_HISTORY`.
 
     Appelée à chaque dépôt et à chaque fin d'exécution (`run_job`) : un dépôt
-    seul ne suffit pas — lors d'une rafale de demandes traitées une par une,
+    seul ne suffit pas - lors d'une rafale de demandes traitées une par une,
     les plus anciennes sont encore en cours à CE moment-là, la purge s'arrête
     donc avant d'atteindre le plafond, et rien ne la reprend une fois ces
     demandes terminées si on ne rappelle pas cette fonction après coup.
@@ -178,7 +178,7 @@ def get_job(job_id: str) -> Job | None:
 
 
 def status() -> dict[str, Any]:
-    """État de la file, du limiteur et de la configuration — pour le site et l'administration."""
+    """État de la file, du limiteur et de la configuration - pour le site et l'administration."""
     with _lock:
         jobs = [_jobs[job_id].public() for job_id in reversed(_order) if job_id in _jobs]
         running = next((job for job in jobs if job["state"] == "running"), None)
@@ -236,7 +236,7 @@ def run_job(job: Job) -> Job:
         with _lock:  # rejoue la purge : elle a pu être bloquée au dépôt (cf. _forget_old_jobs)
             _forget_old_jobs()
     logger.info(
-        "Synchronisation Riot %s (%s) : %s — %d compte(s), %d erreur(s), %d ignoré(s)",
+        "Synchronisation Riot %s (%s) : %s - %d compte(s), %d erreur(s), %d ignoré(s)",
         job.id,
         job.label or job.scope,
         job.state,

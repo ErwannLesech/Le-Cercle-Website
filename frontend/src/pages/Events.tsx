@@ -19,7 +19,7 @@ const byStartDesc = (a: EventSummary, b: EventSummary) => b.starts_at.localeComp
 
 export function Events() {
   const { t } = useI18n();
-  usePageMeta(`${t.nav.events} — Le Cercle`, t.events.intro);
+  usePageMeta(`${t.nav.events} - Le Cercle`, t.events.intro);
   const { events, error, loading, reload } = useEvents();
   const [type, setType] = useState<EventType | "all">("all");
   const [pastShown, setPastShown] = useState(PAST_PAGE_SIZE);

@@ -185,8 +185,8 @@ export function AdminPostEditor() {
       notify(
         form.published
           ? future
-            ? "Actualité enregistrée — publication programmée."
-            : "Actualité enregistrée — visible sur le site."
+            ? "Actualité enregistrée - publication programmée."
+            : "Actualité enregistrée - visible sur le site."
           : "Actualité enregistrée en brouillon.",
       );
       if (isNew) navigate(`/admin/actualites/${result.id}`, { replace: true });
@@ -291,7 +291,7 @@ export function AdminPostEditor() {
             </div>
             {lang === "en" && (
               <p className="text-xs text-muted-foreground">
-                Facultatif — affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
+                Facultatif - affiché quand le site est en anglais ; le français s’affiche par défaut si vide.
               </p>
             )}
           </div>
@@ -422,7 +422,7 @@ export function AdminPostEditor() {
               )}
               {saved.review_status === "rejected" && (
                 <p className="text-sm text-muted-foreground">
-                  Renvoyée à l’auteur{saved.review_note ? ` — « ${saved.review_note} »` : ""}. Elle reviendra ici s’il la renvoie.
+                  Renvoyée à l’auteur{saved.review_note ? ` - « ${saved.review_note} »` : ""}. Elle reviendra ici s’il la renvoie.
                 </p>
               )}
               {saved.review_status === "approved" && (
@@ -486,7 +486,7 @@ export function AdminPostEditor() {
             </fieldset>
           )}
 
-          <Field id="category" label="Catégorie" hint="Facultatif — s’affiche au-dessus du titre." error={errors.category}>
+          <Field id="category" label="Catégorie" hint="Facultatif - s’affiche au-dessus du titre." error={errors.category}>
             <input
               id="category"
               list="category-suggestions"
