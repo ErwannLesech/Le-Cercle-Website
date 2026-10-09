@@ -59,9 +59,8 @@ def test_le_journal_est_reserve_aux_administrateurs(
     sign_in(client, monkeypatch, MEMBER_ID, "Membre")
     assert client.get("/api/admin/audit").status_code == 403
     # Même un manager général (droits sur les équipes et joueurs) ne peut pas le lire.
-    db_conn.execute(
-        "INSERT INTO players (handle, discord_id, admin_roles) VALUES ('Staff', %s, %s)",
-        (MEMBER_ID, ["manager"]),
+    db_conn.execute(  # sa fiche existe depuis l'inscription
+        "UPDATE players SET admin_roles = %s WHERE discord_id = %s", (["manager"], MEMBER_ID)
     )
     assert client.get("/api/admin/teams").status_code == 200
     assert client.get("/api/admin/audit").status_code == 403
@@ -107,7 +106,7 @@ def test_equipes_joueurs_et_rattachements_sont_journalises(
     team = client.post("/api/admin/teams", json={"name": "Alpha", "division": "LFL2"}).json()
     client.put(f"/api/admin/teams/{team['id']}", json={"name": "Alpha", "division": "LFL"})
     player = client.post("/api/admin/players", json={"handle": "Zed"}).json()
-    body = {"handle": "Zed", "team_id": team["id"], "position": "mid"}
+    body = {"handle": "Zed", "team_ids": [team["id"]], "position": "mid"}
     assert client.put(f"/api/admin/players/{player['id']}", json=body).status_code == 200
     account = client.post(
         "/api/admin/riot/accounts", json={"riot_id": "Zed#EUW", "player_id": player["id"]}

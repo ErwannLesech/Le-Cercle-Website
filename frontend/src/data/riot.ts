@@ -72,11 +72,14 @@ export type AccountPlayer = {
   avatar_url: string | null;
   /** Certifié par le Cercle (coche à côté du pseudo). */
   is_approved: boolean;
+  /** Équipe principale : le badge n'en montre qu'une. */
   team_id: string | null;
   team_slug: string | null;
   team_name: string | null;
   /** Liseré de l'équipe (hex) ; null = pas encore choisie. */
   team_color: string | null;
+  /** Toutes ses équipes (le filtre par équipe les connaît toutes). */
+  teams: { id: string; slug: string; name: string; color: string | null }[];
 };
 
 /** Une partie de l'historique (mini-frise du classement, fiche joueur). */

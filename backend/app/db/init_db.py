@@ -22,7 +22,13 @@ from collections.abc import Mapping
 import psycopg
 
 from app.core.config import settings
-from app.db.schema import TABLES, build_statements, obsolete_columns
+from app.db.schema import (
+    TABLES,
+    backfill_statements,
+    build_statements,
+    obsolete_columns,
+    position_statements,
+)
 
 # Logger d'uvicorn : ses messages apparaissent dans la sortie de `uvicorn`.
 logger = logging.getLogger("uvicorn.error")
@@ -70,6 +76,26 @@ def _existing_columns(conn: psycopg.Connection) -> dict[str, set[str]]:
     return columns
 
 
+def _position_column(conn: psycopg.Connection) -> tuple[tuple[str, str] | None, int | None]:
+    """Contrainte CHECK (nom, définition) et longueur actuelles de `players.position`, si présentes."""
+    length = conn.execute(
+        """
+        SELECT character_maximum_length FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'players'
+          AND column_name = 'position'
+        """
+    ).fetchone()
+    row = conn.execute(
+        """
+        SELECT c.conname, pg_get_constraintdef(c.oid)
+        FROM pg_constraint c
+        WHERE c.conrelid = to_regclass('players') AND c.contype = 'c'
+          AND pg_get_constraintdef(c.oid) LIKE '%%position%%'
+        """
+    ).fetchone()
+    return ((row[0], row[1]) if row else None, length[0] if length else None)
+
+
 def _log_changes(before: Mapping[str, set[str]], after: Mapping[str, set[str]]) -> None:
     changes = 0
     for table in TABLES:
@@ -98,6 +124,10 @@ def init_db(database_url: str | None = None) -> None:
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (SCHEMA_LOCK_ID,))
         before = _existing_columns(conn)
         for statement in build_statements(before):
+            conn.execute(statement)
+        for statement in backfill_statements(before):
+            conn.execute(statement)
+        for statement in position_statements(*_position_column(conn)):
             conn.execute(statement)
         after = _existing_columns(conn)
     _log_changes(before, after)

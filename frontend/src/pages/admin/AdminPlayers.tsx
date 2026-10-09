@@ -31,7 +31,7 @@ const FILTER_LABEL: Record<Filter, string> = {
 const MATCHES: Record<Filter, (player: PlayerAdmin) => boolean> = {
   all: () => true,
   hidden: (player) => !player.is_visible,
-  noteam: (player) => player.team_id === null,
+  noteam: (player) => player.teams.length === 0,
   noaccount: (player) => player.accounts.length === 0,
 };
 
@@ -50,7 +50,7 @@ export function AdminPlayers() {
     () => Object.fromEntries(FILTERS.map((key) => [key, rows.filter(MATCHES[key]).length])) as Record<Filter, number>,
     [rows],
   );
-  const visible = rows.filter(MATCHES[filter]).filter((player) => !teamFilter || player.team_id === teamFilter);
+  const visible = rows.filter(MATCHES[filter]).filter((player) => !teamFilter || player.teams.some((team) => team.id === teamFilter));
 
   return (
     <section>

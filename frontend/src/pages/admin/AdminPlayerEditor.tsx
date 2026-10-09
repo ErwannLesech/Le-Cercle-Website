@@ -77,7 +77,8 @@ type Form = {
    * l'enregistrement : on peut donc les saisir dès la création de la fiche.
    */
   riot_ids: string[];
-  team_id: string;
+  /** Équipes cochées, dans l'ordre du clic : la première est l'équipe principale. */
+  team_ids: string[];
   position: Position;
   is_substitute: boolean;
   avatar_url: string;
@@ -121,7 +122,7 @@ const orNull = (value: string) => value.trim() || null;
 const blank = (): Form => ({
   handle: "",
   riot_ids: Array.from({ length: MAX_RIOT_ACCOUNTS }, () => ""),
-  team_id: "",
+  team_ids: [],
   position: "mid",
   is_substitute: false,
   avatar_url: "",
@@ -149,7 +150,7 @@ const fromPlayer = (player: PlayerAdmin): Form => ({
   handle: player.handle,
   // L'API renvoie le compte principal en tête : le premier emplacement est donc le sien.
   riot_ids: Array.from({ length: MAX_RIOT_ACCOUNTS }, (_, index) => player.accounts[index]?.riot_id ?? ""),
-  team_id: player.team_id ?? "",
+  team_ids: player.teams.map((team) => team.id),
   position: (POSITIONS as readonly string[]).includes(player.position) ? (player.position as Position) : "other",
   is_substitute: player.is_substitute,
   avatar_url: player.custom_avatar_url ?? "",
@@ -182,7 +183,7 @@ const filledSocials = (socials: Form["socials"]) =>
 function toInput(form: Form): PlayerInput {
   return {
     handle: form.handle.trim(),
-    team_id: orNull(form.team_id),
+    team_ids: form.team_ids,
     position: form.position,
     is_substitute: form.is_substitute,
     avatar_url: orNull(form.avatar_url),
@@ -427,7 +428,7 @@ export function AdminPlayerEditor() {
           <BrushUnderline className="mt-1 h-2 w-24 text-primary" />
         </div>
         <div className="flex items-center gap-2">
-          {saved?.team_id && (
+          {saved && saved.teams.length > 0 && (
             <Button asChild variant="outline">
               <Link to="/equipes" target="_blank" rel="noopener">
                 Voir sur le site
@@ -504,22 +505,34 @@ export function AdminPlayerEditor() {
               />
             </Field>
 
+            <fieldset>
+              <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Équipes</legend>
+              <p className="mb-2 text-xs text-muted-foreground">
+                {form.team_ids.length === 0
+                  ? "Aucune équipe : la fiche rejoint le staff du Cercle."
+                  : `La personne figure dans chaque équipe cochée (un manager de deux équipes les coche toutes les deux). Équipe principale : ${
+                      (teams.data ?? []).find((team) => team.id === form.team_ids[0])?.name ?? "-"
+                    }, la première cochée.`}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(teams.data ?? []).map((team) => (
+                  <CheckField
+                    key={team.id}
+                    id={`team-${team.id}`}
+                    label={team.name}
+                    checked={form.team_ids.includes(team.id)}
+                    onChange={(checked) =>
+                      update(
+                        "team_ids",
+                        checked ? [...form.team_ids, team.id] : form.team_ids.filter((id) => id !== team.id),
+                      )
+                    }
+                  />
+                ))}
+              </div>
+            </fieldset>
+
             <div className="grid gap-6 sm:grid-cols-2">
-              <Field id="team_id" label="Équipe" hint="Sans équipe : la fiche rejoint le staff du Cercle.">
-                <select
-                  id="team_id"
-                  value={form.team_id}
-                  onChange={(e) => update("team_id", e.target.value)}
-                  className={cn(inputClass, "h-10")}
-                >
-                  <option value="">Sans équipe</option>
-                  {(teams.data ?? []).map((team) => (
-                    <option key={team.id} value={team.id}>
-                      {team.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
               <Field id="position" label="Poste" hint="Les titulaires s’affichent dans l’ordre top, jungle, mid, ADC, support.">
                 <select
                   id="position"

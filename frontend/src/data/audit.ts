@@ -72,7 +72,7 @@ export const FIELD_LABEL: Record<string, string> = {
   chronologie: "Chronologie",
   handle: "Pseudo",
   discord_id: "Discord",
-  team_name: "Équipe",
+  team_name: "Équipes",
   position: "Poste",
   is_substitute: "Remplaçant",
   avatar_url: "Avatar",

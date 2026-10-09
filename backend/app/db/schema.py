@@ -87,8 +87,9 @@ TABLES: dict[str, tuple[Column, ...]] = {
     # voir apparaître en double sur la page Équipes.
     # RGPD : aucune donnée d'état civil ici, seulement un pseudo public.
     "players": (
-        # NULL = joueur sans équipe (staff, joueur en pause, membre de la communauté).
-        ("team_id", "uuid REFERENCES teams(id) ON DELETE SET NULL"),
+        # Les équipes de la personne sont dans `player_teams` (plusieurs possibles : un
+        # manager peut suivre deux équipes). Aucune équipe = staff, joueur en pause ou
+        # membre de la communauté.
         # Relie la fiche au compte du site s'il existe (`users.discord_id`), sans
         # clé étrangère : une fiche joueur existe sans compte.
         ("discord_id", "varchar(20)"),
@@ -97,8 +98,9 @@ TABLES: dict[str, tuple[Column, ...]] = {
         (
             "position",
             (
-                "varchar(12) NOT NULL DEFAULT 'other' CHECK (position IN ('top', 'jungle', "
-                "'mid', 'adc', 'support', 'fill', 'coach', 'manager', 'analyst', 'other'))"
+                "varchar(20) NOT NULL DEFAULT 'other' CHECK (position IN ('top', 'jungle', "
+                "'mid', 'adc', 'support', 'fill', 'coach', 'manager', 'analyst', 'stylist', "
+                "'community_manager', 'other'))"
             ),
         ),
         # true = remplaçant (le poste reste renseigné).
@@ -133,7 +135,7 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # Coché à la main en administration pour le staff global sans équipe (head coach,
         # manager général, recruteur…) : seuls CES joueurs sans équipe apparaissent dans la
         # section « sans équipe » de la page publique Équipes. Un joueur communauté créé par
-        # le bot Discord du classement (team_id NULL, cf. décision développeur du 2026-09-27,
+        # le bot Discord du classement (sans équipe, cf. décision développeur du 2026-09-27,
         # docs/discord-classement.md) reste à false : géré en administration, jamais public
         # tant qu'un administrateur ne l'a pas explicitement coché ou rattaché à une équipe.
         ("is_global_staff", "boolean NOT NULL DEFAULT false"),
@@ -158,6 +160,18 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("admin_invited", "boolean NOT NULL DEFAULT false"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Équipes d'une personne (plusieurs possibles : un manager de deux équipes, un coach
+    # partagé…). Remplace l'ancienne colonne `players.team_id` (cf. RETIRED_COLUMNS), dont les
+    # valeurs sont recopiées ici à la première initialisation (cf. `backfill_statements`).
+    # Une équipe supprimée emporte ses lignes, une fiche supprimée aussi.
+    "player_teams": (
+        ("player_id", "uuid NOT NULL REFERENCES players(id) ON DELETE CASCADE"),
+        ("team_id", "uuid NOT NULL REFERENCES teams(id) ON DELETE CASCADE"),
+        # Position dans la liste saisie : la première équipe est l'équipe principale, celle
+        # que le classement affiche quand il n'en montre qu'une.
+        ("sort_order", "smallint NOT NULL DEFAULT 0"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
     # Chronologie d'une équipe : création, mouvements de roster, résultats de
     # compétition, annonces. Saisie à la main par l'administration - aucun lien
@@ -638,7 +652,8 @@ INDEXES: tuple[str, ...] = (
     "CREATE INDEX IF NOT EXISTS ix_event_images_event_id ON event_images (event_id)",
     # « Mes comptes Riot » : retrouver les comptes d'un même propriétaire.
     "CREATE INDEX IF NOT EXISTS ix_riot_accounts_discord_id ON riot_accounts (discord_id)",
-    "CREATE INDEX IF NOT EXISTS ix_players_team_id ON players (team_id)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ux_player_teams ON player_teams (player_id, team_id)",
+    "CREATE INDEX IF NOT EXISTS ix_player_teams_team ON player_teams (team_id)",
     "CREATE INDEX IF NOT EXISTS ix_team_milestones_team ON team_milestones (team_id)",
     "CREATE INDEX IF NOT EXISTS ix_riot_accounts_player_id ON riot_accounts (player_id)",
     # Un seul rang par compte et par file : la synchronisation écrase la ligne existante
@@ -696,15 +711,75 @@ def build_statements(existing: Mapping[str, set[str]] | None = None) -> list[str
     return statements
 
 
+POSITION_LENGTH = 20
+
+
+def position_statements(constraint: tuple[str, str] | None, max_length: int | None) -> list[str]:
+    """
+    Met la colonne `players.position` en phase avec le schéma. Une colonne existante n'est jamais
+    modifiée par `build_statements`, or ajouter un poste change sa longueur (`community_manager`
+    dépasse l'ancienne limite de 12) et sa contrainte `CHECK` : l'une est élargie, l'autre
+    remplacée quand une valeur du schéma lui manque. Rien à faire sur une base à jour.
+
+    `constraint` : (nom, définition `pg_get_constraintdef`) de la contrainte actuelle, ou None
+    (table absente ou sans contrainte : la table neuve a déjà la bonne). `max_length` : longueur
+    actuelle de la colonne, ou None si la table n'existe pas.
+    """
+    statements: list[str] = []
+    if max_length is not None and max_length < POSITION_LENGTH:
+        statements.append(
+            f"ALTER TABLE players ALTER COLUMN position TYPE varchar({POSITION_LENGTH})"
+        )
+    if constraint is None:
+        return statements
+    name, current = constraint
+    wanted = re.search(r"CHECK \((position IN \([^)]*\))\)", dict(TABLES["players"])["position"])
+    assert wanted is not None
+    if set(re.findall(r"'(\w+)'", wanted.group(1))) <= set(re.findall(r"'(\w+)'", current)):
+        return statements
+    return [
+        *statements,
+        f'ALTER TABLE players DROP CONSTRAINT "{name}"',
+        f"ALTER TABLE players ADD CONSTRAINT players_position_check CHECK ({wanted.group(1)})",
+    ]
+
+
+def backfill_statements(existing: Mapping[str, set[str]] | None = None) -> list[str]:
+    """
+    Reprise des données quand un changement de schéma déplace une information. À appeler avec
+    les colonnes présentes AVANT `build_statements`.
+
+    `player_teams` : les équipes tenues jusqu'ici par `players.team_id` y sont recopiées, une
+    seule fois (à la création de la table). Rejouer l'instruction à chaque démarrage
+    ressusciterait une équipe retirée depuis, la colonne n'étant plus mise à jour.
+    """
+    existing = existing or {}
+    statements: list[str] = []
+    if "player_teams" not in existing and "team_id" in existing.get("players", set()):
+        statements.append(
+            "INSERT INTO player_teams (player_id, team_id) "
+            "SELECT id, team_id FROM players WHERE team_id IS NOT NULL "
+            "ON CONFLICT (player_id, team_id) DO NOTHING"
+        )
+    return statements
+
+
+# Colonnes sorties du schéma mais laissées en base (jamais supprimées automatiquement, cf. en-tête) :
+# `obsolete_columns` ne les signale pas. Sans danger, nullables ; `ALTER TABLE players DROP COLUMN
+# team_id` les retire à la main une fois la mise en production validée.
+RETIRED_COLUMNS: dict[str, frozenset[str]] = {"players": frozenset({"team_id"})}
+
+
 def obsolete_columns(existing: Mapping[str, set[str]]) -> dict[str, list[str]]:
     """
     Colonnes présentes en base mais plus décrites par le schéma (trace d'un
     ancien schéma). Elles ne sont jamais supprimées automatiquement ; on les
     signale, car une ancienne colonne NOT NULL peut bloquer des insertions.
+    Les colonnes volontairement retirées (`RETIRED_COLUMNS`) ne sont pas signalées.
     """
     result: dict[str, list[str]] = {}
     for name, columns in TABLES.items():
-        known = {"id", *(column for column, _ in columns)}
+        known = {"id", *(column for column, _ in columns), *RETIRED_COLUMNS.get(name, ())}
         extra = sorted(existing.get(name, set()) - known)
         if extra:
             result[name] = extra

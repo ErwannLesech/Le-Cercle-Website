@@ -96,7 +96,7 @@ tunnel pointe bien sur le port 8000). En production, c'est l'adresse du VPS.
   - un joueur existe déjà pour son `discord_id` (un joueur de la structure qui
     lie ses comptes, ou un joueur communauté d'un précédent `/lier`) → le
     compte s'y ajoute, jamais de doublon ;
-  - sinon, un nouveau joueur **communauté** est créé (`team_id` NULL,
+  - sinon, un nouveau joueur **communauté** est créé (aucune équipe dans `player_teams`,
     `is_global_staff` false, pseudo Discord par défaut) - visible et éditable
     tout de suite en administration, mais invisible sur la page publique
     Équipes tant qu'un administrateur ne l'a pas rattaché à une équipe ou coché
@@ -146,7 +146,7 @@ quelqu'un (`allowed_mentions: {parse: []}`), même si un pseudo contient `@every
 
 ## Staff global (`players.is_global_staff`)
 
-Un joueur sans équipe (`team_id` NULL) n'apparaît sur la page publique
+Un joueur sans équipe (aucune ligne dans `player_teams`) n'apparaît sur la page publique
 Équipes, section « sans équipe », que si cette case est cochée en
 administration (fiche joueur, panneau de droite). Coché pour le staff qui
 n'appartient à aucune équipe (head coach, manager général, recruteur…) ;

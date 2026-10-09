@@ -55,6 +55,7 @@ def account_row(**overrides: object) -> dict:
         "player_avatar_url": None,
         "player_is_approved": False,
         "team_id": None,
+        "teams": [],
         "team_name": None,
     }
     return {**row, **overrides}

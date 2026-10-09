@@ -29,8 +29,8 @@
   l'hébergeur OVH SAS (siège de Roubaix), **à confirmer** avec l'offre VPS
   réellement commandée.
 - `LEGAL_VERSION` (`entity.ts`) et `TERMS_VERSION` (backend, `app/core/config.py`,
-  enregistrée dans `users.terms_version`) sont alignées sur `2026-10-07`. À
-  changer ensemble quand les CGU ou la politique évoluent.
+  enregistrée dans `users.terms_version`) sont alignées sur `2026-10-09` (création automatique de la fiche à l'inscription, cf.
+  `docs/equipes.md`). À changer ensemble quand les CGU ou la politique évoluent.
 - **Pied de page restructuré** (`Footer.tsx`) : une seule grille de quatre colonnes
   (marque, **Le site**, **Contact** (Discord, email, Partenariats, Recrutement),
   **Légal**), puis le copyright en bas à gauche avec le disclaimer Riot

@@ -26,7 +26,7 @@ NOW = datetime(2026, 9, 22, 12, 0, tzinfo=UTC)
 def player_row(**overrides: object) -> dict:
     row = {
         "id": uuid4(),
-        "team_id": None,
+        "teams": [],
         "team_name": None,
         "discord_id": None,
         "handle": "R-One",
@@ -86,7 +86,7 @@ def test_slug_d_equipe_controle() -> None:
 def test_fiche_joueur_minimale() -> None:
     player = PlayerIn(handle="  Aton ")
     assert player.handle == "Aton"
-    assert (player.position, player.is_substitute, player.team_id) == ("other", False, None)
+    assert (player.position, player.is_substitute, player.team_ids) == ("other", False, [])
 
 
 def test_pseudo_obligatoire() -> None:
@@ -210,7 +210,11 @@ def team_row(**overrides: object) -> dict:
 
 def test_equipe_affichee_avec_son_effectif() -> None:
     row = team_row()
-    players = [PlayerOut.from_row(player_row(team_id=row["id"]), [])]
+    players = [
+        PlayerOut.from_row(
+            player_row(teams=[{"id": str(row["id"]), "slug": "le-cercle", "name": "Le Cercle"}]), []
+        )
+    ]
     team = TeamOut.from_row(row, players)
     assert team.slug == "le-cercle"
     assert [p.handle for p in team.players] == ["R-One"]

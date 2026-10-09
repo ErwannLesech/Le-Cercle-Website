@@ -18,8 +18,15 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from app.models.riot import APEX_TIERS, DIVISIONS, TIERS, RiotAccountIn, RiotAccountPatch
+from app.services.teams import PRIMARY_TEAM_ID
 
-SELECT_ACCOUNT = """
+# Postes qui rapportent des points au podium d'équipes (un titulaire par poste). `fill` n'y est pas :
+# ce n'est pas un poste tenu en équipe officielle.
+PODIUM_POSITIONS = ("top", "jungle", "mid", "adc", "support")
+
+# Un joueur peut avoir plusieurs équipes : le badge n'en montre qu'une (la principale, cf.
+# `PRIMARY_TEAM_ID`), mais `teams` les liste toutes pour que le filtre par équipe le retrouve.
+SELECT_ACCOUNT = f"""
     SELECT a.id, a.discord_id, a.player_id, a.is_main, a.display_name, a.source, a.puuid,
            a.game_name, a.tag_line, a.platform, a.is_visible, a.is_verified, a.profile_icon_id,
            a.summoner_level, a.tier, a.division, a.league_points, a.wins, a.losses, a.streak,
@@ -29,11 +36,16 @@ SELECT_ACCOUNT = """
            p.handle AS player_handle, p.position AS player_position,
            COALESCE(p.avatar_url, (SELECT u.avatar_url FROM users u WHERE u.discord_id = p.discord_id))
                  AS player_avatar_url, p.is_approved AS player_is_approved,
-           p.team_id, t.slug AS team_slug, t.name AS team_name,
-           t.color AS team_color
+           t.id AS team_id, t.slug AS team_slug, t.name AS team_name,
+           t.color AS team_color,
+           (SELECT coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'slug', x.slug,
+                                                         'name', x.name, 'color', x.color)
+                                      ORDER BY pt.sort_order, pt.team_id), '[]'::jsonb)
+              FROM player_teams pt JOIN teams x ON x.id = pt.team_id
+             WHERE pt.player_id = p.id) AS teams
     FROM riot_accounts a
     LEFT JOIN players p ON p.id = a.player_id
-    LEFT JOIN teams t ON t.id = p.team_id
+    LEFT JOIN teams t ON t.id = {PRIMARY_TEAM_ID}
 """
 
 # Le classement du jeu : palier, division, LP. `array_position` donne le rang de
@@ -292,8 +304,11 @@ def team_points(tier: str | None, division: str | None, league_points: int) -> i
 def team_standings(conn: psycopg.Connection) -> list[dict[str, Any]]:
     """
     Classement d'équipes du podium : somme des points (`team_points`) du compte principal de
-    chaque joueur classé. Un joueur non classé (UNRANKED) ou sans compte principal ne compte
-    pour rien. Une équipe composée surtout de joueurs sous Master a donc un total négatif.
+    chaque TITULAIRE classé, aux cinq postes du jeu (`PODIUM_POSITIONS`). Remplaçants, coachs,
+    managers et autres staffs ne rapportent rien, même avec un compte Riot au classement : sans
+    cela, l'équipe qui compte le plus de monde l'emporterait. Un joueur non classé (UNRANKED) ou
+    sans compte principal ne compte pour rien. Une équipe composée surtout de joueurs sous Master
+    a donc un total négatif.
     """
     teams = conn.execute(
         """
@@ -304,12 +319,14 @@ def team_standings(conn: psycopg.Connection) -> list[dict[str, Any]]:
     ).fetchall()
     accounts = conn.execute(
         """
-        SELECT p.team_id, a.tier, a.division, a.league_points
+        SELECT pt.team_id, a.tier, a.division, a.league_points
         FROM players p
+        JOIN player_teams pt ON pt.player_id = p.id
         JOIN riot_accounts a ON a.player_id = p.id AND a.is_main AND a.is_visible
                             AND a.tier <> 'UNRANKED'
-        WHERE p.is_visible AND p.team_id IS NOT NULL
-        """
+        WHERE p.is_visible AND NOT p.is_substitute AND p.position = ANY(%s)
+        """,
+        (list(PODIUM_POSITIONS),),
     ).fetchall()
     totals: dict[UUID, list[int]] = {}
     for row in accounts:
@@ -324,7 +341,9 @@ def team_standings(conn: psycopg.Connection) -> list[dict[str, Any]]:
         }
         for team in teams
     ]
-    standings.sort(key=lambda row: (-row["total_league_points"], row["name"].lower(), str(row["team_id"])))
+    standings.sort(
+        key=lambda row: (-row["total_league_points"], row["name"].lower(), str(row["team_id"]))
+    )
     return standings
 
 
@@ -337,7 +356,7 @@ def live_games(conn: psycopg.Connection) -> list[dict[str, Any]]:
     l'instantané de sa partie (`riot_live_games`, écrit par le suivi live).
     """
     rows = conn.execute(
-        """
+        f"""
         SELECT a.id AS account_id, a.display_name, a.game_name, a.tag_line, a.platform,
                a.profile_icon_id, a.tier, a.division, a.league_points, a.player_id,
                p.handle AS player_handle, p.position AS player_position,
@@ -348,7 +367,7 @@ def live_games(conn: psycopg.Connection) -> list[dict[str, Any]]:
                g.game_id, g.queue_id, g.started_at, g.bans, g.participants, g.checked_at
         FROM riot_accounts a
         LEFT JOIN players p ON p.id = a.player_id
-        LEFT JOIN teams t ON t.id = p.team_id
+        LEFT JOIN teams t ON t.id = {PRIMARY_TEAM_ID}
         JOIN riot_live_games g ON g.game_id = a.live_game_id
         WHERE a.is_in_game AND a.is_visible
         ORDER BY g.started_at ASC NULLS LAST, a.id

@@ -11,6 +11,7 @@ mot), puis titulaires avant remplaçants, puis l'ordre des postes du jeu (top,
 jungle, mid, adc, support, puis le staff), puis le pseudo.
 """
 
+from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
@@ -34,19 +35,34 @@ SELECT_TEAM = """
     SELECT t.id, t.slug, t.name, t.game, t.division, t.tagline, t.tagline_en, t.logo_url,
            t.banner_url, t.description, t.description_en, t.color, t.founded_on, t.sort_order,
            t.is_visible, t.created_at,
-           (SELECT count(*) FROM players p WHERE p.team_id = t.id) AS player_count
+           (SELECT count(*) FROM player_teams pt WHERE pt.team_id = t.id) AS player_count
     FROM teams t
 """
 TEAM_ORDER = "ORDER BY t.sort_order, lower(t.name), t.id"
 
+# Équipe principale d'un joueur `p` (la première de sa liste) : pour les affichages qui n'en
+# montrent qu'une seule (classement, parties en cours). À insérer dans un `JOIN teams t ON t.id = …`.
+PRIMARY_TEAM_ID = (
+    "(SELECT pt.team_id FROM player_teams pt WHERE pt.player_id = p.id "
+    "ORDER BY pt.sort_order, pt.team_id LIMIT 1)"
+)
+
+# `teams` : les équipes de la personne, dans l'ordre saisi (la première est la principale) ;
+# `team_name` : leurs noms bout à bout (« Alpha, Bravo »), pour l'affichage et le journal d'audit.
 SELECT_PLAYER = """
-    SELECT p.id, p.team_id, p.discord_id, p.handle, p.position, p.is_substitute, p.avatar_url,
+    SELECT p.id, p.discord_id, p.handle, p.position, p.is_substitute, p.avatar_url,
            p.country, p.description, p.description_en, p.quote, p.quote_en,
            p.signature_champions, p.highlight, p.highlight_en, p.arrival, p.arrival_en,
            p.socials, p.joined_on, p.sort_order, p.is_visible, p.is_global_staff, p.is_approved, p.is_locked, p.created_at,
-           t.name AS team_name, u.avatar_url AS discord_avatar_url
+           (SELECT coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'slug', t.slug, 'name', t.name)
+                                      ORDER BY pt.sort_order, pt.team_id), '[]'::jsonb)
+              FROM player_teams pt JOIN teams t ON t.id = pt.team_id
+             WHERE pt.player_id = p.id) AS teams,
+           (SELECT string_agg(t.name, ', ' ORDER BY pt.sort_order, pt.team_id)
+              FROM player_teams pt JOIN teams t ON t.id = pt.team_id
+             WHERE pt.player_id = p.id) AS team_name,
+           u.avatar_url AS discord_avatar_url
     FROM players p
-    LEFT JOIN teams t ON t.id = p.team_id
     LEFT JOIN users u ON u.discord_id = p.discord_id
 """
 PLAYER_ORDER = """
@@ -139,7 +155,7 @@ def update_team(conn: psycopg.Connection, team_id: UUID, data: TeamIn) -> dict[s
 
 
 def delete_team(conn: psycopg.Connection, team_id: UUID) -> bool:
-    """Les joueurs de l'équipe ne sont pas supprimés : ils se retrouvent sans équipe."""
+    """Les joueurs de l'équipe ne sont pas supprimés : ils la quittent (sans équipe s'ils n'en ont pas d'autre)."""
     deleted = conn.execute("DELETE FROM teams WHERE id = %s RETURNING id", (team_id,)).fetchone()
     conn.commit()
     return deleted is not None
@@ -201,13 +217,15 @@ def replace_milestones(
 def list_players(
     conn: psycopg.Connection,
     *,
-    team_id: UUID | None = None,
+    team_ids: Sequence[UUID] | None = None,
     without_team: bool = False,
     visible_only: bool = True,
     global_staff_only: bool = False,
+    listed_only: bool = False,
 ) -> list[dict[str, Any]]:
     """
-    Effectif. `team_id` restreint à une équipe, `without_team` aux joueurs sans équipe
+    Effectif. `team_ids` restreint aux joueurs d'au moins une de ces équipes (une personne
+    de plusieurs équipes figure dans chacune), `without_team` aux joueurs sans équipe
     (staff, joueurs en pause), sinon tout le monde.
 
     `global_staff_only` (avec `without_team`) : ne garde que le staff global explicitement
@@ -219,16 +237,26 @@ def list_players(
     filters = []
     if visible_only:
         filters.append("p.is_visible")
-    if team_id is not None:
-        filters.append("p.team_id = %(team_id)s")
+    if listed_only:
+        # Une fiche sans équipe, sans staff global et sans compte Riot visible n'a rien à
+        # montrer (inscrit au site qui n'a rien lié) : elle reste hors de la liste publique.
+        filters.append(
+            "(p.is_global_staff OR EXISTS (SELECT 1 FROM player_teams x WHERE x.player_id = p.id)"
+            " OR EXISTS (SELECT 1 FROM riot_accounts a WHERE a.player_id = p.id AND a.is_visible))"
+        )
+    if team_ids is not None:
+        filters.append(
+            "EXISTS (SELECT 1 FROM player_teams pt "
+            "WHERE pt.player_id = p.id AND pt.team_id = ANY(%(team_ids)s))"
+        )
     elif without_team:
-        filters.append("p.team_id IS NULL")
+        filters.append("NOT EXISTS (SELECT 1 FROM player_teams pt WHERE pt.player_id = p.id)")
         if global_staff_only:
             filters.append("p.is_global_staff")
     where = f"WHERE {' AND '.join(filters)}" if filters else ""
     return conn.execute(
         f"{SELECT_PLAYER} {where} {PLAYER_ORDER}",
-        {**PLAYER_ORDER_PARAMS, "team_id": team_id},
+        {**PLAYER_ORDER_PARAMS, "team_ids": list(team_ids) if team_ids is not None else None},
     ).fetchall()
 
 
@@ -282,19 +310,67 @@ def get_or_create_player_by_discord(
     existing = get_player_by_discord(conn, discord_id)
     if existing is not None:
         return existing, False
+    # Le pseudo Discord peut dépasser la limite d'un pseudo de fiche (64 contre 60).
+    handle = default_handle.strip()[:60] or f"Discord {discord_id}"
     player = create_player(
         conn,
-        PlayerIn(handle=default_handle, discord_id=discord_id, team_id=None, is_global_staff=False),
+        PlayerIn(handle=handle, discord_id=discord_id, is_global_staff=False),
     )
     return player, True
 
 
+def has_site_account(conn: psycopg.Connection, discord_id: str) -> bool:
+    """Vrai si ce Discord s'est inscrit sur le site : sa fiche est alors son profil, à conserver."""
+    return (
+        conn.execute("SELECT 1 FROM users WHERE discord_id = %s", (discord_id,)).fetchone()
+        is not None
+    )
+
+
+def discord_taken(
+    conn: psycopg.Connection, discord_id: str | None, *, except_player: UUID | None = None
+) -> bool:
+    """Une autre fiche porte déjà ce Discord (la plus ancienne fait foi : un doublon serait ignoré)."""
+    if discord_id is None:
+        return False
+    return (
+        conn.execute(
+            "SELECT 1 FROM players WHERE discord_id = %s AND id IS DISTINCT FROM %s LIMIT 1",
+            (discord_id, except_player),
+        ).fetchone()
+        is not None
+    )
+
+
 def _player_fields(data: PlayerIn) -> dict[str, Any]:
+    """Colonnes de `players` : les équipes ont leur propre table (`set_player_teams`)."""
     return {
-        **data.model_dump(),
+        **data.model_dump(exclude={"team_ids"}),
         "socials": Jsonb(data.socials),
         "signature_champions": Jsonb(data.signature_champions),
     }
+
+
+def set_player_teams(conn: psycopg.Connection, player_id: UUID, team_ids: Sequence[UUID]) -> None:
+    """
+    Remplace les équipes de la personne par cette liste (l'ordre fait la première équipe
+    principale). Les lignes conservées gardent leur date d'ajout ; un identifiant d'équipe
+    inconnu est ignoré. Sans commit : l'appelant valide avec le reste de la fiche.
+    """
+    ids = list(dict.fromkeys(team_ids))
+    conn.execute(
+        "DELETE FROM player_teams WHERE player_id = %s AND NOT (team_id = ANY(%s))",
+        (player_id, ids),
+    )
+    for position, team_id in enumerate(ids):
+        conn.execute(
+            """
+            INSERT INTO player_teams (player_id, team_id, sort_order)
+            SELECT %(player_id)s, id, %(position)s FROM teams WHERE id = %(team_id)s
+            ON CONFLICT (player_id, team_id) DO UPDATE SET sort_order = EXCLUDED.sort_order
+            """,
+            {"player_id": player_id, "team_id": team_id, "position": position},
+        )
 
 
 # Mention écrite dans la phrase signature d'une fiche verrouillée, pour que la modération
@@ -332,12 +408,12 @@ def apply_lock(data: PlayerIn, *, was_locked: bool) -> PlayerIn:
 def create_player(conn: psycopg.Connection, data: PlayerIn) -> dict[str, Any]:
     row = conn.execute(
         """
-        INSERT INTO players (team_id, discord_id, handle, position, is_substitute, avatar_url,
+        INSERT INTO players (discord_id, handle, position, is_substitute, avatar_url,
                              country, description, description_en, quote, quote_en,
                              signature_champions, highlight, highlight_en, arrival, arrival_en,
                              socials, joined_on, sort_order, is_visible, is_global_staff,
                              is_approved, is_locked)
-        VALUES (%(team_id)s, %(discord_id)s, %(handle)s, %(position)s, %(is_substitute)s,
+        VALUES (%(discord_id)s, %(handle)s, %(position)s, %(is_substitute)s,
                 %(avatar_url)s, %(country)s, %(description)s, %(description_en)s, %(quote)s,
                 %(quote_en)s, %(signature_champions)s, %(highlight)s, %(highlight_en)s,
                 %(arrival)s, %(arrival_en)s, %(socials)s, %(joined_on)s, %(sort_order)s,
@@ -346,8 +422,9 @@ def create_player(conn: psycopg.Connection, data: PlayerIn) -> dict[str, Any]:
         """,
         _player_fields(data),
     ).fetchone()
-    conn.commit()
     assert row is not None
+    set_player_teams(conn, row["id"], data.team_ids)
+    conn.commit()
     created = get_player(conn, row["id"])
     assert created is not None
     return created
@@ -359,7 +436,7 @@ def update_player(
     row = conn.execute(
         """
         UPDATE players
-        SET team_id = %(team_id)s, discord_id = %(discord_id)s, handle = %(handle)s,
+        SET discord_id = %(discord_id)s, handle = %(handle)s,
             position = %(position)s, is_substitute = %(is_substitute)s,
             avatar_url = %(avatar_url)s, country = %(country)s, description = %(description)s,
             description_en = %(description_en)s, quote = %(quote)s, quote_en = %(quote_en)s,
@@ -374,6 +451,8 @@ def update_player(
         """,
         {**_player_fields(data), "id": player_id},
     ).fetchone()
+    if row is not None:
+        set_player_teams(conn, row["id"], data.team_ids)
     conn.commit()
     return get_player(conn, row["id"]) if row else None
 

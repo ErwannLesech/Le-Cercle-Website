@@ -99,10 +99,12 @@ export function LadderTable({
     let hasCommunity = false;
     for (const account of accounts) {
       const player = account.player;
-      if (player?.team_id && !byId.has(player.team_id)) {
-        byId.set(player.team_id, { id: player.team_id, name: player.team_name ?? "", color: player.team_color });
-      } else if (!player) {
+      if (!player) {
         hasCommunity = true;
+        continue;
+      }
+      for (const team of player.teams) {
+        if (!byId.has(team.id)) byId.set(team.id, { id: team.id, name: team.name, color: team.color });
       }
     }
     const sorted = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -144,7 +146,7 @@ export function LadderTable({
       }
       const position = account.player?.position as LinePosition | undefined;
       if (position && LINEUP_ORDER.includes(position) && !roles.has(position)) return false;
-      if (teamIds && !teamIds.has(account.player?.team_id ?? COMMUNITY_ID)) return false;
+      if (teamIds && !(account.player?.teams.length ? account.player.teams.some((team) => teamIds.has(team.id)) : teamIds.has(COMMUNITY_ID))) return false;
       return true;
     });
   }, [accounts, search, roles, teamIds]);
