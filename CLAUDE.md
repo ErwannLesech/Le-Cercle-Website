@@ -445,6 +445,18 @@ de l'administration, validation/refus journalisés), le bot Discord du recruteme
 (`DISCORD_MODERATION_CHANNEL_ID`, `DISCORD_MODERATION_ROLE_IDS`). Textes légaux et `LEGAL_VERSION` /
 `TERMS_VERSION` mis à jour (`2026-10-07`). Détail, garde-fous et limites : `docs/actualites-notes-contributions.md`.
 
+Décision développeur du 2026-10-09, à valider avec le client : (1) comptes sociaux de la structure
+(Discord, X, Instagram, TikTok, adresse de contact) centralisés dans `frontend/src/data/socials.ts`,
+lus par le pied de page (rangée d'icônes), le bouton Discord, l'adresse de contact de
+`legal/entity.ts` et le `sameAs` du JSON-LD (injecté dans `index.html` par `vite.config.ts`) ; le Twitch et
+le YouTube du Cercle n'existant pas encore, ceux d'Aton y figurent en `provisional: true` (hors `sameAs`).
+(2) Infobulles d'aide « ? » (`components/ui/info-tip.tsx`, option `tip` de `Field`, `CheckField`), réservées
+aux réglages qu'un libellé n'explique pas (administration des joueurs, actualités, équipes, événements,
+permissions, éditeur Markdown, podium d'équipes). (3) Textes d'aide harmonisés (« Facultatif : … »,
+points finaux). (4) Code mort retiré (`data/api.ts`, `hooks/useMockData.ts`, données factices).
+(5) Correctif : `Settings` ignore les variables `VITE_*` du `.env` racine (le backend refusait de démarrer
+hors Docker). Liste des éléments encore à compléter : `docs/a-faire.md`.
+
 ## Points encore ouverts - ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le
