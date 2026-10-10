@@ -736,7 +736,7 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .partners-strip{padding-block:90px}
 .plogos.real{list-style:none;margin:0;padding:0}
 .plogos.real li{display:block}
-.plogos .pl{aspect-ratio:1;border:1.5px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;padding:16px;font-weight:700;letter-spacing:normal;color:var(--color-logo-plate-ink);transition:border-color .3s}
+.plogos .pl{aspect-ratio:1;border:1.5px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;padding:16px;font-weight:700;letter-spacing:normal;color:var(--color-fg);transition:border-color .3s}
 .plogos a.pl:hover{border-color:var(--accent)}
 @keyframes tick-in{from{transform:translateY(100%);opacity:0}}
 .live-card .thumb{position:relative;aspect-ratio:16/9;height:auto}

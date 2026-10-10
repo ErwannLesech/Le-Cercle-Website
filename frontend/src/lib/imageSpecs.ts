@@ -101,8 +101,8 @@ export const IMAGE_SPECS = {
     size: "512 × 512 px",
     minWidth: 256,
     format: "PNG ou WebP à fond transparent (SVG par lien)",
-    where: "Bande de logos de l’accueil et page Partenaires (plaque carrée unie, cartes principal / officiel / soutien).",
-    tip: "Laisser environ 10 % de marge autour du logo, sans fond ni cadre : le site le centre sur une plaque carrée blanche unie, un logo très tassé paraîtrait minuscule.",
+    where: "Bande de logos de l’accueil et page Partenaires (cadre carré sans fond, cartes principal / officiel / soutien).",
+    tip: "Laisser environ 10 % de marge autour du logo, sans fond ni cadre : le site le centre dans un cadre carré, directement sur le fond de la page (pas de plaque blanche), un logo très tassé paraîtrait minuscule.",
     css: "da.css .plogos .pl ; PartnerCards.tsx",
   },
   creatorAvatar: {
