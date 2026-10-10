@@ -238,7 +238,7 @@ function EventPage({ event }: { event: EventDetailData }) {
       <EventCover
         event={event}
         sizes={MEDIA_SIZES.wide}
-        className={event.cover_url ? "aspect-[16/9] sm:aspect-[21/8]" : "aspect-[21/6] sm:aspect-[21/5]"}
+        className={event.cover_url ? "aspect-[16/9] max-w-5xl" : "aspect-[21/6] sm:aspect-[21/5]"}
       />
       <header className="mt-8 max-w-3xl">
         <div className="flex flex-wrap items-center gap-3">
@@ -319,7 +319,7 @@ function EventLoader({ slug }: { slug: string }) {
     <>
       {loading && (
         <div className="mt-8 animate-pulse" role="status" aria-label={t.loading}>
-          <div className="aspect-[21/8] bg-secondary" />
+          <div className="aspect-[16/9] max-w-5xl bg-secondary" />
           <div className="mt-8 h-12 w-2/3 bg-secondary" />
         </div>
       )}

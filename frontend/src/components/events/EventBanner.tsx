@@ -84,7 +84,7 @@ export function EventBanner({ events }: { events: EventSummary[] }) {
               </div>
             </div>
             <Link to={`/events/${event.slug}`} tabIndex={-1} aria-hidden="true" className="group block">
-              <EventCover event={event} index={carousel.index} sizes={MEDIA_SIZES.feature} className="aspect-[16/10]" />
+              <EventCover event={event} index={carousel.index} sizes={MEDIA_SIZES.feature} className="aspect-[16/9]" />
             </Link>
           </motion.div>
         </AnimatePresence>

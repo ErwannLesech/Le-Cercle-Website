@@ -71,7 +71,7 @@ export function EventRow({ event }: { event: EventSummary }) {
         <b className="block font-display text-3xl leading-none">{day}</b>
         <small className="text-[10px] uppercase text-muted-foreground">{month}</small>
       </time>
-      <EventCover event={event} sizes="128px" className="hidden aspect-[16/10] sm:block" />
+      <EventCover event={event} sizes="128px" className="hidden aspect-[16/9] sm:block" />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-display text-xl">
