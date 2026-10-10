@@ -39,6 +39,14 @@ public_router = APIRouter(prefix="/api/posts", tags=["actualités"])
 admin_router = APIRouter(prefix="/api/admin/posts", tags=["administration"])
 community_router = APIRouter(prefix="/api/community/posts", tags=["actualités de la communauté"])
 
+# Champs suivis par le journal d'audit (cf. app/services/audit.py). Une actualité de la
+# communauté suit en plus son état de modération (brouillon, à confirmer, refusée).
+POST_AUDIT_FIELDS = (
+    "title", "title_en", "format", "excerpt", "excerpt_en", "category", "cover_url",
+    "video_url", "body", "body_en", "slug", "published_at",
+)  # fmt: skip
+COMMUNITY_POST_AUDIT_FIELDS = (*POST_AUDIT_FIELDS, "review_status")
+
 
 def _not_found() -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, "Publication introuvable")
@@ -146,9 +154,19 @@ def admin_list(
 @admin_router.post("", status_code=status.HTTP_201_CREATED)
 def admin_create(data: PostIn, conn: Conn, admin: PostsUser) -> PostAdmin:
     try:
-        return PostAdmin.from_row(posts.create(conn, NEWS, data, admin["id"]))
+        created = posts.create(conn, NEWS, data, admin["id"])
     except SlugTaken as error:
         raise _slug_conflict() from error
+    audit.record(
+        conn,
+        admin,
+        "create",
+        "post",
+        entity_id=created["id"],
+        entity_label=created["title"],
+        changes=audit.diff(None, created, POST_AUDIT_FIELDS),
+    )
+    return PostAdmin.from_row(created)
 
 
 @admin_router.get("/{post_id}")
@@ -160,20 +178,40 @@ def admin_read(post_id: UUID, conn: Conn, _: PostsUser) -> PostAdmin:
 
 
 @admin_router.put("/{post_id}")
-def admin_update(post_id: UUID, data: PostIn, conn: Conn, _: PostsUser) -> PostAdmin:
+def admin_update(post_id: UUID, data: PostIn, conn: Conn, admin: PostsUser) -> PostAdmin:
+    before = posts.get_admin(conn, NEWS, post_id)
     try:
         row = posts.update(conn, NEWS, post_id, data)
     except SlugTaken as error:
         raise _slug_conflict() from error
     if row is None:
         raise _not_found()
+    audit.record(
+        conn,
+        admin,
+        "update",
+        "post",
+        entity_id=post_id,
+        entity_label=row["title"],
+        changes=audit.diff(before, row, POST_AUDIT_FIELDS),
+    )
     return PostAdmin.from_row(row)
 
 
 @admin_router.delete("/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
-def admin_delete(post_id: UUID, conn: Conn, _: PostsUser) -> Response:
+def admin_delete(post_id: UUID, conn: Conn, admin: PostsUser) -> Response:
+    before = posts.get_admin(conn, NEWS, post_id)
     if not posts.delete(conn, NEWS, post_id):
         raise _not_found()
+    audit.record(
+        conn,
+        admin,
+        "delete",
+        "post",
+        entity_id=post_id,
+        entity_label=before["title"] if before else None,
+        changes=audit.diff(before, None, POST_AUDIT_FIELDS),
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -248,6 +286,16 @@ def community_create(
     if data.submit and (blocked := _pending_cap_reached(conn, user["id"])):
         raise blocked
     row = posts.create_community(conn, data, user["id"])
+    audit.record(
+        conn,
+        user,
+        "create",
+        "post",
+        entity_id=row["id"],
+        entity_label=row["title"],
+        changes=audit.diff(None, row, COMMUNITY_POST_AUDIT_FIELDS),
+        role="player",
+    )
     if data.submit:
         background.add_task(notifications.notify_post_for_review, row)
     return PostAdmin.from_row(row)
@@ -281,6 +329,16 @@ def community_update(
     row, became_pending = posts.update_community(conn, post_id, user["id"], data)
     if row is None:
         raise _not_found()
+    audit.record(
+        conn,
+        user,
+        "update",
+        "post",
+        entity_id=post_id,
+        entity_label=row["title"],
+        changes=audit.diff(current, row, COMMUNITY_POST_AUDIT_FIELDS),
+        role="player",
+    )
     if became_pending:
         background.add_task(notifications.notify_post_for_review, row)
     return PostAdmin.from_row(row)
@@ -288,6 +346,17 @@ def community_update(
 
 @community_router.delete("/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
 def community_delete(post_id: UUID, conn: Conn, user: ContributorUser) -> Response:
+    before = posts.get_owned(conn, post_id, user["id"])
     if not posts.delete_community(conn, post_id, user["id"]):
         raise _not_found()
+    audit.record(
+        conn,
+        user,
+        "delete",
+        "post",
+        entity_id=post_id,
+        entity_label=before["title"] if before else None,
+        changes=audit.diff(before, None, COMMUNITY_POST_AUDIT_FIELDS),
+        role="player",
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)

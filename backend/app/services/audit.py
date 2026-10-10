@@ -176,12 +176,43 @@ def _like(text: str) -> str:
     return f"%{escaped}%"
 
 
+def list_actors(conn: psycopg.Connection) -> list[dict[str, Any]]:
+    """Les personnes présentes dans le journal (pseudo copié à l'action) et leur nombre d'actions."""
+    return conn.execute(
+        "SELECT actor_label, count(*) AS n FROM audit_logs "
+        "GROUP BY actor_label ORDER BY lower(actor_label), actor_label"
+    ).fetchall()
+
+
+def lines_delta(
+    before: Iterable[str] | None, after: Iterable[str] | None, *, limit: int = 40
+) -> dict[str, list[str]] | None:
+    """
+    Pour une longue liste de lignes (les matchs d'un événement), seulement ce qui a changé :
+    `{"avant": lignes disparues, "apres": lignes nouvelles}`, ou None si rien n'a bougé.
+    Au-delà de `limit` lignes d'un côté, la fin est résumée (le journal reste lisible).
+    """
+    old, new = list(before or ()), list(after or ())
+    removed = [line for line in old if line not in new]
+    added = [line for line in new if line not in old]
+    if not removed and not added:
+        return None
+
+    def cap(lines: list[str]) -> list[str]:
+        if len(lines) <= limit:
+            return lines
+        return [*lines[:limit], f"… et {len(lines) - limit} autres"]
+
+    return {"avant": cap(removed), "apres": cap(added)}
+
+
 def list_logs(
     conn: psycopg.Connection,
     *,
     query: str | None = None,
-    entity_type: str | None = None,
+    entity_types: Iterable[str] | None = None,
     action: str | None = None,
+    actor: str | None = None,
     since: datetime | None = None,
     until: datetime | None = None,
     limit: int = 50,
@@ -190,7 +221,8 @@ def list_logs(
     """
     Lignes du journal, la plus récente d'abord, et leur nombre total (pagination).
     `query` cherche dans l'acteur, l'élément touché ET le texte des changements : c'est ce qui
-    permet de retrouver un mot précis (modération).
+    permet de retrouver un mot précis (modération). `entity_types` garde les lignes de l'un de
+    ces types (ex. toutes les rubriques de contenu) ; `actor` est le pseudo exact d'une personne.
     """
     where = ["true"]
     params: dict[str, Any] = {"limit": limit, "offset": offset}
@@ -199,9 +231,13 @@ def list_logs(
             "(actor_label ILIKE %(q)s OR entity_label ILIKE %(q)s OR changes::text ILIKE %(q)s)"
         )
         params["q"] = _like(query)
-    if entity_type:
-        where.append("entity_type = %(entity_type)s")
-        params["entity_type"] = entity_type
+    types = list(entity_types or ())
+    if types:
+        where.append("entity_type = ANY(%(entity_types)s)")
+        params["entity_types"] = types
+    if actor:
+        where.append("actor_label = %(actor)s")
+        params["actor"] = actor
     if action:
         where.append("action = %(action)s")
         params["action"] = action

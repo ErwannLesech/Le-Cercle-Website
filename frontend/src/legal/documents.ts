@@ -289,7 +289,7 @@ const fr: Record<LegalKind, LegalDocument> = {
           ],
           "Journal de modération - base : l’intérêt légitime de la structure (sécurité du site, lutte contre les contenus abusifs) :",
           [
-            "Quand un administrateur ou un joueur modifie une fiche, un compte Riot, une équipe ou des permissions, ou qu’un modérateur valide ou refuse une actualité de la communauté, le site garde qui a modifié quoi, avec le texte avant et après (par exemple la présentation que tu as rédigée sur ta fiche).",
+            "Quand un administrateur ou un joueur modifie une fiche, un compte Riot, une équipe ou des permissions, quand un membre de l’équipe ajoute, modifie ou supprime une actualité, un événement, un partenaire ou un créateur, ou quand un membre certifié écrit une actualité ou qu’un modérateur la valide ou la refuse, le site garde qui a modifié quoi, avec le texte avant et après (par exemple la présentation que tu as rédigée sur ta fiche ou le texte de ton actualité).",
             `Ni adresse IP, ni mot de passe, ni jeton. Seuls les administrateurs y ont accès. Durée : ${RETENTION.auditMonths} mois, puis suppression automatique ; ton nom y est remplacé par « Compte supprimé » si tu supprimes ton compte.`,
           ],
         ],
@@ -650,7 +650,7 @@ const en: Record<LegalKind, LegalDocument> = {
           ],
           "Moderation log - basis: the organisation’s legitimate interest (site security, fighting abusive content):",
           [
-            "When an administrator or a player edits a profile, a Riot account, a team or permissions, or when a moderator approves or declines a community post, the site keeps who changed what, with the text before and after (for instance the bio you wrote on your profile).",
+            "When an administrator or a player edits a profile, a Riot account, a team or permissions, when a team member adds, edits or deletes a news post, an event, a partner or a creator, or when a certified member writes a post or a moderator approves or declines it, the site keeps who changed what, with the text before and after (for instance the bio you wrote on your profile or the text of your post).",
             `No IP address, password or token. Only administrators can see it. Retention: ${RETENTION.auditMonths} months, then automatic deletion; your name is replaced by “Deleted account” if you delete your account.`,
           ],
         ],

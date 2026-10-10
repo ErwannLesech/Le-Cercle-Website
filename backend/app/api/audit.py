@@ -32,6 +32,11 @@ class AuditEntry(BaseModel):
     changes: dict[str, Any]
 
 
+class AuditActor(BaseModel):
+    actor_label: str
+    count: int
+
+
 class AuditPage(BaseModel):
     items: list[AuditEntry]
     total: int
@@ -39,13 +44,24 @@ class AuditPage(BaseModel):
     retention_days: int
 
 
+@router.get("/audit/actors")
+def list_audit_actors(conn: Conn, _: AdminUser) -> list[AuditActor]:
+    """Les personnes qui ont agi (pour le filtre « Qui »), par ordre alphabétique."""
+    return [
+        AuditActor(actor_label=row["actor_label"], count=row["n"])
+        for row in audit.list_actors(conn)
+    ]
+
+
 @router.get("/audit")
 def list_audit(
     conn: Conn,
     _: AdminUser,
     q: str | None = Query(default=None, max_length=100),
-    entity_type: str | None = Query(default=None, max_length=30),
+    # Un ou plusieurs types séparés par des virgules (« post,event » : le contenu du site).
+    entity_type: str | None = Query(default=None, max_length=120),
     action: str | None = Query(default=None, max_length=30),
+    actor: str | None = Query(default=None, max_length=64),
     since: datetime | None = None,
     until: datetime | None = None,
     page: int = Query(default=1, ge=1, le=10_000),
@@ -54,8 +70,9 @@ def list_audit(
     rows, total = audit.list_logs(
         conn,
         query=(q or "").strip() or None,
-        entity_type=entity_type or None,
+        entity_types=[item.strip() for item in (entity_type or "").split(",") if item.strip()],
         action=action or None,
+        actor=actor or None,
         since=since,
         until=until,
         limit=PAGE_SIZE,
