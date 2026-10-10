@@ -26,6 +26,11 @@ export const LEGAL_PATHS: Record<LegalKind, string> = {
 /** Ordre d'affichage dans le pied de page (et de `t.legalLinks`). */
 export const LEGAL_ORDER: LegalKind[] = ["notice", "terms", "privacy", "cookies"];
 
+/** Lignes facultatives de l'identité de l'éditeur : sautées tant que l'adresse ou le téléphone ne sont pas renseignés. */
+const addressLine = (label: string) => (E.address ? [`${label} : ${E.address}`] : []);
+const phoneLine = (label: string) => (E.phone ? [`${label} : ${E.phone}`] : []);
+const controllerLine = () => E.legalName + (E.address ? `, ${E.address}` : "");
+
 const hostLine = () =>
   `${E.host.name}, ${E.host.address}${E.host.phone ? `, ${E.host.phone}` : ""}${E.host.website ? ` - ${E.host.website}` : ""}`;
 
@@ -44,11 +49,12 @@ const fr: Record<LegalKind, LegalDocument> = {
           [
             `Nom du site : ${E.siteName} (${E.siteUrl})`,
             `Forme juridique : ${E.legalForm}`,
-            `Dénomination : ${E.legalName}`,
-            `Siège : ${E.address}`,
+            `Éditeur : ${E.legalName}`,
+            ...addressLine("Adresse"),
             `Immatriculation : ${E.registration}`,
             ...(E.vatNumber ? [`TVA intracommunautaire : ${E.vatNumber}`] : []),
             `Contact : ${E.contactEmail}`,
+            ...phoneLine("Téléphone"),
           ],
           `Directeur de la publication : ${E.publicationDirector}.`,
         ],
@@ -231,7 +237,7 @@ const fr: Record<LegalKind, LegalDocument> = {
         id: "responsable",
         title: "1. Responsable du traitement",
         body: [
-          `${E.legalName} (${E.legalForm}), ${E.address}. Contact pour toute question sur tes données : ${E.privacyEmail}.`,
+          `${controllerLine()} (${E.legalForm}, ${E.registration}). Référent pour la protection des données : ${E.privacyContact}. Contact pour toute question sur tes données : ${E.privacyEmail}.`,
         ],
       },
       {
@@ -413,11 +419,12 @@ const en: Record<LegalKind, LegalDocument> = {
           [
             `Site name: ${E.siteName} (${E.siteUrl})`,
             `Legal form: ${E.legalForm}`,
-            `Legal name: ${E.legalName}`,
-            `Registered office: ${E.address}`,
+            `Publisher: ${E.legalName}`,
+            ...addressLine("Address"),
             `Registration: ${E.registration}`,
             ...(E.vatNumber ? [`VAT number: ${E.vatNumber}`] : []),
             `Contact: ${E.contactEmail}`,
+            ...phoneLine("Phone"),
           ],
           `Publication director: ${E.publicationDirector}.`,
         ],
@@ -588,7 +595,9 @@ const en: Record<LegalKind, LegalDocument> = {
       {
         id: "responsable",
         title: "1. Data controller",
-        body: [`${E.legalName} (${E.legalForm}), ${E.address}. Contact for any question about your data: ${E.privacyEmail}.`],
+        body: [
+          `${controllerLine()} (${E.legalForm}, ${E.registration}). Data protection contact: ${E.privacyContact}. Contact for any question about your data: ${E.privacyEmail}.`,
+        ],
       },
       {
         id: "donnees",
