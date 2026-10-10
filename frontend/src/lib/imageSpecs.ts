@@ -53,8 +53,8 @@ export const IMAGE_SPECS = {
     format: "JPG ou WebP",
     where:
       "Diapositive « À la une » de l’accueil, vignettes des listes, en-tête de la page de l’événement. Sans image : une vignette d’encre.",
-    tip: "Sur grand écran, l’en-tête de la page de l’événement est un bandeau large (21:8) : le haut et le bas sont rognés. Garder le sujet dans la bande centrale (environ 60 % de la hauteur).",
-    css: "da.css .feat-media ; EventDetail aspect-[16/9] sm:aspect-[21/8]",
+    tip: "Le cadre est en 16:9 partout (accueil, page Events, vignettes, en-tête de l’événement) : une image 16:9 s’affiche en entier. Garder le sujet et le texte éventuel au centre, des pixels sur les bords peuvent être rognés dans les petites vignettes.",
+    css: "da.css .feat-media, .ncard .thumb ; EventBanner, EventRow (EventCards), EventDetail : aspect-[16/9]",
   },
   eventImage: {
     label: "Visuel de galerie d’événement",
