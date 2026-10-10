@@ -444,7 +444,6 @@ table.rk tr.first{background:rgba(168,132,58,.07)}table.rk tr.first td.r{color:v
   :root{--hdr-h:64px}
   .hdr-in{gap:8px}
   .nav{display:none}
-  .nav + .hdr-act{margin-left:auto}
 }
 @media (max-width:900px){
   .tgrid,.ngrid,.cgrid,.plogos,.roles{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -465,7 +464,8 @@ table.rk tr.first{background:rgba(168,132,58,.07)}table.rk tr.first td.r{color:v
 
 /* header actions */
 .hdr-act{display:flex;align-items:center;gap:4px;margin-left:auto}
-.nav + .hdr-act{margin-left:0}
+/* La navigation centrée prend déjà l'espace libre ; une fois repliée (1280 px), les actions restent ancrées à droite. */
+@media (min-width:1281px){.nav + .hdr-act{margin-left:0}}
 .ico{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--ink);cursor:pointer;text-decoration:none;transition:background .3s}
 .ico:hover{background:var(--wash)}
 .i-moon{display:none}:root[data-theme="dark"] .i-moon{display:inline-flex}:root[data-theme="dark"] .i-sun{display:none}
