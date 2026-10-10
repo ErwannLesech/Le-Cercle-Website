@@ -57,8 +57,10 @@ les survols CSS (cartes qui se soulèvent) reprennent la main.
   saisi en administration (décision du 2026-10-02) ; les filtres de la page Équipes en sont les valeurs distinctes. Une équipe
   sans division n'a pas de pastille. Aucun champ ajouté. La couleur d'équipe existe déjà (`teams.color`).
 - **« À la une »** (retour d'Erwann du 2026-10-02) : le ticker + onglets du kit est remplacé par un vrai carrousel sous le
-  hero (une diapositive à la fois : direct Twitch, événements, actualités ; flèches, pastilles, pause, arrêt au survol),
-  mêmes sources de données qu'avant la refonte. La flèche « Défiler » du hero y descend directement.
+  hero (une diapositive à la fois ; flèches, pastilles, pause, arrêt au survol), mêmes sources de données qu'avant la
+  refonte. La flèche « Défiler » du hero y descend directement. Deux colonnes : événements (en cours puis à venir, 4 au
+  plus), précédés du direct Twitch des créateurs en ligne en première position (les actualités ne manquent jamais de
+  contenu, pas les événements), et actualités (4 au plus).
 - **Bannières d'équipe** : sans tige (seul le rail du haut reste, il prend la couleur de l'équipe au survol) ; une
   bannière mène directement à la fiche complète de l'équipe, le panneau d'effectif de la page Équipes est supprimé.
 - **Classement** : trois onglets comme avant la refonte - Classement (tableau), Podium (podium des équipes, podium des

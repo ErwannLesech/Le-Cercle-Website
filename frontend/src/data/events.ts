@@ -185,7 +185,7 @@ export const getEvent = (slug: string) => api<EventDetail>(`/api/events/${encode
 export async function getHighlights() {
   const [ongoing, upcoming] = await Promise.all([
     listEvents({ phase: "ongoing", includeCancelled: false }),
-    listEvents({ phase: "upcoming", includeCancelled: false, limit: 3 }),
+    listEvents({ phase: "upcoming", includeCancelled: false, limit: 4 }),
   ]);
   const quiet = ongoing.items.length + upcoming.items.length === 0;
   const recent = quiet ? (await listEvents({ phase: "past", includeCancelled: false, limit: 3 })).items : [];

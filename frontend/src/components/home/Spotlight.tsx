@@ -16,10 +16,10 @@ import { MEDIA_SIZES, mediaSrcSet } from "@/lib/mediaSrcSet";
 import { cn } from "@/lib/utils";
 
 /*
-  Panneau « À la une », juste sous le hero (le bouton « Défiler » du hero y descend). Décision développeur du
-  2026-10-02, à valider avec le client : deux carrousels côte à côte plutôt qu'un seul, car sur grand écran le carrousel
-  unique (visuel + texte sur une ligne) devenait un bandeau très étiré. À gauche, les événements (en cours, puis les
-  prochains), précédés du direct Twitch d'un créateur ; à droite, les dernières actualités - mêmes sources qu'avant
+  Panneau « À la une », juste sous le hero (le bouton « Défiler » du hero y descend). Deux carrousels côte à côte plutôt
+  qu'un seul, car sur grand écran le carrousel unique (visuel + texte sur une ligne) devenait un bandeau très étiré. À
+  gauche, les événements (en cours, puis les prochains, 4 au plus), précédés du direct Twitch des créateurs en ligne
+  (en première position) ; à droite, les dernières actualités (4 au plus) - mêmes sources qu'avant
   (useHighlights, listPosts, créateurs en direct). Chaque diapositive : visuel 16:9 au-dessus, texte dessous ; les
   colonnes s'empilent sous 900 px. Défilement automatique sobre (cf. useCarousel : il s'arrête au survol, au clavier, sur pause, pendant un
   lecteur ouvert et avec prefers-reduced-motion). Le lecteur Twitch n'est chargé qu'au clic (aucun cookie tiers avant).
@@ -28,9 +28,10 @@ import { cn } from "@/lib/utils";
 const AUTOPLAY_MS = 8000;
 /** Légèrement décalé : les deux colonnes ne changent pas de diapositive en même temps. */
 const NEWS_AUTOPLAY_MS = 11000;
-/** Événements à venir dans le carrousel (les suivants sont sur la page Events). */
-const UPCOMING_SLIDES = 3;
-const NEWS_SLIDES = 2;
+/** Événements (en cours puis à venir, directs Twitch non compris) dans le carrousel ; les suivants sont sur la page Events. */
+const EVENT_SLIDES = 4;
+/** Actualités dans le carrousel. */
+const NEWS_SLIDES = 4;
 
 /** Visuel d'une diapositive : l'image si elle existe et charge, sinon une vignette d'encre du kit. */
 function Media({ src, fallback, children }: { src: string | null; fallback: number; children?: ReactNode }) {
@@ -293,10 +294,11 @@ export function Spotlight({ liveCreators }: { liveCreators: Creator[] }) {
   const { data: news, loading: newsLoading } = useAsync(() => listPosts({ limit: NEWS_SLIDES }), []);
   const [livePlaying, setLivePlaying] = useState(false);
 
-  const eventList = [...ongoing, ...upcoming.slice(0, UPCOMING_SLIDES)];
+  const eventList = [...ongoing, ...upcoming].slice(0, EVENT_SLIDES);
   // Rien d'en cours ni à venir : le dernier événement terminé, plutôt qu'un vide.
   if (eventList.length === 0 && recent[0]) eventList.push(recent[0]);
-  // Colonne de gauche : le direct Twitch d'un créateur en première position, puis les événements.
+  // Colonne de gauche : le direct Twitch des créateurs en ligne en première position, puis les événements. Les
+  // actualités ne manquent jamais de contenu, contrairement aux événements : c'est là que le direct trouve sa place.
   const eventSlides: ColumnSlide[] = [
     ...liveCreators.map(
       (creator): ColumnSlide => ({
