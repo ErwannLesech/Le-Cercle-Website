@@ -29,13 +29,47 @@
   l'hébergeur OVH SAS (siège de Roubaix), **à confirmer** avec l'offre VPS
   réellement commandée.
 - `LEGAL_VERSION` (`entity.ts`) et `TERMS_VERSION` (backend, `app/core/config.py`,
-  enregistrée dans `users.terms_version`) sont alignées sur `2026-10-07`. À
+  enregistrée dans `users.terms_version`) sont alignées sur `2026-10-10`. À
   changer ensemble quand les CGU ou la politique évoluent.
 - **Pied de page restructuré** (`Footer.tsx`) : une seule grille de quatre colonnes
   (marque, **Le site**, **Contact** (Discord, email, Partenariats, Recrutement),
   **Légal**), puis le copyright en bas à gauche avec le disclaimer Riot
   (contrainte n°2). L'ancien bloc « La communauté / Rejoindre le Discord » a
   disparu ; Partenaires et Recrutement ne sont plus répétés dans la navigation.
+
+## Identité de l'éditeur : renseignée le 2026-10-10
+
+D'après la réponse du client du 2026-10-01 : **entreprise individuelle (EI) d'Antoine Debreil**, SIREN
+106 566 797, SIRET 106 566 797 00010, directeur de la publication et référent RGPD : Antoine Debreil.
+Hébergeur : OVH SAS, avec son numéro de téléphone. Le texte Riot est désormais celui de la politique
+développeur (`isn't`, `doesn't`, virgule après « Riot Games »), affiché dans le pied de toutes les pages et
+dans les mentions légales.
+
+**Points restés ouverts** (vérifiés sur la législation en vigueur, cf. `LEGAL_ENTITY` dans `entity.ts`) :
+
+1. **Adresse publiée, téléphone manquant.** Une EI est un éditeur *professionnel* : la LCEN (article 1-1,
+   depuis la loi du 21 mai 2024, ex-article 6-III) impose nom, prénom, domicile et téléphone, et l'anonymat
+   (identité confiée à l'hébergeur seul) est réservé aux éditeurs *non professionnels*. Le défaut de mention est
+   puni d'un an de prison et 75 000 € d'amende pour une personne physique. L'adresse du siège déclarée par le
+   client est publiée depuis le 2026-10-10 (décision du développeur). **Le téléphone d'Antoine Debreil n'a pas
+   été communiqué** : renseigner `phone` dans `entity.ts` (les pages affichent la ligne dès qu'elle existe).
+   Si l'adresse est un domicile que l'on veut protéger, la voie propre est une adresse de domiciliation
+   (adresse déclarée de l'entreprise, qui peut être distincte du domicile).
+2. **Adresse de contact** : le client a laissé « [adresse mail pro] » non renseignée ; la boîte Gmail
+   provisoire reste en place (`CONTACT_EMAIL`).
+3. **Polices** : le client indique des polices hébergées chez nous (`@fontsource`), mais le code charge encore
+   Google Fonts (`frontend/index.html`) et `@fontsource` n'est pas une dépendance du projet. Les textes
+   continuent donc de citer Google Fonts, ce qui est exact. À retirer des deux langues de `documents.ts` (liste
+   des destinataires et « Contenus de tiers ») dès que le changement est fait.
+4. **Thème et langue** (`localStorage`) : le client les juge exemptés de consentement. La CNIL ne les cite pas
+   dans sa liste d'exemptions publiée ; le risque est faible (données qui ne quittent pas l'appareil, choix de
+   l'utilisateur), mais l'exemption n'est pas écrite noir sur blanc.
+5. **TVA** : `vatNumber` reste vide ; à renseigner si l'EI est assujettie, sinon envisager la mention
+   « TVA non applicable, art. 293 B du CGI » (franchise en base).
+6. **Registre des traitements** (document interne) : le client en annonce quatre (comptes, classement,
+   candidatures, coaching du Lot 2). Le site en réalise davantage : profils joueurs, notes et actualités
+   communautaires, créateurs, journal d'audit, journaux serveur, sauvegardes (cf. tableau ci-dessous). Le
+   coaching n'existe pas encore (Lot 2).
 
 ## Ce qui a changé depuis la rédaction du 2026-09-25
 

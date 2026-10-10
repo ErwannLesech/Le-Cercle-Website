@@ -457,6 +457,14 @@ points finaux). (4) Code mort retiré (`data/api.ts`, `hooks/useMockData.ts`, do
 (5) Correctif : `Settings` ignore les variables `VITE_*` du `.env` racine (le backend refusait de démarrer
 hors Docker). Liste des éléments encore à compléter : `docs/a-faire.md`.
 
+Décision développeur du 2026-10-10, à valider avec le client : identité légale de l'éditeur renseignée dans
+`frontend/src/legal/entity.ts` d'après sa réponse du 2026-10-01 (EI d'Antoine Debreil, SIREN/SIRET,
+directeur de la publication et référent RGPD, téléphone d'OVH) ; mention Riot alignée mot pour mot sur la
+politique développeur de Riot ; `LEGAL_VERSION` / `TERMS_VERSION` à `2026-10-10`. L'adresse du siège
+est publiée (sur décision du développeur, elle est exigée par la LCEN pour un éditeur professionnel) ; le
+téléphone de l'éditeur, exigé aussi, n'a pas été communiqué (`phone` à `null`, les pages sautent la ligne).
+Détail : `docs/legal.md`.
+
 ## Points encore ouverts - ne pas figer en dur (voir DAT §10)
 
 - **Contenu du CMS bilingue ou interface seule ?** → implémenter le
