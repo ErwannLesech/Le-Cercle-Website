@@ -263,7 +263,7 @@ a.pod:hover .go,.pod[role="button"]:hover .go{color:var(--m)}
 .ncard{flex:0 0 min(460px,82vw);background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;text-decoration:none;color:var(--ink);transition:transform .5s var(--ease)}
 .ncard:hover{transform:translateY(-6px)}
 .ncard .thumb{aspect-ratio:16/9;overflow:hidden;background:var(--paper-2)}
-.ncard .thumb img{width:112%;max-width:none;height:100%;object-fit:cover;margin-left:-6%;will-change:transform}
+.ncard .thumb img{display:block;width:100%;max-width:none;height:100%;object-fit:cover}
 .ncard .body{padding:24px 26px 28px;display:flex;flex-direction:column;gap:8px}
 .ncard .cat{display:flex;gap:10px;align-items:center;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mid)}
 .ncard .cat i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
