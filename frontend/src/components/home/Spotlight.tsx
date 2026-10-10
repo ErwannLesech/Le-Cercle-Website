@@ -26,8 +26,8 @@ import { cn } from "@/lib/utils";
 */
 
 const AUTOPLAY_MS = 8000;
-/** Légèrement décalé : les deux colonnes ne changent pas de diapositive en même temps. */
-const NEWS_AUTOPLAY_MS = 11000;
+/** Plus court que les événements : les actualités défilent plus vite (et les deux colonnes ne changent pas en même temps). */
+const NEWS_AUTOPLAY_MS = 5000;
 /** Événements (en cours puis à venir, directs Twitch non compris) dans le carrousel ; les suivants sont sur la page Events. */
 const EVENT_SLIDES = 4;
 /** Actualités dans le carrousel. */
