@@ -57,13 +57,15 @@ collée en bas de l'écran dès qu'il y a quelque chose à sauvegarder (inutile 
 - **Poules** : chaque équipe rencontre les autres de sa poule ; répartition « en serpentin » selon
   les têtes de série ; classement calculé en **victoires et défaites** (pas de nul, de score
   pour/contre ni de points, qui n'existent pas sur League of Legends) : plus de victoires d'abord,
-  puis moins de défaites. Un match à égalité sans vainqueur désigné n'est pas compté.
+  puis moins de défaites. Un match à égalité sans vainqueur désigné n'est pas compté. Le tableau
+  public affiche aussi les **parties jouées** (J = victoires + défaites), calculées à l'affichage :
+  ni colonne en base, ni saisie.
 - **Championnat** (`league`) : une seule poule où tout le monde rencontre tout le monde, en
   **aller simple ou aller-retour** (les matchs retour suivent l'aller, côtés inversés ; « Journée N »).
   Même classement calculé que les poules. Les **poules** proposent aussi aller / aller-retour.
 - **Classement saisi à la main** (poules et championnat) : pour une compétition passée, on peut
   renseigner directement le classement final (table `event_standings`) au lieu de retracer chaque
-  match (colonnes V et D seulement). Il remplace le classement calculé.
+  match (on saisit V et D ; J s'en déduit). Il remplace le classement calculé.
 - **Concours / classement sans arbre** : pas de phase, seulement l'onglet Résultats (et Visuels).
 
 > **Mise à jour d'une base existante** : le schéma ne modifie jamais une contrainte. Pour accepter
