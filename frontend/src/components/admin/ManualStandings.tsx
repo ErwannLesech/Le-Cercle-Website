@@ -73,7 +73,7 @@ export function ManualStandings({
       <p className="mt-1 text-xs text-muted-foreground">
         Pour une compétition passée : renseigne le classement final sans saisir chaque match. Une fois rempli, il remplace le
         classement calculé (les matchs restent affichés s’il y en a). L’ordre des lignes est le rang : victoires (V) et défaites
-        (D) uniquement.
+        (D) à saisir ; les parties jouées (J) s’en déduisent (V + D).
         {!league && " Une ligne par équipe, avec sa poule."}
       </p>
       {rows.length > 0 && (
