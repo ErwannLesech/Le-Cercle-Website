@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/translations";
 
 /*
-  Contenu éditorial de l'accueil : valeurs, histoire, organigramme (décision développeur du
+  Contenu éditorial de l'accueil : valeurs, histoire (décision développeur du
   2026-09-25, à valider avec le client - ajout au DAT, aucune administration : ce
   fichier fait foi, Option A du CMS). Les textes ci-dessous sont PROVISOIRES : à
   remplacer par ceux d'Aton. Une section sans contenu disparaît de l'accueil.
@@ -61,46 +61,57 @@ export const HISTORY: Chapter[] = [
 ];
 
 export type OrgMember = {
-  name?: string;
+  name: string;
   role: Bilingual;
-  /** Poste à pourvoir : affiché en pointillés, avec un lien vers le recrutement. */
-  vacant?: boolean;
-  /** Adresse d'une photo ; à défaut, les initiales. */
-  avatar?: string;
+  /**
+   * Identifiant Discord de la personne (clic droit sur son profil, « Copier l'identifiant », mode développeur
+   * activé). Si une fiche joueur visible porte ce Discord, la photo vient de la fiche et un clic l'ouvre.
+   * Sans identifiant, ou sans fiche : initiales, pas de clic.
+   */
+  discordId?: string;
   /** Responsable du pôle : pastille plus grande, affichée en premier. */
   lead?: boolean;
 };
 
-export type OrgBranch = { title: Bilingual; members: OrgMember[] };
+export type OrgIcon = "recruitment" | "management" | "community" | "style";
+
+export type OrgBranch = { title: Bilingual; icon: OrgIcon; members: OrgMember[] };
 
 /*
-  Organigramme (provisoire, à remplacer par celui d'Aton) : la direction à deux têtes, puis un
-  pôle par branche. Un pôle sans membre disparaît ; un poste `vacant` invite à candidater (renseigner
-  `name` pour le pourvoir). Pôle technique retiré à la demande d'Erwann (2026-10-02).
+  Organigramme : la direction au centre du cercle, un pôle par branche en orbite autour ; le détail d'un pôle
+  s'affiche au survol. Un pôle sans membre disparaît. Erwann (R-One) est co-CEO et développeur du site.
 */
 export const ORG_HEADS: OrgMember[] = [
-  { name: "Aton", role: { fr: "Fondateur · Co-CEO", en: "Founder · Co-CEO" } },
-  { name: "Kerrigan", role: { fr: "Co-CEO", en: "Co-CEO" } },
+  { name: "Aton", role: { fr: "Fondateur · Co‑CEO", en: "Founder · Co‑CEO" }, discordId: "281813747838746624" },
+  { name: "Kerigan", role: { fr: "Co‑CEO · Head of Esport", en: "Co‑CEO · Head of Esport" }, discordId: "157951486133927936" },
+  { name: "R-One", role: { fr: "Co‑CEO · Développeur", en: "Co‑CEO · Developer" }, discordId: "322313983472173056" },
 ];
 
 export const ORG_BRANCHES: OrgBranch[] = [
   {
     title: { fr: "Recrutement", en: "Recruitment" },
-    members: [
-      { role: { fr: "Chef recruteur", en: "Head recruiter" }, vacant: true, lead: true },
-      { role: { fr: "Recruteur", en: "Recruiter" }, vacant: true },
-    ],
+    icon: "recruitment",
+    members: [{ name: "Alois", role: { fr: "Recruteur", en: "Recruiter" }, discordId: "290092435231473664", lead: true }],
   },
   {
     title: { fr: "Management", en: "Management" },
+    icon: "management",
     members: [
-      { role: { fr: "Chef manager", en: "Head manager" }, vacant: true, lead: true },
-      { role: { fr: "Manager", en: "Manager" }, vacant: true },
+      { name: "Nyewt", role: { fr: "Chef manager", en: "Head manager" }, discordId: "946882926895833099", lead: true },
+      { name: "Ilipo", role: { fr: "Manager", en: "Manager" }, discordId: "734430455939596298" },
+      { name: "Majime", role: { fr: "Manager", en: "Manager" }, discordId: "1228803355602718822" },
+      { name: "Impro", role: { fr: "Manager", en: "Manager" }, discordId: "1228803355602718822" },
     ],
   },
   {
     title: { fr: "Communauté", en: "Community" },
-    members: [{ role: { fr: "Community manager", en: "Community manager" }, vacant: true, lead: true }],
+    icon: "community",
+    members: [{ name: "Pifoone", role: { fr: "Community manager", en: "Community manager" }, discordId: "279956408340971521", lead: true }],
+  },
+  {
+    title: { fr: "Style", en: "Style" },
+    icon: "style",
+    members: [{ name: "Hyeji", role: { fr: "Styliste", en: "Stylist" }, discordId: "", lead: true }],
   },
 ];
 
@@ -135,9 +146,11 @@ export const HOME_COPY = {
     title: { fr: "La structure", en: "The structure" },
     history: { fr: "Notre histoire", en: "Our story" },
     org: { fr: "Organigramme", en: "Organisation" },
+    direction: { fr: "Direction", en: "Leadership" },
+    openSheet: { fr: "ouvrir la fiche joueur", en: "open the player card" },
+    pole: { fr: "Pôle", en: "Team" },
     chapter: { fr: "Chapitre", en: "Chapter" },
     historyHint: { fr: "Passe sur un chapitre pour lire son histoire.", en: "Hover a chapter to read its story." },
-    vacant: { fr: "À pourvoir", en: "Open position" },
   },
   ladder: {
     inGame: { fr: "en partie", en: "in game" },

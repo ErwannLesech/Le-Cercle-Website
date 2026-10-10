@@ -11,7 +11,7 @@ une décision à faire valider.
 | Forme juridique, dénomination, SIREN/SIRET, directeur de la publication | `frontend/src/legal/entity.ts` | Fait le 2026-10-10 (EI d'Antoine Debreil) |
 | Téléphone de l'éditeur (Antoine Debreil) | `frontend/src/legal/entity.ts` (`phone`) | Manquant : exigé par la LCEN pour un éditeur professionnel, cf. `docs/legal.md` (l'adresse du siège est publiée depuis le 2026-10-10) |
 | Adresse de contact et RGPD | `frontend/src/data/socials.ts` (`CONTACT_EMAIL`) | Boîte Gmail provisoire, à remplacer par une adresse au nom de domaine |
-| Organigramme réel (noms, postes pourvus) | `frontend/src/data/about.ts` (`ORG_HEADS`, `ORG_BRANCHES`) | Provisoire, tous les postes hors Aton et Kerrigan sont « à pourvoir » |
+| Identifiants Discord de l'organigramme | `frontend/src/data/about.ts` (`discordId` de `ORG_HEADS` et `ORG_BRANCHES`) | Vides : tant qu'ils ne sont pas renseignés, initiales à la place des photos et pas de clic vers la fiche |
 | Histoire de la structure (frise) | `frontend/src/data/about.ts` (`HISTORY`) | Texte provisoire, sans dates |
 | Valeurs (Focus, Respect, Détermination) | `frontend/src/data/about.ts` (`VALUES`) | À valider avec Aton |
 | Pseudos des réseaux | `frontend/src/data/socials.ts` | Recopiés tels que fournis (`lecercle_0ff`, `lecercle.0ff`, `lecercle.off`) : vérifier zéro / lettre « o » |

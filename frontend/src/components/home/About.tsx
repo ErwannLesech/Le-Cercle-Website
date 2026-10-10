@@ -1,9 +1,12 @@
-import { Fragment, useEffect, useState, type CSSProperties } from "react";
-import { Link } from "react-router-dom";
+import { Megaphone, Shirt, UserSearch, Users, type LucideIcon } from "lucide-react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { LOGO_WHITE } from "@/components/brand/Logo";
 import { SectionHead } from "@/components/da/SectionHead";
+import { useFiche } from "@/components/fiche/useFiche";
 import { useI18n } from "@/contexts/AppProviders";
-import { HISTORY, HOME_COPY, ORG_BRANCHES, ORG_HEADS, pick, type OrgBranch, type OrgMember } from "@/data/about";
+import { HISTORY, HOME_COPY, ORG_BRANCHES, ORG_HEADS, pick, type OrgBranch, type OrgIcon, type OrgMember } from "@/data/about";
+import { listPlayersByDiscord, mainAccount, type Player } from "@/data/teams";
+import { useAsync } from "@/hooks/useAsync";
 import { useCreators } from "@/hooks/useCreators";
 import { useEvents } from "@/hooks/useEvents";
 import { useLadder } from "@/hooks/useLadder";
@@ -151,83 +154,156 @@ function History() {
   );
 }
 
-function OrgNode({ member, head }: { member: OrgMember; head?: boolean }) {
+/** Fiches joueur des personnes de l'organigramme, par identifiant Discord (celles qui n'en ont pas sont absentes). */
+type OrgPlayers = Map<string, Player>;
+
+const ORG_DISCORD_IDS = [...ORG_HEADS, ...ORG_BRANCHES.flatMap((branch) => branch.members)]
+  .map((member) => member.discordId)
+  .filter((id): id is string => !!id);
+
+function useOrgPlayers(): OrgPlayers {
+  const { data } = useAsync(
+    () => (ORG_DISCORD_IDS.length > 0 ? listPlayersByDiscord(ORG_DISCORD_IDS) : Promise.resolve([])),
+    [],
+  );
+  return useMemo(() => new Map((data ?? []).map((entry) => [entry.discord_id, entry.player])), [data]);
+}
+
+/** Une personne : photo de sa fiche joueur si elle en a une (et un clic qui ouvre la fiche), sinon ses initiales. */
+function OrgNode({ member, players, head }: { member: OrgMember; players: OrgPlayers; head?: boolean }) {
   const { locale } = useI18n();
-  const role = pick(member.role, locale);
-  const initials = member.name ? initialsOf(member.name) : "?";
+  const { openPlayer } = useFiche();
+  const player = member.discordId ? players.get(member.discordId) : undefined;
+  const photo = player ? (player.avatar_url ?? mainAccount(player)?.profile_icon_url ?? null) : null;
   const content = (
     <>
       <span className="av">
-        {member.avatar ? (
-          <img src={member.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" />
+        {photo ? (
+          <img className="photo" src={photo} alt="" loading="lazy" referrerPolicy="no-referrer" />
         ) : head ? (
           // Le fondateur porte le logo du Cercle (blanc sur le disque d'encre ; inversé en sombre, cf. .on-ink).
           <img className="on-ink" src={LOGO_WHITE} alt="" loading="lazy" />
         ) : (
-          initials
+          initialsOf(member.name)
         )}
       </span>
-      <b>{member.name ?? role}</b>
-      <small>{member.name ? role : pick(HOME_COPY.about.vacant, locale)}</small>
+      <b>{member.name}</b>
+      <small>{pick(member.role, locale)}</small>
     </>
   );
-  return member.vacant ? (
-    <Link to="/recrutement" className={cn("node open", member.lead && "lead")}>
+  return player ? (
+    <button
+      type="button"
+      className={cn("node link", member.lead && "lead")}
+      onClick={() => openPlayer(player.handle, { player, team: null })}
+      aria-label={`${member.name} : ${pick(HOME_COPY.about.openSheet, locale)}`}
+    >
       {content}
-    </Link>
+    </button>
   ) : (
     <div className={cn("node", member.lead && "lead")}>{content}</div>
   );
 }
 
-/** Connecteurs de l'organigramme : de la tête (milieu) vers le centre de chaque pôle, tracés dans le repère du kit (1200 × 120). */
-function orgPaths(count: number): string[] {
-  const centre = 600;
-  const paths = [`M${centre} 0 C ${centre - 2} 40 ${centre + 2} 60 ${centre} 60`];
-  for (let index = 0; index < count; index++) {
-    const x = Math.round(((index + 0.5) / count) * 1200);
-    paths.push(
-      x === centre
-        ? `M${centre} 60 C ${centre} 80 ${centre - 2} 100 ${centre} 120`
-        : `M${centre} 60 C ${Math.round(centre + (x - centre) * 0.4)} 58 ${Math.round(centre + (x - centre) * 0.75)} 62 ${x} 60 C ${x - 4} 80 ${x + 2} 100 ${x} 120`,
-    );
-  }
-  return paths;
+/** Pictogramme de chaque pôle (clé `icon` de data/about.ts). */
+const ORG_ICON_COMPONENTS: Record<OrgIcon, LucideIcon> = {
+  recruitment: UserSearch,
+  management: Users,
+  community: Megaphone,
+  style: Shirt,
+};
+
+/** Rayon de l'orbite des pôles, en % de la largeur du cercle (le repère du SVG est 100 × 100). */
+const ORBIT = 40;
+
+/** Position du pôle `index` sur l'orbite : le premier en haut, les autres répartis à égale distance. */
+function orbitPoint(index: number, count: number): { x: number; y: number } {
+  const angle = -Math.PI / 2 + (index / count) * 2 * Math.PI;
+  return { x: +(50 + ORBIT * Math.cos(angle)).toFixed(2), y: +(50 + ORBIT * Math.sin(angle)).toFixed(2) };
 }
 
+/** Détail du pôle actif : son responsable d'abord, puis son équipe. */
+function OrgDetail({ branch, players }: { branch: OrgBranch; players: OrgPlayers }) {
+  const { locale } = useI18n();
+  const leads = branch.members.filter((member) => member.lead);
+  const others = branch.members.filter((member) => !member.lead);
+  return (
+    <div className="orb-detail" id="orb-detail" aria-live="polite">
+      <small>{pick(HOME_COPY.about.pole, locale)}</small>
+      <h4>{pick(branch.title, locale)}</h4>
+      {[leads, others].map(
+        (group, row) =>
+          group.length > 0 && (
+            <div key={row} className="orb-members">
+              {group.map((member, index) => (
+                <OrgNode key={index} member={member} players={players} />
+              ))}
+            </div>
+          ),
+      )}
+    </div>
+  );
+}
+
+/**
+ * L'organigramme en cercle : la direction au centre, un disque par pôle en orbite, reliés par des rayons.
+ * Passer sur un pôle (ou le toucher, ou le sélectionner au clavier) affiche son équipe à côté.
+ */
 function Org() {
   const { locale } = useI18n();
-  const branches: OrgBranch[] = ORG_BRANCHES.filter((branch) => branch.members.length > 0);
+  const players = useOrgPlayers();
+  const [active, setActive] = useState(0);
+  const branches = ORG_BRANCHES.filter((branch) => branch.members.length > 0);
+  if (branches.length === 0) return null;
+  const points = branches.map((_, index) => orbitPoint(index, branches.length));
   return (
     <>
       <h3 className="sub-h">{pick(HOME_COPY.about.org, locale)}</h3>
       <div className="org" id="org">
-        <div className="org-top">
-          {ORG_HEADS.map((member, index) => (
-            <Fragment key={index}>
-              {/* Le lien entre les deux têtes de la direction ; la verticale part de son milieu vers les pôles. */}
-              {index > 0 && <span className="org-bond" aria-hidden="true" />}
-              <OrgNode member={member} head={index === 0} />
-            </Fragment>
-          ))}
-        </div>
-        <svg className="org-svg" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
-          {orgPaths(branches.length).map((d, index) => (
-            <path key={index} pathLength="1" d={d} vectorEffect="non-scaling-stroke" />
-          ))}
-        </svg>
-        <div className="org-cols" style={{ "--cols": branches.length } as CSSProperties}>
-          {branches.map((branch, index) => (
-            <div key={index} className="org-col">
-              <h4>{pick(branch.title, locale).toUpperCase()}</h4>
-              <div className="row">
-                {branch.members.map((member, i) => (
-                  <OrgNode key={i} member={member} />
-                ))}
-              </div>
+        <div className="orb">
+          <svg className="orb-svg" viewBox="0 0 100 100" aria-hidden="true">
+            <circle className="ring" cx="50" cy="50" r={ORBIT} vectorEffect="non-scaling-stroke" />
+            {points.map((point, index) => (
+              <path
+                key={index}
+                className={cn("spoke", active === index && "on")}
+                pathLength="1"
+                d={`M50 50 L${point.x} ${point.y}`}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+          </svg>
+          <div className="orb-core">
+            <small>{pick(HOME_COPY.about.direction, locale)}</small>
+            <div className="orb-heads">
+              {ORG_HEADS.map((member, index) => (
+                <OrgNode key={index} member={member} players={players} head={index === 0} />
+              ))}
             </div>
-          ))}
+          </div>
+          {branches.map((branch, index) => {
+            const Icon = ORG_ICON_COMPONENTS[branch.icon];
+            const title = pick(branch.title, locale);
+            return (
+              <button
+                key={index}
+                type="button"
+                className={cn("orb-pole", active === index && "on")}
+                style={{ "--x": points[index].x, "--y": points[index].y } as CSSProperties}
+                aria-pressed={active === index}
+                aria-controls="orb-detail"
+                aria-label={title}
+                onMouseEnter={() => setActive(index)}
+                onFocus={() => setActive(index)}
+                onClick={() => setActive(index)}
+              >
+                <Icon aria-hidden="true" strokeWidth={1.6} />
+                <span>{title}</span>
+              </button>
+            );
+          })}
         </div>
+        <OrgDetail branch={branches[Math.min(active, branches.length - 1)]} players={players} />
       </div>
     </>
   );

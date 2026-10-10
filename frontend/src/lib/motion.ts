@@ -483,14 +483,14 @@ export function animateContent(root: HTMLElement | null): MotionHandle {
 
       const org = structure.querySelector<HTMLElement>("#org");
       if (org) {
-        const paths = all(org, ".org-svg path");
+        const paths = all(org, ".orb-svg .spoke");
         gsap.set(paths, { strokeDasharray: "1 1", strokeDashoffset: 1 });
         gsap
           .timeline({ scrollTrigger: at(org, "top 75%") })
-          .from(all(org, ".org-top .node"), { scale: 0.6, autoAlpha: 0, duration: 0.7, ease: "back.out(2)" })
-          .to(paths, { strokeDashoffset: 0, duration: 0.9, stagger: 0.12, ease: "power2.inOut" }, "-=.2")
-          .from(all(org, ".org-col h4"), { y: 20, autoAlpha: 0, duration: 0.5, stagger: 0.1, ease: "power3.out" }, "-=.4")
-          .from(all(org, ".org-col .node"), { y: 30, autoAlpha: 0, duration: 0.6, stagger: 0.08, ease: "power3.out" }, "-=.3");
+          .from(all(org, ".orb-core"), { scale: 0.6, autoAlpha: 0, duration: 0.7, ease: "back.out(2)", clearProps: CLEAR })
+          .to(paths, { strokeDashoffset: 0, duration: 0.8, stagger: 0.1, ease: "power2.inOut", clearProps: "strokeDasharray,strokeDashoffset" }, "-=.2")
+          .from(all(org, ".orb-pole"), { scale: 0, autoAlpha: 0, duration: 0.6, stagger: 0.1, ease: "back.out(2)", clearProps: CLEAR }, "-=.7")
+          .from(all(org, ".orb-detail"), { y: 24, autoAlpha: 0, duration: 0.6, ease: "power3.out", clearProps: CLEAR }, "-=.3");
       }
     }
     refreshSoon();

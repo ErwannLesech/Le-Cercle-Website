@@ -20,8 +20,10 @@ pytestmark = requires_postgres
 
 
 @pytest.fixture
-def admin(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+def admin(client: TestClient, monkeypatch: pytest.MonkeyPatch, db_conn: Any) -> TestClient:
     sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    # L'inscription crée la fiche de l'administrateur ; ces tests comptent les fiches qu'ils saisissent.
+    db_conn.execute("DELETE FROM players WHERE discord_id = %s", (ADMIN_ID,))
     return client
 
 
@@ -103,9 +105,9 @@ def test_effectif_ordonne_par_poste(admin: TestClient) -> None:
         ("Coach", "coach"),
         ("Mid", "mid"),
     ]:
-        create_player(admin, handle=handle, position=position, team_id=team["id"])
+        create_player(admin, handle=handle, position=position, team_ids=[team["id"]])
     remplacant = create_player(
-        admin, handle="Doublure", position="top", team_id=team["id"], is_substitute=True
+        admin, handle="Doublure", position="top", team_ids=[team["id"]], is_substitute=True
     )
 
     [listed] = admin.get("/api/teams").json()
@@ -122,7 +124,7 @@ def test_effectif_ordonne_par_poste(admin: TestClient) -> None:
 
 def test_rang_du_compte_principal_visible_sur_la_fiche(admin: TestClient, db_conn: Any) -> None:
     team = create_team(admin)
-    player = create_player(admin, team_id=team["id"], position="jungle")
+    player = create_player(admin, team_ids=[team["id"]], position="jungle")
     account = admin.post(
         "/api/admin/riot/accounts",
         json={"riot_id": "R-One#EUW", "player_id": player["id"], "is_main": True},
@@ -141,7 +143,7 @@ def test_rang_du_compte_principal_visible_sur_la_fiche(admin: TestClient, db_con
 def test_rangs_soloq_et_flex_servis_avec_le_joueur(admin: TestClient, db_conn: Any) -> None:
     """La fiche d'un joueur montre les deux files ; le classement, lui, reste SoloQ."""
     team = create_team(admin)
-    player = create_player(admin, team_id=team["id"], position="mid")
+    player = create_player(admin, team_ids=[team["id"]], position="mid")
     account = admin.post(
         "/api/admin/riot/accounts",
         json={"riot_id": "R-One#EUW", "player_id": player["id"], "is_main": True},
@@ -168,10 +170,26 @@ def test_rangs_soloq_et_flex_servis_avec_le_joueur(admin: TestClient, db_conn: A
 
 def test_joueur_masque_absent_du_site(admin: TestClient) -> None:
     team = create_team(admin)
-    create_player(admin, team_id=team["id"], is_visible=False)
+    create_player(admin, team_ids=[team["id"]], is_visible=False)
     [listed] = admin.get("/api/teams").json()
     assert listed["players"] == []
     assert len(admin.get("/api/admin/players").json()) == 1
+
+
+def test_fiches_demandees_par_discord(admin: TestClient) -> None:
+    """Organigramme de l'accueil : seules les fiches visibles des Discord demandés sont servies."""
+    create_player(admin, handle="Aton", discord_id="111111111111111111")
+    create_player(admin, handle="Masque", discord_id="222222222222222222", is_visible=False)
+    create_player(admin, handle="Autre", discord_id="333333333333333333")
+
+    ids = "111111111111111111,222222222222222222,444444444444444444,pas-un-id"
+    found = admin.get("/api/players/by-discord", params={"ids": ids}).json()
+    assert [(entry["discord_id"], entry["player"]["handle"]) for entry in found] == [
+        ("111111111111111111", "Aton")
+    ]
+    # Rien de plus que ce qui est demandé, et aucun identifiant exposé dans la fiche.
+    assert "discord_id" not in found[0]["player"]
+    assert admin.get("/api/players/by-discord", params={"ids": "x,,"}).json() == []
 
 
 def test_joueurs_sans_equipe(admin: TestClient) -> None:
@@ -181,14 +199,15 @@ def test_joueurs_sans_equipe(admin: TestClient) -> None:
     (is_global_staff=False, par défaut) n'y figure pas, même sans être masqué.
     """
     team = create_team(admin)
-    create_player(admin, handle="Titulaire", team_id=team["id"])
+    create_player(admin, handle="Titulaire", team_ids=[team["id"]])
     create_player(admin, handle="Coach", position="coach", is_global_staff=True)
     create_player(admin, handle="Communaute", position="other")
 
     everyone = admin.get("/api/players").json()
     alone = admin.get("/api/players", params={"without_team": True}).json()
 
-    assert len(everyone) == 3
+    # La fiche communauté (sans équipe, sans compte Riot) n'a rien à montrer : hors liste publique.
+    assert len(everyone) == 2
     assert [player["handle"] for player in alone] == ["Coach"]
     assert alone[0]["team_name"] is None
 
@@ -208,17 +227,19 @@ def test_mon_joueur_retrouve_par_discord_id(
     assert mine is not None and mine["handle"] == "R-One"
 
     client.post("/api/auth/logout")
-    sign_in(client, monkeypatch, ADMIN_ID, "Aton")  # Discord sans fiche joueur
-    assert client.get("/api/players/me").json() is None
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")  # son inscription lui a créé une fiche
+    assert client.get("/api/players/me").json()["handle"] == "Aton"
 
 
 def test_joueur_non_certifie_par_defaut_puis_certifie_par_l_admin(admin: TestClient) -> None:
     """`is_approved` : faux par défaut, coché à la main, exposé publiquement."""
-    player = create_player(admin, handle="R-One")
+    team = create_team(admin)
+    player = create_player(admin, handle="R-One", team_ids=[team["id"]])
     assert player["is_approved"] is False
 
     updated = admin.put(
-        f"/api/admin/players/{player['id']}", json={"handle": "R-One", "is_approved": True}
+        f"/api/admin/players/{player['id']}",
+        json={"handle": "R-One", "is_approved": True, "team_ids": [team["id"]]},
     )
     assert updated.status_code == 200
     assert updated.json()["is_approved"] is True
@@ -233,10 +254,6 @@ def test_joueur_modifie_son_recit_sans_toucher_au_reste(
 
     sign_in(client, monkeypatch, ADMIN_ID, "Aton")
     create_player(client, handle="R-One", discord_id=MEMBER_ID, position="mid")
-    client.post("/api/auth/logout")
-
-    sign_in(client, monkeypatch, ADMIN_ID, "Aton")  # Discord sans fiche
-    assert client.put("/api/players/me/story", json={}).status_code == 404
     client.post("/api/auth/logout")
 
     sign_in(client, monkeypatch, MEMBER_ID, "R-One (Discord)")
@@ -312,16 +329,16 @@ def test_photo_du_joueur_repli_sur_discord(
 ) -> None:
     """Photo saisie > avatar Discord du compte connecté ; le formulaire admin garde la saisie."""
     sign_in(client, monkeypatch, ADMIN_ID, "Aton", avatar_url="https://cdn.example/avatar.png")
-    player = create_player(client, handle="R-One", discord_id=ADMIN_ID)
-    assert client.get("/api/players/me").json()["avatar_url"] == "https://cdn.example/avatar.png"
-    admin_view = client.get(f"/api/admin/players/{player['id']}").json()
+    mine = client.get("/api/players/me").json()  # fiche créée à l'inscription
+    assert mine["avatar_url"] == "https://cdn.example/avatar.png"
+    admin_view = client.get(f"/api/admin/players/{mine['id']}").json()
     assert admin_view["custom_avatar_url"] is None
     assert admin_view["avatar_url"] == "https://cdn.example/avatar.png"
 
 
 def test_fiche_d_equipe_par_adresse(admin: TestClient) -> None:
     team = create_team(admin, name="Le Cercle Académie")
-    create_player(admin, team_id=team["id"])
+    create_player(admin, team_ids=[team["id"]])
     fetched = admin.get(f"/api/teams/{team['slug']}").json()
     assert fetched["name"] == "Le Cercle Académie"
     assert [player["handle"] for player in fetched["players"]] == ["R-One"]
@@ -402,7 +419,7 @@ def test_recit_du_joueur_affiche_avec_les_vignettes_de_champions(admin: TestClie
     team = create_team(admin)
     create_player(
         admin,
-        team_id=team["id"],
+        team_ids=[team["id"]],
         quote="On gagne en cercle.",
         signature_champions=["Lee Sin", "lee sin", "Viego"],
         highlight="Première finale, 2026.",
@@ -424,7 +441,7 @@ def test_recit_du_joueur_affiche_avec_les_vignettes_de_champions(admin: TestClie
 def test_fiche_joueur_sans_recit(admin: TestClient) -> None:
     """Tout le récit est facultatif : les champs restent vides, la fiche reste servie."""
     team = create_team(admin)
-    create_player(admin, team_id=team["id"])
+    create_player(admin, team_ids=[team["id"]])
 
     [player] = admin.get(f"/api/teams/{team['slug']}").json()["players"]
 
@@ -485,12 +502,143 @@ def test_suppression_d_un_joueur_epargne_les_comptes_de_la_communaute(admin: Tes
 
 def test_suppression_d_une_equipe_conserve_ses_joueurs(admin: TestClient) -> None:
     team = create_team(admin)
-    player = create_player(admin, team_id=team["id"])
+    player = create_player(admin, team_ids=[team["id"]])
 
     assert admin.delete(f"/api/admin/teams/{team['id']}").status_code == 204
 
     [remaining] = admin.get("/api/admin/players").json()
-    assert remaining["id"] == player["id"] and remaining["team_id"] is None
+    assert remaining["id"] == player["id"] and remaining["teams"] == []
+
+
+def test_une_personne_peut_etre_dans_plusieurs_equipes(admin: TestClient) -> None:
+    alpha = create_team(admin, name="Alpha")
+    beta = create_team(admin, name="Beta")
+    manager = create_player(
+        admin, handle="Manager", position="manager", team_ids=[beta["id"], alpha["id"]]
+    )
+    create_player(admin, handle="Titulaire", position="top", team_ids=[alpha["id"]])
+
+    # Elle figure dans l'effectif de chacune de ses équipes, sans doublon dans la liste globale.
+    pages = {t["slug"]: [p["handle"] for p in t["players"]] for t in admin.get("/api/teams").json()}
+    assert pages == {"alpha": ["Titulaire", "Manager"], "beta": ["Manager"]}
+    assert [p["handle"] for p in admin.get(f"/api/teams/{beta['slug']}").json()["players"]] == [
+        "Manager"
+    ]
+    assert len(admin.get("/api/players").json()) == 2
+
+    # La première équipe saisie est la principale ; le nom regroupe les deux.
+    assert [t["id"] for t in manager["teams"]] == [beta["id"], alpha["id"]]
+    assert manager["team_name"] == "Beta, Alpha"
+    assert sorted(t["player_count"] for t in admin.get("/api/admin/teams").json()) == [1, 2]
+
+    # Retirer une équipe garde l'autre ; doublons et équipes inconnues sont ignorés.
+    body = {"handle": "Manager", "team_ids": [alpha["id"], alpha["id"], str(uuid4())]}
+    updated = admin.put(f"/api/admin/players/{manager['id']}", json=body).json()
+    assert [t["id"] for t in updated["teams"]] == [alpha["id"]]
+    assert admin.get(f"/api/teams/{beta['slug']}").json()["players"] == []
+
+    # Sans aucune équipe : retiré des effectifs, absent de la section « sans équipe » s'il
+    # n'est pas coché staff global.
+    admin.put(f"/api/admin/players/{manager['id']}", json={"handle": "Manager"})
+    assert admin.get("/api/players", params={"without_team": True}).json() == []
+
+
+def test_podium_compte_chaque_equipe_du_joueur(admin: TestClient, db_conn: Any) -> None:
+    alpha = create_team(admin, name="Alpha")
+    beta = create_team(admin, name="Beta")
+    player = create_player(admin, team_ids=[alpha["id"], beta["id"]], position="mid")
+    admin.post(
+        "/api/admin/riot/accounts",
+        json={"riot_id": "R-One#EUW", "player_id": player["id"], "is_main": True},
+    )
+    db_conn.execute("UPDATE riot_accounts SET tier = 'MASTER', league_points = 120")
+
+    standings = {t["slug"]: t["ranked_player_count"] for t in admin.get("/api/ladder/teams").json()}
+    assert standings == {"alpha": 1, "beta": 1}
+    [row] = admin.get("/api/ladder").json()
+    # Le badge ne montre que l'équipe principale, le filtre les connaît toutes.
+    assert row["player"]["team_id"] == alpha["id"]
+    assert [t["id"] for t in row["player"]["teams"]] == [alpha["id"], beta["id"]]
+
+
+def test_podium_ne_compte_que_les_titulaires_aux_cinq_postes(
+    admin: TestClient, db_conn: Any
+) -> None:
+    team = create_team(admin, name="Alpha")
+    membres = {
+        "Titulaire": {"position": "top"},
+        "Doublure": {"position": "top", "is_substitute": True},
+        "Polyvalent": {"position": "fill"},
+        "Coach": {"position": "coach"},
+        "Manager": {"position": "manager"},
+    }
+    for handle, fields in membres.items():
+        player = create_player(admin, handle=handle, team_ids=[team["id"]], **fields)
+        admin.post(
+            "/api/admin/riot/accounts",
+            json={"riot_id": f"{handle}#EUW", "player_id": player["id"], "is_main": True},
+        )
+    db_conn.execute("UPDATE riot_accounts SET tier = 'MASTER', league_points = 100")
+
+    [standing] = admin.get("/api/ladder/teams").json()
+    assert (standing["ranked_player_count"], standing["total_league_points"]) == (1, 100)
+
+
+def test_inscription_cree_la_fiche_du_compte_sans_doublon(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, db_conn: Any
+) -> None:
+    # Un nouvel inscrit a sa fiche, reliée à son Discord, discrète (aucune équipe).
+    sign_in(client, monkeypatch, MEMBER_ID, "R-One")
+    mine = client.get("/api/players/me").json()
+    assert mine["handle"] == "R-One" and mine["teams"] == [] and mine["is_approved"] is False
+    # Se reconnecter ne crée rien de plus.
+    client.post("/api/auth/logout")
+    sign_in(client, monkeypatch, MEMBER_ID, "R-One")
+    assert db_conn.execute("SELECT count(*) AS n FROM players").fetchone()["n"] == 1
+    # Sans équipe ni compte Riot, elle n'est pas dans la liste publique.
+    assert client.get("/api/players").json() == []
+
+
+def test_inscription_retrouve_la_fiche_prefaite_par_l_administration(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, db_conn: Any
+) -> None:
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    team = create_team(client)
+    create_player(
+        client, handle="Preparee", discord_id=MEMBER_ID, position="support", team_ids=[team["id"]]
+    )
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, MEMBER_ID, "Pseudo Discord")
+    mine = client.get("/api/players/me").json()
+    assert (mine["handle"], mine["position"]) == ("Preparee", "support")
+    assert [t["id"] for t in mine["teams"]] == [team["id"]]
+    assert db_conn.execute(
+        "SELECT count(*) AS n FROM players WHERE discord_id = %s", (MEMBER_ID,)
+    ).fetchone() == {"n": 1}
+
+
+def test_un_pseudo_discord_trop_long_ne_bloque_pas_l_inscription(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sign_in(client, monkeypatch, MEMBER_ID, "x" * 64)
+    assert client.get("/api/players/me").json()["handle"] == "x" * 60
+
+
+def test_deux_fiches_pour_le_meme_discord_refusees(admin: TestClient) -> None:
+    first = create_player(admin, handle="Une", discord_id=MEMBER_ID)
+    other = create_player(admin, handle="Autre")
+    second = admin.post("/api/admin/players", json={"handle": "Deux", "discord_id": MEMBER_ID})
+    assert second.status_code == 409
+    taken = admin.put(
+        f"/api/admin/players/{other['id']}", json={"handle": "Autre", "discord_id": MEMBER_ID}
+    )
+    assert taken.status_code == 409
+    # Réenregistrer sa propre fiche reste possible.
+    same = admin.put(
+        f"/api/admin/players/{first['id']}", json={"handle": "Une", "discord_id": MEMBER_ID}
+    )
+    assert same.status_code == 200
 
 
 def test_joueur_inconnu(admin: TestClient) -> None:
@@ -548,7 +696,8 @@ def test_verrouillage_de_moderation_efface_le_recit_et_met_la_fiche_en_lecture_s
     assert result["signature_champions"] == []
     assert result["socials"] == {}
     # Le verrou ne fuit pas sur les routes publiques.
-    assert "is_locked" not in client.get("/api/players").json()[0]
+    public = client.get("/api/players/by-discord", params={"ids": MEMBER_ID}).json()
+    assert "is_locked" not in public[0]["player"]
     client.post("/api/auth/logout")
 
     sign_in(client, monkeypatch, MEMBER_ID, "R-One (Discord)")

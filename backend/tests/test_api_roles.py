@@ -112,13 +112,13 @@ def test_team_manager_is_limited_to_their_team(client, monkeypatch, db_conn) -> 
         "/api/admin/players",
         json={
             "handle": "Coach",
-            "team_id": alpha["id"],
+            "team_ids": [alpha["id"]],
             "position": "manager",
             "discord_id": MEMBER_ID,
         },
     )
     stranger = admin.post(
-        "/api/admin/players", json={"handle": "Etranger", "team_id": beta["id"]}
+        "/api/admin/players", json={"handle": "Etranger", "team_ids": [beta["id"]]}
     ).json()
     client.cookies.clear()
 
@@ -132,17 +132,24 @@ def test_team_manager_is_limited_to_their_team(client, monkeypatch, db_conn) -> 
         "/api/admin/players",
         json={
             "handle": "Recrue",
-            "team_id": beta["id"],
+            "team_ids": [beta["id"], alpha["id"]],
             "is_approved": True,
             "is_global_staff": True,
         },
     )
     assert created.status_code == 201
     body = created.json()
-    assert (body["team_id"], body["is_approved"], body["is_global_staff"]) == (
-        alpha["id"],
+    assert ([t["id"] for t in body["teams"]], body["is_approved"], body["is_global_staff"]) == (
+        [alpha["id"]],
         False,
         False,
+    )
+    # Sans aucune de ses équipes dans la liste, la création est refusée.
+    assert (
+        client.post(
+            "/api/admin/players", json={"handle": "Perdu", "team_ids": [beta["id"]]}
+        ).status_code
+        == 400
     )
     # Un joueur d'une autre équipe est introuvable, en lecture comme en écriture.
     assert client.get("/api/admin/players/" + stranger["id"]).status_code == 404
@@ -151,11 +158,12 @@ def test_team_manager_is_limited_to_their_team(client, monkeypatch, db_conn) -> 
         == 404
     )
     assert client.delete("/api/admin/players/" + stranger["id"]).status_code == 404
-    # Modifier un des siens ne permet pas de le changer d'équipe.
+    # Modifier un des siens ne permet ni de le sortir de son équipe, ni de l'envoyer chez un autre.
     moved = client.put(
-        "/api/admin/players/" + body["id"], json={"handle": "Recrue2", "team_id": beta["id"]}
+        "/api/admin/players/" + body["id"], json={"handle": "Recrue2", "team_ids": [beta["id"]]}
     )
-    assert moved.status_code == 200 and moved.json()["team_id"] == alpha["id"]
+    assert moved.status_code == 200
+    assert [t["id"] for t in moved.json()["teams"]] == [alpha["id"]]
     # Comptes Riot : seulement sur ses joueurs.
     ok = client.post(
         "/api/admin/riot/accounts", json={"riot_id": "Recrue#EUW", "player_id": body["id"]}
@@ -167,6 +175,45 @@ def test_team_manager_is_limited_to_their_team(client, monkeypatch, db_conn) -> 
     assert refused.status_code == 403
     assert client.post("/api/admin/riot/accounts", json={"riot_id": "Libre#EUW"}).status_code == 403
     assert client.post("/api/admin/riot/sync", json={"scope": "ladder"}).status_code == 403
+
+
+def test_team_manager_of_two_teams_sees_both_and_not_the_others(
+    client, monkeypatch, db_conn
+) -> None:
+    admin = as_admin(client, monkeypatch)
+    alpha = admin.post("/api/admin/teams", json={"name": "Alpha"}).json()
+    beta = admin.post("/api/admin/teams", json={"name": "Beta"}).json()
+    gamma = admin.post("/api/admin/teams", json={"name": "Gamma"}).json()
+    admin.post(
+        "/api/admin/players",
+        json={
+            "handle": "Manager",
+            "team_ids": [alpha["id"], beta["id"]],
+            "position": "manager",
+            "discord_id": MEMBER_ID,
+        },
+    )
+    partage = admin.post(
+        "/api/admin/players", json={"handle": "Partage", "team_ids": [beta["id"], gamma["id"]]}
+    ).json()
+    admin.post("/api/admin/players", json={"handle": "Gamma", "team_ids": [gamma["id"]]})
+    client.cookies.clear()
+
+    make_staff(client, monkeypatch, db_conn, ["team_manager"])
+    assert {t["id"] for t in client.get("/api/admin/teams").json()} == {alpha["id"], beta["id"]}
+    assert {p["handle"] for p in client.get("/api/admin/players").json()} == {"Manager", "Partage"}
+    assert client.get("/api/admin/teams/" + gamma["id"]).status_code == 404
+    # Il place un joueur dans l'une ou l'autre de ses équipes, ou les deux.
+    created = client.post(
+        "/api/admin/players",
+        json={"handle": "Recrue", "team_ids": [beta["id"], gamma["id"], alpha["id"]]},
+    ).json()
+    assert [t["id"] for t in created["teams"]] == [beta["id"], alpha["id"]]
+    # Un joueur partagé avec une équipe qu'il ne gère pas la garde, quoi qu'il envoie.
+    moved = client.put(
+        "/api/admin/players/" + partage["id"], json={"handle": "Partage", "team_ids": [alpha["id"]]}
+    ).json()
+    assert {t["id"] for t in moved["teams"]} == {alpha["id"], gamma["id"]}
 
 
 def test_team_manager_without_team_is_refused(client, monkeypatch, db_conn) -> None:
@@ -211,8 +258,12 @@ def test_naming_an_account_creates_its_sheet_and_removing_all_roles_unlists_it(
     named = admin.put(url, json={"roles": ["editor", "editor"]})
     assert named.status_code == 200 and named.json()["roles"] == ["editor"]
     assert named.json()["name"] == "Nova"
-    sheet = db_conn.execute("SELECT team_id, is_global_staff FROM players").fetchall()
-    assert sheet == [{"team_id": None, "is_global_staff": False}]  # fiche discrète
+    sheet = db_conn.execute(
+        "SELECT (SELECT count(*) FROM player_teams) AS teams, is_global_staff FROM players"
+        " WHERE discord_id = %s",
+        (OTHER_ID,),
+    ).fetchall()
+    assert sheet == [{"teams": 0, "is_global_staff": False}]  # fiche discrète
     assert OTHER_ID in {p["discord_id"] for p in admin.get("/api/admin/roles").json()["people"]}
 
     assert admin.put(url, json={"roles": ["roi"]}).status_code == 422

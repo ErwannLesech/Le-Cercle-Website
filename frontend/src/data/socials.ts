@@ -22,7 +22,7 @@ export type SocialLink = {
   provisional?: boolean;
 };
 
-export const DISCORD_URL = "https://discord.gg/uCNdpt8sy";
+export const DISCORD_URL = "https://discord.gg/rp6BrEfxgc";
 
 /** Adresse de contact publique (également lue par `legal/entity.ts`). */
 export const CONTACT_EMAIL = "contact.lecercle1@gmail.com";

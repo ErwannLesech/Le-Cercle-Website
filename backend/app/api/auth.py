@@ -28,9 +28,10 @@ Déroulé :
 Toute erreur redirige vers `/connexion?error=<code>`.
 """
 
-from typing import Annotated
+from typing import Annotated, Any
 from urllib.parse import urlencode
 
+import psycopg
 from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import RedirectResponse
 
@@ -51,7 +52,7 @@ from app.core.security import (
     safe_next_path,
 )
 from app.models.user import MeOut, PendingSignupOut, UserOut
-from app.services import discord, users
+from app.services import discord, teams, users
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -98,6 +99,18 @@ def discord_login(next: Annotated[str | None, Query()] = None) -> RedirectRespon
     return response
 
 
+def _ensure_player(conn: psycopg.Connection, user: dict[str, Any]) -> None:
+    """
+    Chaque compte du site a sa fiche (son profil), reliée par `discord_id`. Une fiche déjà
+    saisie par l'administration pour ce Discord (staff ou joueur pré-rempli) est simplement
+    retrouvée, jamais doublée ; sinon une fiche discrète est créée (sans équipe, sans
+    certification), que la personne complète ensuite depuis la page Compte.
+    """
+    teams.get_or_create_player_by_discord(
+        conn, user["discord_id"], default_handle=user["display_name"]
+    )
+
+
 @router.get("/discord/callback")
 def discord_callback(
     request: Request,
@@ -129,6 +142,7 @@ def discord_callback(
         create=False,
     )
     if existing is not None:
+        _ensure_player(conn, existing)
         default_target = "/admin" if permissions_of(existing) else "/"
         return _session_response(next_path or default_target, str(existing["id"]))
 
@@ -189,6 +203,7 @@ def complete_signup(request: Request, conn: Conn) -> RedirectResponse:
         create=True,
     )
     assert user is not None  # create=True : sign_in ne renvoie jamais None
+    _ensure_player(conn, user)
     default_target = "/admin" if permissions_of(user) else "/"
     return _session_response(pending["next"] or default_target, str(user["id"]))
 

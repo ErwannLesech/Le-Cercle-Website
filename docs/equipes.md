@@ -113,7 +113,7 @@ pour l'ensemble.
 
 | Panneau | Ce qu'il contient |
 | --- | --- |
-| **Général** | Pseudo*, équipe, poste, remplaçant, présentation FR/EN |
+| **Général** | Pseudo*, équipes (une ou plusieurs), poste, remplaçant, présentation FR/EN |
 | **Récit** | Phrase signature FR/EN, champions fétiches (surcharge), moment marquant FR/EN, arrivée au Cercle FR/EN, réseaux |
 | **Riot Games** | Jusqu'à 3 emplacements Riot ID, le premier comme compte principal |
 
@@ -143,6 +143,61 @@ la vignette est retrouvée depuis Data Dragon, casse et espaces ignorés
 (`riot_assets.champion_key`). Laissés vides (le cas normal), ce sont les champions les
 plus joués qui s'affichent.
 
+## Plusieurs équipes pour une même personne
+
+Une fiche peut appartenir à **plusieurs équipes** (un manager qui suit deux équipes, un
+coach partagé) : la table `player_teams` (`player_id`, `team_id`, `sort_order`) remplace
+l'ancienne colonne `players.team_id`. La personne figure dans l'effectif de chacune de ses
+équipes sur le site, et la fiche d'administration coche les équipes une à une.
+
+- **Équipe principale** : la première de la liste (`sort_order` 0, donc la première cochée).
+  Elle sert quand un affichage n'en montre qu'une seule : le badge de la ligne au classement
+  et les tuiles « En ce moment ». Le filtre par équipe du classement, lui, les connaît toutes
+  (`AccountPlayer.teams`).
+- **Podium d'équipes** : seuls les **titulaires** aux cinq postes (top, jungle, mid, ADC, support,
+  `PODIUM_POSITIONS` dans `riot_accounts.py`) rapportent des points, avec leur compte principal.
+  Remplaçants, polyvalents (`fill`), coachs, managers et autres staffs ne comptent pas, même avec un
+  compte Riot au classement : sinon l'équipe la plus nombreuse gagnerait. Un titulaire de plusieurs
+  équipes compterait pour chacune ; deux titulaires saisis au même poste comptent tous les deux.
+- **Sous-titre d'une fiche** : `team_name` regroupe les noms (« Alpha, Bravo »).
+- **Manager d'équipe** (`own_team_players`) : il gère **toutes** les équipes de sa propre
+  fiche (`player_scope` renvoie une liste). Il place un joueur dans l'une ou l'autre de ses
+  équipes, jamais dans une équipe qu'il ne gère pas, et ne retire pas un joueur de toutes ses
+  équipes ; les équipes d'un joueur partagé hors de son périmètre sont conservées.
+- **Poste et statut de remplaçant** restent portés par la personne, pas par chaque équipe :
+  un même poste vaut pour toutes ses équipes.
+- **Migration** : au premier démarrage, `init_db` recopie `players.team_id` dans
+  `player_teams` (`backfill_statements`, une seule fois). La colonne n'est plus lue ni écrite,
+  mais elle reste en base (retour arrière possible) : `ALTER TABLE players DROP COLUMN team_id`
+  la retire à la main quand la mise en production est validée.
+
+## Postes et fonctions de staff
+
+`PLAYER_POSITIONS` : les cinq postes de jeu, `fill`, puis les fonctions de staff `coach`,
+`manager`, `analyst`, `stylist` (styliste), `community_manager` et `other`. Les fonctions de
+staff (`STAFF_POSITIONS`, sauf `other`) sont posées par l'administration : la personne ne les
+change pas depuis la page Compte, elles ne comptent pas au podium et rangent la fiche dans le
+staff de l'équipe. Un poste de plus demande de modifier ensemble `Position` (backend), la
+contrainte `CHECK` et la longueur de la colonne dans `schema.py`, `POSITIONS` et les libellés du
+frontend. Au démarrage, `init_db` élargit la colonne `players.position` (varchar 20) et remplace
+sa contrainte sur une base existante (`position_statements`), sans rien faire si elle est à jour.
+
+## Une fiche pour chaque compte du site
+
+La fiche est le **profil de la personne**, reliée au compte par le Discord (`discord_id`).
+
+- **Inscription** (`/api/auth/discord/complete-signup`) et **connexion** d'un compte existant :
+  `get_or_create_player_by_discord`. Si une fiche porte déjà ce Discord (staff ou joueur
+  pré-rempli par l'administration), elle est retrouvée telle quelle, jamais doublée ; sinon une
+  fiche discrète est créée (pseudo Discord tronqué à 60 caractères, sans équipe, non certifiée).
+- **Pré-remplissage** : saisir la fiche d'une personne avec son Discord avant son inscription suffit,
+  elle la retrouve à sa première connexion. L'administration refuse (409) une seconde fiche pour le
+  même Discord : la plus ancienne ferait foi, la nouvelle serait ignorée.
+- **Liste publique** (`/api/players`) : une fiche sans équipe, sans staff global et sans compte Riot
+  visible n'y figure pas (un inscrit qui n'a rien lié n'est pas exposé).
+- **`/delier` et la page Compte** ne suppriment plus la fiche d'une personne qui a un compte sur le
+  site : c'est son profil. Un Discord sans compte du site garde l'ancien comportement.
+
 ## Suppression d'un joueur
 
 Supprimer une fiche joueur supprime **aussi ses comptes Riot** (rangs et parties compris,
@@ -171,7 +226,7 @@ toutes les 24 h (cf. CLAUDE.md, contrainte n°1). Concrètement :
 
 | Rôle | Fichier |
 | --- | --- |
-| Colonnes ajoutées | `app/db/schema.py` (`teams`, `players`, table `team_milestones`) |
+| Colonnes ajoutées | `app/db/schema.py` (`teams`, `players`, tables `player_teams` et `team_milestones`) |
 | Rangs par file servis avec les joueurs | `app/services/riot_accounts.py` (`ranks_for_accounts`), `RiotAccountOut.ranks` |
 | Modèles | `app/models/player.py` (`MilestoneIn/Out/Admin`, `SignatureChampion`) |
 | Lecture / écriture | `app/services/teams.py` (`list_milestones`, `replace_milestones`) |

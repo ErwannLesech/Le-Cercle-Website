@@ -111,39 +111,50 @@ StaffUser = Annotated[
 ]
 
 
-def player_scope(conn: psycopg.Connection, user: dict[str, Any]) -> UUID | None:
+def player_scope(conn: psycopg.Connection, user: dict[str, Any]) -> list[UUID] | None:
     """
-    None = accès à tous les joueurs (administrateur, manager général). Sinon
-    l'identifiant de l'UNIQUE équipe que la personne gère : celle de la fiche joueur
-    rattachée à son compte (`players.discord_id`). Sans équipe, 403 : rien à gérer.
+    None = accès à tous les joueurs (administrateur, manager général). Sinon les
+    identifiants des équipes que la personne gère : celles de la fiche joueur rattachée
+    à son compte (`players.discord_id`), une ou plusieurs. Sans équipe, 403 : rien à gérer.
     """
     if has_any(user, ("players",)):
         return None
-    row = conn.execute(
-        "SELECT team_id FROM players WHERE discord_id = %s AND team_id IS NOT NULL "
-        "ORDER BY created_at LIMIT 1",
+    rows = conn.execute(
+        """
+        SELECT pt.team_id
+        FROM player_teams pt
+        WHERE pt.player_id = (
+            SELECT p.id FROM players p
+            WHERE p.discord_id = %s
+              AND EXISTS (SELECT 1 FROM player_teams x WHERE x.player_id = p.id)
+            ORDER BY p.created_at LIMIT 1
+        )
+        ORDER BY pt.sort_order, pt.team_id
+        """,
         (user["discord_id"],),
-    ).fetchone()
-    if row is None:
+    ).fetchall()
+    if not rows:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
             "Aucune équipe n'est rattachée à votre compte : demandez à un administrateur "
             "de rattacher votre fiche joueur à votre équipe.",
         )
-    return row["team_id"]
+    return [row["team_id"] for row in rows]
 
 
 def ensure_player_in_scope(
     conn: psycopg.Connection, user: dict[str, Any], player_id: UUID | None
 ) -> None:
-    """403 si le joueur (ou l'absence de joueur) sort du périmètre de l'équipe gérée."""
+    """403 si le joueur (ou l'absence de joueur) sort du périmètre des équipes gérées."""
     scope = player_scope(conn, user)
     if scope is None:
         return
-    row = (
-        conn.execute("SELECT team_id FROM players WHERE id = %s", (player_id,)).fetchone()
-        if player_id is not None
-        else None
+    in_scope = (
+        player_id is not None
+        and conn.execute(
+            "SELECT 1 FROM player_teams WHERE player_id = %s AND team_id = ANY(%s) LIMIT 1",
+            (player_id, scope),
+        ).fetchone()
     )
-    if row is None or row["team_id"] != scope:
+    if not in_scope:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Ce joueur n'est pas dans votre équipe.")

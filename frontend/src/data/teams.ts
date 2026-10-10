@@ -26,6 +26,8 @@ export const POSITIONS = [
   "coach",
   "manager",
   "analyst",
+  "stylist",
+  "community_manager",
   "other",
 ] as const;
 export type Position = (typeof POSITIONS)[number];
@@ -40,6 +42,8 @@ export const POSITION_LABEL: Record<Position, string> = {
   coach: "Coach",
   manager: "Manager",
   analyst: "Analyste",
+  stylist: "Styliste",
+  community_manager: "Community manager",
   other: "Autre",
 };
 
@@ -52,7 +56,10 @@ export const LINEUP_ORDER = ["top", "jungle", "mid", "adc", "support"] as const;
 export type LinePosition = (typeof LINEUP_ORDER)[number];
 
 /** Postes qui relèvent du staff : jamais dans la ligne de composition. */
-export const STAFF_POSITIONS: Position[] = ["coach", "manager", "analyst", "other"];
+export const STAFF_POSITIONS: Position[] = ["coach", "manager", "analyst", "stylist", "community_manager", "other"];
+
+/** Fonctions de staff posées par l'administration : la personne ne les change pas depuis la page Compte. */
+export const ADMIN_SET_POSITIONS: Position[] = ["coach", "manager", "analyst", "stylist", "community_manager"];
 
 /** Réseaux d'une fiche joueur, dans l'ordre d'affichage (aligné sur le backend). */
 export const PLAYER_SOCIAL_NETWORKS = [
@@ -94,6 +101,9 @@ export const MILESTONE_KIND_LABEL: Record<MilestoneKind, string> = {
 /** Champion fétiche : le libellé saisi, et sa vignette quand le nom est reconnu. */
 export type SignatureChampion = { label: string; icon_url: string | null };
 
+/** Une équipe d'une personne (lien vers sa fiche d'équipe). */
+export type PlayerTeam = { id: string; slug: string; name: string };
+
 /** Joueur tel qu'affiché sur le site. Les noms suivent l'API (snake_case). */
 export type Player = {
   id: string;
@@ -114,7 +124,9 @@ export type Player = {
   arrival_en: string | null;
   socials: Partial<Record<PlayerSocialNetwork, string>>;
   joined_on: string | null;
-  team_id: string | null;
+  /** Toutes ses équipes, la principale en premier (vide = sans équipe). */
+  teams: PlayerTeam[];
+  /** Leurs noms bout à bout (« Alpha, Bravo »), pour un sous-titre. */
   team_name: string | null;
   /** Certifié par le Cercle : cochée à la main en administration, jamais par le joueur. */
   is_approved: boolean;
@@ -199,7 +211,9 @@ export type TeamInput = Omit<TeamAdmin, "id" | "slug" | "player_count" | "create
   slug: string | null;
   milestones: MilestoneInput[];
 };
-export type PlayerInput = Omit<PlayerAdmin, "id" | "accounts" | "created_at" | "team_name" | "signature_champions" | "custom_avatar_url"> & {
+export type PlayerInput = Omit<PlayerAdmin, "id" | "accounts" | "created_at" | "teams" | "team_name" | "signature_champions" | "custom_avatar_url"> & {
+  /** Équipes de la personne, la principale en premier (vide = sans équipe). */
+  team_ids: string[];
   /** À la saisie, ce ne sont que des libellés : le backend y ajoute les vignettes. */
   signature_champions: string[];
 };
@@ -309,6 +323,10 @@ function englishOrdinal(place: number): string {
 
 // --- Lecture publique ---
 export const listTeams = () => api<Team[]>("/api/teams");
+
+/** Fiches visibles des Discord demandés (organigramme de l'accueil) : seulement celles qui existent. */
+export const listPlayersByDiscord = (discordIds: string[]) =>
+  api<{ discord_id: string; player: Player }[]>(`/api/players/by-discord?ids=${discordIds.join(",")}`);
 export const getTeam = (slug: string) => api<Team>(`/api/teams/${slug}`);
 export const listPlayers = (withoutTeam = false) =>
   api<Player[]>(`/api/players${withoutTeam ? "?without_team=true" : ""}`);
