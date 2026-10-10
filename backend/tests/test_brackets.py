@@ -181,7 +181,7 @@ def test_classement_des_poules() -> None:
     scores = {
         ("Alpha", "Bravo"): (2, 0),
         ("Alpha", "Charlie"): (1, 2),
-        ("Bravo", "Charlie"): (2, 2),
+        ("Bravo", "Charlie"): (0, 2),
     }
     for m in matches:
         pair = (m.a_name, m.b_name)
@@ -194,16 +194,17 @@ def test_classement_des_poules() -> None:
     [table] = standings(matches)
     assert table.group_name == "A"
     rows = {r.name: r for r in table.rows}
-    assert (rows["Alpha"].wins, rows["Alpha"].losses, rows["Alpha"].points) == (1, 1, 3)
-    assert (rows["Charlie"].wins, rows["Charlie"].draws, rows["Charlie"].points) == (1, 1, 4)
-    assert (rows["Bravo"].draws, rows["Bravo"].losses, rows["Bravo"].points) == (1, 1, 1)
+    assert (rows["Alpha"].wins, rows["Alpha"].losses) == (1, 1)
+    assert (rows["Charlie"].wins, rows["Charlie"].losses) == (2, 0)
+    assert (rows["Bravo"].wins, rows["Bravo"].losses) == (0, 2)
     assert [r.name for r in table.rows] == ["Charlie", "Alpha", "Bravo"]
 
 
 def test_match_non_joue_ne_compte_pas_au_classement() -> None:
     matches = generate("round_robin", ["Alpha", "Bravo"])
+    matches[0].a_score = matches[0].b_score = 1  # égalité sans vainqueur désigné : pas joué
     [table] = standings(matches)
-    assert {r.name: r.played for r in table.rows} == {"Alpha": 0, "Bravo": 0}
+    assert {r.name: (r.wins, r.losses) for r in table.rows} == {"Alpha": (0, 0), "Bravo": (0, 0)}
 
 
 # --- Vainqueur d'un match ---

@@ -55,14 +55,15 @@ collée en bas de l'écran dès qu'il y a quelque chose à sauvegarder (inutile 
 - **Double élimination** : **winner bracket**, **loser bracket** et grande finale. **4, 8, 16, 32
   ou 64 participants exactement** (sans exempts).
 - **Poules** : chaque équipe rencontre les autres de sa poule ; répartition « en serpentin » selon
-  les têtes de série ; classement calculé (3 points la victoire, 1 le nul, puis différence de
-  score) - barème dans `POINTS_WIN` / `POINTS_DRAW` (`backend/app/services/brackets.py`).
+  les têtes de série ; classement calculé en **victoires et défaites** (pas de nul, de score
+  pour/contre ni de points, qui n'existent pas sur League of Legends) : plus de victoires d'abord,
+  puis moins de défaites. Un match à égalité sans vainqueur désigné n'est pas compté.
 - **Championnat** (`league`) : une seule poule où tout le monde rencontre tout le monde, en
   **aller simple ou aller-retour** (les matchs retour suivent l'aller, côtés inversés ; « Journée N »).
   Même classement calculé que les poules. Les **poules** proposent aussi aller / aller-retour.
 - **Classement saisi à la main** (poules et championnat) : pour une compétition passée, on peut
   renseigner directement le classement final (table `event_standings`) au lieu de retracer chaque
-  match. Il remplace le classement calculé ; « J » et « Pts » laissés vides sont calculés.
+  match (colonnes V et D seulement). Il remplace le classement calculé.
 - **Concours / classement sans arbre** : pas de phase, seulement l'onglet Résultats (et Visuels).
 
 > **Mise à jour d'une base existante** : le schéma ne modifie jamais une contrainte. Pour accepter
@@ -71,6 +72,12 @@ collée en bas de l'écran dès qu'il y a quelque chose à sauvegarder (inutile 
 > `ALTER TABLE event_stages ADD CONSTRAINT event_stages_format_check CHECK (format IN
 > ('single_elimination', 'double_elimination', 'round_robin', 'league'));`
 > (la table `event_standings` est créée toute seule au démarrage).
+>
+> **Colonnes retirées de `event_standings`** (`played`, `draws`, `score_for`, `score_against`,
+> `points`) : le schéma ne supprime jamais de colonne. Elles ont une valeur par défaut et ne gênent
+> aucune insertion ; pour les retirer une fois la mise en production validée :
+> `ALTER TABLE event_standings DROP COLUMN played, DROP COLUMN draws, DROP COLUMN score_for,
+> DROP COLUMN score_against, DROP COLUMN points;`
 
 ### Utiliser l'éditeur de bracket
 

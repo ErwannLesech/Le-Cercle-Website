@@ -8,78 +8,35 @@ import { cn } from "@/lib/utils";
 export type ManualRow = {
   group_name: string;
   name: string;
-  played: string;
   wins: string;
-  draws: string;
   losses: string;
-  score_for: string;
-  score_against: string;
-  points: string;
 };
 
-const COUNTS = ["played", "wins", "draws", "losses", "score_for", "score_against", "points"] as const;
-const COUNT_LABEL: Record<(typeof COUNTS)[number], string> = {
-  played: "J",
-  wins: "V",
-  draws: "N",
-  losses: "D",
-  score_for: "Pour",
-  score_against: "Contre",
-  points: "Pts",
-};
+const COUNTS = ["wins", "losses"] as const;
+const COUNT_LABEL: Record<(typeof COUNTS)[number], string> = { wins: "V", losses: "D" };
 
-export const emptyManualRow = (group_name: string): ManualRow => ({
-  group_name,
-  name: "",
-  played: "",
-  wins: "",
-  draws: "",
-  losses: "",
-  score_for: "",
-  score_against: "",
-  points: "",
-});
+export const emptyManualRow = (group_name: string): ManualRow => ({ group_name, name: "", wins: "", losses: "" });
 
 export const manualRowsFromStandings = (standings: GroupStanding[]): ManualRow[] =>
   standings.flatMap((table) =>
     table.rows.map((row) => ({
       group_name: table.group_name,
       name: row.name,
-      played: String(row.played),
       wins: String(row.wins),
-      draws: String(row.draws),
       losses: String(row.losses),
-      score_for: String(row.score_for),
-      score_against: String(row.score_against),
-      points: String(row.points),
     })),
   );
 
-/**
- * Lignes du formulaire → classements envoyés à l'API. Les lignes sans nom sont ignorées ; un « J »
- * vide vaut V + N + D, un « Pts » vide 3 par victoire et 1 par nul (barème des poules).
- */
+/** Lignes du formulaire → classements envoyés à l'API. Les lignes sans nom sont ignorées. */
 export function standingsFromManualRows(format: StageFormat, rows: ManualRow[]): GroupStanding[] {
   const tables = new Map<string, GroupStanding>();
   for (const row of rows) {
     const name = row.name.trim();
     if (!name) continue;
     const count = (value: string) => (value.trim() === "" ? 0 : Math.max(0, Math.round(Number(value)) || 0));
-    const wins = count(row.wins);
-    const draws = count(row.draws);
-    const losses = count(row.losses);
     const group = format === "league" ? LEAGUE_GROUP : row.group_name.trim() || LEAGUE_GROUP;
     const table = tables.get(group) ?? { group_name: group, rows: [] };
-    table.rows.push({
-      name,
-      played: row.played.trim() === "" ? wins + draws + losses : count(row.played),
-      wins,
-      draws,
-      losses,
-      score_for: count(row.score_for),
-      score_against: count(row.score_against),
-      points: row.points.trim() === "" ? wins * 3 + draws : count(row.points),
-    });
+    table.rows.push({ name, wins: count(row.wins), losses: count(row.losses) });
     tables.set(group, table);
   }
   return [...tables.values()];
@@ -115,13 +72,13 @@ export function ManualStandings({
       <h4 className="text-xs font-semibold uppercase tracking-[.1em]">Classement saisi à la main</h4>
       <p className="mt-1 text-xs text-muted-foreground">
         Pour une compétition passée : renseigne le classement final sans saisir chaque match. Une fois rempli, il remplace le
-        classement calculé (les matchs restent affichés s’il y en a). L’ordre des lignes est le rang. Laisse « J » ou « Pts » vide
-        pour les calculer (3 points la victoire, 1 le nul).
+        classement calculé (les matchs restent affichés s’il y en a). L’ordre des lignes est le rang : victoires (V) et défaites
+        (D) uniquement.
         {!league && " Une ligne par équipe, avec sa poule."}
       </p>
       {rows.length > 0 && (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-sm">
+          <table className="w-full min-w-[420px] border-collapse text-sm">
             <thead className="text-[10px] uppercase text-muted-foreground">
               <tr>
                 <th scope="col" className="w-8 px-1 py-1 text-left">

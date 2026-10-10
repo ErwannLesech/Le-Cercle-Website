@@ -70,14 +70,11 @@ class Match(BaseModel):
 
 
 class StandingRow(BaseModel):
+    """Victoires et défaites seulement : pas de nul, de score pour/contre ni de points."""
+
     name: str = Field(max_length=80)
-    played: int = Field(ge=0, le=999)
     wins: int = Field(ge=0, le=999)
-    draws: int = Field(ge=0, le=999)
     losses: int = Field(ge=0, le=999)
-    score_for: int = Field(ge=0, le=9999)
-    score_against: int = Field(ge=0, le=9999)
-    points: int = Field(ge=0, le=9999)
 
     @field_validator("name")
     @classmethod
