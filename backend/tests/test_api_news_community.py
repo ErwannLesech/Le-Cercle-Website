@@ -456,7 +456,7 @@ def test_moderation_journalisee(
     created = author.post("/api/community/posts", json=draft(submit=True)).json()
     moderator.post(f"/api/admin/posts/{created['id']}/reject", json={"note": "Non."})
     row = db_conn.execute(
-        "SELECT action, entity_type, entity_label, changes FROM audit_logs"
+        "SELECT action, entity_type, entity_label, changes FROM audit_logs WHERE action = 'reject'"
     ).fetchone()
     assert (row["action"], row["entity_type"], row["entity_label"]) == (
         "reject",

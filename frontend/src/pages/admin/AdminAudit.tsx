@@ -7,8 +7,11 @@ import {
   ACTION_LABEL,
   ACTOR_ROLE_LABEL,
   adminListAudit,
+  adminListAuditActors,
+  CONTENT_SCOPE,
   ENTITY_LABEL,
   FIELD_LABEL,
+  VALUE_LABEL,
   type AuditEntry,
 } from "@/data/audit";
 import { useAsync } from "@/hooks/useAsync";
@@ -18,17 +21,31 @@ import { cn } from "@/lib/utils";
   Journal d'audit (administrateurs seulement) : qui a changé quoi, avec le texte avant/après,
   pour la modération (cf. backend/app/services/audit.py et docs/journal-audit.md). Lecture
   seule. La recherche porte aussi sur le texte modifié : un mot précis se retrouve tout de
-  suite. Les lignes sont purgées automatiquement passé la durée de conservation (RGPD).
+  suite. Les filtres (rubrique, personne, action, période) se cumulent. Les lignes sont purgées
+  automatiquement passé la durée de conservation (RGPD).
 */
 const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+// Champs dont la valeur est un code (type d'événement, niveau de partenariat…) : affichée en clair.
+const CODED_FIELDS = new Set(["type", "registration_status", "tier", "format", "review_status"]);
+// Au-delà de cette longueur, les éléments d'une liste (lignes de matchs, de phases) vont chacun à la ligne.
+const SHORT_ITEM = 24;
 
-function show(value: unknown): string {
+function show(value: unknown, field?: string): string {
   if (value === null || value === undefined || value === "") return "-";
   if (typeof value === "boolean") return value ? "oui" : "non";
-  if (Array.isArray(value)) return value.length ? value.map(show).join(", ") : "-";
+  if (Array.isArray(value)) {
+    if (!value.length) return "-";
+    const items = value.map((item) => show(item, field));
+    return items.join(items.some((item) => item.length > SHORT_ITEM) ? "\n" : ", ");
+  }
   if (typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>);
     return entries.length ? entries.map(([key, item]) => `${key} : ${show(item)}`).join(" · ") : "-";
+  }
+  if (typeof value === "string") {
+    if (field && CODED_FIELDS.has(field)) return VALUE_LABEL[value] ?? value;
+    if (ISO_DATE_TIME.test(value) && !Number.isNaN(Date.parse(value))) return dateTime.format(new Date(value));
   }
   return String(value);
 }
@@ -48,14 +65,14 @@ function Changes({ entry }: { entry: AuditEntry }) {
           <dd className="flex min-w-0 flex-wrap items-start gap-x-2 gap-y-1">
             {hasBefore && (
               <span className="min-w-0 max-w-full whitespace-pre-wrap break-words text-muted-foreground line-through decoration-primary/50">
-                {show(avant)}
+                {show(avant, field)}
               </span>
             )}
             {hasBefore && hasAfter && (
               <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-label="devient" />
             )}
             {hasAfter && (
-              <span className="min-w-0 max-w-full whitespace-pre-wrap break-words font-medium">{show(apres)}</span>
+              <span className="min-w-0 max-w-full whitespace-pre-wrap break-words font-medium">{show(apres, field)}</span>
             )}
           </dd>
         </div>
@@ -69,11 +86,32 @@ export function AdminAudit() {
   const [q, setQ] = useState("");
   const [entityType, setEntityType] = useState("");
   const [action, setAction] = useState("");
+  const [actor, setActor] = useState("");
+  const [since, setSince] = useState("");
+  const [until, setUntil] = useState("");
   const [page, setPage] = useState(1);
   const { data, error, loading, reload } = useAsync(
-    () => adminListAudit({ q, entityType, action, page }),
-    [q, entityType, action, page],
+    () => adminListAudit({ q, entityType, action, actor, since, until, page }),
+    [q, entityType, action, actor, since, until, page],
   );
+  const { data: actors } = useAsync(adminListAuditActors, []);
+  const filtered = Boolean(q || entityType || action || actor || since || until);
+
+  // Un filtre qui change ramène à la première page.
+  const filter = (set: (value: string) => void) => (value: string) => {
+    set(value);
+    setPage(1);
+  };
+  const reset = () => {
+    setText("");
+    setQ("");
+    setEntityType("");
+    setAction("");
+    setActor("");
+    setSince("");
+    setUntil("");
+    setPage(1);
+  };
 
   // Recherche lancée après une courte pause de frappe, en revenant à la première page.
   useEffect(() => {
@@ -104,7 +142,7 @@ export function AdminAudit() {
         {data ? ` Conservé ${data.retention_days} jours, puis effacé automatiquement.` : ""}
       </p>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <div className="mt-6 space-y-3">
         <label className="sr-only" htmlFor="audit-search">
           Rechercher
         </label>
@@ -117,38 +155,75 @@ export function AdminAudit() {
           onChange={(event) => setText(event.target.value)}
           className={cn(inputClass, "h-10")}
         />
-        <select
-          aria-label="Filtrer par type d’élément"
-          value={entityType}
-          onChange={(event) => {
-            setEntityType(event.target.value);
-            setPage(1);
-          }}
-          className={cn(inputClass, "h-10 w-auto")}
-        >
-          <option value="">Tous les éléments</option>
-          {Object.entries(ENTITY_LABEL).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filtrer par action"
-          value={action}
-          onChange={(event) => {
-            setAction(event.target.value);
-            setPage(1);
-          }}
-          className={cn(inputClass, "h-10 w-auto")}
-        >
-          <option value="">Toutes les actions</option>
-          {Object.entries(ACTION_LABEL).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <select
+            aria-label="Filtrer par rubrique"
+            value={entityType}
+            onChange={(event) => filter(setEntityType)(event.target.value)}
+            className={cn(inputClass, "h-10")}
+          >
+            <option value="">Toutes les rubriques</option>
+            <option value={CONTENT_SCOPE}>Contenu du site (actualités, événements, partenaires, créateurs)</option>
+            {Object.entries(ENTITY_LABEL).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filtrer par personne"
+            value={actor}
+            onChange={(event) => filter(setActor)(event.target.value)}
+            className={cn(inputClass, "h-10")}
+          >
+            <option value="">Toutes les personnes</option>
+            {(actors ?? []).map((item) => (
+              <option key={item.actor_label} value={item.actor_label}>
+                {item.actor_label} ({item.count})
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filtrer par action"
+            value={action}
+            onChange={(event) => filter(setAction)(event.target.value)}
+            className={cn(inputClass, "h-10")}
+          >
+            <option value="">Toutes les actions</option>
+            {Object.entries(ACTION_LABEL).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              Du
+              <input
+                type="date"
+                value={since}
+                max={until || undefined}
+                onChange={(event) => filter(setSince)(event.target.value)}
+                className={cn(inputClass, "h-10 min-w-0")}
+              />
+            </label>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              au
+              <input
+                type="date"
+                value={until}
+                min={since || undefined}
+                onChange={(event) => filter(setUntil)(event.target.value)}
+                className={cn(inputClass, "h-10 min-w-0")}
+              />
+            </label>
+          </div>
+        </div>
+        {filtered && (
+          <Button variant="outline" size="sm" onClick={reset}>
+            Réinitialiser les filtres
+          </Button>
+        )}
       </div>
 
       {loading && (
@@ -166,7 +241,7 @@ export function AdminAudit() {
       )}
       {data && data.items.length === 0 && (
         <p className="py-14 text-center text-muted-foreground">
-          {q || entityType || action
+          {filtered
             ? "Aucune entrée ne correspond à ces filtres."
             : "Le journal est vide pour l’instant."}
         </p>

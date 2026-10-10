@@ -16,9 +16,19 @@ mot précis dans le texte modifié.
 | Joueur (`player`) | création, modification, suppression ; récit et poste modifiés depuis `/compte` | administrateur, manager (d'équipe), **le joueur lui-même** |
 | Compte Riot (`riot_account`) | ajout, rattachement/détachement à un joueur, modification, suppression ; lien depuis `/compte` ou le bot `/lier` `/delier` | administrateur, manager, joueur, bot |
 | Permissions (`permissions`) | rôles accordés/retirés, administrateur nommé/retiré | administrateur |
+| Actualité (`post`) | création, modification, suppression ; validation/refus d'une actualité de la communauté ; écriture, envoi et suppression par un contributeur certifié (sur sa propre actualité) | administrateur, rédacteur, contributeur |
+| Événement (`event`) | création, modification (champs, phases, podium, visuels, **matchs modifiés**), suppression | administrateur, gestionnaire des événements |
+| Partenaire (`partner`) | création, modification, suppression | administrateur |
+| Créateur (`creator`) | création, modification, suppression, bascule manuelle « en direct » | administrateur, gestionnaire des créateurs |
 
-Pas encore couverts (suite logique, même mécanisme) : actualités, événements, partenaires,
-créateurs, candidatures.
+Le suivi Twitch automatique des créateurs (abonnements, badge « en direct » reçu de Twitch) n'est
+pas journalisé : seules les actions d'une personne le sont. Pas encore couvert (même mécanisme) :
+les candidatures.
+
+Pour un événement, les phases, le podium et les visuels figurent en lignes lisibles avant/après.
+Les matchs, trop nombreux pour être listés en entier à chaque enregistrement, ne sont
+journalisés que s'ils ont changé (champ « Matchs modifiés » : lignes disparues, lignes
+nouvelles, 40 au plus de chaque côté).
 
 ## Fonctionnement
 
@@ -33,8 +43,12 @@ créateurs, candidatures.
   journal ne sont pas dans la même transaction - si le processus s'arrête pile entre les deux,
   la modification existe sans sa trace.
 - Lecture : `GET /api/admin/audit` (`app/api/audit.py`), **administrateurs seulement** (les
-  managers et rédacteurs n'y ont pas accès). Filtres : recherche texte (acteur, élément, texte
-  modifié), type d'élément, action, période ; pagination par 50.
+  managers et rédacteurs n'y ont pas accès). Filtres cumulables : recherche texte (acteur,
+  élément, texte modifié), rubrique (`entity_type`, un ou plusieurs types séparés par des
+  virgules : le choix « Contenu du site » de la page envoie `post,event,partner,creator`),
+  personne (`actor`, pseudo exact), action, période (`since`, `until`) ; pagination par 50.
+  `GET /api/admin/audit/actors` alimente la liste « Toutes les personnes » (pseudo et nombre
+  d'actions).
 - Écriture seule : aucune route ne modifie ni ne supprime une ligne.
 
 ## RGPD

@@ -181,3 +181,164 @@ def test_echec_du_journal_ne_fait_pas_echouer_laction(
     sign_in(client, monkeypatch, ADMIN_ID, "Aton")
     db_conn.execute("DROP TABLE audit_logs")
     assert client.post("/api/admin/teams", json={"name": "Alpha"}).status_code == 201
+
+
+# --- Contenu du site : actualités, événements, partenaires, créateurs -------------
+
+CONTENT_TYPES = "post,event,partner,creator"
+STARTS_AT = "2026-11-01T18:00:00+00:00"
+
+
+def test_le_contenu_du_site_est_journalise_avec_son_auteur(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+
+    post = client.post("/api/admin/posts", json={"title": "Saison 1", "body": "Bienvenue"}).json()
+    client.put(
+        f"/api/admin/posts/{post['id']}", json={"title": "Saison 1", "body": "Bienvenue à tous"}
+    )
+    client.put(  # rien ne change : rien n'est journalisé
+        f"/api/admin/posts/{post['id']}", json={"title": "Saison 1", "body": "Bienvenue à tous"}
+    )
+    client.delete(f"/api/admin/posts/{post['id']}")
+
+    partner = client.post("/api/admin/partners", json={"name": "Logi", "tier": "official"}).json()
+    client.put(f"/api/admin/partners/{partner['id']}", json={"name": "Logi", "tier": "title"})
+    client.delete(f"/api/admin/partners/{partner['id']}")
+
+    creator = client.post(
+        "/api/admin/creators", json={"handle": "Kaï", "twitch_login": "kai_lol"}
+    ).json()
+    client.put(
+        f"/api/admin/creators/{creator['id']}",
+        json={"handle": "Kaï", "twitch_login": "kai_lol", "game": "League of Legends"},
+    )
+    client.put(f"/api/admin/creators/{creator['id']}/live", json={"is_live": True})
+    client.delete(f"/api/admin/creators/{creator['id']}")
+
+    items = journal(client, entity_type=CONTENT_TYPES)["items"]
+    assert [(i["action"], i["entity_type"]) for i in items] == [
+        ("delete", "creator"),
+        ("update", "creator"),  # bascule « en direct »
+        ("update", "creator"),
+        ("create", "creator"),
+        ("delete", "partner"),
+        ("update", "partner"),
+        ("create", "partner"),
+        ("delete", "post"),
+        ("update", "post"),
+        ("create", "post"),
+    ]
+    assert {i["actor_label"] for i in items} == {"Aton"}
+    assert {i["actor_role"] for i in items} == {"admin"}
+    by_key = {(i["action"], i["entity_type"]): i for i in items if i["action"] != "update"}
+    assert by_key["create", "post"]["entity_label"] == "Saison 1"
+    update_post = next(i for i in items if (i["action"], i["entity_type"]) == ("update", "post"))
+    assert update_post["changes"] == {"body": {"avant": "Bienvenue", "apres": "Bienvenue à tous"}}
+    update_partner = next(
+        i for i in items if (i["action"], i["entity_type"]) == ("update", "partner")
+    )
+    assert update_partner["changes"] == {"tier": {"avant": "official", "apres": "title"}}
+    # La suppression garde le dernier état de la fiche : on sait ce qui a disparu.
+    assert by_key["delete", "creator"]["changes"]["twitch_login"] == {
+        "avant": "kai_lol",
+        "apres": None,
+    }
+    live = items[1]
+    assert live["changes"] == {"is_live": {"avant": False, "apres": True}}
+
+
+def test_evenement_phases_podium_et_seulement_les_matchs_modifies(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    match = {"round_no": 1, "match_no": 1, "a_name": "Alpha", "b_name": "Bravo"}
+    body = {
+        "title": "Open du Cercle",
+        "starts_at": STARTS_AT,
+        "stages": [{"name": "Finale", "format": "single_elimination", "matches": [match]}],
+    }
+    event = client.post("/api/admin/events", json=body)
+    assert event.status_code == 201, event.text
+    event_id = event.json()["id"]
+
+    scored = {**match, "a_score": 2, "b_score": 1}
+    body["stages"] = [{"name": "Finale", "format": "single_elimination", "matches": [scored]}]
+    body["results"] = [{"place": 1, "name": "Alpha"}]
+    assert client.put(f"/api/admin/events/{event_id}", json=body).status_code == 200
+    # Même contenu : pas de nouvelle ligne.
+    assert client.put(f"/api/admin/events/{event_id}", json=body).status_code == 200
+    assert client.delete(f"/api/admin/events/{event_id}").status_code == 204
+
+    items = journal(client, entity_type="event")["items"]
+    assert [i["action"] for i in items] == ["delete", "update", "create"]
+    created, updated, deleted = items[2], items[1], items[0]
+    assert created["entity_label"] == "Open du Cercle"
+    assert created["changes"]["phases"]["apres"] == ["Finale (élimination directe) : 1 matchs"]
+    assert set(updated["changes"]) == {"podium", "matchs"}
+    assert updated["changes"]["podium"] == {"avant": [], "apres": ["1. Alpha"]}
+    assert updated["changes"]["matchs"] == {
+        "avant": ["Finale · winners · tour 1, match 1 : Alpha vs Bravo"],
+        "apres": ["Finale · winners · tour 1, match 1 : Alpha 2-1 Bravo (vainqueur : A)"],
+    }
+    assert deleted["changes"]["title"] == {"avant": "Open du Cercle", "apres": None}
+
+
+def test_actualite_de_la_communaute_journalisee_au_nom_du_joueur(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, db_conn
+) -> None:
+    sign_in(client, monkeypatch, OTHER_ID, "Kaï")
+    db_conn.execute(  # sa fiche existe depuis l'inscription ; certifiée, il peut écrire
+        "UPDATE players SET is_approved = true WHERE discord_id = %s", (OTHER_ID,)
+    )
+    post = client.post("/api/community/posts", json={"title": "Mon récit", "body": "gros mot"})
+    assert post.status_code == 201, post.text
+    post_id = post.json()["id"]
+    client.put(
+        f"/api/community/posts/{post_id}",
+        json={"title": "Mon récit", "body": "gros mot", "submit": True},
+    )
+    client.delete(f"/api/community/posts/{post_id}")
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    items = journal(client, entity_type="post", actor="Kaï")["items"]
+    assert [i["action"] for i in items] == ["delete", "update", "create"]
+    assert {i["actor_role"] for i in items} == {"player"}
+    assert items[1]["changes"] == {"review_status": {"avant": "draft", "apres": "pending"}}
+    # Le texte saisi reste retrouvable par la recherche, même après suppression de l'actualité.
+    assert journal(client, q="gros mot")["total"] == 2
+
+
+def test_filtres_par_auteur_par_rubrique_et_liste_des_auteurs(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, db_conn
+) -> None:
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    client.post("/api/admin/partners", json={"name": "Logi"})
+    client.post("/api/admin/teams", json={"name": "Alpha"})
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, OTHER_ID, "Bob")
+    db_conn.execute(
+        "UPDATE players SET admin_roles = %s WHERE discord_id = %s", (["editor"], OTHER_ID)
+    )
+    assert (
+        client.post("/api/admin/posts", json={"title": "News", "body": "Texte"}).status_code == 201
+    )
+    client.post("/api/auth/logout")
+
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    assert journal(client, entity_type=CONTENT_TYPES)["total"] == 2  # l'équipe est exclue
+    assert journal(client, entity_type="post,partner", actor="Bob")["total"] == 1
+    assert journal(client, actor="Aton")["total"] == 2
+    assert journal(client, actor="Personne")["total"] == 0
+    assert journal(client, entity_type="post")["items"][0]["actor_role"] == "editor"
+
+    actors = client.get("/api/admin/audit/actors").json()
+    assert actors == [
+        {"actor_label": "Aton", "count": 2},
+        {"actor_label": "Bob", "count": 1},
+    ]
+    client.post("/api/auth/logout")
+    assert client.get("/api/admin/audit/actors").status_code == 401
