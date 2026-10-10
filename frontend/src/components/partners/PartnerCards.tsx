@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
   fiche, sans lien, tant qu'aucune adresse n'est renseignée.
 */
 
-/** Logo sur sa plaque carrée unie (posée par le parent) ; à défaut de logo (ou s'il ne charge pas) : le nom, en lettres d'impact. */
+/** Logo dans son cadre carré (posé par le parent) ; à défaut de logo (ou s'il ne charge pas) : le nom, en lettres d'impact. */
 export function PartnerLogo({
   partner,
   wordmarkClassName = "text-2xl",
@@ -75,7 +75,7 @@ function PartnerMeta({ partner }: { partner: Partner }) {
   return <p className="text-[10px] font-semibold uppercase tracking-[.08em] text-muted-foreground">{parts.join(" · ")}</p>;
 }
 
-/** Niveau « principal » : grand panneau, logo en majesté sur sa plaque carrée unie. */
+/** Niveau « principal » : grand panneau, logo en majesté dans un cadre carré sans fond. */
 export function PartnerFeature({ partner }: { partner: Partner }) {
   const { t, locale } = useI18n();
   const { description } = localizedPartner(partner, locale);
