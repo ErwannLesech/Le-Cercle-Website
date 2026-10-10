@@ -420,7 +420,7 @@
   codée en dur : tout passe par les jetons de theme.css.
 */
 
-/* Plaque claire des logos, comme les partenaires : un logo noir ne disparaît pas en thème sombre. */
+/* Plaque neutre claire (sans logo, ni couleur d'équipe) ; avec un logo, `.has-logo` la passe en sombre. */
 .team-mark {
   display: grid;
   aspect-ratio: 1;
@@ -455,6 +455,10 @@
   font-size: 1.6em;
   font-weight: 700;
   line-height: 1;
+}
+/* Avec un logo : plaque sombre (les logos sont blancs). */
+.team-mark.has-logo {
+  background: var(--color-team-logo-plate);
 }
 .team-mark.has-team-color {
   border-color: color-mix(in oklch, var(--team-ink) 35%, var(--team-color));
@@ -737,7 +741,7 @@
   width: clamp(3.5rem, 8vw, 5rem);
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--color-logo-plate);
+  background: var(--color-team-logo-plate);
   object-fit: contain;
   padding: 0.5rem;
 }

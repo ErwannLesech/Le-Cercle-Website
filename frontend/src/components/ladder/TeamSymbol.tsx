@@ -5,7 +5,7 @@ import type { TeamStanding } from "@/data/riot";
 
 /**
  * Emblème de l'équipe : son logo s'il existe (et se charge), à défaut la lettre grecque de son nom, à défaut ses
- * initiales. Le logo repose sur la plaque claire (`sym-logo`), comme partout ailleurs sur le site.
+ * initiales. Le logo (blanc, à fond transparent) repose sur la plaque sombre (`sym-logo`), comme partout ailleurs sur le site.
  */
 export function TeamSymbol({ team }: { team: Pick<TeamStanding, "name" | "logo_url"> }) {
   const [failed, setFailed] = useState(false);

@@ -77,7 +77,7 @@ export const IMAGE_SPECS = {
     format: "PNG ou WebP à fond transparent (SVG par lien)",
     where:
       "Bannière d’équipe de l’accueil (sur la couleur de l’équipe), podium et classement, en-tête de la fiche équipe.",
-    tip: "Laisser environ 10 % de marge autour du dessin, sans fond ni cadre : le site pose le logo sur sa propre plaque et le réduit à 60 % de la largeur de la bannière.",
+    tip: "Laisser environ 10 % de marge autour du dessin, sans fond ni cadre : le logo est blanc, le site le pose sur une plaque noire (sauf sur la bannière, où il repose sur la couleur de l’équipe) et le réduit à 60 % de la largeur de la bannière.",
     css: "da.css .bn .cloth img, .pod .art .sym img ; app.css .team-header-logo",
   },
   teamBanner: {
