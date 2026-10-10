@@ -1,10 +1,8 @@
 import type { Locale } from "@/i18n/translations";
 
 /*
-  Contenu éditorial de l'accueil : valeurs, histoire (décision développeur du
-  2026-09-25, à valider avec le client - ajout au DAT, aucune administration : ce
-  fichier fait foi, Option A du CMS). Les textes ci-dessous sont PROVISOIRES : à
-  remplacer par ceux d'Aton. Une section sans contenu disparaît de l'accueil.
+  Contenu éditorial de l'accueil : valeurs, histoire. Aucune administration : ce fichier fait foi.
+  Une section sans contenu disparaît de l'accueil.
 */
 
 export type Bilingual = { fr: string; en: string };
@@ -30,31 +28,31 @@ export type Chapter = {
 
 export const HISTORY: Chapter[] = [
   {
-    title: { fr: "Une idée", en: "An idea" },
+    title: { fr: "Un cercle se forme", en: "A circle takes shape" },
     text: {
-      fr: "Tout part d'une envie simple : réunir des joueurs qui veulent progresser sans se prendre trop au sérieux, et sans jamais lâcher l'ambition.",
-      en: "It all starts with a simple wish: bring together players who want to improve without taking themselves too seriously, and without ever dropping the ambition.",
+      fr: "Une structure, 8 équipes, une compétition, une seule idée : Focus, Respect, Détermination.",
+      en: "One organisation, 8 teams, one competition, a single idea: Focus, Respect, Determination.",
     },
   },
   {
-    title: { fr: "Un premier roster", en: "A first roster" },
+    title: { fr: "HEXCORE et la OUAT", en: "HEXCORE and the OUAT" },
     text: {
-      fr: "Les premiers joueurs se retrouvent, les premières équipes se forment, et les premiers scrims donnent le ton : exigeant, mais toujours ensemble.",
-      en: "The first players find each other, the first teams take shape, and the first scrims set the tone: demanding, but always together.",
+      fr: "Le Cercle se renforce en accueillant Hexcore.gg comme premier partenaire et en performant lors de la OUAT'venture #23.",
+      en: "Le Cercle grows stronger by welcoming Hexcore.gg as its first partner and by performing at OUAT'venture #23.",
     },
   },
   {
-    title: { fr: "Une communauté", en: "A community" },
+    title: { fr: "Kerigan, R-One et le nouveau staff", en: "Kerigan, R-One and the new staff" },
     text: {
-      fr: "Créateurs, partenaires et joueurs de la communauté rejoignent le cercle. Les événements et le classement interne en deviennent le point de rendez-vous.",
-      en: "Creators, partners and community players join the circle. Events and the internal ladder become its meeting point.",
+      fr: "L'idée du Cercle était là, il fallait maintenant obtenir les compétences pour l'appliquer.",
+      en: "The idea behind Le Cercle was there; now it needed the skills to put it into practice.",
     },
   },
   {
-    title: { fr: "La suite s'écrit avec toi", en: "What comes next is written with you" },
+    title: { fr: "La suite de l'histoire", en: "The rest of the story" },
     text: {
-      fr: "Le Cercle recrute, structure et invente. Ce chapitre-là n'est pas écrit : il attend ceux qui voudront le tracer.",
-      en: "Le Cercle is recruiting, structuring and inventing. This chapter is not written yet: it waits for those who want to draw it.",
+      fr: "Elle s'écrit avec toi...",
+      en: "It is written with you...",
     },
     open: true,
   },

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { Enso, InkWash } from "@/components/ink/Ink";
+import { InkWash } from "@/components/ink/Ink";
 import { TierMark } from "@/components/partners/PartnerRings";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
   fiche, sans lien, tant qu'aucune adresse n'est renseignée.
 */
 
-/** Logo sur sa plaque claire ; à défaut de logo (ou s'il ne charge pas) : le nom, en lettres d'impact. */
+/** Logo sur sa plaque carrée unie (posée par le parent) ; à défaut de logo (ou s'il ne charge pas) : le nom, en lettres d'impact. */
 export function PartnerLogo({
   partner,
   wordmarkClassName = "text-2xl",
@@ -75,7 +75,7 @@ function PartnerMeta({ partner }: { partner: Partner }) {
   return <p className="text-[10px] font-semibold uppercase tracking-[.08em] text-muted-foreground">{parts.join(" · ")}</p>;
 }
 
-/** Niveau « principal » : grand panneau, logo en majesté sur un ensō en filigrane. */
+/** Niveau « principal » : grand panneau, logo en majesté sur sa plaque carrée unie. */
 export function PartnerFeature({ partner }: { partner: Partner }) {
   const { t, locale } = useI18n();
   const { description } = localizedPartner(partner, locale);
@@ -83,11 +83,8 @@ export function PartnerFeature({ partner }: { partner: Partner }) {
     <article className="group relative overflow-hidden border border-border bg-surface">
       <InkWash />
       <div className="relative grid gap-8 p-5 sm:p-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-12 lg:p-10">
-        <div className="partner-plate relative grid aspect-[4/3] place-items-center overflow-hidden border border-border p-8 sm:p-12">
-          <Enso className="absolute left-1/2 top-1/2 size-[135%] -translate-x-1/2 -translate-y-1/2 text-primary/10" />
-          <div className="relative grid size-full place-items-center">
-            <PartnerLogo partner={partner} wordmarkClassName="text-4xl sm:text-5xl" />
-          </div>
+        <div className="partner-plate grid aspect-square place-items-center overflow-hidden border border-border p-8 sm:p-12">
+          <PartnerLogo partner={partner} wordmarkClassName="text-4xl sm:text-5xl" />
         </div>
         <div>
           <div className="flex items-center gap-3">
@@ -122,7 +119,7 @@ export function PartnerCard({ partner }: { partner: Partner }) {
   const { description } = localizedPartner(partner, locale);
   return (
     <article className="group relative flex flex-col border border-border bg-surface p-4 transition-colors hover:border-foreground">
-      <div className="partner-plate grid aspect-[16/9] place-items-center overflow-hidden border border-border p-6">
+      <div className="partner-plate grid aspect-square place-items-center overflow-hidden border border-border p-6">
         <PartnerLogo partner={partner} wordmarkClassName="text-3xl" />
       </div>
       <div className="mt-5 flex flex-1 flex-col">
@@ -148,7 +145,7 @@ export function PartnerTile({ partner }: { partner: Partner }) {
   const { category } = localizedPartner(partner, locale);
   return (
     <article className="group relative">
-      <div className="partner-plate relative grid aspect-[3/2] place-items-center overflow-hidden border border-border p-5 transition-colors group-hover:border-primary">
+      <div className="partner-plate relative grid aspect-square place-items-center overflow-hidden border border-border p-5 transition-colors group-hover:border-primary">
         <PartnerLogo partner={partner} wordmarkClassName="text-xl" />
         {partner.url && (
           <ArrowUpRight

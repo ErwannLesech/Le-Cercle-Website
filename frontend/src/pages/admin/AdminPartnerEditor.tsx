@@ -393,7 +393,7 @@ export function AdminPartnerEditor() {
             onChange={(value) => update("logo_url", value)}
             error={errors.logo_url}
             previewAlt="Aperçu du logo"
-            previewClassName="partner-plate aspect-[3/2] object-contain p-4"
+            previewClassName="partner-plate aspect-square object-contain p-4"
             spec={IMAGE_SPECS.partnerLogo}
           />
 
