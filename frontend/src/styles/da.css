@@ -206,7 +206,7 @@ html.lenis,html.lenis body{height:auto}
 .pod .art.crest{background:var(--c,var(--ink));color:var(--t,var(--on-ink))}
 .pod .art .sym{display:grid;place-items:center;width:100%;height:100%;font:800 62px/1 var(--serif)}
 .pod .art .sym img{width:70%;height:70%;object-fit:contain}
-.pod .art.crest:has(.sym-logo){background:var(--color-logo-plate)}
+.pod .art.crest:has(.sym-logo){background:var(--color-team-logo-plate)}
 .pod .name{margin-top:14px;font:400 34px/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
 .pod.p1 .name{font-size:42px}
 .pod .meta{color:var(--mid);font-size:15px}
@@ -505,6 +505,7 @@ table.rk tr.first{background:rgba(168,132,58,.07)}table.rk tr.first td.r{color:v
 .fi-head h2{font:400 44px/1 var(--display);text-transform:uppercase}
 .fi-head .av.lg{width:84px;height:84px;font-size:38px;border:3px solid var(--line)}
 .fi-tl{position:absolute;right:-24px;bottom:-30px;width:150px;opacity:.08}
+.fi-tl:not(.ink){aspect-ratio:1;box-sizing:border-box;padding:18px;border-radius:50%;object-fit:contain;background:var(--color-team-logo-plate)}
 .fi-sub{margin-top:6px;font-size:13px;letter-spacing:.16em;color:var(--mid);font-weight:700}
 .fi-body{padding:22px 28px 30px;display:flex;flex-direction:column;gap:22px}
 .fi-sec h3{display:flex;align-items:center;gap:14px;font:700 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mid);margin-bottom:12px}
@@ -845,7 +846,7 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .team-rank[data-place="1"] .team-rank-n{color:var(--gold)}
 .team-rank .sym{width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:flex;align-items:center;justify-content:center;font:800 30px var(--serif);flex-shrink:0;overflow:hidden}
 .team-rank .sym img{width:70%;height:70%;object-fit:contain}
-.team-rank .sym.sym-logo{background:var(--color-logo-plate)}
+.team-rank .sym.sym-logo{background:var(--color-team-logo-plate)}
 .team-rank-body{display:flex;flex-direction:column;min-width:0}
 .team-rank-body .display{font-size:36px}
 .team-rank-meta{color:var(--mid);font-size:15px;font-variant-numeric:tabular-nums}

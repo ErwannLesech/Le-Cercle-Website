@@ -43,6 +43,10 @@
   --color-logo-plate: #ffffff;
   --color-logo-plate-ink: #111111;
 
+  /* Plaque sombre des logos d'équipe (logos blancs à fond transparent) : identique dans les deux thèmes.
+     Seules les bannières d'équipe y échappent, elles posent le logo sur la couleur de l'équipe. */
+  --color-team-logo-plate: #111111;
+
   /* Pastille d'icône : toujours noir encre + icône blanche, dans les deux thèmes. */
   --color-tile: #111111;
   --color-tile-fg: #ffffff;

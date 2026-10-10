@@ -350,12 +350,12 @@ export function AdminTeamEditor() {
           <ImageField
             id="logo_url"
             label="Logo"
-            hint="Posé sur une plaque claire, comme les partenaires."
+            hint="Posé sur une plaque noire (prévoir un logo blanc à fond transparent)."
             value={form.logo_url}
             onChange={(value) => update("logo_url", value)}
             error={errors.logo_url}
             previewAlt={`Logo de ${form.name || "l’équipe"}`}
-            previewClassName="aspect-square object-contain bg-[var(--color-logo-plate)] p-4"
+            previewClassName="aspect-square object-contain bg-[var(--color-team-logo-plate)] p-4"
             spec={IMAGE_SPECS.teamLogo}
           />
 

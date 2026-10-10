@@ -4,7 +4,7 @@ import { greekLetterOf, teamColorVars } from "@/lib/teamStyle";
 import { cn } from "@/lib/utils";
 
 /*
-  Médaillon d'une équipe. Avec un logo : le logo sur sa plaque claire. Sans logo :
+  Médaillon d'une équipe. Avec un logo : le logo sur sa plaque sombre. Sans logo :
   la lettre grecque du nom sur la couleur de l'équipe (à défaut de couleur, la
   plaque neutre), ou les initiales si le nom n'est pas une lettre grecque.
 */
@@ -21,7 +21,7 @@ export function TeamMark({
   const vars = src ? undefined : teamColorVars(team.color);
   const letter = greekLetterOf(team.name);
   return (
-    <span className={cn("team-mark", vars && "has-team-color", className)} style={vars}>
+    <span className={cn("team-mark", src && "has-logo", vars && "has-team-color", className)} style={vars}>
       {src ? (
         <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
       ) : letter ? (
