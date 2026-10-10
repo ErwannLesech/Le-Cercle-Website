@@ -24,7 +24,7 @@ const PODIUM_STEPS = [
 ] as const;
 const PODIUM_COLUMNS = { 1: "md:mx-auto md:max-w-sm", 2: "md:grid-cols-2", 3: "md:grid-cols-3" } as const;
 
-/** Les résultats de même plage (ex. les quatre équipes sorties en quarts : 5 à 8) sur une seule ligne. */
+/** Les résultats de même plage (ex. les quatre équipes sorties en quarts : 5 à 8), pour les afficher sous une même étiquette. */
 function groupByRange(results: Result[]): { label: string; entries: Result[] }[] {
   const groups = new Map<string, { label: string; entries: Result[] }>();
   for (const result of results) {
@@ -90,23 +90,14 @@ export function ResultsBlock({ results }: { results: Result[] }) {
                 {group.label}
                 <span className="sr-only"> {placeText(group.entries[0])}</span>
               </span>
-              {group.entries.length === 1 ? (
-                <>
-                  <span className="font-medium">{group.entries[0].name}</span>
-                  {group.entries[0].detail && (
-                    <span className="ml-auto text-sm text-muted-foreground">{group.entries[0].detail}</span>
-                  )}
-                </>
-              ) : (
-                <ul className="flex flex-wrap gap-x-5 gap-y-1">
-                  {group.entries.map((entry, index) => (
-                    <li key={`${entry.name}-${index}`}>
-                      <span className="font-medium">{entry.name}</span>
-                      {entry.detail && <span className="ml-1.5 text-sm text-muted-foreground">{entry.detail}</span>}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <ul className="flex min-w-0 flex-1 flex-col gap-1.5">
+                {group.entries.map((entry, index) => (
+                  <li key={`${entry.name}-${index}`} className="flex flex-wrap items-baseline gap-x-4">
+                    <span className="font-medium">{entry.name}</span>
+                    {entry.detail && <span className="ml-auto text-sm text-muted-foreground">{entry.detail}</span>}
+                  </li>
+                ))}
+              </ul>
             </li>
           ))}
         </ol>
