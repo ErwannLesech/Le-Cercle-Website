@@ -535,13 +535,8 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # Ordre d'affichage = rang.
         ("sort_order", "smallint NOT NULL DEFAULT 1"),
         ("name", "varchar(80) NOT NULL"),
-        ("played", "smallint NOT NULL DEFAULT 0"),
         ("wins", "smallint NOT NULL DEFAULT 0"),
-        ("draws", "smallint NOT NULL DEFAULT 0"),
         ("losses", "smallint NOT NULL DEFAULT 0"),
-        ("score_for", "integer NOT NULL DEFAULT 0"),
-        ("score_against", "integer NOT NULL DEFAULT 0"),
-        ("points", "integer NOT NULL DEFAULT 0"),
     ),
     # Podium / classement final saisi à la main (concours, compétition interne…).
     "event_results": (
@@ -766,8 +761,13 @@ def backfill_statements(existing: Mapping[str, set[str]] | None = None) -> list[
 
 # Colonnes sorties du schéma mais laissées en base (jamais supprimées automatiquement, cf. en-tête) :
 # `obsolete_columns` ne les signale pas. Sans danger, nullables ; `ALTER TABLE players DROP COLUMN
-# team_id` les retire à la main une fois la mise en production validée.
-RETIRED_COLUMNS: dict[str, frozenset[str]] = {"players": frozenset({"team_id"})}
+# team_id` les retire à la main une fois la mise en production validée. Idem pour
+# `event_standings` (ALTER TABLE event_standings DROP COLUMN played, DROP COLUMN draws, ...) :
+# les colonnes retirées ont un DEFAULT 0, elles ne bloquent aucune insertion.
+RETIRED_COLUMNS: dict[str, frozenset[str]] = {
+    "players": frozenset({"team_id"}),
+    "event_standings": frozenset({"played", "draws", "score_for", "score_against", "points"}),
+}
 
 
 def obsolete_columns(existing: Mapping[str, set[str]]) -> dict[str, list[str]]:

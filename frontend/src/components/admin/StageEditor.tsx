@@ -21,7 +21,7 @@ export type StageForm = { name: string; name_en: string; format: StageFormat; ma
 const FORMAT_HELP: Record<StageFormat, string> = {
   single_elimination: "Arbre classique : le perdant est éliminé. Effectif libre (les exempts sont placés pour toi).",
   double_elimination: "Winner bracket et loser bracket, puis grande finale. 4, 8, 16, 32 ou 64 participants exactement.",
-  round_robin: "Chacun rencontre chacun dans sa poule ; le classement se calcule tout seul (3 points la victoire, 1 le nul).",
+  round_robin: "Chacun rencontre chacun dans sa poule ; le classement se calcule tout seul (victoires et défaites).",
   league: "Toutes les équipes dans une seule poule, en match aller ou aller-retour ; classement calculé. Tu peux aussi saisir le classement final directement.",
 };
 

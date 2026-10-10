@@ -129,8 +129,7 @@ def load_content(
 
     standing_rows = conn.execute(
         """
-        SELECT x.stage_id, x.group_name, x.name, x.played, x.wins, x.draws, x.losses,
-               x.score_for, x.score_against, x.points
+        SELECT x.stage_id, x.group_name, x.name, x.wins, x.losses
         FROM event_standings x JOIN event_stages s ON s.id = x.stage_id
         WHERE s.event_id = %s
         ORDER BY x.group_name, x.sort_order, x.id
@@ -248,11 +247,9 @@ def _replace_content(conn: psycopg.Connection, event_id: UUID, data: EventIn) ->
         with conn.cursor() as cursor:
             cursor.executemany(
                 """
-                INSERT INTO event_standings (stage_id, group_name, sort_order, name, played, wins,
-                                             draws, losses, score_for, score_against, points)
-                VALUES (%(stage_id)s, %(group_name)s, %(sort_order)s, %(name)s, %(played)s,
-                        %(wins)s, %(draws)s, %(losses)s, %(score_for)s, %(score_against)s,
-                        %(points)s)
+                INSERT INTO event_standings (stage_id, group_name, sort_order, name, wins, losses)
+                VALUES (%(stage_id)s, %(group_name)s, %(sort_order)s, %(name)s, %(wins)s,
+                        %(losses)s)
                 """,
                 [
                     {

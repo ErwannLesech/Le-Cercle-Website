@@ -191,7 +191,7 @@ def test_page_de_detail_complete(admin: TestClient) -> None:
     poules_stage, playoffs = detail["stages"]
     assert poules_stage["format"] == "round_robin"
     [table] = poules_stage["standings"]
-    assert table["group_name"] == "A" and table["rows"][0]["points"] == 3
+    assert table["group_name"] == "A" and table["rows"][0]["wins"] == 1
     # Le vainqueur du premier match a avancé en finale à l'enregistrement.
     final = next(m for m in playoffs["matches"] if m["round_no"] == 2)
     assert final["a_name"] == "A" and final["b_name"] is None

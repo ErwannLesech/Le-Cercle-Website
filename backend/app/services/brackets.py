@@ -27,9 +27,6 @@ Slot = Literal["a", "b"]
 Target = tuple[str, int, int, Slot]  # (tableau, ronde, numéro, côté)
 
 MAX_PARTICIPANTS = 64
-# Barème des poules (points) - réglage isolé, à ajuster si le staff en décide autrement.
-POINTS_WIN = 3
-POINTS_DRAW = 1
 
 
 class BracketError(ValueError):
@@ -146,53 +143,29 @@ def propagate(fmt: str, matches: list[Match]) -> list[Match]:
 
 
 def standings(matches: list[Match]) -> list[GroupStanding]:
-    """Classement de chaque poule : points, puis différence de score, puis score marqué."""
+    """Classement de chaque poule : victoires, puis moins de défaites. Pas de nul (League of
+    Legends n'en a pas) : un match sans vainqueur n'est pas encore joué."""
     groups: dict[str, dict[str, StandingRow]] = {}
 
     def row(group: str, name: str) -> StandingRow:
         rows = groups.setdefault(group, {})
         if name not in rows:
-            rows[name] = StandingRow(
-                name=name,
-                played=0,
-                wins=0,
-                draws=0,
-                losses=0,
-                score_for=0,
-                score_against=0,
-                points=0,
-            )
+            rows[name] = StandingRow(name=name, wins=0, losses=0)
         return rows[name]
 
     for match in matches:
         group = match.group_name or ""
         a = row(group, match.a_name) if match.a_name else None
         b = row(group, match.b_name) if match.b_name else None
-        if a is None or b is None:
-            continue
         winner = resolve_winner(match)
-        drawn = winner is None and match.a_score is not None and match.a_score == match.b_score
-        if winner is None and not drawn:
+        if a is None or b is None or winner is None:
             continue  # pas encore joué
-        for side, own, other in (
-            (a, match.a_score, match.b_score),
-            (b, match.b_score, match.a_score),
-        ):
-            side.played += 1
-            side.score_for += own or 0
-            side.score_against += other or 0
-        if drawn:
-            for side in (a, b):
-                side.draws += 1
-                side.points += POINTS_DRAW
-        else:
-            won, lost = (a, b) if winner == "a" else (b, a)
-            won.wins += 1
-            won.points += POINTS_WIN
-            lost.losses += 1
+        won, lost = (a, b) if winner == "a" else (b, a)
+        won.wins += 1
+        lost.losses += 1
 
-    def order(r: StandingRow) -> tuple[int, int, int, str]:
-        return (-r.points, r.score_against - r.score_for, -r.score_for, r.name.lower())
+    def order(r: StandingRow) -> tuple[int, int, str]:
+        return (-r.wins, r.losses, r.name.lower())
 
     return [
         GroupStanding(group_name=name, rows=sorted(rows.values(), key=order))

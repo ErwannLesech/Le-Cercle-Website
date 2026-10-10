@@ -54,16 +54,7 @@ export type Match = {
   winner: "a" | "b" | null;
   is_bye: boolean;
 };
-export type StandingRow = {
-  name: string;
-  played: number;
-  wins: number;
-  draws: number;
-  losses: number;
-  score_for: number;
-  score_against: number;
-  points: number;
-};
+export type StandingRow = { name: string; wins: number; losses: number };
 export type GroupStanding = { group_name: string; rows: StandingRow[] };
 export type Stage = {
   name: string;

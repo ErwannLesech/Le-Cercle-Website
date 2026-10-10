@@ -138,7 +138,7 @@ export function EliminationStage({ stage }: { stage: StageOut }) {
 function StandingsTable({ standing }: { standing: GroupStanding }) {
   const { t } = useI18n();
   const s = t.events.standings;
-  const headers = [s.played, s.wins, s.draws, s.losses, s.diff, s.points];
+  const headers = [s.wins, s.losses];
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[300px] border-collapse text-left text-sm">
@@ -159,21 +159,14 @@ function StandingsTable({ standing }: { standing: GroupStanding }) {
           </tr>
         </thead>
         <tbody>
-          {standing.rows.map((row, index) => {
-            const diff = row.score_for - row.score_against;
-            return (
-              <tr key={row.name} className="border-t border-border">
-                <td className="px-3 py-2 font-display tabular-nums text-muted-foreground">{index + 1}</td>
-                <td className="px-2 py-2 font-medium">{row.name}</td>
-                {[row.played, row.wins, row.draws, row.losses, diff > 0 ? `+${diff}` : diff].map((value, i) => (
-                  <td key={i} className="px-2 py-2 text-right tabular-nums text-muted-foreground">
-                    {value}
-                  </td>
-                ))}
-                <td className="px-2 py-2 text-right font-display text-base tabular-nums">{row.points}</td>
-              </tr>
-            );
-          })}
+          {standing.rows.map((row, index) => (
+            <tr key={row.name} className="border-t border-border">
+              <td className="px-3 py-2 font-display tabular-nums text-muted-foreground">{index + 1}</td>
+              <td className="px-2 py-2 font-medium">{row.name}</td>
+              <td className="px-2 py-2 text-right font-display text-base tabular-nums">{row.wins}</td>
+              <td className="px-2 py-2 text-right tabular-nums text-muted-foreground">{row.losses}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
