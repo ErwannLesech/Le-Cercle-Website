@@ -187,10 +187,11 @@
   color: var(--primary);
 }
 
-/* Page Partenaires : plaque claire des logos (jetons de theme.css). */
+/* Cadre carré des logos de partenaires : sans fond, le logo (PNG transparent) se pose directement
+   sur la page ou la fiche. */
 .partner-plate {
-  background: var(--color-logo-plate);
-  color: var(--color-logo-plate-ink);
+  background: transparent;
+  color: var(--color-fg);
 }
 
 @keyframes enso-draw {
