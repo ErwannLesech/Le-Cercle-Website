@@ -59,7 +59,8 @@ les survols CSS (cartes qui se soulèvent) reprennent la main.
 - **« À la une »** (retour d'Erwann du 2026-10-02) : le ticker + onglets du kit est remplacé par un vrai carrousel sous le
   hero (une diapositive à la fois ; flèches, pastilles, pause, arrêt au survol), mêmes sources de données qu'avant la
   refonte. La flèche « Défiler » du hero y descend directement. Deux colonnes : événements (en cours puis à venir, 4 au
-  plus) et actualités (4 au plus), cette dernière précédée du direct Twitch des créateurs en ligne, en première position.
+  plus), précédés du direct Twitch des créateurs en ligne en première position (les actualités ne manquent jamais de
+  contenu, pas les événements), et actualités (4 au plus).
 - **Bannières d'équipe** : sans tige (seul le rail du haut reste, il prend la couleur de l'équipe au survol) ; une
   bannière mène directement à la fiche complète de l'équipe, le panneau d'effectif de la page Équipes est supprimé.
 - **Classement** : trois onglets comme avant la refonte - Classement (tableau), Podium (podium des équipes, podium des

@@ -18,8 +18,8 @@ import { cn } from "@/lib/utils";
 /*
   Panneau « À la une », juste sous le hero (le bouton « Défiler » du hero y descend). Deux carrousels côte à côte plutôt
   qu'un seul, car sur grand écran le carrousel unique (visuel + texte sur une ligne) devenait un bandeau très étiré. À
-  gauche, les événements (en cours, puis les prochains, 4 au plus) ; à droite, les dernières actualités (4 au plus),
-  précédées du direct Twitch des créateurs en ligne (en première position) - mêmes sources qu'avant
+  gauche, les événements (en cours, puis les prochains, 4 au plus), précédés du direct Twitch des créateurs en ligne
+  (en première position) ; à droite, les dernières actualités (4 au plus) - mêmes sources qu'avant
   (useHighlights, listPosts, créateurs en direct). Chaque diapositive : visuel 16:9 au-dessus, texte dessous ; les
   colonnes s'empilent sous 900 px. Défilement automatique sobre (cf. useCarousel : il s'arrête au survol, au clavier, sur pause, pendant un
   lecteur ouvert et avec prefers-reduced-motion). Le lecteur Twitch n'est chargé qu'au clic (aucun cookie tiers avant).
@@ -28,9 +28,9 @@ import { cn } from "@/lib/utils";
 const AUTOPLAY_MS = 8000;
 /** Légèrement décalé : les deux colonnes ne changent pas de diapositive en même temps. */
 const NEWS_AUTOPLAY_MS = 11000;
-/** Événements (en cours puis à venir) dans le carrousel ; les suivants sont sur la page Events. */
+/** Événements (en cours puis à venir, directs Twitch non compris) dans le carrousel ; les suivants sont sur la page Events. */
 const EVENT_SLIDES = 4;
-/** Actualités dans le carrousel, directs Twitch non compris. */
+/** Actualités dans le carrousel. */
 const NEWS_SLIDES = 4;
 
 /** Visuel d'une diapositive : l'image si elle existe et charge, sinon une vignette d'encre du kit. */
@@ -297,21 +297,22 @@ export function Spotlight({ liveCreators }: { liveCreators: Creator[] }) {
   const eventList = [...ongoing, ...upcoming].slice(0, EVENT_SLIDES);
   // Rien d'en cours ni à venir : le dernier événement terminé, plutôt qu'un vide.
   if (eventList.length === 0 && recent[0]) eventList.push(recent[0]);
-  const eventSlides: ColumnSlide[] = eventList.map(
-    (event, index): ColumnSlide => ({ key: `e-${event.id}`, render: () => <EventSlide event={event} index={index} /> }),
-  );
-  // Colonne de droite : le direct Twitch des créateurs en ligne en première position, puis les actualités.
-  const newsSlides: ColumnSlide[] = [
+  // Colonne de gauche : le direct Twitch des créateurs en ligne en première position, puis les événements. Les
+  // actualités ne manquent jamais de contenu, contrairement aux événements : c'est là que le direct trouve sa place.
+  const eventSlides: ColumnSlide[] = [
     ...liveCreators.map(
       (creator): ColumnSlide => ({
         key: `l-${creator.id}`,
         render: () => <LiveSlide creator={creator} playing={livePlaying} onPlayingChange={setLivePlaying} />,
       }),
     ),
-    ...(news?.items ?? []).map(
-      (post, index): ColumnSlide => ({ key: `n-${post.id}`, render: () => <NewsSlide post={post} index={index} /> }),
+    ...eventList.map(
+      (event, index): ColumnSlide => ({ key: `e-${event.id}`, render: () => <EventSlide event={event} index={index} /> }),
     ),
   ];
+  const newsSlides: ColumnSlide[] = (news?.items ?? []).map(
+    (post, index): ColumnSlide => ({ key: `n-${post.id}`, render: () => <NewsSlide post={post} index={index} /> }),
+  );
   const loading = !ready || newsLoading;
 
   return (
@@ -330,14 +331,14 @@ export function Spotlight({ liveCreators }: { liveCreators: Creator[] }) {
           ) : (
             <>
               {/* Le défilement s'arrête tant qu'un lecteur est ouvert : il serait coupé en pleine lecture. */}
-              <FeatColumn title={t.nav.events} to="/events" slides={eventSlides} autoplayMs={AUTOPLAY_MS} empty={t.events.heroNone} />
               <FeatColumn
-                title={t.nav.news}
-                to="/actualites"
-                slides={newsSlides}
-                autoplayMs={livePlaying ? null : NEWS_AUTOPLAY_MS}
-                empty={t.news.empty}
+                title={t.nav.events}
+                to="/events"
+                slides={eventSlides}
+                autoplayMs={livePlaying ? null : AUTOPLAY_MS}
+                empty={t.events.heroNone}
               />
+              <FeatColumn title={t.nav.news} to="/actualites" slides={newsSlides} autoplayMs={NEWS_AUTOPLAY_MS} empty={t.news.empty} />
             </>
           )}
         </div>
