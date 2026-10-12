@@ -565,6 +565,16 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("wins", "smallint NOT NULL DEFAULT 0"),
         ("losses", "smallint NOT NULL DEFAULT 0"),
     ),
+    # Points d'une équipe au classement, ajustés à la main : les points d'une victoire ne suivent pas
+    # toujours le nombre de manches (un 2-0 peut rapporter plus qu'un 2-1). Sans ligne ici, l'équipe
+    # a les points calculés (POINTS_PER_WIN par victoire, cf. services/brackets.py) ; une ligne les
+    # remplace. Valable pour un classement calculé comme pour un classement saisi à la main.
+    "event_points": (
+        ("stage_id", "uuid NOT NULL REFERENCES event_stages(id) ON DELETE CASCADE"),
+        ("group_name", "varchar(40) NOT NULL"),
+        ("name", "varchar(80) NOT NULL"),
+        ("points", "smallint NOT NULL"),
+    ),
     # Podium / classement final saisi à la main (concours, compétition interne…).
     "event_results": (
         ("event_id", "uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE"),
@@ -670,6 +680,7 @@ INDEXES: tuple[str, ...] = (
     "CREATE INDEX IF NOT EXISTS ix_event_stages_event_id ON event_stages (event_id)",
     "CREATE INDEX IF NOT EXISTS ix_event_matches_stage_id ON event_matches (stage_id)",
     "CREATE INDEX IF NOT EXISTS ix_event_standings_stage_id ON event_standings (stage_id)",
+    "CREATE INDEX IF NOT EXISTS ix_event_points_stage_id ON event_points (stage_id)",
     "CREATE INDEX IF NOT EXISTS ix_event_participants_event_id ON event_participants (event_id)",
     "CREATE INDEX IF NOT EXISTS ix_event_matches_starts_at ON event_matches (starts_at)",
     "CREATE INDEX IF NOT EXISTS ix_event_results_event_id ON event_results (event_id)",

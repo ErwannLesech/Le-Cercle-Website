@@ -151,6 +151,7 @@ const fromEvent = (event: EventAdmin): Form => ({
     format: stage.format,
     matches: stage.matches,
     standings: manualRowsFromStandings(stage.manual_standings),
+    points: stage.manual_points.map((p) => ({ group_name: p.group_name, name: p.name, points: String(p.points) })),
   })),
   results: event.results.map((r) => ({
     place: String(r.place),
@@ -193,7 +194,11 @@ function toInput(form: Form): EventInput {
     is_featured: form.is_featured,
     is_published: form.is_published,
     slug: orNull(form.slug),
-    stages: form.stages.map((s) => ({ name: s.name.trim(), name_en: orNull(s.name_en), format: s.format, matches: s.matches, manual_standings: standingsFromManualRows(s.format, s.standings) })),
+    stages: form.stages.map((s) => ({ name: s.name.trim(), name_en: orNull(s.name_en), format: s.format, matches: s.matches, manual_standings: standingsFromManualRows(s.format, s.standings),
+      manual_points: s.points
+        .filter((p) => p.points.trim() !== "" && Number.isFinite(Number(p.points)))
+        .map((p) => ({ group_name: p.group_name, name: p.name, points: Math.round(Number(p.points)) })),
+    })),
     results: form.results.map((r) => ({
       place: Number(r.place),
       place_to: r.place_to.trim() ? Number(r.place_to) : null,
@@ -898,7 +903,7 @@ export function AdminEventEditor() {
             onClick={() =>
               setForm((current) => ({
                 ...current,
-                stages: [...current.stages, { name: current.stages.length === 0 ? "Playoffs" : "", name_en: "", format: "single_elimination", matches: [], standings: [] }],
+                stages: [...current.stages, { name: current.stages.length === 0 ? "Playoffs" : "", name_en: "", format: "single_elimination", matches: [], standings: [], points: [] }],
               }))
             }
           >

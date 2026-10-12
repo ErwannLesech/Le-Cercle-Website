@@ -26,6 +26,7 @@ from app.models.event import (
     Match,
     NextMatch,
     ParticipantIn,
+    PointsRow,
     Result,
     StageOut,
     StandingRow,
@@ -198,6 +199,20 @@ def load_content(
         stage_id, group = row.pop("stage_id"), row.pop("group_name")
         manual_by_stage.setdefault(stage_id, {}).setdefault(group, []).append(StandingRow(**row))
 
+    point_rows = conn.execute(
+        """
+        SELECT p.stage_id, p.group_name, p.name, p.points
+        FROM event_points p JOIN event_stages s ON s.id = p.stage_id
+        WHERE s.event_id = %s
+        ORDER BY p.group_name, lower(p.name)
+        """,
+        (event_id,),
+    ).fetchall()
+    points_by_stage: dict[UUID, list[PointsRow]] = {}
+    for row in point_rows:
+        stage_id = row.pop("stage_id")
+        points_by_stage.setdefault(stage_id, []).append(PointsRow(**row))
+
     stages: list[StageOut] = []
     for row in conn.execute(
         "SELECT id, name, name_en, format FROM event_stages WHERE event_id = %s "
@@ -210,7 +225,13 @@ def load_content(
             for group, rows in manual_by_stage.get(row["id"], {}).items()
         ]
         # Le classement saisi à la main prime sur celui que les matchs permettent de calculer.
-        computed = brackets.standings(matches) if row["format"] in TABLE_FORMATS else []
+        adjusted = points_by_stage.get(row["id"], [])
+        points = {(p.group_name, p.name.lower()): p.points for p in adjusted}
+        computed = brackets.standings(matches, points) if row["format"] in TABLE_FORMATS else []
+        # Classement saisi à la main : l'ordre est celui de la saisie, les points sont les siens ou ceux des victoires.
+        for table in manual:
+            for line in table.rows:
+                line.points = brackets.apply_points(table.group_name, line, points)
         stages.append(
             StageOut(
                 name=row["name"],
@@ -218,6 +239,7 @@ def load_content(
                 format=row["format"],
                 matches=matches,
                 manual_standings=manual,
+                manual_points=adjusted,
                 standings=manual or computed,
             )
         )
@@ -397,6 +419,11 @@ def _replace_content(conn: psycopg.Connection, event_id: UUID, data: EventIn) ->
                     for table in stage.manual_standings
                     for rank, line in enumerate(table.rows, start=1)
                 ],
+            )
+            cursor.executemany(
+                "INSERT INTO event_points (stage_id, group_name, name, points) "
+                "VALUES (%(stage_id)s, %(group_name)s, %(name)s, %(points)s)",
+                [{**line.model_dump(), "stage_id": row["id"]} for line in stage.manual_points],
             )
     with conn.cursor() as cursor:
         cursor.executemany(

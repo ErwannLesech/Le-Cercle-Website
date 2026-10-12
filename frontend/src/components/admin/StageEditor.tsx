@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Sparkles, Trash2, Trophy } from "lucide-react";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ROSTER_LIST_ID } from "@/components/admin/EventTeams";
 import { ManualStandings, type ManualRow } from "@/components/admin/ManualStandings";
+import { PointsEditor, type PointsForm } from "@/components/admin/PointsEditor";
 import { Button } from "@/components/ui/button";
 import {
   adminGenerateBracket,
@@ -22,7 +23,15 @@ import { toLocalInput } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Phase en cours de saisie (les champs facultatifs sont des chaînes, comme dans un formulaire). */
-export type StageForm = { name: string; name_en: string; format: StageFormat; matches: Match[]; standings: ManualRow[] };
+export type StageForm = {
+  name: string;
+  name_en: string;
+  format: StageFormat;
+  matches: Match[];
+  standings: ManualRow[];
+  /** Points ajustés à la main (vide : points calculés). */
+  points: PointsForm[];
+};
 
 const FORMAT_HELP: Record<StageFormat, string> = {
   single_elimination: "Arbre classique : le perdant est éliminé. Effectif libre (les exempts sont placés pour toi).",
@@ -442,7 +451,7 @@ export function StageEditor({
               key={format}
               type="button"
               aria-pressed={stage.format === format}
-              onClick={() => stage.format !== format && onChange({ format, matches: [], standings: [] })}
+              onClick={() => stage.format !== format && onChange({ format, matches: [], standings: [], points: [] })}
               className="border border-border px-3 py-2 text-left text-sm font-medium transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-secondary"
             >
               {FORMAT_LABEL[format]}
@@ -521,6 +530,10 @@ export function StageEditor({
 
       {isTableFormat(stage.format) && (
         <ManualStandings index={index} format={stage.format} rows={stage.standings} onChange={(standings) => onChange({ standings })} />
+      )}
+
+      {isTableFormat(stage.format) && (
+        <PointsEditor matches={stage.matches} standings={stage.standings} rows={stage.points} onChange={(points) => onChange({ points })} />
       )}
 
       {stage.matches.length > 0 && (

@@ -247,3 +247,67 @@ def test_championnat_aller_retour() -> None:
 def test_championnat_aller_simple_et_poules_aller_retour() -> None:
     assert len(generate("league", TEAMS[:5])) == 10
     assert len(generate("round_robin", TEAMS[:8], groups=2, legs=2)) == 24
+
+
+# --- Points au classement ---
+
+
+def _two_wins_one_loss() -> list[Match]:
+    """Alpha bat Bravo 2-0 et Charlie 2-1 ; Bravo bat Charlie 2-1."""
+    return propagate(
+        "round_robin",
+        [
+            Match(
+                bracket="group",
+                group_name="A",
+                round_no=1,
+                match_no=1,
+                a_name="Alpha",
+                b_name="Bravo",
+                a_score=2,
+                b_score=0,
+            ),
+            Match(
+                bracket="group",
+                group_name="A",
+                round_no=2,
+                match_no=1,
+                a_name="Alpha",
+                b_name="Charlie",
+                a_score=2,
+                b_score=1,
+            ),
+            Match(
+                bracket="group",
+                group_name="A",
+                round_no=3,
+                match_no=1,
+                a_name="Bravo",
+                b_name="Charlie",
+                a_score=2,
+                b_score=1,
+            ),
+        ],
+    )
+
+
+def test_points_par_defaut_un_par_victoire() -> None:
+    [table] = standings(_two_wins_one_loss())
+    assert [(r.name, r.points) for r in table.rows] == [("Alpha", 2), ("Bravo", 1), ("Charlie", 0)]
+
+
+def test_points_ajustes_a_la_main_remplacent_et_reordonnent() -> None:
+    # Les victoires d'Alpha ne rapportent pas autant que le 2-0 de Bravo l'aurait voulu : on corrige à la main.
+    adjusted = {("A", "alpha"): 3, ("A", "bravo"): 5}
+    [table] = standings(_two_wins_one_loss(), adjusted)
+    assert [(r.name, r.points, r.wins) for r in table.rows] == [
+        ("Bravo", 5, 1),
+        ("Alpha", 3, 2),
+        ("Charlie", 0, 0),
+    ]
+
+
+def test_points_egaux_departages_par_les_victoires() -> None:
+    adjusted = {("A", "alpha"): 4, ("A", "bravo"): 4}
+    [table] = standings(_two_wins_one_loss(), adjusted)
+    assert [r.name for r in table.rows][:2] == ["Alpha", "Bravo"]  # 2 victoires contre 1

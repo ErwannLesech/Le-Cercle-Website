@@ -144,7 +144,7 @@ function StandingsTable({ standing, teams }: { standing: GroupStanding; teams?: 
   const { t } = useI18n();
   const s = t.events.standings;
   const refs = useMemo(() => new Map((teams ?? []).map((team) => [team.name.toLowerCase(), team])), [teams]);
-  const headers = [s.played, s.wins, s.losses];
+  const headers = [s.played, s.wins, s.losses, s.points];
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[300px] border-collapse text-left text-sm">
@@ -189,8 +189,10 @@ function StandingsTable({ standing, teams }: { standing: GroupStanding; teams?: 
               </td>
               {/* Pas de nul sur League of Legends : parties jouées = victoires + défaites. */}
               <td className="px-2 py-2 text-right tabular-nums text-muted-foreground">{row.wins + row.losses}</td>
-              <td className="px-2 py-2 text-right font-display text-base tabular-nums">{row.wins}</td>
+              <td className="px-2 py-2 text-right tabular-nums">{row.wins}</td>
               <td className="px-2 py-2 text-right tabular-nums text-muted-foreground">{row.losses}</td>
+              {/* Les points ne suivent pas toujours les victoires : ceux du serveur, ajustés à la main le cas échéant. */}
+              <td className="px-2 py-2 text-right font-display text-base tabular-nums">{row.points ?? row.wins}</td>
             </tr>
           ))}
         </tbody>

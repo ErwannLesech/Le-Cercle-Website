@@ -27,6 +27,9 @@ Slot = Literal["a", "b"]
 Target = tuple[str, int, int, Slot]  # (tableau, ronde, numéro, côté)
 
 MAX_PARTICIPANTS = 64
+# Points d'une victoire au classement : base de départ, que l'administration ajuste équipe par équipe
+# (les manches d'une rencontre ne rapportent pas toujours les mêmes points). Réglage isolé.
+POINTS_PER_WIN = 1
 
 
 class BracketError(ValueError):
@@ -142,9 +145,14 @@ def propagate(fmt: str, matches: list[Match]) -> list[Match]:
 # --- Classement des poules ---
 
 
-def standings(matches: list[Match]) -> list[GroupStanding]:
-    """Classement de chaque poule : victoires, puis moins de défaites. Pas de nul (League of
-    Legends n'en a pas) : un match sans vainqueur n'est pas encore joué."""
+def standings(
+    matches: list[Match], points: dict[tuple[str, str], int] | None = None
+) -> list[GroupStanding]:
+    """Classement de chaque poule : points, puis victoires, puis moins de défaites. Pas de nul
+    (League of Legends n'en a pas) : un match sans vainqueur n'est pas encore joué.
+
+    Les points sont ceux de la victoire (POINTS_PER_WIN) tant qu'ils n'ont pas été ajustés à la
+    main : `points` associe (poule, nom en minuscules) aux points ajustés."""
     groups: dict[str, dict[str, StandingRow]] = {}
 
     def row(group: str, name: str) -> StandingRow:
@@ -164,13 +172,23 @@ def standings(matches: list[Match]) -> list[GroupStanding]:
         won.wins += 1
         lost.losses += 1
 
-    def order(r: StandingRow) -> tuple[int, int, str]:
-        return (-r.wins, r.losses, r.name.lower())
+    for group, rows in groups.items():
+        for line in rows.values():
+            line.points = apply_points(group, line, points)
+
+    def order(r: StandingRow) -> tuple[int, int, int, str]:
+        return (-r.points, -r.wins, r.losses, r.name.lower())
 
     return [
         GroupStanding(group_name=name, rows=sorted(rows.values(), key=order))
         for name, rows in sorted(groups.items())
     ]
+
+
+def apply_points(group: str, row: StandingRow, points: dict[tuple[str, str], int] | None) -> int:
+    """Points d'une ligne : la valeur ajustée à la main si elle existe, sinon ceux des victoires."""
+    adjusted = (points or {}).get((group, row.name.lower()))
+    return adjusted if adjusted is not None else row.wins * POINTS_PER_WIN
 
 
 # --- Génération du squelette d'une phase ---
