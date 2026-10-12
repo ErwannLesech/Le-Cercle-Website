@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import { Countdown, EventMeta, EventWhen, PhaseBadge } from "@/components/events/EventBits";
+import { NextMatches } from "@/components/events/NextMatches";
 import { useI18n } from "@/contexts/AppProviders";
 import { HOME_COPY, pick } from "@/data/about";
 import type { Creator } from "@/data/creators";
@@ -74,7 +75,8 @@ function EventSlide({ event, index }: { event: EventSummary; index: number }) {
         </h4>
         <EventMeta event={event} />
         <EventWhen event={event} className="when" />
-        {summary && <p>{summary}</p>}
+        {/* Une compétition planifiée montre ses prochains matchs à la place du résumé : c'est ce que la communauté vient voir. */}
+        {event.next_matches.length > 0 ? <NextMatches event={event} now={now} /> : summary && <p>{summary}</p>}
         {event.phase === "upcoming" && !event.is_cancelled && <Countdown startsAt={event.starts_at} now={now} />}
         <Link to={to} className="feat-cta">
           {t.events.seeEvent}

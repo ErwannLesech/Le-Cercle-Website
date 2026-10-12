@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { FaTwitch } from "react-icons/fa6";
 import { ArrowUpRight, CalendarDays, Gamepad2, MapPin, Trophy } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { ORGANIZATION_ID, SITE_URL, absoluteUrl, clip } from "@/lib/seo";
 import { Countdown, EventCover, EventWhen, PhaseBadge, TypeBadge } from "@/components/events/EventBits";
 import { RegistrationChip } from "@/components/events/EventCards";
 import { EventGallery, ResultsBlock } from "@/components/events/ResultsAndGallery";
+import { Schedule } from "@/components/events/Schedule";
 import { RichText } from "@/components/news/RichText";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
@@ -17,24 +18,110 @@ import { ApiError } from "@/data/http";
 import { useNow } from "@/hooks/useEvents";
 import { usePageMeta, useNoIndex } from "@/hooks/usePageMeta";
 import { usePolled } from "@/hooks/usePolled";
+import { hasSchedule } from "@/lib/schedule";
 
 /** Scores et prochain tour changent pendant l'événement : la page se relit chaque minute. */
 const REFRESH_MS = 60_000;
 
-type SectionKey = "about" | "bracket" | "results" | "gallery";
+/** Onglets de la page, dans l'ordre où on les lit : présentation, règlement, planning, tableau, issue. */
+const SECTION_ORDER = ["about", "rules", "schedule", "bracket", "results", "gallery"] as const;
+type SectionKey = (typeof SECTION_ORDER)[number];
+const isSectionKey = (value: string): value is SectionKey => (SECTION_ORDER as readonly string[]).includes(value);
 
-function Section({ id, title, action, children }: { id: string; title: string; action?: ReactNode; children: ReactNode }) {
+/**
+ * Règlement : le texte saisi (Markdown léger) et/ou un bouton vers un document hébergé ailleurs
+ * (Google Doc, PDF…). Avec le seul lien, une phrase explique ce que mène le bouton.
+ */
+function RulesBlock({ text, url }: { text: string; url: string | null }) {
+  const { t } = useI18n();
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28">
-      <div className="mb-6 flex items-center gap-4">
-        <h2 id={`${id}-title`} className="font-display text-3xl sm:text-4xl">
-          {title}
-        </h2>
-        <span className="h-px flex-1 bg-border" />
-        {action}
+    <div className="max-w-3xl">
+      {text && (
+        <div className="prose-cercle">
+          <RichText source={text} />
+        </div>
+      )}
+      {url && (
+        <div className={text ? "mt-10 border-t border-border pt-6" : undefined}>
+          {!text && <p className="mb-4 text-muted-foreground">{t.events.rulesOnline}</p>}
+          {/* `!` : la règle globale `a { color: inherit }` (theme.css) l'emporte sinon sur le texte du bouton. */}
+          <Button asChild size="lg" variant={text ? "outline" : "default"} className={text ? undefined : "text-primary-foreground!"}>
+            <a href={url} target="_blank" rel="noopener" aria-label={`${t.events.rulesOpen} - ${t.external}`}>
+              {t.events.rulesOpen}
+              <ArrowUpRight />
+            </a>
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Onglets de l'événement (un panneau à la fois). L'onglet ouvert se retrouve dans l'adresse
+ * (`#schedule`, `#rules`…) : le bandeau et l'accueil renvoient ainsi directement au planning.
+ */
+function SectionTabs({
+  sections,
+  label,
+  current,
+  onSelect,
+  children,
+}: {
+  sections: { key: SectionKey; label: string }[];
+  label: string;
+  current: SectionKey;
+  onSelect: (key: SectionKey) => void;
+  children: ReactNode;
+}) {
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const index = sections.findIndex((section) => section.key === current);
+    const next = (index + step + sections.length) % sections.length;
+    onSelect(sections[next].key);
+    tabs.current[next]?.focus();
+  }
+  return (
+    <div>
+      {sections.length > 1 && (
+        <div role="tablist" aria-label={label} className="flex flex-wrap border-b border-border">
+          {sections.map((section, index) => (
+            <button
+              key={section.key}
+              ref={(node) => {
+                tabs.current[index] = node;
+              }}
+              id={`tab-${section.key}`}
+              type="button"
+              role="tab"
+              aria-selected={section.key === current}
+              aria-controls={`panel-${section.key}`}
+              tabIndex={section.key === current ? 0 : -1}
+              onClick={() => onSelect(section.key)}
+              onKeyDown={onKeyDown}
+              className={cn(
+                "relative px-4 py-3 font-display text-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                section.key === current ? "text-primary" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {section.label}
+              {section.key === current && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-primary" aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+      )}
+      <div
+        role={sections.length > 1 ? "tabpanel" : undefined}
+        id={`panel-${current}`}
+        aria-labelledby={sections.length > 1 ? `tab-${current}` : undefined}
+        className={sections.length > 1 ? "mt-8" : undefined}
+      >
+        {children}
       </div>
-      {children}
-    </section>
+    </div>
   );
 }
 
@@ -203,19 +290,30 @@ function EventPage({ event }: { event: EventDetailData }) {
   const hasBracket = event.stages.some((stage) => stage.matches.length > 0 || stage.standings.length > 0);
   const available: Record<SectionKey, boolean> = {
     about: content.body.length > 0,
+    rules: content.rules.length > 0 || event.rules_url !== null,
+    schedule: hasSchedule(event.stages),
     bracket: hasBracket || event.bracket_url !== null,
     results: event.results.length > 0,
     gallery: event.images.length > 0,
   };
-  // La présentation d'abord, puis ce qu'on vient chercher après coup (résultats, visuels), et le
-  // déroulé de la compétition (bracket, poules) en dernier.
-  const order: SectionKey[] = ["about", "results", "gallery", "bracket"];
-  const sections = order.filter((key) => available[key]);
   const label: Record<SectionKey, string> = {
     about: t.events.about,
+    rules: t.events.rules,
+    schedule: t.events.schedule,
     bracket: t.events.bracket,
     results: t.events.results,
     gallery: t.events.gallery,
+  };
+  const sections = SECTION_ORDER.filter((key) => available[key]).map((key) => ({ key, label: label[key] }));
+
+  // Onglet ouvert : celui de l'adresse (`#schedule`), sinon le planning d'une compétition en cours, sinon le premier.
+  const { hash } = useLocation();
+  const [picked, setPicked] = useState<SectionKey | null>(() => (isSectionKey(hash.slice(1)) ? (hash.slice(1) as SectionKey) : null));
+  const fallback: SectionKey | undefined = event.phase === "ongoing" && available.schedule ? "schedule" : sections[0]?.key;
+  const current = sections.find((section) => section.key === picked)?.key ?? fallback;
+  const select = (key: SectionKey) => {
+    setPicked(key);
+    window.history.replaceState(window.history.state, "", `#${key}`);
   };
 
   const bracketLink = event.bracket_url && (
@@ -260,52 +358,27 @@ function EventPage({ event }: { event: EventDetailData }) {
         <InfoBar event={event} prize={content.prize} />
       </div>
 
-      <div className="mt-12 min-w-0 space-y-16">
-        {sections.length > 1 && (
-          <nav aria-label={t.events.sectionsLabel}>
-            <ul className="flex flex-wrap gap-x-6 gap-y-2">
-              {sections.map((key) => (
-                <li key={key}>
-                  <a
-                    href={`#${key}`}
-                    className="border-b border-transparent text-sm font-medium hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {label[key]}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-
-        {sections.map((key) => {
-          if (key === "about")
-            return (
-              <Section key={key} id={key} title={label[key]}>
-                <div className="prose-cercle max-w-3xl">
-                  <RichText source={content.body} />
-                </div>
-              </Section>
-            );
-          if (key === "bracket")
-            return (
-              <Section key={key} id={key} title={label[key]} action={bracketLink}>
+      {current && (
+        <div className="mt-12 min-w-0">
+          <SectionTabs sections={sections} label={t.events.sectionsLabel} current={current} onSelect={select}>
+            {current === "about" && (
+              <div className="prose-cercle max-w-3xl">
+                <RichText source={content.body} />
+              </div>
+            )}
+            {current === "rules" && <RulesBlock text={content.rules} url={event.rules_url} />}
+            {current === "schedule" && <Schedule event={event} />}
+            {current === "bracket" && (
+              <>
+                {bracketLink && <div className="mb-6 flex justify-end">{bracketLink}</div>}
                 <StageTabs stages={event.stages.filter((stage) => stage.matches.length > 0 || stage.standings.length > 0)} />
-              </Section>
-            );
-          if (key === "results")
-            return (
-              <Section key={key} id={key} title={label[key]}>
-                <ResultsBlock results={event.results} />
-              </Section>
-            );
-          return (
-            <Section key={key} id={key} title={label[key]}>
-              <EventGallery images={event.images} />
-            </Section>
-          );
-        })}
-      </div>
+              </>
+            )}
+            {current === "results" && <ResultsBlock results={event.results} />}
+            {current === "gallery" && <EventGallery images={event.images} />}
+          </SectionTabs>
+        </div>
+      )}
     </article>
   );
 }

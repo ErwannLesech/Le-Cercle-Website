@@ -1,0 +1,261 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { LiveBadge } from "@/components/creators/CreatorCards";
+import { TeamMark } from "@/components/teams/TeamMark";
+import { Button } from "@/components/ui/button";
+import { useI18n } from "@/contexts/AppProviders";
+import type { EventDetail, TeamRef } from "@/data/events";
+import { useNow } from "@/hooks/useEvents";
+import { fillTemplate } from "@/lib/format";
+import {
+  buildPlanning,
+  currentWeekKey,
+  formatDayTitle,
+  formatTime,
+  formatWeekRange,
+  isLeagueRound,
+  matchState,
+  plannedMatches,
+  type PlannedMatch,
+} from "@/lib/schedule";
+import { cn } from "@/lib/utils";
+
+/*
+  Planning d'une compétition, sur le modèle du calendrier de LoL Esports : une semaine à la fois, les
+  matchs rangés par jour et par heure, avec les logos des équipes. Une fois joué, le match montre son
+  score à la même place : le planning est aussi l'historique des résultats. Les noms d'équipes sont
+  ceux des matchs ; leur logo et leur fiche viennent de `event.teams` (équipe du Cercle reconnue par
+  son nom, ou logo saisi pour l'événement).
+*/
+
+type Refs = Map<string, TeamRef>;
+
+function Side({
+  name,
+  refs,
+  score,
+  won,
+  lost,
+  reverse,
+}: {
+  name: string | null;
+  refs: Refs;
+  score: number | null;
+  won: boolean;
+  lost: boolean;
+  /** Côté gauche d'un match sur grand écran : le médaillon est du côté du score. */
+  reverse?: boolean;
+}) {
+  const { t } = useI18n();
+  const ref = name ? refs.get(name.toLowerCase()) : undefined;
+  const label = (
+    <span className={cn("min-w-0 truncate", won && "font-semibold", lost && "text-muted-foreground", !name && "text-muted-foreground/70")}>
+      {name ?? t.events.tbd}
+    </span>
+  );
+  return (
+    <div className={cn("flex min-w-0 items-center gap-3", reverse && "sm:flex-row-reverse")}>
+      {name ? (
+        <TeamMark team={{ name, logo_url: ref?.logo_url ?? null, color: null }} className="is-mini" />
+      ) : (
+        <span aria-hidden="true" className="size-9 shrink-0 rounded-full border border-dashed border-border" />
+      )}
+      {ref?.team_slug ? (
+        <Link to={`/equipes/${ref.team_slug}`} className="min-w-0 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {label}
+        </Link>
+      ) : (
+        label
+      )}
+      {score !== null && (
+        <span className={cn("ml-auto font-display text-xl tabular-nums sm:hidden", lost && "text-muted-foreground")}>{score}</span>
+      )}
+    </div>
+  );
+}
+
+function MatchRow({ match, refs, now, showStage }: { match: PlannedMatch; refs: Refs; now: number; showStage: boolean }) {
+  const { t, locale } = useI18n();
+  const state = matchState(match, now);
+  const hasScore = match.a_score !== null && match.b_score !== null;
+  const round = isLeagueRound(match) ? fillTemplate(t.events.planning.round, match.round_no) : null;
+  const meta = [showStage ? match.stageName : null, round].filter(Boolean).join(" · ");
+  const sides = (
+    <>
+      <Side
+        name={match.a_name}
+        refs={refs}
+        score={match.a_score}
+        won={match.winner === "a"}
+        lost={match.winner === "b"}
+        reverse
+      />
+      <div className="hidden text-center sm:block">
+        {hasScore ? (
+          <span className="font-display text-2xl tabular-nums">
+            <span className={cn(match.winner === "b" && "text-muted-foreground")}>{match.a_score}</span>
+            <span className="mx-1.5 text-muted-foreground">–</span>
+            <span className={cn(match.winner === "a" && "text-muted-foreground")}>{match.b_score}</span>
+          </span>
+        ) : (
+          <span className="text-xs font-semibold uppercase tracking-[.14em] text-muted-foreground">
+            {state === "finished" ? "–" : t.events.planning.versus}
+          </span>
+        )}
+      </div>
+      <Side
+        name={match.b_name}
+        refs={refs}
+        score={match.b_score}
+        won={match.winner === "b"}
+        lost={match.winner === "a"}
+      />
+    </>
+  );
+  return (
+    <li
+      className={cn(
+        "grid gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)_7rem_minmax(0,1fr)_9rem] sm:items-center",
+        state === "live" && "bg-secondary",
+      )}
+    >
+      <div className="flex items-baseline justify-between gap-3 sm:block">
+        <div className="flex items-baseline gap-2 sm:block">
+          {match.starts_at && state !== "postponed" ? (
+            <time dateTime={match.starts_at} className="font-display text-xl tabular-nums">
+              {formatTime(match.starts_at, locale)}
+            </time>
+          ) : (
+            <span className="font-display text-xl text-muted-foreground">–</span>
+          )}
+          {match.best_of && (
+            <span className="text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground sm:block">
+              {fillTemplate(t.events.planning.bestOf, match.best_of)}
+            </span>
+          )}
+        </div>
+        {/* Sous 640 px, la ligne d'informations passe au-dessus des équipes. */}
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:hidden">
+          <MatchBadges match={match} state={state} meta={meta} />
+        </div>
+      </div>
+      {sides}
+      <div className="hidden flex-col items-end gap-1 text-right sm:flex">
+        <MatchBadges match={match} state={state} meta={meta} />
+      </div>
+    </li>
+  );
+}
+
+/** Pastilles d'un match : en cours, reporté, forfait, puis la journée (ou la phase). */
+function MatchBadges({ match, state, meta }: { match: PlannedMatch; state: ReturnType<typeof matchState>; meta: string }) {
+  const { t } = useI18n();
+  return (
+    <>
+      {state === "live" && <LiveBadge label={t.events.planning.live} />}
+      {match.status === "postponed" && <span className="status-chip">{t.events.planning.postponed}</span>}
+      {match.status === "forfeit" && <span className="status-chip">{t.events.planning.forfeit}</span>}
+      {meta && <span className="text-[11px] text-muted-foreground">{meta}</span>}
+    </>
+  );
+}
+
+function MatchList({ matches, refs, now, showStage }: { matches: PlannedMatch[]; refs: Refs; now: number; showStage: boolean }) {
+  return (
+    <ul className="divide-y divide-border border border-border bg-surface">
+      {matches.map((match) => (
+        <MatchRow
+          key={`${match.stageIndex}-${match.bracket}-${match.group_name}-${match.round_no}-${match.match_no}`}
+          match={match}
+          refs={refs}
+          now={now}
+          showStage={showStage}
+        />
+      ))}
+    </ul>
+  );
+}
+
+export function Schedule({ event }: { event: Pick<EventDetail, "stages" | "teams"> }) {
+  const { t, locale } = useI18n();
+  const now = useNow();
+  const refs = useMemo<Refs>(() => new Map(event.teams.map((team) => [team.name.toLowerCase(), team])), [event.teams]);
+  const planning = useMemo(() => buildPlanning(plannedMatches(event.stages)), [event.stages]);
+  const showStage = new Set(plannedMatches(event.stages).map((match) => match.stageIndex)).size > 1;
+
+  const [picked, setPicked] = useState<string | null>(null);
+  const autoKey = currentWeekKey(planning.weeks, now);
+  const activeKey = planning.weeks.some((week) => week.key === picked) ? picked : autoKey;
+  const index = planning.weeks.findIndex((week) => week.key === activeKey);
+  const week = planning.weeks[index];
+
+  if (!week && planning.pending.length === 0) return <p className="text-muted-foreground">{t.events.planning.empty}</p>;
+
+  const go = (step: -1 | 1) => setPicked(planning.weeks[index + step]?.key ?? activeKey);
+
+  return (
+    <div className="space-y-10">
+      {week && (
+        <div className="space-y-8">
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4"
+            role="group"
+            aria-label={t.events.planning.weekNav}
+          >
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => go(-1)}
+                disabled={index <= 0}
+                aria-label={t.events.planning.prevWeek}
+                className="grid size-9 place-items-center rounded-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30 disabled:hover:text-inherit"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+              <p className="min-w-40 text-center" aria-live="polite">
+                <span className="block font-display text-2xl">{formatWeekRange(week, locale)}</span>
+                <span className="block text-[11px] text-muted-foreground">
+                  {fillTemplate(t.events.planning.weekCount, index + 1, planning.weeks.length)}
+                </span>
+              </p>
+              <button
+                type="button"
+                onClick={() => go(1)}
+                disabled={index >= planning.weeks.length - 1}
+                aria-label={t.events.planning.nextWeek}
+                className="grid size-9 place-items-center rounded-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30 disabled:hover:text-inherit"
+              >
+                <ChevronRight className="size-5" />
+              </button>
+            </div>
+            {autoKey && activeKey !== autoKey && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setPicked(null)}>
+                {t.events.planning.current}
+              </Button>
+            )}
+          </div>
+
+          {week.days.map((day) => (
+            <section key={day.key} aria-labelledby={`day-${day.key}`}>
+              <h3 id={`day-${day.key}`} className="mb-3 font-display text-2xl first-letter:uppercase">
+                {formatDayTitle(day.date, locale)}
+              </h3>
+              <MatchList matches={day.matches} refs={refs} now={now} showStage={showStage} />
+            </section>
+          ))}
+        </div>
+      )}
+
+      {planning.pending.length > 0 && (
+        <section aria-labelledby="schedule-pending">
+          <h3 id="schedule-pending" className="font-display text-2xl">
+            {t.events.planning.pending}
+          </h3>
+          <p className="mb-3 mt-1 text-sm text-muted-foreground">{t.events.planning.pendingHint}</p>
+          <MatchList matches={planning.pending} refs={refs} now={now} showStage={showStage} />
+        </section>
+      )}
+    </div>
+  );
+}

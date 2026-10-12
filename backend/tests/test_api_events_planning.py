@@ -1,0 +1,266 @@
+"""
+Règlement et planning d'un événement (PostgreSQL requis, cf. TEST_DATABASE_URL) : texte et lien du
+règlement, matchs datés (format, reporté, forfait), logos des équipes (reconnues par leur nom
+ou saisis pour l'événement) et prochains matchs servis aux listes publiques.
+"""
+
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from .conftest import ADMIN_ID, requires_postgres, sign_in
+
+pytestmark = requires_postgres
+
+NOW = datetime.now(UTC)
+
+
+def when(**delta: float) -> str:
+    return (NOW + timedelta(**delta)).isoformat()
+
+
+def match(round_no: int, number: int, a: str, b: str, **extra: Any) -> dict[str, Any]:
+    return {
+        "bracket": "group",
+        "group_name": "A",
+        "round_no": round_no,
+        "match_no": number,
+        "a_name": a,
+        "b_name": b,
+        **extra,
+    }
+
+
+def league(matches: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"name": "Championnat", "format": "league", "matches": matches}
+
+
+def payload(**overrides: object) -> dict[str, object]:
+    return {
+        "title": "Ligue du Cercle",
+        "starts_at": when(days=-1),
+        "is_published": True,
+        **overrides,
+    }
+
+
+@pytest.fixture
+def admin(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
+    return client
+
+
+def create(admin: TestClient, **overrides: object) -> dict[str, Any]:
+    response = admin.post("/api/admin/events", json=payload(**overrides))
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def detail(client: TestClient, slug: str) -> dict[str, Any]:
+    response = client.get(f"/api/events/{slug}")
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_reglement_texte_et_lien_servis_au_public(admin: TestClient) -> None:
+    created = create(
+        admin,
+        rules="## Article 1\n\nCinq joueurs par équipe.",
+        rules_en="## Article 1",
+        rules_url="https://docs.google.com/document/d/abc/edit",
+    )
+    event = detail(admin, created["slug"])
+    assert event["rules"].startswith("## Article 1")
+    assert event["rules_en"] == "## Article 1"
+    assert event["rules_url"] == "https://docs.google.com/document/d/abc/edit"
+
+    bare = create(admin, title="Sans règlement")
+    event = detail(admin, bare["slug"])
+    assert (event["rules"], event["rules_en"], event["rules_url"]) == (None, None, None)
+
+
+def test_lien_de_reglement_doit_etre_une_adresse_web(admin: TestClient) -> None:
+    refused = admin.post("/api/admin/events", json=payload(rules_url="javascript:alert(1)"))
+    assert refused.status_code == 422
+
+
+def test_match_garde_horaire_format_et_statut(admin: TestClient) -> None:
+    kickoff = when(days=2)
+    created = create(
+        admin,
+        stages=[
+            league(
+                [
+                    match(1, 1, "Alpha", "Bravo", starts_at=kickoff, best_of=3),
+                    match(1, 2, "Charlie", "Delta", status="postponed"),
+                    match(
+                        2,
+                        1,
+                        "Alpha",
+                        "Charlie",
+                        starts_at=when(days=3),
+                        status="forfeit",
+                        winner="a",
+                    ),
+                ]
+            )
+        ],
+    )
+    matches = detail(admin, created["slug"])["stages"][0]["matches"]
+    first, postponed, forfeit = matches
+    assert datetime.fromisoformat(first["starts_at"]) == datetime.fromisoformat(kickoff)
+    assert first["best_of"] == 3 and first["status"] is None
+    assert postponed["starts_at"] is None and postponed["status"] == "postponed"
+    assert forfeit["status"] == "forfeit" and forfeit["winner"] == "a"
+
+
+def test_planning_invalide_refuse(admin: TestClient) -> None:
+    def refused(**extra: Any) -> int:
+        stage = league([match(1, 1, "Alpha", "Bravo", **extra)])
+        return admin.post("/api/admin/events", json=payload(stages=[stage])).status_code
+
+    assert refused(best_of=2) == 422
+    assert refused(status="annule") == 422
+    assert refused(starts_at="2026-10-16T19:00:00") == 422  # sans fuseau horaire
+    assert refused(status="forfeit") == 422  # un forfait désigne le vainqueur
+    assert refused(status="forfeit", winner="b") == 201
+
+
+def test_forfait_se_compte_au_classement(admin: TestClient) -> None:
+    created = create(
+        admin,
+        stages=[league([match(1, 1, "Alpha", "Bravo", status="forfeit", winner="b")])],
+    )
+    standings = detail(admin, created["slug"])["stages"][0]["standings"][0]["rows"]
+    assert [(row["name"], row["wins"], row["losses"]) for row in standings] == [
+        ("Bravo", 1, 0),
+        ("Alpha", 0, 1),
+    ]
+
+
+def test_equipe_du_cercle_reconnue_par_son_nom_et_logo_externe_saisi(admin: TestClient) -> None:
+    team = admin.post(
+        "/api/admin/teams",
+        json={
+            "name": "Le Cercle Alpha",
+            "logo_url": "/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+        },
+    )
+    assert team.status_code == 201, team.text
+    created = create(
+        admin,
+        stages=[league([match(1, 1, "le cercle alpha", "Vexalis")])],
+        participants=[
+            {"name": "Vexalis", "logo_url": "/media/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.webp"}
+        ],
+    )
+    teams = {t["name"]: t for t in detail(admin, created["slug"])["teams"]}
+    # Casse indifférente : l'équipe interne donne son logo et sa fiche.
+    assert teams["le cercle alpha"]["logo_url"] == "/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp"
+    assert teams["le cercle alpha"]["team_slug"] == team.json()["slug"]
+    # Équipe externe : logo de l'événement, pas de fiche.
+    assert teams["Vexalis"]["logo_url"] == "/media/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.webp"
+    assert teams["Vexalis"]["team_slug"] is None
+
+    # La saisie de l'éditeur ne contient que les logos saisis, pas les équipes reconnues.
+    admin_view = admin.get(f"/api/admin/events/{created['id']}").json()
+    assert admin_view["participants"] == [
+        {"name": "Vexalis", "logo_url": "/media/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.webp"}
+    ]
+
+
+def test_logo_de_l_evenement_prime_sur_celui_de_l_equipe(admin: TestClient) -> None:
+    admin.post(
+        "/api/admin/teams",
+        json={"name": "Alpha", "logo_url": "/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp"},
+    )
+    created = create(
+        admin,
+        stages=[league([match(1, 1, "Alpha", "Bravo")])],
+        participants=[
+            {"name": "ALPHA", "logo_url": "/media/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.webp"}
+        ],
+    )
+    teams = {t["name"].lower(): t for t in detail(admin, created["slug"])["teams"]}
+    assert teams["alpha"]["logo_url"] == "/media/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.webp"
+
+
+def test_participants_en_double_refuses(admin: TestClient) -> None:
+    refused = admin.post(
+        "/api/admin/events",
+        json=payload(participants=[{"name": "Alpha"}, {"name": "alpha"}]),
+    )
+    assert refused.status_code == 422
+
+
+def test_prochains_matchs_des_competitions_en_cours(admin: TestClient) -> None:
+    created = create(
+        admin,
+        starts_at=when(days=-7),
+        ends_at=when(days=30),
+        stages=[
+            league(
+                [
+                    match(1, 1, "Alpha", "Bravo", starts_at=when(days=-2), a_score=2, b_score=0),
+                    match(2, 1, "Alpha", "Charlie", starts_at=when(hours=-1)),  # en cours
+                    match(2, 2, "Bravo", "Delta", starts_at=when(days=1), best_of=3),
+                    match(3, 1, "Alpha", "Delta", starts_at=when(days=2)),
+                    match(3, 2, "Bravo", "Charlie", starts_at=when(days=3)),
+                    match(4, 1, "Charlie", "Delta", status="postponed", starts_at=when(days=4)),
+                    match(4, 2, "Alpha", "Bravo"),  # pas encore planifié
+                ]
+            )
+        ],
+    )
+    items = admin.get("/api/events", params={"phase": "ongoing"}).json()["items"]
+    upcoming = next(e for e in items if e["slug"] == created["slug"])["next_matches"]
+    # Le match joué, le reporté et le non planifié sont écartés ; trois au plus, par date.
+    assert [(m["a_name"], m["b_name"]) for m in upcoming] == [
+        ("Alpha", "Charlie"),
+        ("Bravo", "Delta"),
+        ("Alpha", "Delta"),
+    ]
+    assert upcoming[1]["best_of"] == 3
+
+
+def test_prochains_matchs_absents_des_evenements_termines_et_annules(admin: TestClient) -> None:
+    stages = [league([match(1, 1, "Alpha", "Bravo", starts_at=when(days=2))])]
+    create(admin, title="Annulé", is_cancelled=True, ends_at=when(days=30), stages=stages)
+    create(admin, title="Passé", starts_at=when(days=-9), ends_at=when(days=-8), stages=stages)
+    items = admin.get("/api/events").json()["items"]
+    assert items and all(e["next_matches"] == [] for e in items)
+
+
+def test_prochains_matchs_utilisent_le_logo_de_l_equipe(admin: TestClient) -> None:
+    admin.post(
+        "/api/admin/teams",
+        json={"name": "Alpha", "logo_url": "/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp"},
+    )
+    create(
+        admin,
+        ends_at=when(days=30),
+        stages=[league([match(1, 1, "Alpha", "Bravo", starts_at=when(days=1))])],
+        participants=[
+            {"name": "Bravo", "logo_url": "/media/cccccccccccccccccccccccccccccccc.webp"}
+        ],
+    )
+    upcoming = admin.get("/api/events").json()["items"][0]["next_matches"][0]
+    assert upcoming["a_logo_url"] == "/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp"
+    assert upcoming["b_logo_url"] == "/media/cccccccccccccccccccccccccccccccc.webp"
+
+
+def test_planning_et_reglement_journalises(admin: TestClient) -> None:
+    created = create(admin, stages=[league([match(1, 1, "Alpha", "Bravo")])])
+    body = payload(
+        rules="Règlement v1",
+        stages=[league([match(1, 1, "Alpha", "Bravo", starts_at=when(days=1), best_of=3)])],
+        participants=[
+            {"name": "Bravo", "logo_url": "/media/cccccccccccccccccccccccccccccccc.webp"}
+        ],
+    )
+    assert admin.put(f"/api/admin/events/{created['id']}", json=body).status_code == 200
+    entries = admin.get("/api/admin/audit").json()
+    text = str(entries)
+    assert "Règlement v1" in text and "BO3" in text and "cccccccccccccccccccccccccccccccc" in text

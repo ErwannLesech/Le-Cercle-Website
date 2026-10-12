@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
 import { localizedEvent, type EventSummary } from "@/data/events";
 import { useCarousel } from "@/hooks/useCarousel";
+import { useNow } from "@/hooks/useEvents";
 import { cn } from "@/lib/utils";
 import { MEDIA_SIZES } from "@/lib/mediaSrcSet";
 import { EventCover, EventWhen, PhaseBadge, TypeBadge } from "./EventBits";
+import { NextMatches } from "./NextMatches";
 
 const AUTOPLAY_MS = 8000;
 
@@ -21,6 +23,7 @@ export function EventBanner({ events }: { events: EventSummary[] }) {
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   const carousel = useCarousel(events.length, AUTOPLAY_MS);
+  const now = useNow();
   const many = events.length > 1;
   const event = events[carousel.index];
   if (!event) return null;
@@ -55,7 +58,11 @@ export function EventBanner({ events }: { events: EventSummary[] }) {
                 <TypeBadge type={event.type} />
               </div>
               <h2 className="mt-5 font-display text-4xl leading-[.95] sm:text-5xl lg:text-6xl">{title}</h2>
-              {summary && <p className="mt-4 line-clamp-3 max-w-prose leading-relaxed text-muted-foreground">{summary}</p>}
+              {summary && (
+                <p className={cn("mt-4 max-w-prose leading-relaxed text-muted-foreground", event.next_matches.length > 0 ? "line-clamp-2" : "line-clamp-3")}>
+                  {summary}
+                </p>
+              )}
               <div className="mt-5 space-y-1.5 text-sm">
                 <EventWhen event={event} className="block font-medium" />
                 {(event.game || event.location) && (
@@ -65,6 +72,7 @@ export function EventBanner({ events }: { events: EventSummary[] }) {
                   </p>
                 )}
               </div>
+              <NextMatches event={event} now={now} className="mt-6 max-w-xl" />
               <div className="mt-7 flex flex-wrap gap-3">
                 {/* `!` : la règle globale `a { color: inherit }` (theme.css) l'emporte sinon sur le texte du bouton. */}
                 <Button asChild size="lg" className="text-primary-foreground!">

@@ -18,26 +18,33 @@ import psycopg
 from psycopg.errors import UniqueViolation
 
 from app.models.event import (
+    MAX_NEXT_MATCHES,
     TABLE_FORMATS,
     EventImage,
     EventIn,
     GroupStanding,
     Match,
+    NextMatch,
+    ParticipantIn,
     Result,
     StageOut,
     StandingRow,
+    TeamRef,
 )
 from app.services import brackets
 from app.services.posts import MAX_SLUG_ATTEMPTS, SlugTaken, candidate_slug, slugify
 
 # Durée d'un événement sans heure de fin annoncée - réglage isolé.
 DEFAULT_DURATION_HOURS = 3
+# Un match planifié reste « à venir » (donc en cours) ce nombre d'heures après son début, tant que
+# son résultat n'est pas saisi : une rencontre au meilleur de 5 dure rarement plus.
+LIVE_WINDOW_HOURS = 4
 
 SELECT_EVENT = f"""
     SELECT e.id, e.slug, e.type, e.title, e.title_en, e.summary, e.summary_en, e.body, e.body_en,
            e.game, e.location, e.prize, e.prize_en, e.cover_url, e.starts_at, e.ends_at,
            e.is_cancelled, e.registration_status, e.registration_url, e.stream_url,
-           e.bracket_url, e.published_at, e.created_at, e.updated_at,
+           e.bracket_url, e.rules, e.rules_en, e.rules_url, e.published_at, e.created_at, e.updated_at,
            CASE
                WHEN e.starts_at > now() THEN 'upcoming'
                WHEN now() < COALESCE(e.ends_at, e.starts_at + interval '{DEFAULT_DURATION_HOURS} hours')
@@ -108,14 +115,47 @@ def get_public(conn: psycopg.Connection, slug: str) -> dict[str, Any] | None:
     ).fetchone()
 
 
+def _logo_directory(
+    conn: psycopg.Connection, event_ids: list[UUID]
+) -> tuple[dict[UUID, dict[str, str | None]], dict[str, tuple[str, str | None]]]:
+    """Logos saisis par événement (clé : nom en minuscules) et équipes visibles du Cercle (clé :
+    nom en minuscules -> (slug, logo)) : de quoi reconnaître une équipe interne à son nom."""
+    custom: dict[UUID, dict[str, str | None]] = {}
+    for row in conn.execute(
+        "SELECT event_id, name, logo_url FROM event_participants WHERE event_id = ANY(%s)",
+        (event_ids,),
+    ).fetchall():
+        custom.setdefault(row["event_id"], {})[row["name"].lower()] = row["logo_url"]
+    internal = {
+        row["name"].lower(): (row["slug"], row["logo_url"])
+        for row in conn.execute(
+            "SELECT slug, name, logo_url FROM teams WHERE is_visible"
+        ).fetchall()
+    }
+    return custom, internal
+
+
+def _logo_of(
+    name: str | None,
+    custom: dict[str, str | None],
+    internal: dict[str, tuple[str, str | None]],
+) -> str | None:
+    """Logo saisi pour l'événement s'il y en a un, sinon logo de l'équipe du Cercle du même nom."""
+    if not name:
+        return None
+    key = name.lower()
+    return custom.get(key) or (internal.get(key) or (None, None))[1]
+
+
 def load_content(
     conn: psycopg.Connection, event_id: UUID
-) -> tuple[list[StageOut], list[Result], list[EventImage]]:
-    """Phases (avec leurs matchs et le classement des poules), podium et visuels."""
+) -> tuple[list[StageOut], list[Result], list[EventImage], list[TeamRef], list[ParticipantIn]]:
+    """Phases (avec leurs matchs et le classement des poules), podium, visuels, logos des
+    équipes citées et participants saisis."""
     match_rows = conn.execute(
         """
         SELECT m.stage_id, m.bracket, m.group_name, m.round_no, m.match_no, m.a_name, m.b_name,
-               m.a_score, m.b_score, m.winner, m.is_bye
+               m.a_score, m.b_score, m.winner, m.is_bye, m.starts_at, m.best_of, m.status
         FROM event_matches m JOIN event_stages s ON s.id = m.stage_id
         WHERE s.event_id = %s
         ORDER BY m.bracket, m.group_name, m.round_no, m.match_no
@@ -179,7 +219,75 @@ def load_content(
             (event_id,),
         ).fetchall()
     ]
-    return stages, results, images
+    participants = [
+        ParticipantIn(**row)
+        for row in conn.execute(
+            "SELECT name, logo_url FROM event_participants WHERE event_id = %s "
+            "ORDER BY sort_order, id",
+            (event_id,),
+        ).fetchall()
+    ]
+    custom, internal = _logo_directory(conn, [event_id])
+    mine = custom.get(event_id, {})
+    # Tous les noms cités (matchs, classements, participants saisis), dans l'ordre d'apparition.
+    names: dict[str, str] = {}
+    for stage in stages:
+        for match in stage.matches:
+            for name in (match.a_name, match.b_name):
+                if name:
+                    names.setdefault(name.lower(), name)
+        for table in stage.standings:
+            for line in table.rows:
+                names.setdefault(line.name.lower(), line.name)
+    for participant in participants:
+        names.setdefault(participant.name.lower(), participant.name)
+    teams = [
+        TeamRef(
+            name=name,
+            logo_url=_logo_of(name, mine, internal),
+            team_slug=(internal.get(key) or (None, None))[0],
+        )
+        for key, name in names.items()
+    ]
+    return stages, results, images, teams, participants
+
+
+def next_matches(conn: psycopg.Connection, event_ids: list[UUID]) -> dict[UUID, list[NextMatch]]:
+    """Les prochains matchs planifiés de chaque événement : pas joués (aucun vainqueur), ni
+    reportés, ni exempts. Un match commencé depuis moins de LIVE_WINDOW_HOURS reste « à venir »
+    (il est peut-être en cours) tant que son résultat n'est pas saisi."""
+    if not event_ids:
+        return {}
+    rows = conn.execute(
+        f"""
+        SELECT s.event_id, m.starts_at, m.round_no, m.a_name, m.b_name, m.best_of
+        FROM event_matches m JOIN event_stages s ON s.id = m.stage_id
+        WHERE s.event_id = ANY(%s) AND m.starts_at IS NOT NULL AND m.winner IS NULL
+              AND NOT m.is_bye AND m.status IS DISTINCT FROM 'postponed'
+              AND m.starts_at > now() - interval '{LIVE_WINDOW_HOURS} hours'
+        ORDER BY m.starts_at, m.round_no, m.match_no
+        """,
+        (event_ids,),
+    ).fetchall()
+    custom, internal = _logo_directory(conn, event_ids)
+    result: dict[UUID, list[NextMatch]] = {}
+    for row in rows:
+        upcoming = result.setdefault(row["event_id"], [])
+        if len(upcoming) >= MAX_NEXT_MATCHES:
+            continue
+        mine = custom.get(row["event_id"], {})
+        upcoming.append(
+            NextMatch(
+                starts_at=row["starts_at"],
+                round_no=row["round_no"],
+                a_name=row["a_name"],
+                b_name=row["b_name"],
+                a_logo_url=_logo_of(row["a_name"], mine, internal),
+                b_logo_url=_logo_of(row["b_name"], mine, internal),
+                best_of=row["best_of"],
+            )
+        )
+    return result
 
 
 # --- Administration ----------------------------------------------------------
@@ -216,6 +324,9 @@ def _fields(data: EventIn) -> dict[str, Any]:
         "registration_url": data.registration_url,
         "stream_url": data.stream_url,
         "bracket_url": data.bracket_url,
+        "rules": data.rules,
+        "rules_en": data.rules_en,
+        "rules_url": data.rules_url,
         "is_published": data.is_published,
     }
 
@@ -225,6 +336,7 @@ def _replace_content(conn: psycopg.Connection, event_id: UUID, data: EventIn) ->
     conn.execute("DELETE FROM event_stages WHERE event_id = %s", (event_id,))  # matchs en cascade
     conn.execute("DELETE FROM event_results WHERE event_id = %s", (event_id,))
     conn.execute("DELETE FROM event_images WHERE event_id = %s", (event_id,))
+    conn.execute("DELETE FROM event_participants WHERE event_id = %s", (event_id,))
     for order, stage in enumerate(data.stages, start=1):
         row = conn.execute(
             "INSERT INTO event_stages (event_id, sort_order, name, name_en, format) "
@@ -238,9 +350,11 @@ def _replace_content(conn: psycopg.Connection, event_id: UUID, data: EventIn) ->
             cursor.executemany(
                 """
                 INSERT INTO event_matches (stage_id, bracket, group_name, round_no, match_no,
-                                           a_name, b_name, a_score, b_score, winner, is_bye)
+                                           a_name, b_name, a_score, b_score, winner, is_bye,
+                                           starts_at, best_of, status)
                 VALUES (%(stage_id)s, %(bracket)s, %(group_name)s, %(round_no)s, %(match_no)s,
-                        %(a_name)s, %(b_name)s, %(a_score)s, %(b_score)s, %(winner)s, %(is_bye)s)
+                        %(a_name)s, %(b_name)s, %(a_score)s, %(b_score)s, %(winner)s, %(is_bye)s,
+                        %(starts_at)s, %(best_of)s, %(status)s)
                 """,
                 [{**match.model_dump(), "stage_id": row["id"]} for match in matches],
             )
@@ -276,6 +390,14 @@ def _replace_content(conn: psycopg.Connection, event_id: UUID, data: EventIn) ->
                 for order, image in enumerate(data.images)
             ],
         )
+        cursor.executemany(
+            "INSERT INTO event_participants (event_id, name, logo_url, sort_order) "
+            "VALUES (%(event_id)s, %(name)s, %(logo_url)s, %(sort_order)s)",
+            [
+                {**participant.model_dump(), "event_id": event_id, "sort_order": order}
+                for order, participant in enumerate(data.participants, start=1)
+            ],
+        )
 
 
 def create(conn: psycopg.Connection, data: EventIn) -> dict[str, Any]:
@@ -293,13 +415,14 @@ def create(conn: psycopg.Connection, data: EventIn) -> dict[str, Any]:
                     INSERT INTO events (slug, type, title, title_en, summary, summary_en, body,
                                         body_en, game, location, prize, prize_en, cover_url,
                                         starts_at, ends_at, is_cancelled, registration_status,
-                                        registration_url, stream_url, bracket_url, published_at)
+                                        registration_url, stream_url, bracket_url, rules,
+                                        rules_en, rules_url, published_at)
                     VALUES (%(slug)s, %(type)s, %(title)s, %(title_en)s, %(summary)s,
                             %(summary_en)s, %(body)s, %(body_en)s, %(game)s, %(location)s,
                             %(prize)s, %(prize_en)s, %(cover_url)s, %(starts_at)s, %(ends_at)s,
                             %(is_cancelled)s, %(registration_status)s, %(registration_url)s,
-                            %(stream_url)s, %(bracket_url)s,
-                            CASE WHEN %(is_published)s THEN now() END)
+                            %(stream_url)s, %(bracket_url)s, %(rules)s, %(rules_en)s,
+                            %(rules_url)s, CASE WHEN %(is_published)s THEN now() END)
                     RETURNING id
                     """,
                     {**_fields(data), "slug": candidate_slug(base, attempt)},
@@ -331,7 +454,8 @@ def update(conn: psycopg.Connection, event_id: UUID, data: EventIn) -> dict[str,
                     is_cancelled = %(is_cancelled)s,
                     registration_status = %(registration_status)s,
                     registration_url = %(registration_url)s, stream_url = %(stream_url)s,
-                    bracket_url = %(bracket_url)s, slug = COALESCE(%(slug)s, slug),
+                    bracket_url = %(bracket_url)s, rules = %(rules)s, rules_en = %(rules_en)s,
+                    rules_url = %(rules_url)s, slug = COALESCE(%(slug)s, slug),
                     published_at = CASE WHEN %(is_published)s
                                         THEN COALESCE(published_at, now()) END,
                     updated_at = now()
