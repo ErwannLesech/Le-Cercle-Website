@@ -484,6 +484,12 @@ TABLES: dict[str, tuple[Column, ...]] = {
         # Bracket hébergé ailleurs (Hexcore, Challonge, start.gg…), en complément ou à défaut
         # du bracket saisi ci-dessous.
         ("bracket_url", "varchar(500)"),
+        # Règlement de la compétition : texte (Markdown léger) et/ou lien vers un document
+        # externe (Google Doc, PDF…). Les deux sont facultatifs ; l'onglet « Règlement » de la
+        # page n'existe que si l'un des deux est renseigné.
+        ("rules", "text"),
+        ("rules_en", "text"),
+        ("rules_url", "varchar(500)"),
         ("published_at", "timestamptz"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
@@ -526,6 +532,22 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("winner", "varchar(1) CHECK (winner IN ('a', 'b'))"),
         # Exempt : un seul adversaire, qualifié d'office (tableau à effectif non binaire).
         ("is_bye", "boolean NOT NULL DEFAULT false"),
+        # Planning : date et heure prévues (NULL = pas encore planifié), format de la rencontre
+        # (1, 3 ou 5 manches gagnantes au meilleur de) et statut particulier : « postponed »
+        # (reporté, nouvelle date à venir) ou « forfeit » (forfait, vainqueur désigné).
+        ("starts_at", "timestamptz"),
+        ("best_of", "smallint CHECK (best_of IN (1, 3, 5))"),
+        ("status", "varchar(10) CHECK (status IN ('postponed', 'forfeit'))"),
+    ),
+    # Participants d'une compétition qui ont besoin d'un visuel : une équipe EXTERNE (logo saisi
+    # ici) ou une équipe du Cercle dont on veut un logo propre à l'événement. Les équipes
+    # internes sont sinon reconnues par leur nom (`teams.name`, sans tenir compte de la casse),
+    # sans aucune saisie : un match garde des noms en texte libre, jamais de lien vers `teams`.
+    "event_participants": (
+        ("event_id", "uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE"),
+        ("name", "varchar(80) NOT NULL"),
+        ("logo_url", "varchar(500)"),
+        ("sort_order", "smallint NOT NULL DEFAULT 1"),
     ),
     # Classement d'une poule / d'un championnat saisi à la main (compétition rétroactive : on
     # ne retrace pas chaque match). Quand il existe, il remplace le classement calculé.
@@ -643,6 +665,8 @@ INDEXES: tuple[str, ...] = (
     "CREATE INDEX IF NOT EXISTS ix_event_stages_event_id ON event_stages (event_id)",
     "CREATE INDEX IF NOT EXISTS ix_event_matches_stage_id ON event_matches (stage_id)",
     "CREATE INDEX IF NOT EXISTS ix_event_standings_stage_id ON event_standings (stage_id)",
+    "CREATE INDEX IF NOT EXISTS ix_event_participants_event_id ON event_participants (event_id)",
+    "CREATE INDEX IF NOT EXISTS ix_event_matches_starts_at ON event_matches (starts_at)",
     "CREATE INDEX IF NOT EXISTS ix_event_results_event_id ON event_results (event_id)",
     "CREATE INDEX IF NOT EXISTS ix_event_images_event_id ON event_images (event_id)",
     # « Mes comptes Riot » : retrouver les comptes d'un même propriétaire.

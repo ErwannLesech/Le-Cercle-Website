@@ -20,6 +20,7 @@ from app.models.event import (
     EventSummary,
     EventType,
     Match,
+    ParticipantIn,
     PropagateRequest,
     Result,
     StageOut,
@@ -51,8 +52,10 @@ EVENT_AUDIT_FIELDS = (
     "title", "title_en", "type", "summary", "summary_en", "body", "body_en", "game", "location",
     "prize", "prize_en", "cover_url", "starts_at", "ends_at", "is_cancelled",
     "registration_status", "registration_url", "stream_url", "bracket_url", "slug",
-    "is_published", "phases", "podium", "visuels",
+    "rules", "rules_en", "rules_url", "is_published", "phases", "podium", "visuels",
+    "participants",
 )  # fmt: skip
+MATCH_STATUS_LABEL = {"postponed": "reporté", "forfeit": "forfait"}
 STAGE_FORMAT_LABEL = {
     "single_elimination": "élimination directe",
     "double_elimination": "double élimination",
@@ -75,9 +78,15 @@ def _match_lines(stages: list[StageOut]) -> list[str]:
             else:
                 versus = f"{side_a} {match.a_score}-{match.b_score} {side_b}"
             winner = f" (vainqueur : {match.winner.upper()})" if match.winner else ""
+            # Planning : « le 2026-10-16 19:00 UTC, BO3, reporté ».
+            planning = [
+                *([f"le {match.starts_at:%Y-%m-%d %H:%M %Z}"] if match.starts_at else []),
+                *([f"BO{match.best_of}"] if match.best_of else []),
+                *([MATCH_STATUS_LABEL[match.status]] if match.status else []),
+            ]
             lines.append(
                 f"{' · '.join(where)} · tour {match.round_no}, match {match.match_no} : "
-                f"{versus}{winner}"
+                f"{versus}{winner}" + (f" ({', '.join(planning)})" if planning else "")
             )
     return lines
 
@@ -88,12 +97,13 @@ def _podium_line(result: Result) -> str:
 
 
 def _event_audit_view(
-    row: dict[str, Any] | None, content: tuple[list[StageOut], list[Result], list[Any]] | None
+    row: dict[str, Any] | None,
+    content: tuple[list[StageOut], list[Result], list[Any], list[Any], list[ParticipantIn]] | None,
 ) -> dict[str, Any] | None:
     """La fiche d'événement telle que le journal la compare : colonnes + contenu en lignes."""
     if row is None or content is None:
         return None
-    stages, results, images = content
+    stages, results, images, _, participants = content
     return {
         **row,
         "is_published": row["published_at"] is not None,
@@ -105,6 +115,10 @@ def _event_audit_view(
         ],
         "podium": [_podium_line(result) for result in results],
         "visuels": [image.url for image in images],
+        "participants": [
+            f"{participant.name} ({participant.logo_url or 'sans logo'})"
+            for participant in participants
+        ],
         "_matchs": _match_lines(stages),
     }
 
@@ -136,7 +150,13 @@ def list_events(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> EventPage:
     rows, total = events.list_public(conn, phase, type, include_cancelled, limit, offset)
-    return EventPage(items=[EventSummary.from_row(row) for row in rows], total=total)
+    # Prochains matchs planifiés des compétitions en cours ou à venir (bandeau, accueil).
+    coming = events.next_matches(
+        conn, [row["id"] for row in rows if row["phase"] != "past" and not row["is_cancelled"]]
+    )
+    return EventPage(
+        items=[EventSummary.from_row(row, coming.get(row["id"])) for row in rows], total=total
+    )
 
 
 @public_router.get("/{slug}")

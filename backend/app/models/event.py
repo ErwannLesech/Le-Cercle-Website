@@ -41,6 +41,14 @@ MAX_MATCHES_PER_STAGE = 300
 MAX_RESULTS = 64
 MAX_PARTICIPANTS_PER_TABLE = 64
 MAX_IMAGES = 40
+MAX_PARTICIPANTS = 64
+# Prochains matchs d'un événement montrés dans le bandeau et sur l'accueil.
+MAX_NEXT_MATCHES = 3
+
+# Planning : format de la rencontre (manches gagnantes au meilleur de) et statuts particuliers.
+# « postponed » : reporté (nouvelle date à venir) ; « forfeit » : forfait (vainqueur désigné).
+BestOf = Literal[1, 3, 5]
+MatchStatus = Literal["postponed", "forfeit"]
 
 
 class Match(BaseModel):
@@ -58,11 +66,31 @@ class Match(BaseModel):
     # 'a' / 'b' : vainqueur désigné à la main (forfait…). Ignoré si les scores départagent.
     winner: Literal["a", "b"] | None = None
     is_bye: bool = False
+    # Planning : date et heure prévues (avec fuseau), format et statut particulier.
+    starts_at: datetime | None = None
+    best_of: BestOf | None = None
+    status: MatchStatus | None = None
 
     @field_validator("group_name", "a_name", "b_name", mode="before")
     @classmethod
     def _optional_text(cls, value: str | None) -> str | None:
         return clean(value)
+
+    @field_validator("starts_at")
+    @classmethod
+    def _timezone(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.tzinfo is None:
+            raise ValueError("la date du match doit préciser son fuseau horaire")
+        return value
+
+    @model_validator(mode="after")
+    def _forfeit_has_winner(self) -> "Match":
+        decided = (
+            self.a_score is not None and self.b_score is not None and self.a_score != self.b_score
+        )
+        if self.status == "forfeit" and self.winner is None and not decided:
+            raise ValueError("un forfait doit désigner le vainqueur")
+        return self
 
     @property
     def key(self) -> tuple[str, str | None, int, int]:
@@ -195,6 +223,47 @@ class EventImage(BaseModel):
         return clean(value)
 
 
+class ParticipantIn(BaseModel):
+    """Participant doté d'un logo propre à l'événement (équipe externe, ou logo spécifique)."""
+
+    name: str = Field(max_length=80)
+    logo_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("le nom est obligatoire")
+        return value
+
+    @field_validator("logo_url", mode="before")
+    @classmethod
+    def _optional_logo(cls, value: str | None) -> str | None:
+        return image_url(value)
+
+
+class TeamRef(BaseModel):
+    """Visuel d'un nom d'équipe tel qu'il apparaît dans les matchs : logo de l'événement s'il y
+    en a un, sinon logo de l'équipe du Cercle de même nom ; `team_slug` renvoie vers sa fiche."""
+
+    name: str
+    logo_url: str | None = None
+    team_slug: str | None = None
+
+
+class NextMatch(BaseModel):
+    """Prochain match d'un événement (bandeau, accueil) : pas encore joué, donc sans score."""
+
+    starts_at: datetime
+    round_no: int
+    a_name: str | None
+    b_name: str | None
+    a_logo_url: str | None = None
+    b_logo_url: str | None = None
+    best_of: BestOf | None = None
+
+
 class EventIn(BaseModel):
     """Événement saisi par un administrateur (création et modification, contenu compris)."""
 
@@ -219,6 +288,10 @@ class EventIn(BaseModel):
     registration_url: str | None = Field(default=None, max_length=500)
     stream_url: str | None = Field(default=None, max_length=500)
     bracket_url: str | None = Field(default=None, max_length=500)
+    # Règlement : texte (Markdown léger) et/ou lien vers un document externe (Google Doc, PDF…).
+    rules: str | None = Field(default=None, max_length=50_000)
+    rules_en: str | None = Field(default=None, max_length=50_000)
+    rules_url: str | None = Field(default=None, max_length=500)
     # false = brouillon (invisible du public).
     is_published: bool = False
     # Facultatif : généré depuis le titre à la création, inchangé ensuite.
@@ -226,6 +299,9 @@ class EventIn(BaseModel):
     stages: list[StageIn] = Field(default_factory=list, max_length=MAX_STAGES)
     results: list[Result] = Field(default_factory=list, max_length=MAX_RESULTS)
     images: list[EventImage] = Field(default_factory=list, max_length=MAX_IMAGES)
+    # Logos propres à l'événement (équipes externes) ; les équipes du Cercle se reconnaissent
+    # à leur nom, sans saisie.
+    participants: list[ParticipantIn] = Field(default_factory=list, max_length=MAX_PARTICIPANTS)
 
     @field_validator("title")
     @classmethod
@@ -244,6 +320,8 @@ class EventIn(BaseModel):
         "location",
         "prize",
         "prize_en",
+        "rules",
+        "rules_en",
         mode="before",
     )
     @classmethod
@@ -255,7 +333,7 @@ class EventIn(BaseModel):
     def _optional_cover_url(cls, value: str | None) -> str | None:
         return image_url(value)
 
-    @field_validator("registration_url", "stream_url", "bracket_url", mode="before")
+    @field_validator("registration_url", "stream_url", "bracket_url", "rules_url", mode="before")
     @classmethod
     def _optional_link(cls, value: str | None) -> str | None:
         return http_url(value)
@@ -282,6 +360,9 @@ class EventIn(BaseModel):
             raise ValueError("la fin ne peut pas précéder le début")
         if self.registration_status is None:
             self.registration_url = None
+        names = [participant.name.lower() for participant in self.participants]
+        if len(set(names)) != len(names):
+            raise ValueError("deux participants portent le même nom")
         return self
 
 
@@ -377,10 +458,15 @@ class EventSummary(BaseModel):
     # Un bracket / des résultats (podium ou visuels) sont disponibles sur la page de l'événement.
     has_bracket: bool
     has_results: bool
+    # Prochains matchs planifiés (3 au plus), pour le bandeau et l'accueil d'une compétition en
+    # cours. Rempli par les listes publiques seulement ; vide sans planning.
+    next_matches: list[NextMatch] = Field(default_factory=list)
 
     @classmethod
-    def from_row(cls, row: dict[str, Any]) -> "EventSummary":
-        return cls(**_summary_fields(row))
+    def from_row(
+        cls, row: dict[str, Any], next_matches: list[NextMatch] | None = None
+    ) -> "EventSummary":
+        return cls(**_summary_fields(row), next_matches=next_matches or [])
 
 
 class EventDetail(EventSummary):
@@ -390,9 +476,14 @@ class EventDetail(EventSummary):
     prize_en: str | None
     registration_url: str | None
     bracket_url: str | None
+    rules: str | None
+    rules_en: str | None
+    rules_url: str | None
     stages: list[StageOut]
     results: list[Result]
     images: list[EventImage]
+    # Logo et fiche de chaque nom d'équipe cité dans les matchs et les classements.
+    teams: list[TeamRef]
 
     @classmethod
     def from_row(  # type: ignore[override]
@@ -401,8 +492,10 @@ class EventDetail(EventSummary):
         stages: list[StageOut],
         results: list[Result],
         images: list[EventImage],
+        teams: list[TeamRef],
+        participants: list[ParticipantIn],
     ) -> "EventDetail":
-        return cls(**_detail_fields(row, stages, results, images))
+        return cls(**_detail_fields(row, stages, results, images, teams))
 
 
 def _detail_fields(
@@ -410,9 +503,14 @@ def _detail_fields(
     stages: list[StageOut],
     results: list[Result],
     images: list[EventImage],
+    teams: list[TeamRef],
 ) -> dict[str, Any]:
     return {
         **_summary_fields(row),
+        "rules": row["rules"],
+        "rules_en": row["rules_en"],
+        "rules_url": row["rules_url"],
+        "teams": teams,
         "body": row["body"],
         "body_en": row["body_en"],
         "prize": row["prize"],
@@ -444,6 +542,9 @@ class EventAdmin(EventDetail):
     published_at: datetime | None
     created_at: datetime
     updated_at: datetime
+    # Logos saisis pour cet événement (la saisie de l'éditeur), sans les équipes reconnues
+    # d'après leur nom.
+    participants: list[ParticipantIn]
 
     @classmethod
     def from_row(  # type: ignore[override]
@@ -452,9 +553,12 @@ class EventAdmin(EventDetail):
         stages: list[StageOut],
         results: list[Result],
         images: list[EventImage],
+        teams: list[TeamRef],
+        participants: list[ParticipantIn],
     ) -> "EventAdmin":
         return cls(
-            **_detail_fields(row, stages, results, images),
+            **_detail_fields(row, stages, results, images, teams),
+            participants=participants,
             published_at=row["published_at"],
             created_at=row["created_at"],
             updated_at=row["updated_at"],
