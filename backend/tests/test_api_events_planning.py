@@ -371,3 +371,97 @@ def test_mise_en_avant_cesse_a_la_fin_de_l_evenement(admin: TestClient) -> None:
     assert admin.get(f"/api/admin/events/{ended['id']}").json()["is_featured"] is False
     assert admin.get(f"/api/admin/events/{live['id']}").json()["is_featured"] is True
     assert cancelled["is_featured"] is False
+
+
+# --- Points au classement ---------------------------------------------------------------------
+
+
+def played(rnd: int, a: str, b: str, a_score: int, b_score: int) -> dict[str, Any]:
+    return match(rnd, 1, a, b, a_score=a_score, b_score=b_score)
+
+
+def standing_rows(client: TestClient, slug: str) -> list[tuple[str, int, int]]:
+    [table] = detail(client, slug)["stages"][0]["standings"]
+    return [(r["name"], r["wins"], r["points"]) for r in table["rows"]]
+
+
+def test_points_par_defaut_puis_ajustes_et_conserves(admin: TestClient) -> None:
+    stage = league(
+        [
+            played(1, "Alpha", "Bravo", 2, 0),
+            played(2, "Alpha", "Charlie", 2, 1),
+            played(3, "Bravo", "Charlie", 2, 1),
+        ]
+    )
+    created = create(admin, stages=[stage])
+    assert standing_rows(admin, created["slug"]) == [
+        ("Alpha", 2, 2),
+        ("Bravo", 1, 1),
+        ("Charlie", 0, 0),
+    ]
+
+    stage["manual_points"] = [
+        {"group_name": "A", "name": "Alpha", "points": 3},
+        {"group_name": "A", "name": "bravo", "points": 5},
+    ]
+    assert (
+        admin.put(f"/api/admin/events/{created['id']}", json=payload(stages=[stage])).status_code
+        == 200
+    )
+    # Les points ajustés remplacent ceux des victoires et font passer Bravo devant.
+    assert standing_rows(admin, created["slug"]) == [
+        ("Bravo", 1, 5),
+        ("Alpha", 2, 3),
+        ("Charlie", 0, 0),
+    ]
+    view = admin.get(f"/api/admin/events/{created['id']}").json()
+    assert {(p["name"], p["points"]) for p in view["stages"][0]["manual_points"]} == {
+        ("Alpha", 3),
+        ("bravo", 5),
+    }
+
+    # Retirer l'ajustement rend les points calculés.
+    stage["manual_points"] = []
+    admin.put(f"/api/admin/events/{created['id']}", json=payload(stages=[stage]))
+    assert standing_rows(admin, created["slug"])[0] == ("Alpha", 2, 2)
+
+
+def test_points_s_appliquent_aussi_a_un_classement_saisi_a_la_main(admin: TestClient) -> None:
+    stage = {
+        "name": "Championnat",
+        "format": "league",
+        "matches": [],
+        "manual_standings": [
+            {
+                "group_name": "A",
+                "rows": [
+                    {"name": "Alpha", "wins": 3, "losses": 0},
+                    {"name": "Bravo", "wins": 2, "losses": 1},
+                ],
+            }
+        ],
+        "manual_points": [{"group_name": "A", "name": "Bravo", "points": 7}],
+    }
+    created = create(admin, stages=[stage])
+    # L'ordre saisi est conservé ; les points sont ceux des victoires, sauf ajustement.
+    assert standing_rows(admin, created["slug"]) == [("Alpha", 3, 3), ("Bravo", 2, 7)]
+
+
+def test_points_ajustes_invalides_refuses(admin: TestClient) -> None:
+    stage = league([played(1, "Alpha", "Bravo", 2, 0)])
+
+    def status(points: list[dict[str, Any]], **stage_extra: Any) -> int:
+        body = payload(stages=[{**stage, **stage_extra, "manual_points": points}])
+        return admin.post("/api/admin/events", json=body).status_code
+
+    row = {"group_name": "A", "name": "Alpha", "points": 3}
+    assert status([row, {**row, "name": "ALPHA"}]) == 422  # deux fois la même équipe
+    assert status([{**row, "points": 100000}]) == 422
+    assert status([{**row, "name": " "}]) == 422
+    elimination = {
+        "name": "Playoffs",
+        "format": "single_elimination",
+        "matches": [],
+        "manual_points": [row],
+    }
+    assert admin.post("/api/admin/events", json=payload(stages=[elimination])).status_code == 422

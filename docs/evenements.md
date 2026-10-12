@@ -70,11 +70,11 @@ collée en bas de l'écran dès qu'il y a quelque chose à sauvegarder (inutile 
 - **Double élimination** : **winner bracket**, **loser bracket** et grande finale. **4, 8, 16, 32
   ou 64 participants exactement** (sans exempts).
 - **Poules** : chaque équipe rencontre les autres de sa poule ; répartition « en serpentin » selon
-  les têtes de série ; classement calculé en **victoires et défaites** (pas de nul, de score
-  pour/contre ni de points, qui n'existent pas sur League of Legends) : plus de victoires d'abord,
-  puis moins de défaites. Un match à égalité sans vainqueur désigné n'est pas compté. Le tableau
-  public affiche aussi les **parties jouées** (J = victoires + défaites), calculées à l'affichage :
-  ni colonne en base, ni saisie.
+  les têtes de série ; classement calculé en **victoires, défaites et points** (pas de nul ni de
+  score pour/contre) : plus de points d'abord, puis plus de victoires, puis moins de défaites. Un match
+  à égalité sans vainqueur désigné n'est pas compté. Le tableau public affiche aussi les **parties
+  jouées** (J = victoires + défaites), calculées à l'affichage : ni colonne en base, ni saisie. Les
+  **points** : voir « Points au classement » plus bas.
 - **Championnat** (`league`) : une seule poule où tout le monde rencontre tout le monde, en
   **aller simple ou aller-retour** (les matchs retour suivent l'aller, côtés inversés ; « Journée N »).
   Même classement calculé que les poules. Les **poules** proposent aussi aller / aller-retour.
@@ -127,9 +127,19 @@ partir des scores, suit tout seul.
 
 - **Classement** : il se lit dans l'onglet « Bracket » (pas en double sous le planning). Pour un
   championnat ou des poules, il est **calculé à chaque lecture** à partir des scores saisis dans les
-  matchs : parties jouées, victoires, défaites, avec logos et fiches des équipes. Rien à ressaisir, il
+  matchs : parties jouées, victoires, défaites, points, avec logos et fiches des équipes. Rien à ressaisir, il
   se met à jour dès qu'un score est enregistré, y compris en cours de compétition (un classement saisi
   à la main, s'il existe, le remplace).
+- **Points au classement** : par défaut une victoire vaut `POINTS_PER_WIN` point (1, dans
+  `services/brackets.py`, miroir dans `data/events.ts`), donc les points suivent les victoires. Comme les
+  manches ne rapportent pas toujours les mêmes points (un 2-0 peut valoir plus qu'un 2-1), le bloc
+  **« Points au classement »** de la phase (éditeur, sous le classement saisi à la main) permet de saisir
+  les points d'une équipe : la valeur saisie **remplace** celle calculée, case vide = calcul automatique,
+  et le classement se réordonne en conséquence. Le bouton « Reprendre les points calculés » pré-remplit
+  chaque équipe avec ses points calculés, à modifier ensuite (ils restent alors figés tant qu'on ne les
+  efface pas). Les ajustements valent aussi pour un classement saisi à la main (dont l'ordre est conservé).
+  Table `event_points` (`stage_id`, `group_name`, `name`, `points`), supprimée avec la phase ; l'équipe
+  est retrouvée par son nom, casse indifférente. Les ajustements sont tracés dans le journal d'audit.
 - **Onglet Bracket d'un championnat** : le classement d'abord, puis **en dessous** les rencontres
   « Journée n ». Seuls les matchs **déjà annoncés** y figurent (une date, un report ou un résultat) :
   les suivants ne sont pas connus à l'avance et n'apparaissent pas. Pour des poules, toutes les
@@ -229,6 +239,8 @@ Tables **ajoutées** (créées toutes seules au démarrage du backend) :
 - `event_results` - podium / classement final (`place`, `place_to` pour une plage « 5 à 8 »,
   `name`, `detail`).
 - `event_images` - visuels (`url`, `caption`, ordre).
+- `event_points` - points d'une équipe ajustés à la main, par phase et par poule (`group_name`, `name`,
+  `points`) ; sans ligne, les points sont ceux des victoires.
 - `event_participants` - équipes inscrites à l'événement (`name`, `logo_url` facultatif, ordre = tête
   de série) ; le logo sert aux équipes externes ou à un logo spécifique.
 

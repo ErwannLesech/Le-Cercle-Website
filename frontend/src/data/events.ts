@@ -69,7 +69,12 @@ export type Match = {
   best_of: BestOf | null;
   status: MatchStatus | null;
 };
-export type StandingRow = { name: string; wins: number; losses: number };
+/** Points d'une victoire par défaut au classement (miroir de POINTS_PER_WIN, backend services/brackets.py). */
+export const POINTS_PER_WIN = 1;
+/** Ligne de classement ; `points` est calculé par le serveur (victoires, ou valeur ajustée à la main). */
+export type StandingRow = { name: string; wins: number; losses: number; points?: number };
+/** Points d'une équipe ajustés à la main : ils remplacent les points calculés. */
+export type PointsRow = { group_name: string; name: string; points: number };
 export type GroupStanding = { group_name: string; rows: StandingRow[] };
 export type Stage = {
   name: string;
@@ -78,6 +83,8 @@ export type Stage = {
   matches: Match[];
   /** Classement saisi à la main : remplace celui que les matchs permettent de calculer. */
   manual_standings: GroupStanding[];
+  /** Points ajustés à la main, équipe par équipe (poules et championnat). */
+  manual_points: PointsRow[];
 };
 export type StageOut = Stage & { standings: GroupStanding[] };
 /** Ligne du podium / classement ; `place_to` = fin d'une plage partagée (5 à 8 pour les quarts de finale). */

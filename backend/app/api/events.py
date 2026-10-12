@@ -91,6 +91,11 @@ def _match_lines(stages: list[StageOut]) -> list[str]:
     return lines
 
 
+def adjusted_points(stage: StageOut) -> str:
+    """« Alpha 7, Bravo 4 » : les points ajustés à la main d'une phase, lisibles dans le journal."""
+    return ", ".join(f"{row.name} {row.points}" for row in stage.manual_points)
+
+
 def _podium_line(result: Result) -> str:
     places = f"{result.place}-{result.place_to}" if result.place_to else str(result.place)
     return f"{places}. {result.name}" + (f" ({result.detail})" if result.detail else "")
@@ -111,6 +116,7 @@ def _event_audit_view(
             f"{stage.name} ({STAGE_FORMAT_LABEL.get(stage.format, stage.format)}) : "
             f"{len(stage.matches)} matchs"
             + (", classement saisi à la main" if stage.manual_standings else "")
+            + (f", points ajustés : {adjusted_points(stage)}" if stage.manual_points else "")
             for stage in stages
         ],
         "podium": [_podium_line(result) for result in results],

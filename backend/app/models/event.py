@@ -99,15 +99,34 @@ class Match(BaseModel):
 
 
 class StandingRow(BaseModel):
-    """Victoires et défaites seulement : pas de nul, de score pour/contre ni de points."""
+    """Victoires et défaites (pas de nul, ni de score pour/contre) et points. À la saisie d'un
+    classement à la main, `points` est ignoré : ils se règlent à part (`PointsRow`)."""
 
     name: str = Field(max_length=80)
     wins: int = Field(ge=0, le=999)
     losses: int = Field(ge=0, le=999)
+    # Calculés : POINTS_PER_WIN par victoire, ou la valeur ajustée à la main (`PointsRow`).
+    points: int = Field(default=0, ge=-9999, le=9999)
 
     @field_validator("name")
     @classmethod
     def _name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("le nom est obligatoire")
+        return value
+
+
+class PointsRow(BaseModel):
+    """Points d'une équipe ajustés à la main : ils remplacent les points calculés."""
+
+    group_name: str = Field(max_length=40)
+    name: str = Field(max_length=80)
+    points: int = Field(ge=-9999, le=9999)
+
+    @field_validator("name", "group_name")
+    @classmethod
+    def _text(cls, value: str) -> str:
         value = value.strip()
         if not value:
             raise ValueError("le nom est obligatoire")
@@ -127,6 +146,10 @@ class StageIn(BaseModel):
     # Classement saisi à la main (compétition rétroactive : on ne retrace pas chaque match).
     # Remplace le classement calculé quand il est renseigné ; poules et championnat seulement.
     manual_standings: list[GroupStanding] = Field(default_factory=list, max_length=16)
+    # Points ajustés à la main, équipe par équipe (poules et championnat seulement).
+    manual_points: list[PointsRow] = Field(
+        default_factory=list, max_length=MAX_PARTICIPANTS_PER_TABLE * 16
+    )
 
     @field_validator("name")
     @classmethod
@@ -145,6 +168,11 @@ class StageIn(BaseModel):
     def _matches_fit_format(self) -> "StageIn":
         check_matches(self.format, self.matches)
         check_manual_standings(self.format, self.manual_standings)
+        if self.manual_points and self.format not in TABLE_FORMATS:
+            raise ValueError("des points ajustés n'existent qu'en poules ou en championnat")
+        keys = [(row.group_name, row.name.lower()) for row in self.manual_points]
+        if len(set(keys)) != len(keys):
+            raise ValueError("une équipe a deux fois ses points ajustés")
         return self
 
 
