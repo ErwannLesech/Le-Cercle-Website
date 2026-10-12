@@ -317,12 +317,12 @@ function EventPage({ event }: { event: EventDetailData }) {
     results: t.events.results,
     gallery: t.events.gallery,
   };
-  // Compétition en cours avec un planning : c'est l'onglet qu'on vient voir, il passe en premier. Sinon l'ordre de lecture habituel.
-  const planningFirst = event.phase === "ongoing" && !event.is_cancelled && available.schedule;
+  // Compétition en cours ou à venir avec un planning : c'est l'onglet qu'on vient voir, il passe en premier. Sinon l'ordre de lecture habituel.
+  const planningFirst = event.phase !== "past" && !event.is_cancelled && available.schedule;
   const order = planningFirst ? (["schedule", ...SECTION_ORDER.filter((key) => key !== "schedule")] as SectionKey[]) : SECTION_ORDER;
   const sections = order.filter((key) => available[key]).map((key) => ({ key, label: label[key] }));
 
-  // Onglet ouvert : celui de l'adresse (`#schedule`), sinon le premier (le planning, pour une compétition en cours).
+  // Onglet ouvert : celui de l'adresse (`#schedule`), sinon le premier (le planning, pour une compétition en cours ou à venir).
   const { hash } = useLocation();
   const [picked, setPicked] = useState<SectionKey | null>(() => (isSectionKey(hash.slice(1)) ? (hash.slice(1) as SectionKey) : null));
   const fallback: SectionKey | undefined = sections[0]?.key;

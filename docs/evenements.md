@@ -148,7 +148,7 @@ partir des scores, suit tout seul.
   les logos et le score une fois joué (vainqueur en gras). Flèches pour changer de semaine, bouton
   « Prochains matchs » pour revenir à la semaine en cours. À l'ouverture : la première semaine qui
   contient encore un match à venir ou en cours, à défaut la dernière.
-- Pour une compétition **en cours** qui a un planning, l'onglet Planning passe **en premier** dans la
+- Pour une compétition **en cours ou à venir** qui a un planning (des matchs datés ou reportés), l'onglet Planning passe **en premier** dans la
   barre et s'ouvre à l'arrivée ; sinon l'ordre habituel, et le premier onglet s'ouvre. L'onglet est dans l'adresse (`#schedule`, `#rules`…), c'est ce qu'utilisent
   le bandeau et l'accueil.
 - **Dates dans le fuseau du visiteur**, comme les autres dates du site.
