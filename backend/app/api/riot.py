@@ -17,7 +17,7 @@ deux rafraîchissements d'un même compte (`riot_refresh`).
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 
 from app.api.deps import AdminUser, Conn, PlayersUser, ensure_player_in_scope
@@ -33,7 +33,7 @@ from app.models.riot import (
     RiotAccountPatch,
     TeamStanding,
 )
-from app.services import audit, riot_accounts, riot_api, riot_queue, riot_refresh
+from app.services import audit, capacity, riot_accounts, riot_api, riot_queue, riot_refresh
 
 public_router = APIRouter(prefix="/api/ladder", tags=["classement"])
 admin_router = APIRouter(prefix="/api/admin/riot", tags=["administration"])
@@ -206,10 +206,13 @@ def admin_list(conn: Conn, _: AdminUser) -> list[RiotAccountAdmin]:
 
 
 @admin_router.post("/accounts", status_code=status.HTTP_201_CREATED)
-def admin_create(data: RiotAccountIn, conn: Conn, user: PlayersUser) -> RiotAccountAdmin:
+def admin_create(
+    data: RiotAccountIn, conn: Conn, user: PlayersUser, background: BackgroundTasks
+) -> RiotAccountAdmin:
     """
     Ajoute un compte : le Riot ID est vérifié auprès de Riot, puis le compte est
     enregistré et un premier rafraîchissement est déposé dans la file.
+    Jamais refusé par le seuil de sécurité du classement (`capacity`), mais il peut le déclencher.
     Un manager d'équipe ne peut le rattacher qu'à un joueur de son équipe.
     """
     ensure_player_in_scope(conn, user, data.player_id)
@@ -233,6 +236,7 @@ def admin_create(data: RiotAccountIn, conn: Conn, user: PlayersUser) -> RiotAcco
             status.HTTP_409_CONFLICT, "Ce compte Riot est déjà enregistré."
         ) from None
     _submit("full", account_ids=[row["id"]], force=True, label="nouveau compte")
+    background.add_task(capacity.report, capacity.ladder_count(conn))
     audit.record(
         conn,
         user,

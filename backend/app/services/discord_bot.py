@@ -181,3 +181,52 @@ def build_moderation_message(post: Mapping[str, Any]) -> dict[str, Any]:
 def send_post_for_review(post: Mapping[str, Any], client: httpx.Client | None = None) -> None:
     """Prévient la modération ; lève `DiscordBotError` en cas d'échec."""
     _post(settings.discord_moderation_channel_id, build_moderation_message(post), client)
+
+
+# --- Seuil de sécurité du classement ------------------------------------------------
+
+
+def build_capacity_message(*, full: bool, count: int, limit: int) -> dict[str, Any]:
+    """
+    Message « le classement se remplit » (seuil d'alerte) ou « le classement est plein » (seuil
+    atteint), qui mentionne les administrateurs principaux (`ADMIN_DISCORD_IDS`) et personne d'autre.
+    """
+    admins = sorted(i for i in settings.admin_discord_id_set if i.isdigit())
+    if full:
+        title = "Classement plein : nouvelles liaisons suspendues"
+        description = (
+            f"Le classement compte **{count}** comptes sur **{limit}**. Les liaisons en "
+            "self-service (page Compte, `/lier`) sont refusées jusqu'à ce que le seuil soit relevé "
+            "(`LADDER_MAX_ACCOUNTS`) ou que des comptes soient retirés."
+        )
+    else:
+        title = "Le classement approche de son seuil"
+        description = (
+            f"Le classement compte **{count}** comptes sur **{limit}**. Au-delà, les liaisons en "
+            "self-service seront refusées (`LADDER_MAX_ACCOUNTS`)."
+        )
+    embed: dict[str, Any] = {
+        "author": {"name": "LE CERCLE · CLASSEMENT"},
+        "title": title,
+        "description": description,
+        "color": EMBED_COLOR,
+        "fields": [{"name": "Comptes", "value": f"{count} / {limit}", "inline": True}],
+    }
+    site = settings.public_site_url
+    if site:
+        embed["url"] = f"{site}/admin/joueurs"
+    message: dict[str, Any] = {
+        "embeds": [embed],
+        "allowed_mentions": {"parse": [], "users": admins},
+    }
+    if admins:
+        message["content"] = " ".join(f"<@{discord_id}>" for discord_id in admins)
+    return message
+
+
+def send_capacity_alert(
+    *, full: bool, count: int, limit: int, client: httpx.Client | None = None
+) -> None:
+    """Prévient les administrateurs ; lève `DiscordBotError` en cas d'échec."""
+    message = build_capacity_message(full=full, count=count, limit=limit)
+    _post(settings.discord_moderation_channel_id, message, client)

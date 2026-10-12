@@ -159,6 +159,15 @@ class Settings(BaseSettings):
     # ajouter au classement communauté par /lier.
     discord_ladder_max_accounts_per_person: int = 2
 
+    # --- Seuil de sécurité du classement (cf. app/services/capacity.py) ---
+    # Nombre maximal de comptes Riot au classement. Atteint, les nouvelles liaisons en
+    # self-service (page Compte, `/lier`) sont refusées ; l'administration, elle, n'est jamais
+    # bloquée. Pour débloquer : relever cette valeur et redémarrer le backend (0 = pas de seuil).
+    ladder_max_accounts: int = 100
+    # Part du seuil (en %) à partir de laquelle un message prévient dans le salon de modération
+    # (`discord_moderation_channel_id`), en mentionnant les administrateurs principaux.
+    ladder_alert_percent: int = 80
+
     class Config:
         # Un seul .env.example de référence, à la racine du dépôt : en Docker
         # (usage documenté), les variables réelles injectées par

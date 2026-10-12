@@ -12,7 +12,7 @@ from typing import Any
 from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Response, status
 from pydantic import BaseModel
 
 from app.api.deps import (
@@ -39,7 +39,7 @@ from app.models.player import (
     TeamOut,
 )
 from app.models.riot import RiotAccountIn, RiotIdIn
-from app.services import audit, riot_accounts, riot_api, riot_queue, riot_refresh, teams
+from app.services import audit, capacity, riot_accounts, riot_api, riot_queue, riot_refresh, teams
 
 public_router = APIRouter(prefix="/api", tags=["équipes"])
 admin_router = APIRouter(prefix="/api/admin", tags=["administration"])
@@ -287,12 +287,15 @@ def update_my_position(data: PlayerPositionIn, user: CurrentUser, conn: Conn) ->
 
 
 @public_router.post("/players/me/riot-accounts", status_code=status.HTTP_201_CREATED)
-def link_my_account(data: RiotIdIn, user: CurrentUser, conn: Conn) -> MyPlayerOut:
+def link_my_account(
+    data: RiotIdIn, user: CurrentUser, conn: Conn, background: BackgroundTasks
+) -> MyPlayerOut:
     """
     Lie un compte Riot au joueur de la personne connectée, depuis la page Compte -
     ce que fait `/lier` sur le Discord du classement (`docs/discord-classement.md`).
     Même garde-fou de plafond, partagé entre les deux canaux
-    (`riot_accounts.count_self_service`) : voir CLAUDE.md contrainte n°9.
+    (`riot_accounts.count_self_service`) : voir CLAUDE.md contrainte n°9. S'y ajoute le seuil
+    de sécurité du classement entier (`capacity`), qui suspend les liaisons quand il est atteint.
     """
     me = _require_login(user)
     discord_id = me["discord_id"]
@@ -310,6 +313,9 @@ def link_my_account(data: RiotIdIn, user: CurrentUser, conn: Conn) -> MyPlayerOu
             f"Tu as déjà {linked} compte(s) lié(s) (maximum "
             f"{settings.discord_ladder_max_accounts_per_person}). Retire-en un avant d'en ajouter un autre.",
         )
+    if not capacity.has_room(conn):
+        capacity.report(capacity.ladder_count(conn))
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, capacity.FULL_MESSAGE)
     player, _created = teams.get_or_create_player_by_discord(
         conn, discord_id, default_handle=me["display_name"]
     )
@@ -339,6 +345,7 @@ def link_my_account(data: RiotIdIn, user: CurrentUser, conn: Conn) -> MyPlayerOu
             status.HTTP_409_CONFLICT, "Ce compte Riot est déjà enregistré."
         ) from None
     riot_queue.submit("full", account_ids=[row["id"]], force=True, label="page Compte")
+    background.add_task(capacity.report, capacity.ladder_count(conn))
     audit.record(
         conn,
         me,

@@ -126,8 +126,13 @@ export function LadderTable({
       const next = new Set(base);
       if (next.has(teamId)) next.delete(teamId);
       else next.add(teamId);
-      return next;
+      return next.size === teams.length ? null : next; // tout recoché = plus de filtre
     });
+  }
+
+  /** « Toutes les équipes » : cochée, un clic vide la sélection (on coche ensuite l'équipe voulue) ; sinon elle remet tout. */
+  function toggleAllTeams() {
+    setTeamIds((current) => (current === null ? new Set() : null));
   }
 
   function toggleSort(key: SortKey) {
@@ -185,7 +190,12 @@ export function LadderTable({
     openPlayer(player.handle);
   }
 
-  const selectedTeamCount = teamIds ? teamIds.size : teams.length;
+  const teamTriggerLabel = (() => {
+    if (teamIds === null) return t.ladderPage.teamFilterAll;
+    if (teamIds.size === 0) return t.ladderPage.teamFilterNone;
+    if (teamIds.size === 1) return teams.find((team) => teamIds.has(team.id))?.name ?? "1";
+    return `${teamIds.size}/${teams.length}`;
+  })();
 
   return (
     <div>
@@ -227,14 +237,14 @@ export function LadderTable({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" className="lt-input lt-select">
-                {teamIds ? `${selectedTeamCount}/${teams.length}` : t.ladderPage.teamFilterAll}
+                <span className="truncate">{teamTriggerLabel}</span>
                 <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-h-72 min-w-[16rem]">
               <DropdownMenuCheckboxItem
                 checked={teamIds === null}
-                onCheckedChange={() => setTeamIds(null)}
+                onCheckedChange={toggleAllTeams}
                 onSelect={(event) => event.preventDefault()}
               >
                 {t.ladderPage.teamFilterAll}
@@ -262,7 +272,7 @@ export function LadderTable({
       </div>
 
       {sorted.length === 0 ? (
-        <p className="notice mt-8">{t.ladderPage.noResults}</p>
+        <p className="notice mt-8">{teamIds?.size === 0 ? t.ladderPage.teamFilterPick : t.ladderPage.noResults}</p>
       ) : (
         <div className="tablewrap">
           <table className="rk ladder-table">
