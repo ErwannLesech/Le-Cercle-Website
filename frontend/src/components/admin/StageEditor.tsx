@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Sparkles, Trash2, Trophy } from "lucide-react";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ManualStandings, type ManualRow } from "@/components/admin/ManualStandings";
@@ -6,13 +6,18 @@ import { Button } from "@/components/ui/button";
 import {
   adminGenerateBracket,
   adminPropagateBracket,
+  BEST_OF_VALUES,
   FORMAT_LABEL,
   isTableFormat,
+  isUndecidedForfeit,
   STAGE_FORMATS,
+  type BestOf,
   type BracketSide,
   type Match,
+  type MatchStatus,
   type StageFormat,
 } from "@/data/events";
+import { toLocalInput } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Phase en cours de saisie (les champs facultatifs sont des chaînes, comme dans un formulaire). */
@@ -24,6 +29,11 @@ const FORMAT_HELP: Record<StageFormat, string> = {
   round_robin: "Chacun rencontre chacun dans sa poule ; le classement se calcule tout seul (victoires et défaites).",
   league: "Toutes les équipes dans une seule poule, en match aller ou aller-retour ; classement calculé. Tu peux aussi saisir le classement final directement.",
 };
+
+/** Date saisie (heure locale) -> ISO avec fuseau, écrite comme le serveur la renvoie (pas de millisecondes). */
+const toIso = (local: string) => new Date(local).toISOString().replace(".000Z", "Z");
+
+const STATUS_LABEL: Record<MatchStatus, string> = { postponed: "Reporté", forfeit: "Forfait" };
 
 const sameMatch = (a: Match, b: Match) =>
   a.bracket === b.bracket && a.group_name === b.group_name && a.round_no === b.round_no && a.match_no === b.match_no;
@@ -110,7 +120,11 @@ function SideRow({
         aria-pressed={match.winner === side}
         aria-label={`${label} qualifiée d’office (forfait)`}
         title="Vainqueur désigné à la main (forfait) : utile seulement sans score"
-        onClick={() => onChange({ winner: match.winner === side ? null : side })}
+        onClick={() => {
+          const designate = match.winner !== side;
+          // Un vainqueur désigné sans score est un forfait : le planning l'affiche comme tel.
+          onChange({ winner: designate ? side : null, status: designate ? "forfeit" : match.status === "forfeit" ? null : match.status });
+        }}
         className="grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-25 aria-pressed:text-primary"
       >
         <Trophy className="size-4" />
@@ -143,9 +157,107 @@ function MatchEditorCard({
       {match.is_bye ? (
         <p className="px-3 py-2 text-sm italic text-muted-foreground">Exempt - qualifié d’office</p>
       ) : (
-        <SideRow match={match} side="b" fed={fed} onChange={onChange} />
+        <>
+          <SideRow match={match} side="b" fed={fed} onChange={onChange} />
+          <div className="grid grid-cols-2 gap-1.5 px-2 py-1.5">
+            <input
+              aria-label="Date et heure du match"
+              type="datetime-local"
+              value={match.starts_at ? toLocalInput(match.starts_at) : ""}
+              onChange={(e) => onChange({ starts_at: e.target.value ? toIso(e.target.value) : null })}
+              className={cn(inputClass, "col-span-2 h-8 px-2 text-xs")}
+            />
+            <select
+              aria-label="Format de la rencontre"
+              value={match.best_of ?? ""}
+              onChange={(e) => onChange({ best_of: e.target.value ? (Number(e.target.value) as BestOf) : null })}
+              className={cn(inputClass, "h-8 px-1.5 text-xs")}
+            >
+              <option value="">Format</option>
+              {BEST_OF_VALUES.map((value) => (
+                <option key={value} value={value}>
+                  BO{value}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Statut du match"
+              value={match.status ?? ""}
+              onChange={(e) => onChange({ status: (e.target.value || null) as MatchStatus | null })}
+              className={cn(inputClass, "h-8 px-1.5 text-xs")}
+            >
+              <option value="">Normal</option>
+              {(Object.keys(STATUS_LABEL) as MatchStatus[]).map((status) => (
+                <option key={status} value={status}>
+                  {STATUS_LABEL[status]}
+                </option>
+              ))}
+            </select>
+            {isUndecidedForfeit(match) && (
+              <p role="status" className="col-span-2 text-xs text-primary">
+                Forfait : désigne le vainqueur avec le trophée.
+              </p>
+            )}
+          </div>
+        </>
       )}
     </div>
+  );
+}
+
+/**
+ * Planifie toute une journée d'un coup : le premier match, l'écart entre deux matchs et, si la journée
+ * s'étale sur plusieurs jours (vendredi, samedi, dimanche), le nombre de matchs par jour. Les horaires
+ * restent modifiables un à un ensuite.
+ */
+function RoundPlanner({ matches, onApply }: { matches: Match[]; onApply: (starts: (string | null)[]) => void }) {
+  const uid = useId();
+  const [first, setFirst] = useState("");
+  const [perDay, setPerDay] = useState("");
+  const [gap, setGap] = useState("60");
+  const playable = matches.filter((m) => !m.is_bye);
+  const apply = () => {
+    const base = new Date(first);
+    if (Number.isNaN(base.getTime())) return;
+    const per = Math.max(1, Math.round(Number(perDay)) || playable.length);
+    const step = Math.max(0, Math.round(Number(gap)) || 0);
+    let index = 0;
+    onApply(
+      matches.map((m) => {
+        if (m.is_bye) return null;
+        const at = new Date(base);
+        at.setDate(at.getDate() + Math.floor(index / per));
+        at.setMinutes(at.getMinutes() + (index % per) * step);
+        index += 1;
+        return toIso(toLocalInput(at));
+      }),
+    );
+  };
+  return (
+    <details className="mb-3 border border-dashed border-border p-3 text-sm">
+      <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[.1em]">Planifier cette journée</summary>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Donne l’heure du premier match : les suivants s’enchaînent avec l’écart choisi. Avec « matchs par jour », la
+        journée passe au lendemain (même heure) après ce nombre de matchs.
+      </p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <Field id={`${uid}-first`} label="Premier match">
+          <input id={`${uid}-first`} type="datetime-local" value={first} onChange={(e) => setFirst(e.target.value)} className={cn(inputClass, "h-9 text-xs")} />
+        </Field>
+        <Field id={`${uid}-gap`} label="Écart (min)">
+          <input id={`${uid}-gap`} type="number" min={0} max={600} value={gap} onChange={(e) => setGap(e.target.value)} className={cn(inputClass, "h-9 w-24 text-xs")} />
+        </Field>
+        <Field id={`${uid}-per`} label="Matchs par jour" hint="Vide : tous le même jour.">
+          <input id={`${uid}-per`} type="number" min={1} max={99} value={perDay} onChange={(e) => setPerDay(e.target.value)} className={cn(inputClass, "h-9 w-24 text-xs")} />
+        </Field>
+        <Button type="button" variant="outline" size="sm" disabled={!first} onClick={apply}>
+          Appliquer
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onApply(matches.map(() => null))}>
+          Effacer les horaires
+        </Button>
+      </div>
+    </details>
   );
 }
 
@@ -203,7 +315,7 @@ export function StageEditor({
 
   const recompute = async (matches: Match[] = latest.current.matches) => {
     const { format } = latest.current;
-    if (matches.length === 0) return;
+    if (matches.length === 0 || matches.some(isUndecidedForfeit)) return;
     const sent = JSON.stringify(matches);
     setComputing(true);
     setError(null);
@@ -224,6 +336,15 @@ export function StageEditor({
     // Désigner un vainqueur (forfait) se répercute tout de suite ; les scores et noms, à la sortie du match.
     if ("winner" in patch && patch.winner !== null && !("a_score" in patch) && !("b_score" in patch)) void recompute(matches);
   };
+
+  /** Pose les horaires d'une journée d'un coup (même ordre que ses matchs). */
+  const planRound = (round: Match[], starts: (string | null)[]) =>
+    onChange({
+      matches: stage.matches.map((m) => {
+        const at = round.findIndex((candidate) => sameMatch(candidate, m));
+        return at === -1 || m.is_bye ? m : { ...m, starts_at: starts[at] };
+      }),
+    });
 
   return (
     <section className="border border-border p-4 sm:p-5" aria-label={`Phase ${index + 1}`}>
@@ -349,12 +470,14 @@ export function StageEditor({
         <div className="mt-6 space-y-6">
           <p className="text-xs text-muted-foreground" aria-live="polite">
             Saisis les scores : dès que tu sors d’un match, le vainqueur avance tout seul au tour suivant. Les emplacements
-            en gris sont calculés. Le trophée désigne un vainqueur sans score (forfait).
+            en gris sont calculés. Le trophée désigne un vainqueur sans score (forfait). La date et le format (BO) alimentent
+            le planning public ; « Reporté » sort le match du calendrier jusqu’à sa nouvelle date.
             {computing && <span className="ml-2 font-medium text-foreground">Calcul du tableau…</span>}
           </p>
           {groupedByRound(stage.format, stage.matches).map((group) => (
             <div key={group.title}>
               <h4 className="mb-2 text-xs font-semibold uppercase tracking-[.1em]">{group.title}</h4>
+              <RoundPlanner matches={group.matches} onApply={(starts) => planRound(group.matches, starts)} />
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {group.matches.map((match) => (
                   <MatchEditorCard

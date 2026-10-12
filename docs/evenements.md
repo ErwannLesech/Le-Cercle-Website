@@ -13,9 +13,12 @@ Tout se gère dans **Administration → Événements**.
   récent au plus ancien, par année, avec « Afficher plus »). Filtre par type.
 - **Accueil** : la carte du Hero montre les événements en cours (un carrousel compact s'il y en
   a plusieurs) avec **l'affiche en miniature**, et, dessous, le prochain événement à venir. À défaut d'événement en cours, la
-  carte affiche le prochain avec son compte à rebours. La section « Events » liste les
+  carte affiche le prochain avec son compte à rebours. Une compétition **planifiée** y montre ses
+  **trois prochains matchs** (heure, logos, équipes) à la place du résumé ; le bloc mène à son planning. La section « Events » liste les
   événements en cours puis à venir (à défaut, les derniers terminés) ; elle disparaît s'il n'y
   en a aucun. Chaque élément mène à la page de l'événement.
+- Le **bandeau** de la page Events montre les mêmes « Prochains matchs » sous le texte de chaque
+  compétition en cours (`next_matches`, 3 au plus, calculés par `services/events.next_matches`).
 - Ces pages se relisent toutes les minutes : un événement qui commence apparaît sans recharger.
 
 ## Le statut se calcule tout seul
@@ -36,17 +39,20 @@ public (choix « Publication » dans l'éditeur).
 
 ## Saisir un événement
 
-L'éditeur a quatre onglets ; une barre **« Modifications non enregistrées - Enregistrer »** reste
+L'éditeur a cinq onglets ; une barre **« Modifications non enregistrées - Enregistrer »** reste
 collée en bas de l'écran dès qu'il y a quelque chose à sauvegarder (inutile de remonter en haut).
 
 1. **Informations** : titre et résumé FR/EN, type, dates, jeu, lieu, dotation, présentation
    (Markdown léger), statut d'inscription et lien d'inscription (bouton « S'inscrire » quand les
    inscriptions sont ouvertes), lien du stream, **lien de bracket externe** (Hexcore, Challonge,
    start.gg… en complément ou à la place du bracket saisi), couverture, aperçu de la carte.
-2. **Bracket & poules** : une ou plusieurs *phases* (poules, puis playoffs…), chacune avec son
-   format. Voir ci-dessous.
-3. **Résultats** : podium et classement final (voir ci-dessous).
-4. **Visuels** : images de résultats du graphiste et photos, en galerie avec agrandissement.
+2. **Règlement** : texte (Markdown léger, version FR et EN) et/ou **lien vers un document externe**
+   (Google Doc, PDF, Notion…). Voir « Règlement et planning » plus bas.
+3. **Bracket, poules & planning** : une ou plusieurs *phases* (poules, championnat, playoffs…),
+   chacune avec son format, la date, l'heure et le format (BO) de chaque match, puis les logos des
+   équipes. Voir ci-dessous.
+4. **Résultats** : podium et classement final (voir ci-dessous).
+5. **Visuels** : images de résultats du graphiste et photos, en galerie avec agrandissement.
 
 ### Formats de phase
 
@@ -81,6 +87,66 @@ collée en bas de l'écran dès qu'il y a quelque chose à sauvegarder (inutile 
 > `ALTER TABLE event_standings DROP COLUMN played, DROP COLUMN draws, DROP COLUMN score_for,
 > DROP COLUMN score_against, DROP COLUMN points;`
 
+## Règlement et planning
+
+Pensés pour une compétition interne qui se joue en championnat (par exemple tous les vendredis,
+samedis et dimanches), mais valables pour tout événement.
+
+### Règlement
+
+Un onglet **Règlement** apparaît sur la page de l'événement dès que l'un de ces champs est rempli
+(onglet « Règlement » de l'éditeur) :
+
+- le **texte** (`rules`, `rules_en`), même Markdown léger que la présentation ; sans version
+  anglaise, le français s'affiche ;
+- un **lien** (`rules_url`) vers un document hébergé ailleurs : bouton « Lire le règlement complet ».
+  Avec le seul lien, une phrase explique ce que mène le bouton.
+
+Les deux se combinent : le texte sur le site, le lien en complément pour le document complet.
+
+### Planning
+
+Un onglet **Planning** (sur le modèle du calendrier de LoL Esports) apparaît dès qu'un match a une date.
+Il n'y a **pas de second jeu de données** : le planning, c'est les matchs de la phase (par exemple un
+championnat) auxquels on ajoute une date et une heure. On saisit donc le calendrier et les
+scores **au même endroit** (onglet « Bracket, poules & planning »), et le classement, déjà calculé à
+partir des scores, suit tout seul.
+
+- Une **semaine à la fois** (du lundi au dimanche), les matchs rangés **par jour puis par heure**, avec
+  les logos et le score une fois joué (vainqueur en gras). Flèches pour changer de semaine, bouton
+  « Prochains matchs » pour revenir à la semaine en cours. À l'ouverture : la première semaine qui
+  contient encore un match à venir ou en cours, à défaut la dernière.
+- À l'ouverture de la page d'une compétition **en cours** qui a un planning, c'est cet onglet qui
+  s'ouvre ; sinon le premier. L'onglet est dans l'adresse (`#schedule`, `#rules`…), c'est ce qu'utilisent
+  le bandeau et l'accueil.
+- **Dates dans le fuseau du visiteur**, comme les autres dates du site.
+- Un match est « **en cours** » jusqu'à `LIVE_WINDOW_HOURS` (4 h) après son heure prévue tant que son
+  résultat n'est pas saisi (`services/events.py`, miroir dans `frontend/src/lib/schedule.ts`).
+- **Format** : BO1, BO3 ou BO5 (`best_of`), affiché sur la ligne du match. Le score se saisit en
+  manches gagnées (2-1).
+- **Statut** : *Reporté* (`postponed`) sort le match du calendrier, il va dans « Reportés ou à
+  planifier » jusqu'à ce qu'on lui redonne une date et un statut normal. *Forfait* (`forfeit`) exige un
+  vainqueur : le trophée de l'éditeur le désigne (et pose le statut), ou un score qui départage.
+  Le forfait compte comme une victoire au classement.
+- Saisie : un match a un champ date/heure, un format et un statut. Le raccourci **« Planifier cette
+  journée »** (au-dessus de chaque journée) pose le premier match, l'écart entre deux matchs et, si la
+  journée s'étale sur plusieurs jours (vendredi, samedi, dimanche), le nombre de matchs par jour
+  (le jour suivant, même heure). Les horaires restent modifiables un à un.
+
+### Logos des équipes
+
+Un match garde des **noms en texte libre** (aucun lien vers la table `teams`, comme pour le reste des
+brackets : un futur import n'a rien à changer). Le logo et la fiche se retrouvent ainsi :
+
+- **équipe du Cercle** : reconnue par son **nom exact** (casse indifférente) avec une équipe visible de
+  la page Équipes : son logo et le lien vers sa fiche sont repris tout seuls, rien à saisir ;
+- **équipe externe** : son logo se saisit dans le bloc « Équipes et logos » de l'éditeur (table
+  `event_participants`, propre à l'événement, supprimée avec lui) ; sans logo, ses initiales ;
+- un logo saisi pour l'événement **prime** sur celui de l'équipe du Cercle (logo spécifique).
+
+La résolution se fait à la lecture (`teams` dans le détail de l'événement, `a_logo_url` / `b_logo_url`
+dans `next_matches`) : renommer une équipe du Cercle ou changer son logo se répercute partout.
+
 ### Utiliser l'éditeur de bracket
 
 1. Ajoute une phase, choisis son format.
@@ -107,10 +173,12 @@ déduit tout cela d'un arbre dont la finale est jouée : vainqueur, finaliste, p
 d'élimination (demi-finales 3–4, quarts 5–8…) ; en double élimination, chaque tour du loser bracket
 donne une place (3e, 4e, 5–6…). À valider et compléter (dotation, points) avant d'enregistrer.
 
-### Ordre de la page publique
+### Onglets de la page publique
 
-Présentation → **résultats** (podium) → visuels → **bracket / poules** : on voit d'abord l'issue,
-puis le déroulé de la compétition.
+La page est organisée en **onglets** (un panneau à la fois, flèches gauche/droite au clavier), dans
+l'ordre de lecture d'une compétition : **À propos** → **Règlement** → **Planning** → **Bracket / poules**
+→ **Résultats** (podium) → **Visuels**. Seuls les onglets qui ont du contenu existent ; s'il n'y en a
+qu'un, la barre d'onglets n'est pas affichée.
 
 ## Données (à reporter dans `Mapping_BDD_Le_Cercle`)
 
@@ -125,6 +193,14 @@ Tables **ajoutées** (créées toutes seules au démarrage du backend) :
 - `event_results` - podium / classement final (`place`, `place_to` pour une plage « 5 à 8 »,
   `name`, `detail`).
 - `event_images` - visuels (`url`, `caption`, ordre).
+- `event_participants` - logos propres à l'événement (`name`, `logo_url`, ordre), pour les équipes
+  externes ou un logo spécifique.
+
+Colonnes **ajoutées** (ajoutées toutes seules au démarrage, rien à exécuter à la main) :
+
+- `events.rules`, `events.rules_en`, `events.rules_url` - le règlement ;
+- `event_matches.starts_at` (`timestamptz`, NULL = pas planifié), `event_matches.best_of` (1, 3 ou 5) et
+  `event_matches.status` (`postponed` ou `forfeit`) - le planning.
 
 Valeurs fermées : `events.type` (`tournament`, `internal`, `contest`, `community` - liste
 `EVENT_TYPES`, backend `app/models/event.py` et frontend `data/events.ts`),

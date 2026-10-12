@@ -5,6 +5,7 @@ import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, SLUG_TIP, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
 import { IMAGE_SPECS } from "@/lib/imageSpecs";
+import { EventTeams, type ParticipantForm } from "@/components/admin/EventTeams";
 import { StageEditor, type StageForm } from "@/components/admin/StageEditor";
 import { EventNCard } from "@/components/events/EventCards";
 import { useToast } from "@/components/feedback/Toast";
@@ -21,6 +22,7 @@ import {
   REGISTRATION_STATUSES,
   TYPE_LABEL,
   isTableFormat,
+  isUndecidedForfeit,
   type EventAdmin,
   type EventInput,
   type EventSummary,
@@ -57,20 +59,25 @@ type Form = {
   registration_url: string;
   stream_url: string;
   bracket_url: string;
+  rules: string;
+  rules_en: string;
+  rules_url: string;
   is_published: boolean;
   slug: string;
   stages: StageForm[];
   results: ResultForm[];
   images: ImageForm[];
+  participants: ParticipantForm[];
 };
-type Tab = "infos" | "bracket" | "results" | "images";
+type Tab = "infos" | "rules" | "bracket" | "results" | "images";
 
-const LIMITS = { title: 200, summary: 400, game: 60, location: 120, prize: 200, body: 50_000 };
+const LIMITS = { title: 200, summary: 400, game: 60, location: 120, prize: 200, body: 50_000, rules: 50_000 };
 const MAX_STAGES = 6;
 
 const TAB_LABEL: Record<Tab, string> = {
   infos: "Informations",
-  bracket: "Bracket & poules",
+  rules: "Règlement",
+  bracket: "Bracket, poules & planning",
   results: "Résultats",
   images: "Visuels",
 };
@@ -95,11 +102,15 @@ const blank = (): Form => ({
   registration_url: "",
   stream_url: "",
   bracket_url: "",
+  rules: "",
+  rules_en: "",
+  rules_url: "",
   is_published: false,
   slug: "",
   stages: [],
   results: [],
   images: [],
+  participants: [],
 });
 
 const fromEvent = (event: EventAdmin): Form => ({
@@ -122,6 +133,9 @@ const fromEvent = (event: EventAdmin): Form => ({
   registration_url: event.registration_url ?? "",
   stream_url: event.stream_url ?? "",
   bracket_url: event.bracket_url ?? "",
+  rules: event.rules ?? "",
+  rules_en: event.rules_en ?? "",
+  rules_url: event.rules_url ?? "",
   is_published: event.published_at !== null,
   slug: event.slug,
   stages: event.stages.map((stage) => ({
@@ -138,6 +152,7 @@ const fromEvent = (event: EventAdmin): Form => ({
     detail: r.detail ?? "",
   })),
   images: event.images.map((i) => ({ url: i.url, caption: i.caption ?? "" })),
+  participants: event.participants.map((p) => ({ name: p.name, logo_url: p.logo_url ?? "" })),
 });
 
 const orNull = (value: string) => value.trim() || null;
@@ -164,6 +179,9 @@ function toInput(form: Form): EventInput {
     registration_url: orNull(form.registration_url),
     stream_url: orNull(form.stream_url),
     bracket_url: orNull(form.bracket_url),
+    rules: orNull(form.rules),
+    rules_en: orNull(form.rules_en),
+    rules_url: orNull(form.rules_url),
     is_published: form.is_published,
     slug: orNull(form.slug),
     stages: form.stages.map((s) => ({ name: s.name.trim(), name_en: orNull(s.name_en), format: s.format, matches: s.matches, manual_standings: standingsFromManualRows(s.format, s.standings) })),
@@ -174,6 +192,8 @@ function toInput(form: Form): EventInput {
       detail: orNull(r.detail),
     })),
     images: form.images.map((i) => ({ url: i.url.trim(), caption: orNull(i.caption) })),
+    // Seuls les logos saisis sont conservés : une équipe sans logo retombe sur celui du Cercle ou sur ses initiales.
+    participants: form.participants.filter((p) => p.logo_url.trim()).map((p) => ({ name: p.name.trim(), logo_url: p.logo_url.trim() })),
   };
 }
 
@@ -189,12 +209,16 @@ function validate(form: Form): Record<string, string> {
     else if (validDate(form.starts_at) && new Date(form.ends_at) < new Date(form.starts_at))
       errors.ends_at = "La fin ne peut pas précéder le début.";
   }
-  for (const key of ["registration_url", "stream_url", "bracket_url"] as const)
+  for (const key of ["registration_url", "stream_url", "bracket_url", "rules_url"] as const)
     if (form[key].trim() && !isHttpUrl(form[key])) errors[key] = "Adresse invalide : elle doit commencer par https://";
   if (form.cover_url.trim() && !isImageUrl(form.cover_url)) errors.cover_url = "Adresse invalide : elle doit commencer par https://";
   if (form.slug.trim() && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug.trim()))
     errors.slug = "Lettres minuscules, chiffres et tirets uniquement.";
   if (form.stages.some((s) => !s.name.trim())) errors.stages = "Chaque phase doit avoir un nom.";
+  else if (form.stages.some((s) => s.matches.some(isUndecidedForfeit)))
+    errors.stages = "Un match en forfait doit désigner son vainqueur (trophée) ou avoir un score.";
+  if (form.participants.some((p) => p.logo_url.trim() && !isImageUrl(p.logo_url)))
+    errors.participants = "Chaque logo demande une adresse https:// ou un fichier importé.";
   if (form.results.some((r) => !r.name.trim() || !/^\d+$/.test(r.place.trim()) || Number(r.place) < 1))
     errors.results = "Chaque ligne du classement demande une place (1, 2, 3…) et un nom.";
   else if (form.results.some((r) => r.place_to.trim() && (!/^\d+$/.test(r.place_to.trim()) || Number(r.place_to) < Number(r.place))))
@@ -204,7 +228,15 @@ function validate(form: Form): Record<string, string> {
 }
 
 /** Où l'erreur se lit : onglet à ouvrir quand l'enregistrement échoue. */
-const TAB_OF_ERROR: Record<string, Tab> = { stages: "bracket", results: "results", images: "images" };
+const TAB_OF_ERROR: Record<string, Tab> = {
+  rules_url: "rules",
+  rules: "rules",
+  rules_en: "rules",
+  stages: "bracket",
+  participants: "bracket",
+  results: "results",
+  images: "images",
+};
 
 /** Carte telle que le site la montrera (champs invalides ignorés plutôt que cassés). */
 function previewOf(form: Form): EventSummary {
@@ -229,7 +261,32 @@ function previewOf(form: Form): EventSummary {
     stream_url: null,
     has_bracket: form.stages.some((s) => s.matches.length > 0),
     has_results: form.results.length > 0 || form.images.length > 0,
+    next_matches: [],
   };
+}
+
+/** Bascule entre le texte français (obligatoire) et sa version anglaise (facultative). */
+function LangSwitch({ lang, onChange }: { lang: "fr" | "en"; onChange: (lang: "fr" | "en") => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex h-8 rounded-md border border-border p-0.5" role="group" aria-label="Langue du contenu">
+        {(["fr", "en"] as const).map((code) => (
+          <button
+            key={code}
+            type="button"
+            aria-pressed={lang === code}
+            onClick={() => onChange(code)}
+            className="min-w-16 rounded-sm px-3 text-[11px] font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-foreground aria-pressed:text-background"
+          >
+            {code === "fr" ? "Français" : "Anglais"}
+          </button>
+        ))}
+      </div>
+      {lang === "en" && (
+        <p className="text-xs text-muted-foreground">Facultatif : sans version anglaise, le texte français est affiché.</p>
+      )}
+    </div>
+  );
 }
 
 const move = <T,>(list: T[], index: number, direction: -1 | 1): T[] => {
@@ -357,6 +414,7 @@ export function AdminEventEditor() {
   const localized = <B extends "title" | "summary" | "body" | "prize">(base: B) => `${base}${suffix}` as `${B}` | `${B}_en`;
   const counts: Record<Tab, number | null> = {
     infos: null,
+    rules: null,
     bracket: form.stages.length,
     results: form.results.length,
     images: form.images.length,
@@ -425,26 +483,7 @@ export function AdminEventEditor() {
       {tab === "infos" && (
         <div role="tabpanel" id="panel-infos" aria-labelledby="tab-infos" className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex h-8 rounded-md border border-border p-0.5" role="group" aria-label="Langue du contenu">
-                {(["fr", "en"] as const).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    aria-pressed={lang === code}
-                    onClick={() => setLang(code)}
-                    className="min-w-16 rounded-sm px-3 text-[11px] font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-foreground aria-pressed:text-background"
-                  >
-                    {code === "fr" ? "Français" : "Anglais"}
-                  </button>
-                ))}
-              </div>
-              {lang === "en" && (
-                <p className="text-xs text-muted-foreground">
-                  Facultatif : sans version anglaise, le texte français est affiché.
-                </p>
-              )}
-            </div>
+            <LangSwitch lang={lang} onChange={setLang} />
 
             <Field id="title" label="Titre" error={errors.title} counter={`${form[localized("title")].length}/${LIMITS.title}`}>
               <input
@@ -537,7 +576,7 @@ export function AdminEventEditor() {
             <Field
               id="body"
               label="Présentation"
-              hint="Règlement, format, déroulé…"
+              hint="Format, déroulé, ambiance… Le règlement a son propre onglet."
               tip="Raccourcis : ## titre, **gras**, *italique*, - liste, [lien](https://…). Une ligne vide sépare deux paragraphes."
               counter={`${form[localized("body")].length}/${LIMITS.body}`}
             >
@@ -722,12 +761,58 @@ export function AdminEventEditor() {
         </div>
       )}
 
+      {tab === "rules" && (
+        <div role="tabpanel" id="panel-rules" aria-labelledby="tab-rules" className="mt-8 max-w-3xl space-y-6">
+          <p className="text-sm text-muted-foreground">
+            L’onglet « Règlement » de la page de l’événement apparaît dès que le texte ou le lien ci-dessous est renseigné.
+            Les deux se combinent : le texte s’affiche sur le site, le lien ajoute un bouton vers le document complet.
+          </p>
+          <LangSwitch lang={lang} onChange={setLang} />
+          <Field
+            id="rules"
+            label="Texte du règlement"
+            hint="Facultatif si tu renseignes un lien."
+            tip="Raccourcis : ## titre, **gras**, *italique*, - liste, [lien](https://…). Une ligne vide sépare deux paragraphes."
+            counter={`${form[lang === "fr" ? "rules" : "rules_en"].length}/${LIMITS.rules}`}
+            error={errors.rules}
+          >
+            <textarea
+              id="rules"
+              rows={18}
+              value={form[lang === "fr" ? "rules" : "rules_en"]}
+              maxLength={LIMITS.rules}
+              onChange={(e) => update(lang === "fr" ? "rules" : "rules_en", e.target.value)}
+              className={cn(inputClass, "py-2 font-mono")}
+            />
+          </Field>
+          <Field
+            id="rules_url"
+            label="Lien vers le règlement complet"
+            hint="Google Doc, PDF, page Notion… Bouton « Lire le règlement complet » sur le site. Facultatif si tu as saisi le texte."
+            error={errors.rules_url}
+          >
+            <input
+              id="rules_url"
+              type="url"
+              inputMode="url"
+              placeholder="https://docs.google.com/…"
+              value={form.rules_url}
+              onChange={(e) => update("rules_url", e.target.value)}
+              className={cn(inputClass, "h-10")}
+              {...describe("rules_url")}
+            />
+          </Field>
+        </div>
+      )}
+
       {tab === "bracket" && (
         <div role="tabpanel" id="panel-bracket" aria-labelledby="tab-bracket" className="mt-8 space-y-6">
           <p className="max-w-3xl text-sm text-muted-foreground">
-            Une phase par étape de la compétition (poules, puis playoffs…). Génère le tableau depuis la liste des participants,
-            puis saisis les scores : les vainqueurs avancent tout seuls. Un bracket hébergé ailleurs se renseigne dans
-            « Informations » (lien externe).
+            Une phase par étape de la compétition (poules, championnat, playoffs…). Génère le tableau depuis la liste des
+            participants, puis planifie chaque match (date, heure, BO) : c’est ce qui alimente l’onglet « Planning » du site, le
+            bandeau et l’accueil. Les scores se saisissent au même endroit, une fois le match joué : les vainqueurs avancent
+            tout seuls et le classement se met à jour. Un bracket hébergé ailleurs se renseigne dans « Informations » (lien
+            externe).
           </p>
           {errors.stages && (
             <p id="stages-message" role="alert" className="text-sm text-primary">
@@ -752,6 +837,19 @@ export function AdminEventEditor() {
             />
           ))}
           {form.stages.length === 0 && <p className="border border-dashed border-border p-8 text-center text-muted-foreground">Aucune phase pour l’instant.</p>}
+          {errors.participants && (
+            <p id="participants-message" role="alert" className="text-sm text-primary">
+              {errors.participants}
+            </p>
+          )}
+          <EventTeams
+            stages={form.stages}
+            participants={form.participants}
+            onChange={(participants) => {
+              setForm((current) => ({ ...current, participants }));
+              clearError("participants");
+            }}
+          />
           <Button
             type="button"
             variant="outline"

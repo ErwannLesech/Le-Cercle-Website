@@ -450,6 +450,15 @@
   width: 3rem;
   font-size: 0.8rem;
 }
+/* Planning d'une compétition : le médaillon tient dans une ligne de match. */
+.team-mark.is-mini {
+  width: 2.25rem;
+  flex-shrink: 0;
+  font-size: 0.7rem;
+}
+.team-mark.is-mini .team-glyph {
+  font-size: 1.4em;
+}
 /* Sans logo : la lettre grecque de l'équipe, sur sa couleur. Encre calculée (--team-ink). */
 .team-glyph {
   font-family: var(--font-brush), "Times New Roman", serif;

@@ -35,12 +35,23 @@ export const FORMAT_LABEL: Record<StageFormat, string> = {
   league: "Championnat",
 };
 
+/** Un forfait désigne son vainqueur (trophée) ou a un score qui départage : le serveur refuse sinon. */
+export const isUndecidedForfeit = (match: Match) =>
+  match.status === "forfeit" &&
+  match.winner === null &&
+  !(match.a_score !== null && match.b_score !== null && match.a_score !== match.b_score);
+
 /** Formats à classement (poules, championnat) : les autres sont des arbres. */
 export const isTableFormat = (format: StageFormat) => format === "round_robin" || format === "league";
 /** Poule unique d'un championnat (miroir de LEAGUE_GROUP, backend models/event.py). */
 export const LEAGUE_GROUP = "A";
 
 export type BracketSide = "winners" | "losers" | "final" | "group";
+/** Format d'une rencontre (manches gagnantes au meilleur de) et statuts particuliers du planning. */
+export const BEST_OF_VALUES = [1, 3, 5] as const;
+export type BestOf = (typeof BEST_OF_VALUES)[number];
+export const MATCH_STATUSES = ["postponed", "forfeit"] as const;
+export type MatchStatus = (typeof MATCH_STATUSES)[number];
 /** Un match, repéré par ses coordonnées (cf. backend services/brackets.py). */
 export type Match = {
   bracket: BracketSide;
@@ -53,6 +64,10 @@ export type Match = {
   b_score: number | null;
   winner: "a" | "b" | null;
   is_bye: boolean;
+  /** Planning : date et heure prévues (ISO avec fuseau), null = pas encore planifié. */
+  starts_at: string | null;
+  best_of: BestOf | null;
+  status: MatchStatus | null;
 };
 export type StandingRow = { name: string; wins: number; losses: number };
 export type GroupStanding = { group_name: string; rows: StandingRow[] };
@@ -68,6 +83,20 @@ export type StageOut = Stage & { standings: GroupStanding[] };
 /** Ligne du podium / classement ; `place_to` = fin d'une plage partagée (5 à 8 pour les quarts de finale). */
 export type Result = { place: number; place_to: number | null; name: string; detail: string | null };
 export type EventImage = { url: string; caption: string | null };
+/** Logo et fiche d'un nom d'équipe cité dans les matchs (équipe du Cercle reconnue par son nom, ou logo saisi). */
+export type TeamRef = { name: string; logo_url: string | null; team_slug: string | null };
+/** Logo propre à l'événement saisi en administration (équipe externe). */
+export type Participant = { name: string; logo_url: string | null };
+/** Prochain match planifié d'une compétition (bandeau, accueil). */
+export type NextMatch = {
+  starts_at: string;
+  round_no: number;
+  a_name: string | null;
+  b_name: string | null;
+  a_logo_url: string | null;
+  b_logo_url: string | null;
+  best_of: BestOf | null;
+};
 
 /** Aperçu d'un événement (listes). Les noms suivent l'API (snake_case). */
 export type EventSummary = {
@@ -90,6 +119,8 @@ export type EventSummary = {
   stream_url: string | null;
   has_bracket: boolean;
   has_results: boolean;
+  /** Prochains matchs planifiés (3 au plus) : renseignés par les listes publiques. */
+  next_matches: NextMatch[];
 };
 export type EventDetail = EventSummary & {
   body: string;
@@ -98,12 +129,22 @@ export type EventDetail = EventSummary & {
   prize_en: string | null;
   registration_url: string | null;
   bracket_url: string | null;
+  /** Règlement : texte (Markdown léger) et/ou lien vers un document externe. */
+  rules: string | null;
+  rules_en: string | null;
+  rules_url: string | null;
   stages: StageOut[];
   results: Result[];
   images: EventImage[];
+  teams: TeamRef[];
 };
 export type EventAdminSummary = EventSummary & { published_at: string | null; updated_at: string };
-export type EventAdmin = EventDetail & { published_at: string | null; created_at: string; updated_at: string };
+export type EventAdmin = EventDetail & {
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+  participants: Participant[];
+};
 
 /** Contenu envoyé à la création / modification (les dates sont des ISO 8601 avec fuseau). */
 export type EventInput = {
@@ -126,11 +167,15 @@ export type EventInput = {
   registration_url: string | null;
   stream_url: string | null;
   bracket_url: string | null;
+  rules: string | null;
+  rules_en: string | null;
+  rules_url: string | null;
   is_published: boolean;
   slug: string | null;
   stages: Stage[];
   results: Result[];
   images: EventImage[];
+  participants: Participant[];
 };
 export type BracketRequest = { format: StageFormat; participants: string[]; groups: number; legs: 1 | 2 };
 
@@ -146,6 +191,7 @@ export const localizedEventDetail = (event: EventDetail, locale: Locale) => ({
   ...localizedEvent(event, locale),
   body: (locale === "en" && event.body_en) || event.body,
   prize: (locale === "en" && event.prize_en) || event.prize,
+  rules: ((locale === "en" && event.rules_en) || event.rules || "").trim(),
 });
 export const localizedStageName = (stage: Pick<Stage, "name" | "name_en">, locale: Locale) =>
   (locale === "en" && stage.name_en) || stage.name;
