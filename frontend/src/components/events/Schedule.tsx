@@ -8,6 +8,7 @@ import { useI18n } from "@/contexts/AppProviders";
 import type { EventDetail, TeamRef } from "@/data/events";
 import { useNow } from "@/hooks/useEvents";
 import { fillTemplate } from "@/lib/format";
+import { matchTintStyle } from "@/lib/teamStyle";
 import {
   buildPlanning,
   currentWeekKey,
@@ -57,7 +58,7 @@ function Side({
   return (
     <div className={cn("flex min-w-0 items-center gap-3", reverse && "sm:flex-row-reverse")}>
       {name ? (
-        <TeamMark team={{ name, logo_url: ref?.logo_url ?? null, color: null }} className="is-mini" />
+        <TeamMark team={{ name, logo_url: ref?.logo_url ?? null, color: ref?.color ?? null }} className="is-mini" />
       ) : (
         <span aria-hidden="true" className="size-9 shrink-0 rounded-full border border-dashed border-border" />
       )}
@@ -81,6 +82,11 @@ function MatchRow({ match, refs, now, showStage }: { match: PlannedMatch; refs: 
   const hasScore = match.a_score !== null && match.b_score !== null;
   const round = isLeagueRound(match) ? fillTemplate(t.events.planning.round, match.round_no) : null;
   const meta = [showStage ? match.stageName : null, round].filter(Boolean).join(" · ");
+  // Équipes du Cercle : leur couleur part du bord de la ligne et s'efface vers le « contre » central.
+  const tint = matchTintStyle(
+    match.a_name ? refs.get(match.a_name.toLowerCase())?.color : null,
+    match.b_name ? refs.get(match.b_name.toLowerCase())?.color : null,
+  );
   const sides = (
     <>
       <Side
@@ -115,8 +121,10 @@ function MatchRow({ match, refs, now, showStage }: { match: PlannedMatch; refs: 
   );
   return (
     <li
+      style={tint}
       className={cn(
         "grid gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)_7rem_minmax(0,1fr)_9rem] sm:items-center",
+        tint && "match-tint",
         state === "live" && "bg-secondary",
       )}
     >

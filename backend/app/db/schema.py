@@ -490,6 +490,11 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("rules", "text"),
         ("rules_en", "text"),
         ("rules_url", "varchar(500)"),
+        # Règlement en document à télécharger (PDF envoyé depuis l'administration, `/media/….pdf`).
+        ("rules_file_url", "varchar(500)"),
+        # Mis en avant en premier à l'accueil et sur le bandeau des événements. Réglage de
+        # l'administration ; l'effet cesse tout seul à la fin de l'événement (cf. services/events.py).
+        ("is_featured", "boolean NOT NULL DEFAULT false"),
         ("published_at", "timestamptz"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),

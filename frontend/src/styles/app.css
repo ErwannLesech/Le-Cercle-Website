@@ -450,6 +450,21 @@
   width: 3rem;
   font-size: 0.8rem;
 }
+/*
+  Accent d'une ligne de match du planning : la couleur de chaque équipe du Cercle part de son bord (liseré de 3 px
+  puis dégradé) et s'efface vers le fond du thème avant le « contre » central. Sobre : 18 % de la couleur au plus.
+  Les couleurs viennent des équipes (--tint-a / --tint-b), jamais codées ici.
+*/
+.match-tint {
+  --tint-a: transparent;
+  --tint-b: transparent;
+  background-image:
+    linear-gradient(90deg, color-mix(in srgb, var(--tint-a) 18%, transparent) 0%, transparent 42%),
+    linear-gradient(270deg, color-mix(in srgb, var(--tint-b) 18%, transparent) 0%, transparent 42%);
+  box-shadow:
+    inset 3px 0 0 var(--tint-a),
+    inset -3px 0 0 var(--tint-b);
+}
 /* Planning d'une compétition : le médaillon tient dans une ligne de match. */
 .team-mark.is-mini {
   width: 2.25rem;

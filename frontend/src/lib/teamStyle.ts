@@ -49,6 +49,18 @@ export function greekLetterOf(name: string): string | null {
 
 const HEX = /^#([0-9a-f]{6})$/i;
 
+/**
+ * Accent d'une ligne de match : la couleur de chaque équipe du Cercle part de son bord et s'efface vers le fond
+ * du thème (classe `.match-tint`, styles/app.css). Une équipe externe (sans couleur) n'a pas d'accent ; sans aucune
+ * couleur, la ligne reste neutre.
+ */
+export function matchTintStyle(a: string | null | undefined, b: string | null | undefined): CSSProperties | undefined {
+  const valid = (color: string | null | undefined) => (color && HEX.test(color.trim()) ? color.trim() : null);
+  const [left, right] = [valid(a), valid(b)];
+  if (!left && !right) return undefined;
+  return { "--tint-a": left ?? "transparent", "--tint-b": right ?? "transparent" } as CSSProperties;
+}
+
 /** Luminance relative WCAG d'une couleur #rrggbb, ou null si le format est invalide. */
 function luminance(hex: string): number | null {
   const match = HEX.exec(hex.trim());

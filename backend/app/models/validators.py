@@ -4,6 +4,7 @@ import re
 from urllib.parse import urlparse
 
 MEDIA_PATH = re.compile(r"/media/[0-9a-f]{32}\.\w+")
+DOCUMENT_PATH = re.compile(r"/media/[0-9a-f]{32}\.pdf")
 
 
 def clean(value: str | None) -> str | None:
@@ -22,6 +23,16 @@ def http_url(value: str | None) -> str | None:
     parsed = urlparse(value)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         raise ValueError("doit être une adresse http(s) valide")
+    return value
+
+
+def document_url(value: str | None) -> str | None:
+    """Un document (PDF) ne vient que d'un import (`/media/….pdf`, cf. services/media.py)."""
+    value = clean(value)
+    if value is None:
+        return None
+    if not DOCUMENT_PATH.fullmatch(value):
+        raise ValueError("doit être un document PDF importé")
     return value
 
 

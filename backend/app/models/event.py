@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models.post import SLUG_PATTERN
-from app.models.validators import clean, http_url, image_url
+from app.models.validators import clean, document_url, http_url, image_url
 
 # Types d'événement, dans l'ordre d'affichage des filtres. Point isolé : c'est ICI (et dans
 # la contrainte CHECK de `events.type`, cf. db/schema.py, et EVENT_TYPES côté frontend,
@@ -42,8 +42,9 @@ MAX_RESULTS = 64
 MAX_PARTICIPANTS_PER_TABLE = 64
 MAX_IMAGES = 40
 MAX_PARTICIPANTS = 64
-# Prochains matchs d'un événement montrés dans le bandeau et sur l'accueil.
-MAX_NEXT_MATCHES = 3
+# Prochains matchs d'un événement montrés dans le bandeau et sur l'accueil : de quoi couvrir une
+# journée d'un championnat à dix équipes.
+MAX_NEXT_MATCHES = 5
 
 # Planning : format de la rencontre (manches gagnantes au meilleur de) et statuts particuliers.
 # « postponed » : reporté (nouvelle date à venir) ; « forfeit » : forfait (vainqueur désigné).
@@ -250,6 +251,8 @@ class TeamRef(BaseModel):
     name: str
     logo_url: str | None = None
     team_slug: str | None = None
+    # Couleur de l'équipe du Cercle (« #8c1f28 »), pour l'accent du planning ; None pour une équipe externe.
+    color: str | None = None
 
 
 class NextMatch(BaseModel):
@@ -261,6 +264,8 @@ class NextMatch(BaseModel):
     b_name: str | None
     a_logo_url: str | None = None
     b_logo_url: str | None = None
+    a_color: str | None = None
+    b_color: str | None = None
     best_of: BestOf | None = None
 
 
@@ -292,6 +297,10 @@ class EventIn(BaseModel):
     rules: str | None = Field(default=None, max_length=50_000)
     rules_en: str | None = Field(default=None, max_length=50_000)
     rules_url: str | None = Field(default=None, max_length=500)
+    # Règlement en PDF à télécharger (importé depuis l'administration).
+    rules_file_url: str | None = Field(default=None, max_length=500)
+    # Mis en avant en premier (accueil, bandeau) tant que l'événement n'est pas terminé.
+    is_featured: bool = False
     # false = brouillon (invisible du public).
     is_published: bool = False
     # Facultatif : généré depuis le titre à la création, inchangé ensuite.
@@ -337,6 +346,11 @@ class EventIn(BaseModel):
     @classmethod
     def _optional_link(cls, value: str | None) -> str | None:
         return http_url(value)
+
+    @field_validator("rules_file_url", mode="before")
+    @classmethod
+    def _rules_file(cls, value: str | None) -> str | None:
+        return document_url(value)
 
     @field_validator("slug", mode="before")
     @classmethod
@@ -431,6 +445,7 @@ def _summary_fields(row: dict[str, Any]) -> dict[str, Any]:
         "stream_url": row["stream_url"],
         "has_bracket": row["has_bracket"],
         "has_results": row["has_results"],
+        "is_featured": row["is_featured"],
     }
 
 
@@ -458,7 +473,10 @@ class EventSummary(BaseModel):
     # Un bracket / des résultats (podium ou visuels) sont disponibles sur la page de l'événement.
     has_bracket: bool
     has_results: bool
-    # Prochains matchs planifiés (3 au plus), pour le bandeau et l'accueil d'une compétition en
+    # Mis en avant en premier : réglage de l'administration, valable tant que l'événement n'est
+    # ni terminé ni annulé (la coche « s'enlève » seule ensuite).
+    is_featured: bool
+    # Prochains matchs planifiés (5 au plus), pour le bandeau et l'accueil d'une compétition en
     # cours. Rempli par les listes publiques seulement ; vide sans planning.
     next_matches: list[NextMatch] = Field(default_factory=list)
 
@@ -479,6 +497,7 @@ class EventDetail(EventSummary):
     rules: str | None
     rules_en: str | None
     rules_url: str | None
+    rules_file_url: str | None
     stages: list[StageOut]
     results: list[Result]
     images: list[EventImage]
@@ -510,6 +529,7 @@ def _detail_fields(
         "rules": row["rules"],
         "rules_en": row["rules_en"],
         "rules_url": row["rules_url"],
+        "rules_file_url": row["rules_file_url"],
         "teams": teams,
         "body": row["body"],
         "body_en": row["body_en"],
@@ -542,8 +562,8 @@ class EventAdmin(EventDetail):
     published_at: datetime | None
     created_at: datetime
     updated_at: datetime
-    # Logos saisis pour cet événement (la saisie de l'éditeur), sans les équipes reconnues
-    # d'après leur nom.
+    # Équipes inscrites saisies pour cet événement (la liste de l'éditeur, dans l'ordre des têtes de
+    # série), avec leur logo propre s'il y en a un.
     participants: list[ParticipantIn]
 
     @classmethod

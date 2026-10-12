@@ -22,7 +22,7 @@ export type PlanningDay = { key: string; date: Date; matches: PlannedMatch[] };
 export type PlanningWeek = { key: string; days: PlanningDay[] };
 export type Planning = {
   weeks: PlanningWeek[];
-  /** Matchs sans date : reportés ou pas encore planifiés. */
+  /** Matchs reportés (nouvelle date à venir). Un match sans date et sans statut n'est simplement pas affiché. */
   pending: PlannedMatch[];
 };
 
@@ -68,7 +68,7 @@ const byStart = (a: PlannedMatch, b: PlannedMatch) =>
 export function buildPlanning(matches: PlannedMatch[]): Planning {
   const dated = matches.filter((m) => m.starts_at !== null && m.status !== "postponed").sort(byStart);
   const pending = matches
-    .filter((m) => m.starts_at === null || m.status === "postponed")
+    .filter((m) => m.status === "postponed")
     .sort((a, b) => a.stageIndex - b.stageIndex || a.round_no - b.round_no || a.match_no - b.match_no);
 
   const weeks = new Map<string, Map<string, PlanningDay>>();
