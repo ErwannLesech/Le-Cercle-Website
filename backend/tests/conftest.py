@@ -22,6 +22,27 @@ requires_postgres = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def no_real_outbound_services(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Les réglages sont lus dans le `.env` de la machine : sans ceci, lancer les tests avec un vrai
+    `.env` posterait de faux messages dans les vrais salons Discord et enverrait de vrais emails.
+    Un test qui veut un service configuré le fait explicitement (`monkeypatch.setattr`).
+    """
+    for name in (
+        "discord_bot_token",
+        "discord_recruitment_channel_id",
+        "discord_moderation_channel_id",
+        "discord_moderation_role_ids",
+        "smtp_host",
+        "recruitment_email_to",
+        "riot_api_key",
+        "twitch_client_id",
+        "twitch_client_secret",
+    ):
+        monkeypatch.setattr(settings, name, "")
+
+
 @pytest.fixture
 def isolated_db_url() -> Iterator[str]:
     """

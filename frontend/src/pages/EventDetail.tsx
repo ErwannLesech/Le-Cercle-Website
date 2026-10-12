@@ -219,7 +219,7 @@ function InfoBar({ event, prize }: { event: EventDetailData; prize: string | nul
  * Une phase à la fois (poules, bracket, playoffs…) derrière des onglets de gauche à droite,
  * dans l'ordre de la compétition, plutôt que toutes empilées. Une phase unique s'affiche seule.
  */
-function StageTabs({ stages }: { stages: EventDetailData["stages"] }) {
+function StageTabs({ stages, teams }: { stages: EventDetailData["stages"]; teams: EventDetailData["teams"] }) {
   const { locale } = useI18n();
   const [selected, setSelected] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -227,7 +227,7 @@ function StageTabs({ stages }: { stages: EventDetailData["stages"] }) {
   const stage = stages[current];
   if (!stage) return null;
 
-  const content = isTableFormat(stage.format) ? <GroupStage stage={stage} /> : <EliminationStage stage={stage} />;
+  const content = isTableFormat(stage.format) ? <GroupStage stage={stage} teams={teams} /> : <EliminationStage stage={stage} />;
   if (stages.length === 1) return content;
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -317,12 +317,15 @@ function EventPage({ event }: { event: EventDetailData }) {
     results: t.events.results,
     gallery: t.events.gallery,
   };
-  const sections = SECTION_ORDER.filter((key) => available[key]).map((key) => ({ key, label: label[key] }));
+  // Compétition en cours avec un planning : c'est l'onglet qu'on vient voir, il passe en premier. Sinon l'ordre de lecture habituel.
+  const planningFirst = event.phase === "ongoing" && !event.is_cancelled && available.schedule;
+  const order = planningFirst ? (["schedule", ...SECTION_ORDER.filter((key) => key !== "schedule")] as SectionKey[]) : SECTION_ORDER;
+  const sections = order.filter((key) => available[key]).map((key) => ({ key, label: label[key] }));
 
-  // Onglet ouvert : celui de l'adresse (`#schedule`), sinon le planning d'une compétition en cours, sinon le premier.
+  // Onglet ouvert : celui de l'adresse (`#schedule`), sinon le premier (le planning, pour une compétition en cours).
   const { hash } = useLocation();
   const [picked, setPicked] = useState<SectionKey | null>(() => (isSectionKey(hash.slice(1)) ? (hash.slice(1) as SectionKey) : null));
-  const fallback: SectionKey | undefined = event.phase === "ongoing" && available.schedule ? "schedule" : sections[0]?.key;
+  const fallback: SectionKey | undefined = sections[0]?.key;
   const current = sections.find((section) => section.key === picked)?.key ?? fallback;
   const select = (key: SectionKey) => {
     setPicked(key);
@@ -384,7 +387,7 @@ function EventPage({ event }: { event: EventDetailData }) {
             {current === "bracket" && (
               <>
                 {bracketLink && <div className="mb-6 flex justify-end">{bracketLink}</div>}
-                <StageTabs stages={event.stages.filter((stage) => stage.matches.length > 0 || stage.standings.length > 0)} />
+                <StageTabs stages={event.stages.filter((stage) => stage.matches.length > 0 || stage.standings.length > 0)} teams={event.teams} />
               </>
             )}
             {current === "results" && <ResultsBlock results={event.results} />}

@@ -50,6 +50,10 @@ export function plannedMatches(stages: StageOut[]): PlannedMatch[] {
 export const hasSchedule = (stages: StageOut[]) =>
   stages.some((stage) => stage.matches.some((match) => !match.is_bye && (match.starts_at !== null || match.status === "postponed")));
 
+/** Match connu du public : une date, un report ou un résultat. Un match sans rien de cela n'est pas encore annoncé. */
+export const isAnnouncedMatch = (match: Match) =>
+  match.starts_at !== null || match.status === "postponed" || match.winner !== null || match.a_score !== null || match.b_score !== null;
+
 export function matchState(match: Match, now: number): MatchState {
   if (match.status === "postponed") return "postponed";
   if (match.winner !== null) return "finished";

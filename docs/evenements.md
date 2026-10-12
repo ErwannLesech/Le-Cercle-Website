@@ -8,9 +8,11 @@ Tout se gère dans **Administration → Événements**.
 
 ## Où ils apparaissent
 
-- **Page Events** : bandeau (carrousel s'il y en a plusieurs) des événements **en cours**, puis
-  les événements **à venir** (du plus proche au plus lointain), puis les **terminés** (du plus
-  récent au plus ancien, par année, avec « Afficher plus »). Filtre par type.
+- **Page Events** : bandeau (carrousel s'il y en a plusieurs) des événements **en cours** et de ceux
+  mis en avant, puis trois listes : **en cours**, **à venir** (du plus proche au plus lointain) et
+  **terminés** (du plus récent au plus ancien, par année, avec « Afficher plus »). Filtre par type.
+  Le bandeau met en avant sans rien retirer : un événement y figure aussi dans sa catégorie, et reste
+  atteignable en descendant dans la page.
 - **Accueil** : la carte du Hero montre les événements en cours (un carrousel compact s'il y en
   a plusieurs) avec **l'affiche en miniature**, et, dessous, le prochain événement à venir. À défaut d'événement en cours, la
   carte affiche le prochain avec son compte à rebours. Une compétition **planifiée** y montre ses
@@ -22,8 +24,8 @@ Tout se gère dans **Administration → Événements**.
   équipes, calculés par `services/events.next_matches`).
 - **Mise en avant** : une case « Mettre en avant en premier » dans la colonne de droite de l'éditeur
   (`events.is_featured`) fait passer l'événement devant les autres sur l'accueil et sur le bandeau,
-  même s'il n'a pas commencé (un événement à venir mis en avant rejoint alors le bandeau, et n'est plus
-  répété dans la liste des événements à venir). La règle générale reste « en cours, puis à venir ». La
+  même s'il n'a pas commencé (un événement à venir mis en avant rejoint alors le bandeau, tout en restant
+  dans la liste des événements à venir). La règle générale reste « en cours, puis à venir ». La
   coche **s'enlève toute seule** : l'API ne la sert (`is_featured`) que tant que l'événement n'est ni
   terminé ni annulé, et l'éditeur affiche cet état effectif.
 - Ces pages se relisent toutes les minutes : un événement qui commence apparaît sans recharger.
@@ -123,12 +125,21 @@ championnat) auxquels on ajoute une date et une heure. On saisit donc le calendr
 scores **au même endroit** (onglet « Bracket, poules & planning »), et le classement, déjà calculé à
 partir des scores, suit tout seul.
 
+- **Classement** : il se lit dans l'onglet « Bracket » (pas en double sous le planning). Pour un
+  championnat ou des poules, il est **calculé à chaque lecture** à partir des scores saisis dans les
+  matchs : parties jouées, victoires, défaites, avec logos et fiches des équipes. Rien à ressaisir, il
+  se met à jour dès qu'un score est enregistré, y compris en cours de compétition (un classement saisi
+  à la main, s'il existe, le remplace).
+- **Onglet Bracket d'un championnat** : le classement d'abord, puis **en dessous** les rencontres
+  « Journée n ». Seuls les matchs **déjà annoncés** y figurent (une date, un report ou un résultat) :
+  les suivants ne sont pas connus à l'avance et n'apparaissent pas. Pour des poules, toutes les
+  rencontres sont listées (elles sont connues d'emblée).
 - Une **semaine à la fois** (du lundi au dimanche), les matchs rangés **par jour puis par heure**, avec
   les logos et le score une fois joué (vainqueur en gras). Flèches pour changer de semaine, bouton
   « Prochains matchs » pour revenir à la semaine en cours. À l'ouverture : la première semaine qui
   contient encore un match à venir ou en cours, à défaut la dernière.
-- À l'ouverture de la page d'une compétition **en cours** qui a un planning, c'est cet onglet qui
-  s'ouvre ; sinon le premier. L'onglet est dans l'adresse (`#schedule`, `#rules`…), c'est ce qu'utilisent
+- Pour une compétition **en cours** qui a un planning, l'onglet Planning passe **en premier** dans la
+  barre et s'ouvre à l'arrivée ; sinon l'ordre habituel, et le premier onglet s'ouvre. L'onglet est dans l'adresse (`#schedule`, `#rules`…), c'est ce qu'utilisent
   le bandeau et l'accueil.
 - **Dates dans le fuseau du visiteur**, comme les autres dates du site.
 - Un match est « **en cours** » jusqu'à `LIVE_WINDOW_HOURS` (4 h) après son heure prévue tant que son
