@@ -3,7 +3,7 @@ import { FaTwitch } from "react-icons/fa6";
 import { ArrowUpRight, CalendarDays, Download, Gamepad2, MapPin, Trophy } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { EliminationStage, GroupStage } from "@/components/events/Bracket";
+import { EliminationStage, GroupStage, StageStandings } from "@/components/events/Bracket";
 import { MEDIA_SIZES } from "@/lib/mediaSrcSet";
 import { ORGANIZATION_ID, SITE_URL, absoluteUrl, clip } from "@/lib/seo";
 import { Countdown, EventCover, EventWhen, PhaseBadge, TypeBadge } from "@/components/events/EventBits";
@@ -219,7 +219,7 @@ function InfoBar({ event, prize }: { event: EventDetailData; prize: string | nul
  * Une phase à la fois (poules, bracket, playoffs…) derrière des onglets de gauche à droite,
  * dans l'ordre de la compétition, plutôt que toutes empilées. Une phase unique s'affiche seule.
  */
-function StageTabs({ stages }: { stages: EventDetailData["stages"] }) {
+function StageTabs({ stages, teams }: { stages: EventDetailData["stages"]; teams: EventDetailData["teams"] }) {
   const { locale } = useI18n();
   const [selected, setSelected] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -227,7 +227,7 @@ function StageTabs({ stages }: { stages: EventDetailData["stages"] }) {
   const stage = stages[current];
   if (!stage) return null;
 
-  const content = isTableFormat(stage.format) ? <GroupStage stage={stage} /> : <EliminationStage stage={stage} />;
+  const content = isTableFormat(stage.format) ? <GroupStage stage={stage} teams={teams} /> : <EliminationStage stage={stage} />;
   if (stages.length === 1) return content;
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -380,11 +380,27 @@ function EventPage({ event }: { event: EventDetailData }) {
               </div>
             )}
             {current === "rules" && <RulesBlock text={content.rules} url={event.rules_url} file={event.rules_file_url} />}
-            {current === "schedule" && <Schedule event={event} />}
+            {current === "schedule" && (
+              <div className="space-y-12">
+                <Schedule event={event} />
+                {/* Le classement d'un championnat se lit sous le calendrier : il suit les scores saisis, même en cours de route. */}
+                {event.stages
+                  .filter((stage) => isTableFormat(stage.format) && stage.standings.length > 0)
+                  .map((stage, index) => (
+                    <section key={`${stage.name}-${index}`} aria-labelledby={`standings-${index}`}>
+                      <h3 id={`standings-${index}`} className="mb-4 font-display text-2xl">
+                        {t.events.planning.standings}
+                        {event.stages.filter((s) => isTableFormat(s.format)).length > 1 && ` - ${localizedStageName(stage, locale)}`}
+                      </h3>
+                      <StageStandings stage={stage} teams={event.teams} />
+                    </section>
+                  ))}
+              </div>
+            )}
             {current === "bracket" && (
               <>
                 {bracketLink && <div className="mb-6 flex justify-end">{bracketLink}</div>}
-                <StageTabs stages={event.stages.filter((stage) => stage.matches.length > 0 || stage.standings.length > 0)} />
+                <StageTabs stages={event.stages.filter((stage) => stage.matches.length > 0 || stage.standings.length > 0)} teams={event.teams} />
               </>
             )}
             {current === "results" && <ResultsBlock results={event.results} />}

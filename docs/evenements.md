@@ -8,9 +8,11 @@ Tout se gère dans **Administration → Événements**.
 
 ## Où ils apparaissent
 
-- **Page Events** : bandeau (carrousel s'il y en a plusieurs) des événements **en cours**, puis
-  les événements **à venir** (du plus proche au plus lointain), puis les **terminés** (du plus
-  récent au plus ancien, par année, avec « Afficher plus »). Filtre par type.
+- **Page Events** : bandeau (carrousel s'il y en a plusieurs) des événements **en cours** et de ceux
+  mis en avant, puis trois listes : **en cours**, **à venir** (du plus proche au plus lointain) et
+  **terminés** (du plus récent au plus ancien, par année, avec « Afficher plus »). Filtre par type.
+  Le bandeau met en avant sans rien retirer : un événement y figure aussi dans sa catégorie, et reste
+  atteignable en descendant dans la page.
 - **Accueil** : la carte du Hero montre les événements en cours (un carrousel compact s'il y en
   a plusieurs) avec **l'affiche en miniature**, et, dessous, le prochain événement à venir. À défaut d'événement en cours, la
   carte affiche le prochain avec son compte à rebours. Une compétition **planifiée** y montre ses
@@ -22,8 +24,8 @@ Tout se gère dans **Administration → Événements**.
   équipes, calculés par `services/events.next_matches`).
 - **Mise en avant** : une case « Mettre en avant en premier » dans la colonne de droite de l'éditeur
   (`events.is_featured`) fait passer l'événement devant les autres sur l'accueil et sur le bandeau,
-  même s'il n'a pas commencé (un événement à venir mis en avant rejoint alors le bandeau, et n'est plus
-  répété dans la liste des événements à venir). La règle générale reste « en cours, puis à venir ». La
+  même s'il n'a pas commencé (un événement à venir mis en avant rejoint alors le bandeau, tout en restant
+  dans la liste des événements à venir). La règle générale reste « en cours, puis à venir ». La
   coche **s'enlève toute seule** : l'API ne la sert (`is_featured`) que tant que l'événement n'est ni
   terminé ni annulé, et l'éditeur affiche cet état effectif.
 - Ces pages se relisent toutes les minutes : un événement qui commence apparaît sans recharger.
@@ -123,6 +125,11 @@ championnat) auxquels on ajoute une date et une heure. On saisit donc le calendr
 scores **au même endroit** (onglet « Bracket, poules & planning »), et le classement, déjà calculé à
 partir des scores, suit tout seul.
 
+- **Classement sous le calendrier** : pour un championnat ou des poules, le classement (parties jouées,
+  victoires, défaites, logos et fiches des équipes) s'affiche sous le planning. Il est **calculé à chaque
+  lecture** à partir des scores saisis dans les matchs : rien à ressaisir, il se met à jour dès qu'un
+  score est enregistré, y compris en cours de compétition (un classement saisi à la main, s'il existe,
+  le remplace). Le même classement reste dans l'onglet « Bracket ».
 - Une **semaine à la fois** (du lundi au dimanche), les matchs rangés **par jour puis par heure**, avec
   les logos et le score une fois joué (vainqueur en gras). Flèches pour changer de semaine, bouton
   « Prochains matchs » pour revenir à la semaine en cours. À l'ouverture : la première semaine qui

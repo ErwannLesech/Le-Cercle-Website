@@ -35,12 +35,12 @@ export function Events() {
     const banner = [...ongoing, ...featured.filter((e) => e.phase === "upcoming")].sort(
       (a, b) => Number(b.is_featured) - Number(a.is_featured) || byStartAsc(a, b),
     );
-    const inBanner = new Set(banner.map((e) => e.id));
     const filtered = type === "all" ? all : all.filter((e) => e.type === type);
+    // Le bandeau met en avant, il ne retire rien des listes : un événement y figure aussi dans sa catégorie.
     return {
-      ongoing,
+      ongoing: filtered.filter((e) => e.phase === "ongoing" && !e.is_cancelled).sort(byStartAsc),
       banner,
-      upcoming: filtered.filter((e) => e.phase === "upcoming" && !inBanner.has(e.id)).sort(byStartAsc),
+      upcoming: filtered.filter((e) => e.phase === "upcoming").sort(byStartAsc),
       past: filtered.filter((e) => e.phase === "past" || (e.phase === "ongoing" && e.is_cancelled)).sort(byStartDesc),
       types: EVENT_TYPES.filter((candidate) => all.some((e) => e.type === candidate)),
       anyComing: all.some((e) => e.phase === "upcoming" || (e.phase === "ongoing" && !e.is_cancelled)),
@@ -125,7 +125,20 @@ export function Events() {
           </div>
         )}
 
-        {events && events.length > 0 && groups.anyComing && (
+        {groups.ongoing.length > 0 && (
+          <section aria-labelledby="ongoing-title" className="event-block">
+            <SectionHead id="ongoing-title" title={t.events.sections.ongoing}>
+              <span className="shead-count">{groups.ongoing.length}</span>
+            </SectionHead>
+            <div className="ngrid">
+              {groups.ongoing.map((event, index) => (
+                <EventNCard key={event.id} event={event} index={index} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {events && events.length > 0 && groups.anyComing && (groups.upcoming.length > 0 || groups.ongoing.length === 0) && (
           <section aria-labelledby="upcoming-title" className="event-block">
             <SectionHead id="upcoming-title" title={t.events.sections.upcoming}>
               <span className="shead-count">{groups.upcoming.length}</span>

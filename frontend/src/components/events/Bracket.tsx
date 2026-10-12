@@ -1,6 +1,9 @@
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { TeamMark } from "@/components/teams/TeamMark";
 import { useI18n } from "@/contexts/AppProviders";
 import type { Dictionary } from "@/i18n/translations";
-import type { GroupStanding, Match, StageOut } from "@/data/events";
+import type { GroupStanding, Match, StageOut, TeamRef } from "@/data/events";
 import { cn } from "@/lib/utils";
 
 /*
@@ -135,9 +138,11 @@ export function EliminationStage({ stage }: { stage: StageOut }) {
   );
 }
 
-function StandingsTable({ standing }: { standing: GroupStanding }) {
+/** Médaillon, couleur et fiche d'une équipe du classement quand l'événement les connaît (équipe du Cercle, logo saisi). */
+function StandingsTable({ standing, teams }: { standing: GroupStanding; teams?: TeamRef[] }) {
   const { t } = useI18n();
   const s = t.events.standings;
+  const refs = useMemo(() => new Map((teams ?? []).map((team) => [team.name.toLowerCase(), team])), [teams]);
   const headers = [s.played, s.wins, s.losses];
   return (
     <div className="overflow-x-auto">
@@ -162,7 +167,25 @@ function StandingsTable({ standing }: { standing: GroupStanding }) {
           {standing.rows.map((row, index) => (
             <tr key={row.name} className="border-t border-border">
               <td className="px-3 py-2 font-display tabular-nums text-muted-foreground">{index + 1}</td>
-              <td className="px-2 py-2 font-medium">{row.name}</td>
+              <td className="px-2 py-2 font-medium">
+                {teams ? (
+                  <span className="flex items-center gap-3">
+                    <TeamMark
+                      team={{ name: row.name, logo_url: refs.get(row.name.toLowerCase())?.logo_url ?? null, color: refs.get(row.name.toLowerCase())?.color ?? null }}
+                      className="is-mini"
+                    />
+                    {refs.get(row.name.toLowerCase())?.team_slug ? (
+                      <Link to={`/equipes/${refs.get(row.name.toLowerCase())?.team_slug}`} className="hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        {row.name}
+                      </Link>
+                    ) : (
+                      row.name
+                    )}
+                  </span>
+                ) : (
+                  row.name
+                )}
+              </td>
               {/* Pas de nul sur League of Legends : parties jouées = victoires + défaites. */}
               <td className="px-2 py-2 text-right tabular-nums text-muted-foreground">{row.wins + row.losses}</td>
               <td className="px-2 py-2 text-right font-display text-base tabular-nums">{row.wins}</td>
@@ -205,8 +228,11 @@ function GroupMatches({ matches }: { matches: Match[] }) {
   );
 }
 
-/** Phase en poules ou en championnat : pour chaque poule, le classement puis les rencontres ronde par ronde. */
-export function GroupStage({ stage }: { stage: StageOut }) {
+/**
+ * Classement seul d'une phase en poules ou en championnat (sans les rencontres), pour le montrer sous le planning :
+ * victoires et défaites suivent les scores saisis, donc se mettent à jour pendant la compétition.
+ */
+export function StageStandings({ stage, teams }: { stage: StageOut; teams?: TeamRef[] }) {
   const { t } = useI18n();
   return (
     <div className={cn("grid gap-6", stage.standings.length > 1 && "lg:grid-cols-2")}>
@@ -216,7 +242,26 @@ export function GroupStage({ stage }: { stage: StageOut }) {
             <h4 className="px-4 pt-4 font-display text-2xl">{t.events.groupLabel.replace("%s", standing.group_name)}</h4>
           )}
           <div className="mt-2">
-            <StandingsTable standing={standing} />
+            <StandingsTable standing={standing} teams={teams} />
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Phase en poules ou en championnat : pour chaque poule, le classement puis les rencontres ronde par ronde. */
+export function GroupStage({ stage, teams }: { stage: StageOut; teams?: TeamRef[] }) {
+  const { t } = useI18n();
+  return (
+    <div className={cn("grid gap-6", stage.standings.length > 1 && "lg:grid-cols-2")}>
+      {stage.standings.map((standing) => (
+        <section key={standing.group_name} className="border border-border bg-surface">
+          {stage.format !== "league" && (
+            <h4 className="px-4 pt-4 font-display text-2xl">{t.events.groupLabel.replace("%s", standing.group_name)}</h4>
+          )}
+          <div className="mt-2">
+            <StandingsTable standing={standing} teams={teams} />
           </div>
           {(() => {
             const matches = stage.matches.filter((m) => (m.group_name ?? "") === standing.group_name);
