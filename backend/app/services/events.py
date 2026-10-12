@@ -44,7 +44,7 @@ SELECT_EVENT = f"""
     SELECT e.id, e.slug, e.type, e.title, e.title_en, e.summary, e.summary_en, e.body, e.body_en,
            e.game, e.location, e.prize, e.prize_en, e.cover_url, e.starts_at, e.ends_at,
            e.is_cancelled, e.registration_status, e.registration_url, e.stream_url,
-           e.bracket_url, e.rules, e.rules_en, e.rules_url, e.published_at, e.created_at, e.updated_at,
+           e.bracket_url, e.rules, e.rules_en, e.rules_url, e.rules_file_url, e.published_at, e.created_at, e.updated_at,
            CASE
                WHEN e.starts_at > now() THEN 'upcoming'
                WHEN now() < COALESCE(e.ends_at, e.starts_at + interval '{DEFAULT_DURATION_HOURS} hours')
@@ -64,7 +64,15 @@ SELECT_EVENT = f"""
            (
                EXISTS (SELECT 1 FROM event_results r WHERE r.event_id = e.id)
                OR EXISTS (SELECT 1 FROM event_images i WHERE i.event_id = e.id)
-           ) AS has_results
+           ) AS has_results,
+           -- La mise en avant cesse d'elle-même à la fin de l'événement (ou s'il est annulé).
+           (
+               e.is_featured AND NOT e.is_cancelled
+               AND (
+                   e.starts_at > now()
+                   OR now() < COALESCE(e.ends_at, e.starts_at + interval '{DEFAULT_DURATION_HOURS} hours')
+               )
+           ) AS is_featured
     FROM events e
 """
 PUBLISHED = "x.published_at IS NOT NULL AND x.published_at <= now()"
@@ -91,6 +99,8 @@ def list_public(
         "AND (%(cancelled)s OR NOT x.is_cancelled)"
     )
     direction = "ASC" if phase in ("upcoming", "ongoing") else "DESC"
+    # Les événements mis en avant passent devant, avant l'ordre chronologique.
+    featured = "x.is_featured DESC, " if phase in ("upcoming", "ongoing") else ""
     params = {
         "phase": phase,
         "type": event_type,
@@ -100,7 +110,7 @@ def list_public(
     }
     rows = conn.execute(
         f"SELECT x.* FROM ({SELECT_EVENT}) x WHERE {where} "
-        f"ORDER BY x.starts_at {direction}, x.id LIMIT %(limit)s OFFSET %(offset)s",
+        f"ORDER BY {featured}x.starts_at {direction}, x.id LIMIT %(limit)s OFFSET %(offset)s",
         params,
     ).fetchall()
     total = conn.execute(
@@ -117,9 +127,9 @@ def get_public(conn: psycopg.Connection, slug: str) -> dict[str, Any] | None:
 
 def _logo_directory(
     conn: psycopg.Connection, event_ids: list[UUID]
-) -> tuple[dict[UUID, dict[str, str | None]], dict[str, tuple[str, str | None]]]:
+) -> tuple[dict[UUID, dict[str, str | None]], dict[str, tuple[str, str | None, str | None]]]:
     """Logos saisis par événement (clé : nom en minuscules) et équipes visibles du Cercle (clé :
-    nom en minuscules -> (slug, logo)) : de quoi reconnaître une équipe interne à son nom."""
+    nom en minuscules -> (slug, logo, couleur)) : de quoi reconnaître une équipe interne à son nom."""
     custom: dict[UUID, dict[str, str | None]] = {}
     for row in conn.execute(
         "SELECT event_id, name, logo_url FROM event_participants WHERE event_id = ANY(%s)",
@@ -127,9 +137,9 @@ def _logo_directory(
     ).fetchall():
         custom.setdefault(row["event_id"], {})[row["name"].lower()] = row["logo_url"]
     internal = {
-        row["name"].lower(): (row["slug"], row["logo_url"])
+        row["name"].lower(): (row["slug"], row["logo_url"], row["color"])
         for row in conn.execute(
-            "SELECT slug, name, logo_url FROM teams WHERE is_visible"
+            "SELECT slug, name, logo_url, color FROM teams WHERE is_visible"
         ).fetchall()
     }
     return custom, internal
@@ -138,13 +148,20 @@ def _logo_directory(
 def _logo_of(
     name: str | None,
     custom: dict[str, str | None],
-    internal: dict[str, tuple[str, str | None]],
+    internal: dict[str, tuple[str, str | None, str | None]],
 ) -> str | None:
     """Logo saisi pour l'événement s'il y en a un, sinon logo de l'équipe du Cercle du même nom."""
     if not name:
         return None
     key = name.lower()
-    return custom.get(key) or (internal.get(key) or (None, None))[1]
+    return custom.get(key) or (internal.get(key) or (None, None, None))[1]
+
+
+def _color_of(
+    name: str | None, internal: dict[str, tuple[str, str | None, str | None]]
+) -> str | None:
+    """Couleur de l'équipe du Cercle du même nom (None pour une équipe externe)."""
+    return (internal.get((name or "").lower()) or (None, None, None))[2]
 
 
 def load_content(
@@ -245,7 +262,8 @@ def load_content(
         TeamRef(
             name=name,
             logo_url=_logo_of(name, mine, internal),
-            team_slug=(internal.get(key) or (None, None))[0],
+            team_slug=(internal.get(key) or (None, None, None))[0],
+            color=_color_of(name, internal),
         )
         for key, name in names.items()
     ]
@@ -284,6 +302,8 @@ def next_matches(conn: psycopg.Connection, event_ids: list[UUID]) -> dict[UUID, 
                 b_name=row["b_name"],
                 a_logo_url=_logo_of(row["a_name"], mine, internal),
                 b_logo_url=_logo_of(row["b_name"], mine, internal),
+                a_color=_color_of(row["a_name"], internal),
+                b_color=_color_of(row["b_name"], internal),
                 best_of=row["best_of"],
             )
         )
@@ -327,6 +347,8 @@ def _fields(data: EventIn) -> dict[str, Any]:
         "rules": data.rules,
         "rules_en": data.rules_en,
         "rules_url": data.rules_url,
+        "rules_file_url": data.rules_file_url,
+        "is_featured": data.is_featured,
         "is_published": data.is_published,
     }
 
@@ -416,13 +438,15 @@ def create(conn: psycopg.Connection, data: EventIn) -> dict[str, Any]:
                                         body_en, game, location, prize, prize_en, cover_url,
                                         starts_at, ends_at, is_cancelled, registration_status,
                                         registration_url, stream_url, bracket_url, rules,
-                                        rules_en, rules_url, published_at)
+                                        rules_en, rules_url, rules_file_url, is_featured,
+                                        published_at)
                     VALUES (%(slug)s, %(type)s, %(title)s, %(title_en)s, %(summary)s,
                             %(summary_en)s, %(body)s, %(body_en)s, %(game)s, %(location)s,
                             %(prize)s, %(prize_en)s, %(cover_url)s, %(starts_at)s, %(ends_at)s,
                             %(is_cancelled)s, %(registration_status)s, %(registration_url)s,
                             %(stream_url)s, %(bracket_url)s, %(rules)s, %(rules_en)s,
-                            %(rules_url)s, CASE WHEN %(is_published)s THEN now() END)
+                            %(rules_url)s, %(rules_file_url)s, %(is_featured)s,
+                            CASE WHEN %(is_published)s THEN now() END)
                     RETURNING id
                     """,
                     {**_fields(data), "slug": candidate_slug(base, attempt)},
@@ -455,7 +479,8 @@ def update(conn: psycopg.Connection, event_id: UUID, data: EventIn) -> dict[str,
                     registration_status = %(registration_status)s,
                     registration_url = %(registration_url)s, stream_url = %(stream_url)s,
                     bracket_url = %(bracket_url)s, rules = %(rules)s, rules_en = %(rules_en)s,
-                    rules_url = %(rules_url)s, slug = COALESCE(%(slug)s, slug),
+                    rules_url = %(rules_url)s, rules_file_url = %(rules_file_url)s,
+                    is_featured = %(is_featured)s, slug = COALESCE(%(slug)s, slug),
                     published_at = CASE WHEN %(is_published)s
                                         THEN COALESCE(published_at, now()) END,
                     updated_at = now()

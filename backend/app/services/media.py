@@ -107,6 +107,28 @@ def process_image(content: bytes) -> ProcessedImage:
     return ProcessedImage(".webp", main, variants)
 
 
+# Documents (règlement d'une compétition) : un PDF servi tel quel sous `/media`, sans traitement.
+MAX_DOCUMENT_BYTES = 10 * 1024 * 1024  # 10 Mo
+PDF_SIGNATURE = b"%PDF-"
+
+
+async def save_document(file: UploadFile) -> str:
+    """Enregistre un PDF et renvoie son adresse publique (`/media/<id>.pdf`). Le fichier doit
+    porter l'extension .pdf ET commencer par la signature PDF : un autre fichier renommé est refusé."""
+    if Path(file.filename or "").suffix.lower() != ".pdf":
+        raise UploadRejected("Format non autorisé : seul un PDF est accepté.")
+    content = await file.read()
+    if len(content) > MAX_DOCUMENT_BYTES:
+        raise UploadTooLarge(
+            f"Fichier trop volumineux (max {MAX_DOCUMENT_BYTES // (1024 * 1024)} Mo)"
+        )
+    if not content.startswith(PDF_SIGNATURE):
+        raise UploadRejected("Fichier illisible : ce n'est pas un PDF valide.")
+    name = f"{uuid4().hex}.pdf"
+    (UPLOADS_DIR / name).write_bytes(content)
+    return f"/media/{name}"
+
+
 async def save_upload(file: UploadFile) -> str:
     """Enregistre l'image envoyée et renvoie son adresse publique (`/media/…`)."""
     extension = Path(file.filename or "").suffix.lower()

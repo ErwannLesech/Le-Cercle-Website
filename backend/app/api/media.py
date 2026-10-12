@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
 
-from app.api.deps import ContributorUser, StaffUser
+from app.api.deps import ContributorUser, EventsUser, StaffUser
 from app.core.config import settings
 from app.core.request_limit import SlidingWindowLimiter
 from app.services import media
@@ -21,9 +21,9 @@ class MediaOut(BaseModel):
     url: str
 
 
-async def _save(file: UploadFile) -> MediaOut:
+async def _save(file: UploadFile, document: bool = False) -> MediaOut:
     try:
-        url = await media.save_upload(file)
+        url = await (media.save_document(file) if document else media.save_upload(file))
     except media.UploadTooLarge as error:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, str(error)) from error
     except media.UploadRejected as error:
@@ -34,6 +34,12 @@ async def _save(file: UploadFile) -> MediaOut:
 @admin_router.post("", status_code=status.HTTP_201_CREATED)
 async def upload_media(file: Annotated[UploadFile, File()], _: StaffUser) -> MediaOut:
     return await _save(file)
+
+
+@admin_router.post("/document", status_code=status.HTTP_201_CREATED)
+async def upload_document(file: Annotated[UploadFile, File()], _: EventsUser) -> MediaOut:
+    """Règlement d'une compétition en PDF (téléchargeable depuis la page de l'événement)."""
+    return await _save(file, document=True)
 
 
 @community_router.post("", status_code=status.HTTP_201_CREATED)

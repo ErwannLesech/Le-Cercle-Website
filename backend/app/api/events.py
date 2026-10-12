@@ -52,7 +52,7 @@ EVENT_AUDIT_FIELDS = (
     "title", "title_en", "type", "summary", "summary_en", "body", "body_en", "game", "location",
     "prize", "prize_en", "cover_url", "starts_at", "ends_at", "is_cancelled",
     "registration_status", "registration_url", "stream_url", "bracket_url", "slug",
-    "rules", "rules_en", "rules_url", "is_published", "phases", "podium", "visuels",
+    "rules", "rules_en", "rules_url", "rules_file_url", "is_featured", "is_published", "phases", "podium", "visuels",
     "participants",
 )  # fmt: skip
 MATCH_STATUS_LABEL = {"postponed": "reporté", "forfeit": "forfait"}

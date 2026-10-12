@@ -208,19 +208,23 @@ def test_prochains_matchs_des_competitions_en_cours(admin: TestClient) -> None:
                     match(2, 2, "Bravo", "Delta", starts_at=when(days=1), best_of=3),
                     match(3, 1, "Alpha", "Delta", starts_at=when(days=2)),
                     match(3, 2, "Bravo", "Charlie", starts_at=when(days=3)),
-                    match(4, 1, "Charlie", "Delta", status="postponed", starts_at=when(days=4)),
-                    match(4, 2, "Alpha", "Bravo"),  # pas encore planifié
+                    match(4, 1, "Charlie", "Alpha", starts_at=when(days=4)),
+                    match(4, 2, "Delta", "Bravo", starts_at=when(days=5)),
+                    match(5, 1, "Charlie", "Delta", status="postponed", starts_at=when(days=4)),
+                    match(5, 2, "Alpha", "Bravo"),  # pas encore planifié
                 ]
             )
         ],
     )
     items = admin.get("/api/events", params={"phase": "ongoing"}).json()["items"]
     upcoming = next(e for e in items if e["slug"] == created["slug"])["next_matches"]
-    # Le match joué, le reporté et le non planifié sont écartés ; trois au plus, par date.
+    # Le match joué, le reporté et le non planifié sont écartés ; cinq au plus, par date.
     assert [(m["a_name"], m["b_name"]) for m in upcoming] == [
         ("Alpha", "Charlie"),
         ("Bravo", "Delta"),
         ("Alpha", "Delta"),
+        ("Bravo", "Charlie"),
+        ("Charlie", "Alpha"),
     ]
     assert upcoming[1]["best_of"] == 3
 
@@ -264,3 +268,106 @@ def test_planning_et_reglement_journalises(admin: TestClient) -> None:
     entries = admin.get("/api/admin/audit").json()
     text = str(entries)
     assert "Règlement v1" in text and "BO3" in text and "cccccccccccccccccccccccccccccccc" in text
+
+
+def test_couleur_de_l_equipe_du_cercle_servie_au_planning(admin: TestClient) -> None:
+    admin.post("/api/admin/teams", json={"name": "Alpha", "color": "#8c1f28"})
+    created = create(
+        admin,
+        ends_at=when(days=30),
+        stages=[league([match(1, 1, "Alpha", "Bravo", starts_at=when(days=1))])],
+    )
+    teams = {t["name"]: t for t in detail(admin, created["slug"])["teams"]}
+    assert teams["Alpha"]["color"] == "#8c1f28" and teams["Bravo"]["color"] is None
+    upcoming = admin.get("/api/events").json()["items"][0]["next_matches"][0]
+    assert (upcoming["a_color"], upcoming["b_color"]) == ("#8c1f28", None)
+
+
+def test_equipes_inscrites_sans_logo_conservees(admin: TestClient) -> None:
+    created = create(admin, participants=[{"name": "Alpha"}, {"name": "Bravo", "logo_url": None}])
+    view = admin.get(f"/api/admin/events/{created['id']}").json()
+    assert [(p["name"], p["logo_url"]) for p in view["participants"]] == [
+        ("Alpha", None),
+        ("Bravo", None),
+    ]
+
+
+# --- Règlement en PDF -------------------------------------------------------------------------
+
+
+def upload_pdf(admin: TestClient, content: bytes, name: str = "reglement.pdf") -> Any:
+    return admin.post(
+        "/api/admin/media/document", files={"file": (name, content, "application/pdf")}
+    )
+
+
+def test_reglement_pdf_importe_puis_servi(admin: TestClient) -> None:
+    uploaded = upload_pdf(admin, b"%PDF-1.4 fake pdf body")
+    assert uploaded.status_code == 201, uploaded.text
+    url = uploaded.json()["url"]
+    assert url.startswith("/media/") and url.endswith(".pdf")
+    assert admin.get(url).content.startswith(b"%PDF-")
+
+    created = create(admin, rules_file_url=url)
+    assert detail(admin, created["slug"])["rules_file_url"] == url
+
+
+def test_import_de_document_refuse_ce_qui_n_est_pas_un_pdf(admin: TestClient) -> None:
+    assert upload_pdf(admin, b"MZ pas un pdf").status_code == 400  # signature absente
+    assert upload_pdf(admin, b"%PDF-1.4", name="reglement.exe").status_code == 400
+    too_big = b"%PDF-" + b"0" * (10 * 1024 * 1024)
+    assert upload_pdf(admin, too_big).status_code == 413
+
+
+def test_import_de_document_reserve_aux_gestionnaires_d_evenements(client: TestClient) -> None:
+    assert upload_pdf(client, b"%PDF-1.4").status_code == 401
+
+
+def test_adresse_de_reglement_pdf_invalide_refusee(admin: TestClient) -> None:
+    for bad in (
+        "https://exemple.fr/reglement.pdf",
+        "/media/abc.pdf",
+        "/media/" + "a" * 32 + ".png",
+    ):
+        refused = admin.post("/api/admin/events", json=payload(rules_file_url=bad))
+        assert refused.status_code == 422, bad
+
+
+# --- Mise en avant ----------------------------------------------------------------------------
+
+
+def featured(admin: TestClient, **params: object) -> list[str]:
+    items = admin.get("/api/events", params=params).json()["items"]
+    return [e["title"] for e in items]
+
+
+def test_evenement_mis_en_avant_passe_en_premier(admin: TestClient) -> None:
+    create(admin, title="Premier", starts_at=when(days=-1), ends_at=when(days=9))
+    create(admin, title="Vedette", starts_at=when(days=-2), ends_at=when(days=9), is_featured=True)
+    create(admin, title="Bientôt", starts_at=when(days=2))
+    create(admin, title="Vedette à venir", starts_at=when(days=20), is_featured=True)
+    assert featured(admin, phase="ongoing") == ["Vedette", "Premier"]
+    assert featured(admin, phase="upcoming") == ["Vedette à venir", "Bientôt"]
+
+
+def test_mise_en_avant_cesse_a_la_fin_de_l_evenement(admin: TestClient) -> None:
+    ended = create(
+        admin, title="Fini", starts_at=when(days=-9), ends_at=when(days=-8), is_featured=True
+    )
+    live = create(
+        admin, title="En cours", ends_at=when(days=3), starts_at=when(days=-1), is_featured=True
+    )
+    cancelled = create(
+        admin,
+        title="Annulé",
+        ends_at=when(days=3),
+        starts_at=when(days=-1),
+        is_featured=True,
+        is_cancelled=True,
+    )
+    flags = {e["title"]: e["is_featured"] for e in admin.get("/api/events").json()["items"]}
+    assert flags == {"Fini": False, "En cours": True, "Annulé": False}
+    # La saisie de l'administration voit l'état effectif : enregistrer la fiche retire la coche.
+    assert admin.get(f"/api/admin/events/{ended['id']}").json()["is_featured"] is False
+    assert admin.get(f"/api/admin/events/{live['id']}").json()["is_featured"] is True
+    assert cancelled["is_featured"] is False
