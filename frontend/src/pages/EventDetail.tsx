@@ -1,6 +1,6 @@
 import { Link, useLocation, useParams } from "react-router-dom";
 import { FaTwitch } from "react-icons/fa6";
-import { ArrowUpRight, CalendarDays, Gamepad2, MapPin, Trophy } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Download, Gamepad2, MapPin, Trophy } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { EliminationStage, GroupStage } from "@/components/events/Bracket";
@@ -32,8 +32,9 @@ const isSectionKey = (value: string): value is SectionKey => (SECTION_ORDER as r
  * Règlement : le texte saisi (Markdown léger) et/ou un bouton vers un document hébergé ailleurs
  * (Google Doc, PDF…). Avec le seul lien, une phrase explique ce que mène le bouton.
  */
-function RulesBlock({ text, url }: { text: string; url: string | null }) {
+function RulesBlock({ text, url, file }: { text: string; url: string | null; file: string | null }) {
   const { t } = useI18n();
+  const hasLinks = url !== null || file !== null;
   return (
     <div className="max-w-3xl">
       {text && (
@@ -41,16 +42,28 @@ function RulesBlock({ text, url }: { text: string; url: string | null }) {
           <RichText source={text} />
         </div>
       )}
-      {url && (
+      {hasLinks && (
         <div className={text ? "mt-10 border-t border-border pt-6" : undefined}>
           {!text && <p className="mb-4 text-muted-foreground">{t.events.rulesOnline}</p>}
-          {/* `!` : la règle globale `a { color: inherit }` (theme.css) l'emporte sinon sur le texte du bouton. */}
-          <Button asChild size="lg" variant={text ? "outline" : "default"} className={text ? undefined : "text-primary-foreground!"}>
-            <a href={url} target="_blank" rel="noopener" aria-label={`${t.events.rulesOpen} - ${t.external}`}>
-              {t.events.rulesOpen}
-              <ArrowUpRight />
-            </a>
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            {/* `!` : la règle globale `a { color: inherit }` (theme.css) l'emporte sinon sur le texte du bouton. */}
+            {file && (
+              <Button asChild size="lg" variant={text ? "outline" : "default"} className={text ? undefined : "text-primary-foreground!"}>
+                <a href={file} download>
+                  {t.events.rulesDownload}
+                  <Download />
+                </a>
+              </Button>
+            )}
+            {url && (
+              <Button asChild size="lg" variant={text || file ? "outline" : "default"} className={text || file ? undefined : "text-primary-foreground!"}>
+                <a href={url} target="_blank" rel="noopener" aria-label={`${t.events.rulesOpen} - ${t.external}`}>
+                  {t.events.rulesOpen}
+                  <ArrowUpRight />
+                </a>
+              </Button>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -290,7 +303,7 @@ function EventPage({ event }: { event: EventDetailData }) {
   const hasBracket = event.stages.some((stage) => stage.matches.length > 0 || stage.standings.length > 0);
   const available: Record<SectionKey, boolean> = {
     about: content.body.length > 0,
-    rules: content.rules.length > 0 || event.rules_url !== null,
+    rules: content.rules.length > 0 || event.rules_url !== null || event.rules_file_url !== null,
     schedule: hasSchedule(event.stages),
     bracket: hasBracket || event.bracket_url !== null,
     results: event.results.length > 0,
@@ -366,7 +379,7 @@ function EventPage({ event }: { event: EventDetailData }) {
                 <RichText source={content.body} />
               </div>
             )}
-            {current === "rules" && <RulesBlock text={content.rules} url={event.rules_url} />}
+            {current === "rules" && <RulesBlock text={content.rules} url={event.rules_url} file={event.rules_file_url} />}
             {current === "schedule" && <Schedule event={event} />}
             {current === "bracket" && (
               <>

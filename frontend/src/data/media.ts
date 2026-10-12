@@ -15,5 +15,8 @@ async function upload(endpoint: string, file: File): Promise<{ url: string }> {
 /** Envoie un fichier image vers l'administration et renvoie son adresse publique (`/media/…`). */
 export const uploadMedia = (file: File) => upload("/api/admin/media", file);
 
+/** Envoie un document PDF (règlement d'une compétition) et renvoie son adresse publique (`/media/….pdf`). */
+export const uploadDocument = (file: File) => upload("/api/admin/media/document", file);
+
 /** Idem pour la couverture d'une actualité de la communauté (contributeur certifié, import plafonné). */
 export const uploadCommunityMedia = (file: File) => upload("/api/community/media", file);

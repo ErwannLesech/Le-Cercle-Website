@@ -5,6 +5,7 @@ import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { Field, SLUG_TIP, inputClass } from "@/components/admin/Field";
 import { ImageField } from "@/components/admin/ImageField";
 import { IMAGE_SPECS } from "@/lib/imageSpecs";
+import { DocumentField } from "@/components/admin/DocumentField";
 import { EventTeams, type ParticipantForm } from "@/components/admin/EventTeams";
 import { StageEditor, type StageForm } from "@/components/admin/StageEditor";
 import { EventNCard } from "@/components/events/EventCards";
@@ -62,6 +63,8 @@ type Form = {
   rules: string;
   rules_en: string;
   rules_url: string;
+  rules_file_url: string;
+  is_featured: boolean;
   is_published: boolean;
   slug: string;
   stages: StageForm[];
@@ -105,6 +108,8 @@ const blank = (): Form => ({
   rules: "",
   rules_en: "",
   rules_url: "",
+  rules_file_url: "",
+  is_featured: false,
   is_published: false,
   slug: "",
   stages: [],
@@ -136,6 +141,8 @@ const fromEvent = (event: EventAdmin): Form => ({
   rules: event.rules ?? "",
   rules_en: event.rules_en ?? "",
   rules_url: event.rules_url ?? "",
+  rules_file_url: event.rules_file_url ?? "",
+  is_featured: event.is_featured,
   is_published: event.published_at !== null,
   slug: event.slug,
   stages: event.stages.map((stage) => ({
@@ -182,6 +189,8 @@ function toInput(form: Form): EventInput {
     rules: orNull(form.rules),
     rules_en: orNull(form.rules_en),
     rules_url: orNull(form.rules_url),
+    rules_file_url: orNull(form.rules_file_url),
+    is_featured: form.is_featured,
     is_published: form.is_published,
     slug: orNull(form.slug),
     stages: form.stages.map((s) => ({ name: s.name.trim(), name_en: orNull(s.name_en), format: s.format, matches: s.matches, manual_standings: standingsFromManualRows(s.format, s.standings) })),
@@ -192,8 +201,10 @@ function toInput(form: Form): EventInput {
       detail: orNull(r.detail),
     })),
     images: form.images.map((i) => ({ url: i.url.trim(), caption: orNull(i.caption) })),
-    // Seuls les logos saisis sont conservés : une équipe sans logo retombe sur celui du Cercle ou sur ses initiales.
-    participants: form.participants.filter((p) => p.logo_url.trim()).map((p) => ({ name: p.name.trim(), logo_url: p.logo_url.trim() })),
+    // Les lignes sans nom sont ignorées ; sans logo, une équipe retombe sur celui du Cercle ou sur ses initiales.
+    participants: form.participants
+      .filter((p) => p.name.trim())
+      .map((p) => ({ name: p.name.trim(), logo_url: orNull(p.logo_url) })),
   };
 }
 
@@ -219,6 +230,10 @@ function validate(form: Form): Record<string, string> {
     errors.stages = "Un match en forfait doit désigner son vainqueur (trophée) ou avoir un score.";
   if (form.participants.some((p) => p.logo_url.trim() && !isImageUrl(p.logo_url)))
     errors.participants = "Chaque logo demande une adresse https:// ou un fichier importé.";
+  else {
+    const names = form.participants.map((p) => p.name.trim().toLowerCase()).filter(Boolean);
+    if (new Set(names).size !== names.length) errors.participants = "Une équipe figure deux fois dans la liste des équipes inscrites.";
+  }
   if (form.results.some((r) => !r.name.trim() || !/^\d+$/.test(r.place.trim()) || Number(r.place) < 1))
     errors.results = "Chaque ligne du classement demande une place (1, 2, 3…) et un nom.";
   else if (form.results.some((r) => r.place_to.trim() && (!/^\d+$/.test(r.place_to.trim()) || Number(r.place_to) < Number(r.place))))
@@ -261,6 +276,7 @@ function previewOf(form: Form): EventSummary {
     stream_url: null,
     has_bracket: form.stages.some((s) => s.matches.length > 0),
     has_results: form.results.length > 0 || form.images.length > 0,
+    is_featured: form.is_featured,
     next_matches: [],
   };
 }
@@ -722,6 +738,22 @@ export function AdminEventEditor() {
               </span>
             </label>
 
+            <label className="flex cursor-pointer items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={form.is_featured}
+                onChange={(e) => update("is_featured", e.target.checked)}
+                className="mt-1 size-4 accent-primary"
+              />
+              <span>
+                <span className="font-medium">Mettre en avant en premier</span>
+                <span className="block text-xs text-muted-foreground">
+                  Passe devant les autres événements sur l’accueil et sur le bandeau de la page Events, même s’il n’a pas encore
+                  commencé. La coche s’enlève toute seule quand l’événement est terminé (ou annulé).
+                </span>
+              </span>
+            </label>
+
             <ImageField
               id="cover_url"
               label="Image de couverture"
@@ -764,14 +796,15 @@ export function AdminEventEditor() {
       {tab === "rules" && (
         <div role="tabpanel" id="panel-rules" aria-labelledby="tab-rules" className="mt-8 max-w-3xl space-y-6">
           <p className="text-sm text-muted-foreground">
-            L’onglet « Règlement » de la page de l’événement apparaît dès que le texte ou le lien ci-dessous est renseigné.
-            Les deux se combinent : le texte s’affiche sur le site, le lien ajoute un bouton vers le document complet.
+            L’onglet « Règlement » de la page de l’événement apparaît dès que le texte, le lien ou le PDF ci-dessous est
+            renseigné. Ils se combinent : le texte s’affiche sur le site, le PDF devient un bouton de téléchargement et le lien
+            un bouton vers un document hébergé ailleurs.
           </p>
           <LangSwitch lang={lang} onChange={setLang} />
           <Field
             id="rules"
             label="Texte du règlement"
-            hint="Facultatif si tu renseignes un lien."
+            hint="Facultatif si tu renseignes un lien ou un PDF."
             tip="Raccourcis : ## titre, **gras**, *italique*, - liste, [lien](https://…). Une ligne vide sépare deux paragraphes."
             counter={`${form[lang === "fr" ? "rules" : "rules_en"].length}/${LIMITS.rules}`}
             error={errors.rules}
@@ -788,7 +821,7 @@ export function AdminEventEditor() {
           <Field
             id="rules_url"
             label="Lien vers le règlement complet"
-            hint="Google Doc, PDF, page Notion… Bouton « Lire le règlement complet » sur le site. Facultatif si tu as saisi le texte."
+            hint="Google Doc, page Notion… Bouton « Lire le règlement complet » sur le site. Facultatif."
             error={errors.rules_url}
           >
             <input
@@ -802,6 +835,13 @@ export function AdminEventEditor() {
               {...describe("rules_url")}
             />
           </Field>
+          <DocumentField
+            id="rules_file_url"
+            label="Document à télécharger"
+            hint="Le règlement en PDF, importé sur le site : bouton « Télécharger le règlement » sur la page."
+            value={form.rules_file_url}
+            onChange={(value) => update("rules_file_url", value)}
+          />
         </div>
       )}
 
@@ -819,24 +859,6 @@ export function AdminEventEditor() {
               {errors.stages}
             </p>
           )}
-          {form.stages.map((stage, index) => (
-            <StageEditor
-              key={index}
-              stage={stage}
-              index={index}
-              count={form.stages.length}
-              onChange={(patch) => {
-                setForm((current) => ({ ...current, stages: current.stages.map((s, i) => (i === index ? { ...s, ...patch } : s)) }));
-                clearError("stages");
-              }}
-              onRemove={() => {
-                if (window.confirm(`Supprimer la phase « ${stage.name || index + 1} » et ses matchs ?`))
-                  setForm((current) => ({ ...current, stages: current.stages.filter((_, i) => i !== index) }));
-              }}
-              onMove={(direction) => setForm((current) => ({ ...current, stages: move(current.stages, index, direction) }))}
-            />
-          ))}
-          {form.stages.length === 0 && <p className="border border-dashed border-border p-8 text-center text-muted-foreground">Aucune phase pour l’instant.</p>}
           {errors.participants && (
             <p id="participants-message" role="alert" className="text-sm text-primary">
               {errors.participants}
@@ -850,6 +872,25 @@ export function AdminEventEditor() {
               clearError("participants");
             }}
           />
+          {form.stages.map((stage, index) => (
+            <StageEditor
+              key={index}
+              stage={stage}
+              index={index}
+              count={form.stages.length}
+              roster={form.participants.map((p) => p.name.trim()).filter(Boolean)}
+              onChange={(patch) => {
+                setForm((current) => ({ ...current, stages: current.stages.map((s, i) => (i === index ? { ...s, ...patch } : s)) }));
+                clearError("stages");
+              }}
+              onRemove={() => {
+                if (window.confirm(`Supprimer la phase « ${stage.name || index + 1} » et ses matchs ?`))
+                  setForm((current) => ({ ...current, stages: current.stages.filter((_, i) => i !== index) }));
+              }}
+              onMove={(direction) => setForm((current) => ({ ...current, stages: move(current.stages, index, direction) }))}
+            />
+          ))}
+          {form.stages.length === 0 && <p className="border border-dashed border-border p-8 text-center text-muted-foreground">Aucune phase pour l’instant.</p>}
           <Button
             type="button"
             variant="outline"

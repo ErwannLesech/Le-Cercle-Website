@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Sparkles, Trash2, Trophy } from "lucide-react";
 import { Field, inputClass } from "@/components/admin/Field";
+import { ROSTER_LIST_ID } from "@/components/admin/EventTeams";
 import { ManualStandings, type ManualRow } from "@/components/admin/ManualStandings";
 import { Button } from "@/components/ui/button";
 import {
@@ -77,11 +78,14 @@ function SideRow({
   match,
   side,
   fed,
+  roster,
   onChange,
 }: {
   match: Match;
   side: "a" | "b";
   fed: boolean;
+  /** Équipes inscrites (minuscules) : un nom qui n'en fait pas partie est signalé (faute de frappe probable). */
+  roster: Set<string>;
   onChange: (patch: Partial<Match>) => void;
 }) {
   const name = side === "a" ? match.a_name : match.b_name;
@@ -89,10 +93,14 @@ function SideRow({
   const bothNamed = Boolean(match.a_name && match.b_name);
   const decidedByScore = match.a_score !== null && match.b_score !== null && match.a_score !== match.b_score;
   const label = side === "a" ? "Équipe A" : "Équipe B";
+  const unknown = !fed && roster.size > 0 && Boolean(name) && !roster.has((name ?? "").trim().toLowerCase());
   return (
     <div className={cn("flex items-center gap-1.5 px-2 py-1.5", match.winner === side && "border-l-2 border-primary")}>
       <input
         aria-label={label}
+        list={fed ? undefined : ROSTER_LIST_ID}
+        aria-invalid={unknown || undefined}
+        title={unknown ? "Cette équipe n’est pas dans la liste des équipes inscrites : vérifie l’orthographe." : undefined}
         value={name ?? ""}
         readOnly={fed}
         maxLength={80}
@@ -136,11 +144,13 @@ function SideRow({
 function MatchEditorCard({
   format,
   match,
+  roster,
   onChange,
   onLeave,
 }: {
   format: StageFormat;
   match: Match;
+  roster: Set<string>;
   onChange: (patch: Partial<Match>) => void;
   /** Le focus quitte la carte : c'est le moment de recalculer la suite du tableau. */
   onLeave: () => void;
@@ -153,12 +163,12 @@ function MatchEditorCard({
         if (!event.currentTarget.contains(event.relatedTarget)) onLeave();
       }}
     >
-      <SideRow match={match} side="a" fed={fed} onChange={onChange} />
+      <SideRow match={match} side="a" fed={fed} roster={roster} onChange={onChange} />
       {match.is_bye ? (
         <p className="px-3 py-2 text-sm italic text-muted-foreground">Exempt - qualifié d’office</p>
       ) : (
         <>
-          <SideRow match={match} side="b" fed={fed} onChange={onChange} />
+          <SideRow match={match} side="b" fed={fed} roster={roster} onChange={onChange} />
           <div className="grid grid-cols-2 gap-1.5 px-2 py-1.5">
             <input
               aria-label="Date et heure du match"
@@ -210,7 +220,19 @@ function MatchEditorCard({
  * s'étale sur plusieurs jours (vendredi, samedi, dimanche), le nombre de matchs par jour. Les horaires
  * restent modifiables un à un ensuite.
  */
-function RoundPlanner({ matches, onApply }: { matches: Match[]; onApply: (starts: (string | null)[]) => void }) {
+function RoundPlanner({
+  matches,
+  bestOf,
+  onBestOfChange,
+  onApply,
+}: {
+  matches: Match[];
+  /** Format global de la compétition, retenu d'une journée à l'autre ; vide : les formats des matchs ne changent pas. */
+  bestOf: BestOf | "";
+  onBestOfChange: (bestOf: BestOf | "") => void;
+  /** `starts` : un horaire par match (null : horaire vidé) ; `undefined` : horaires inchangés. */
+  onApply: (starts: (string | null)[] | undefined, bestOf: BestOf | "") => void;
+}) {
   const uid = useId();
   const [first, setFirst] = useState("");
   const [perDay, setPerDay] = useState("");
@@ -218,7 +240,7 @@ function RoundPlanner({ matches, onApply }: { matches: Match[]; onApply: (starts
   const playable = matches.filter((m) => !m.is_bye);
   const apply = () => {
     const base = new Date(first);
-    if (Number.isNaN(base.getTime())) return;
+    if (Number.isNaN(base.getTime())) return onApply(undefined, bestOf);
     const per = Math.max(1, Math.round(Number(perDay)) || playable.length);
     const step = Math.max(0, Math.round(Number(gap)) || 0);
     let index = 0;
@@ -231,6 +253,7 @@ function RoundPlanner({ matches, onApply }: { matches: Match[]; onApply: (starts
         index += 1;
         return toIso(toLocalInput(at));
       }),
+      bestOf,
     );
   };
   return (
@@ -238,7 +261,8 @@ function RoundPlanner({ matches, onApply }: { matches: Match[]; onApply: (starts
       <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[.1em]">Planifier cette journée</summary>
       <p className="mt-2 text-xs text-muted-foreground">
         Donne l’heure du premier match : les suivants s’enchaînent avec l’écart choisi. Avec « matchs par jour », la
-        journée passe au lendemain (même heure) après ce nombre de matchs.
+        journée passe au lendemain (même heure) après ce nombre de matchs. Le format s’applique à tous les matchs de la
+        journée (et reste choisi pour les suivantes) ; chaque match peut ensuite être modifié seul.
       </p>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <Field id={`${uid}-first`} label="Premier match">
@@ -247,13 +271,28 @@ function RoundPlanner({ matches, onApply }: { matches: Match[]; onApply: (starts
         <Field id={`${uid}-gap`} label="Écart (min)">
           <input id={`${uid}-gap`} type="number" min={0} max={600} value={gap} onChange={(e) => setGap(e.target.value)} className={cn(inputClass, "h-9 w-24 text-xs")} />
         </Field>
-        <Field id={`${uid}-per`} label="Matchs par jour" hint="Vide : tous le même jour.">
-          <input id={`${uid}-per`} type="number" min={1} max={99} value={perDay} onChange={(e) => setPerDay(e.target.value)} className={cn(inputClass, "h-9 w-24 text-xs")} />
+        <Field id={`${uid}-per`} label="Matchs par jour">
+          <input id={`${uid}-per`} type="number" min={1} max={99} placeholder="Tous" value={perDay} onChange={(e) => setPerDay(e.target.value)} className={cn(inputClass, "h-9 w-24 text-xs")} />
         </Field>
-        <Button type="button" variant="outline" size="sm" disabled={!first} onClick={apply}>
+        <Field id={`${uid}-bo`} label="Format (BO)">
+          <select
+            id={`${uid}-bo`}
+            value={bestOf}
+            onChange={(e) => onBestOfChange(e.target.value ? (Number(e.target.value) as BestOf) : "")}
+            className={cn(inputClass, "h-9 w-28 text-xs")}
+          >
+            <option value="">Inchangé</option>
+            {BEST_OF_VALUES.map((value) => (
+              <option key={value} value={value}>
+                BO{value}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Button type="button" variant="outline" size="sm" disabled={!first && !bestOf} onClick={apply}>
           Appliquer
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => onApply(matches.map(() => null))}>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onApply(matches.map(() => null), "")}>
           Effacer les horaires
         </Button>
       </div>
@@ -270,6 +309,7 @@ export function StageEditor({
   stage,
   index,
   count,
+  roster,
   onChange,
   onRemove,
   onMove,
@@ -277,11 +317,15 @@ export function StageEditor({
   stage: StageForm;
   index: number;
   count: number;
+  /** Équipes inscrites à la compétition, dans l'ordre des têtes de série. */
+  roster: string[];
   onChange: (patch: Partial<StageForm>) => void;
   onRemove: () => void;
   onMove: (direction: -1 | 1) => void;
 }) {
   const [participants, setParticipants] = useState("");
+  const [plannedBestOf, setPlannedBestOf] = useState<BestOf | "">("");
+  const rosterSet = new Set(roster.map((name) => name.trim().toLowerCase()));
   const [groups, setGroups] = useState("2");
   const [legs, setLegs] = useState<1 | 2>(1);
   const [busy, setBusy] = useState(false);
@@ -337,12 +381,17 @@ export function StageEditor({
     if ("winner" in patch && patch.winner !== null && !("a_score" in patch) && !("b_score" in patch)) void recompute(matches);
   };
 
-  /** Pose les horaires d'une journée d'un coup (même ordre que ses matchs). */
-  const planRound = (round: Match[], starts: (string | null)[]) =>
+  /** Pose horaires et format d'une journée d'un coup (même ordre que ses matchs). */
+  const planRound = (round: Match[], starts: (string | null)[] | undefined, bestOf: BestOf | "") =>
     onChange({
       matches: stage.matches.map((m) => {
         const at = round.findIndex((candidate) => sameMatch(candidate, m));
-        return at === -1 || m.is_bye ? m : { ...m, starts_at: starts[at] };
+        if (at === -1 || m.is_bye) return m;
+        return {
+          ...m,
+          ...(starts ? { starts_at: starts[at] } : {}),
+          ...(bestOf ? { best_of: bestOf } : {}),
+        };
       }),
     });
 
@@ -410,6 +459,14 @@ export function StageEditor({
         <p className="mt-1 text-xs text-muted-foreground">
           Un participant par ligne, de la tête de série n° 1 à la dernière (la n° 1 affronte la plus faible).
         </p>
+        {roster.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Button type="button" variant="outline" size="sm" onClick={() => setParticipants(roster.join("\n"))}>
+              Utiliser les équipes inscrites ({roster.length})
+            </Button>
+            <p className="text-xs text-muted-foreground">Reprend la liste « Équipes inscrites » ci-dessus, dans son ordre.</p>
+          </div>
+        )}
         <textarea
           aria-label="Participants"
           rows={5}
@@ -477,13 +534,19 @@ export function StageEditor({
           {groupedByRound(stage.format, stage.matches).map((group) => (
             <div key={group.title}>
               <h4 className="mb-2 text-xs font-semibold uppercase tracking-[.1em]">{group.title}</h4>
-              <RoundPlanner matches={group.matches} onApply={(starts) => planRound(group.matches, starts)} />
+              <RoundPlanner
+                matches={group.matches}
+                bestOf={plannedBestOf}
+                onBestOfChange={setPlannedBestOf}
+                onApply={(starts, bestOf) => planRound(group.matches, starts, bestOf)}
+              />
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {group.matches.map((match) => (
                   <MatchEditorCard
                     key={`${match.bracket}-${match.group_name}-${match.round_no}-${match.match_no}`}
                     format={stage.format}
                     match={match}
+                    roster={rosterSet}
                     onChange={(patch) => patchMatch(match, patch)}
                     onLeave={() => void recompute()}
                   />

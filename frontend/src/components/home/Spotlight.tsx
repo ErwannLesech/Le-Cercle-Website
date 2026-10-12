@@ -296,7 +296,10 @@ export function Spotlight({ liveCreators }: { liveCreators: Creator[] }) {
   const { data: news, loading: newsLoading } = useAsync(() => listPosts({ limit: NEWS_SLIDES }), []);
   const [livePlaying, setLivePlaying] = useState(false);
 
-  const eventList = [...ongoing, ...upcoming].slice(0, EVENT_SLIDES);
+  // Les événements mis en avant par l'administration passent devant ; le reste garde l'ordre en cours puis à venir.
+  const eventList = [...ongoing, ...upcoming]
+    .sort((a, b) => Number(b.is_featured) - Number(a.is_featured))
+    .slice(0, EVENT_SLIDES);
   // Rien d'en cours ni à venir : le dernier événement terminé, plutôt qu'un vide.
   if (eventList.length === 0 && recent[0]) eventList.push(recent[0]);
   // Colonne de gauche : le direct Twitch des créateurs en ligne en première position, puis les événements. Les

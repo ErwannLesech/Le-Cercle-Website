@@ -30,10 +30,17 @@ export function Events() {
     const all = events ?? [];
     // Un événement annulé en cours de route rejoint les terminés : il ne doit pas faire la une.
     const ongoing = all.filter((e) => e.phase === "ongoing" && !e.is_cancelled).sort(byStartAsc);
+    // Bandeau : les événements en cours, précédés de ceux que l'administration met en avant (même à venir).
+    const featured = all.filter((e) => e.is_featured && e.phase !== "past" && !e.is_cancelled);
+    const banner = [...ongoing, ...featured.filter((e) => e.phase === "upcoming")].sort(
+      (a, b) => Number(b.is_featured) - Number(a.is_featured) || byStartAsc(a, b),
+    );
+    const inBanner = new Set(banner.map((e) => e.id));
     const filtered = type === "all" ? all : all.filter((e) => e.type === type);
     return {
       ongoing,
-      upcoming: filtered.filter((e) => e.phase === "upcoming").sort(byStartAsc),
+      banner,
+      upcoming: filtered.filter((e) => e.phase === "upcoming" && !inBanner.has(e.id)).sort(byStartAsc),
       past: filtered.filter((e) => e.phase === "past" || (e.phase === "ongoing" && e.is_cancelled)).sort(byStartDesc),
       types: EVENT_TYPES.filter((candidate) => all.some((e) => e.type === candidate)),
       anyComing: all.some((e) => e.phase === "upcoming" || (e.phase === "ongoing" && !e.is_cancelled)),
@@ -58,7 +65,7 @@ export function Events() {
 
       <section className="psec wrap" aria-busy={loading}>
         {/* Toujours présent (même vide) pour que l'arrivée d'un événement en cours soit annoncée. */}
-        <div aria-live="polite">{groups.ongoing.length > 0 && <EventBanner events={groups.ongoing} />}</div>
+        <div aria-live="polite">{groups.banner.length > 0 && <EventBanner events={groups.banner} />}</div>
 
         {loading && (
           <div className="ngrid" role="status" aria-label={t.loading}>

@@ -84,8 +84,8 @@ export type StageOut = Stage & { standings: GroupStanding[] };
 export type Result = { place: number; place_to: number | null; name: string; detail: string | null };
 export type EventImage = { url: string; caption: string | null };
 /** Logo et fiche d'un nom d'équipe cité dans les matchs (équipe du Cercle reconnue par son nom, ou logo saisi). */
-export type TeamRef = { name: string; logo_url: string | null; team_slug: string | null };
-/** Logo propre à l'événement saisi en administration (équipe externe). */
+export type TeamRef = { name: string; logo_url: string | null; team_slug: string | null; color: string | null };
+/** Équipe inscrite à l'événement (saisie en administration), avec son logo propre s'il y en a un (équipe externe). */
 export type Participant = { name: string; logo_url: string | null };
 /** Prochain match planifié d'une compétition (bandeau, accueil). */
 export type NextMatch = {
@@ -95,6 +95,9 @@ export type NextMatch = {
   b_name: string | null;
   a_logo_url: string | null;
   b_logo_url: string | null;
+  /** Couleur des équipes du Cercle (« #8c1f28 »), null pour une équipe externe. */
+  a_color: string | null;
+  b_color: string | null;
   best_of: BestOf | null;
 };
 
@@ -119,7 +122,9 @@ export type EventSummary = {
   stream_url: string | null;
   has_bracket: boolean;
   has_results: boolean;
-  /** Prochains matchs planifiés (3 au plus) : renseignés par les listes publiques. */
+  /** Mis en avant en premier (réglage de l'administration, valable jusqu'à la fin de l'événement). */
+  is_featured: boolean;
+  /** Prochains matchs planifiés (5 au plus) : renseignés par les listes publiques. */
   next_matches: NextMatch[];
 };
 export type EventDetail = EventSummary & {
@@ -133,6 +138,8 @@ export type EventDetail = EventSummary & {
   rules: string | null;
   rules_en: string | null;
   rules_url: string | null;
+  /** Règlement en PDF à télécharger (`/media/….pdf`). */
+  rules_file_url: string | null;
   stages: StageOut[];
   results: Result[];
   images: EventImage[];
@@ -170,6 +177,8 @@ export type EventInput = {
   rules: string | null;
   rules_en: string | null;
   rules_url: string | null;
+  rules_file_url: string | null;
+  is_featured: boolean;
   is_published: boolean;
   slug: string | null;
   stages: Stage[];
