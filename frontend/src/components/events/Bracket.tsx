@@ -4,6 +4,7 @@ import { TeamMark } from "@/components/teams/TeamMark";
 import { useI18n } from "@/contexts/AppProviders";
 import type { Dictionary } from "@/i18n/translations";
 import type { GroupStanding, Match, StageOut, TeamRef } from "@/data/events";
+import { isAnnouncedMatch } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 
 /*
@@ -198,14 +199,16 @@ function StandingsTable({ standing, teams }: { standing: GroupStanding; teams?: 
   );
 }
 
-function GroupMatches({ matches }: { matches: Match[] }) {
+/** Les rencontres d'une poule, ronde par ronde (« Journée n » en championnat). */
+function GroupMatches({ matches, league }: { matches: Match[]; league: boolean }) {
   const { t } = useI18n();
+  const roundTitle = league ? t.events.planning.round : t.events.rounds.roundRobin;
   return (
-    <div className="space-y-3 border-t border-border p-4">
+    <div className="space-y-3 p-4">
       {groupByRound(matches).map(([round, items]) => (
         <div key={round}>
           <h5 className="mb-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
-            {t.events.rounds.roundRobin.replace("%s", String(round))}
+            {roundTitle.replace("%s", String(round))}
           </h5>
           <ul className="space-y-1">
             {items.map((match) => (
@@ -229,46 +232,43 @@ function GroupMatches({ matches }: { matches: Match[] }) {
 }
 
 /**
- * Classement seul d'une phase en poules ou en championnat (sans les rencontres), pour le montrer sous le planning :
- * victoires et défaites suivent les scores saisis, donc se mettent à jour pendant la compétition.
+ * Phase en poules ou en championnat : d'abord le classement de chaque poule, puis, en dessous, les rencontres ronde par
+ * ronde. En championnat, seuls les matchs déjà annoncés (une date, un report ou un résultat) sont listés : on ne connaît
+ * pas les suivants à l'avance.
  */
-export function StageStandings({ stage, teams }: { stage: StageOut; teams?: TeamRef[] }) {
-  const { t } = useI18n();
-  return (
-    <div className={cn("grid gap-6", stage.standings.length > 1 && "lg:grid-cols-2")}>
-      {stage.standings.map((standing) => (
-        <section key={standing.group_name} className="border border-border bg-surface">
-          {stage.format !== "league" && (
-            <h4 className="px-4 pt-4 font-display text-2xl">{t.events.groupLabel.replace("%s", standing.group_name)}</h4>
-          )}
-          <div className="mt-2">
-            <StandingsTable standing={standing} teams={teams} />
-          </div>
-        </section>
-      ))}
-    </div>
-  );
-}
-
-/** Phase en poules ou en championnat : pour chaque poule, le classement puis les rencontres ronde par ronde. */
 export function GroupStage({ stage, teams }: { stage: StageOut; teams?: TeamRef[] }) {
   const { t } = useI18n();
+  const league = stage.format === "league";
+  const groupTitle = (name: string) =>
+    !league && <h4 className="px-4 pt-4 font-display text-2xl">{t.events.groupLabel.replace("%s", name)}</h4>;
+  const rounds = stage.standings
+    .map((standing) => ({
+      name: standing.group_name,
+      matches: stage.matches.filter((m) => (m.group_name ?? "") === standing.group_name && (!league || isAnnouncedMatch(m))),
+    }))
+    .filter((group) => group.matches.length > 0);
   return (
-    <div className={cn("grid gap-6", stage.standings.length > 1 && "lg:grid-cols-2")}>
-      {stage.standings.map((standing) => (
-        <section key={standing.group_name} className="border border-border bg-surface">
-          {stage.format !== "league" && (
-            <h4 className="px-4 pt-4 font-display text-2xl">{t.events.groupLabel.replace("%s", standing.group_name)}</h4>
-          )}
-          <div className="mt-2">
-            <StandingsTable standing={standing} teams={teams} />
-          </div>
-          {(() => {
-            const matches = stage.matches.filter((m) => (m.group_name ?? "") === standing.group_name);
-            return matches.length > 0 && <GroupMatches matches={matches} />;
-          })()}
-        </section>
-      ))}
+    <div className="space-y-6">
+      <div className={cn("grid gap-6", stage.standings.length > 1 && "lg:grid-cols-2")}>
+        {stage.standings.map((standing) => (
+          <section key={standing.group_name} className="border border-border bg-surface">
+            {groupTitle(standing.group_name)}
+            <div className="mt-2">
+              <StandingsTable standing={standing} teams={teams} />
+            </div>
+          </section>
+        ))}
+      </div>
+      {rounds.length > 0 && (
+        <div className={cn("grid gap-6", rounds.length > 1 && "lg:grid-cols-2")}>
+          {rounds.map((group) => (
+            <section key={group.name} className="border border-border bg-surface">
+              {groupTitle(group.name)}
+              <GroupMatches matches={group.matches} league={league} />
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

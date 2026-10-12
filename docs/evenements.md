@@ -125,11 +125,15 @@ championnat) auxquels on ajoute une date et une heure. On saisit donc le calendr
 scores **au même endroit** (onglet « Bracket, poules & planning »), et le classement, déjà calculé à
 partir des scores, suit tout seul.
 
-- **Classement sous le calendrier** : pour un championnat ou des poules, le classement (parties jouées,
-  victoires, défaites, logos et fiches des équipes) s'affiche sous le planning. Il est **calculé à chaque
-  lecture** à partir des scores saisis dans les matchs : rien à ressaisir, il se met à jour dès qu'un
-  score est enregistré, y compris en cours de compétition (un classement saisi à la main, s'il existe,
-  le remplace). Le même classement reste dans l'onglet « Bracket ».
+- **Classement** : il se lit dans l'onglet « Bracket » (pas en double sous le planning). Pour un
+  championnat ou des poules, il est **calculé à chaque lecture** à partir des scores saisis dans les
+  matchs : parties jouées, victoires, défaites, avec logos et fiches des équipes. Rien à ressaisir, il
+  se met à jour dès qu'un score est enregistré, y compris en cours de compétition (un classement saisi
+  à la main, s'il existe, le remplace).
+- **Onglet Bracket d'un championnat** : le classement d'abord, puis **en dessous** les rencontres
+  « Journée n ». Seuls les matchs **déjà annoncés** y figurent (une date, un report ou un résultat) :
+  les suivants ne sont pas connus à l'avance et n'apparaissent pas. Pour des poules, toutes les
+  rencontres sont listées (elles sont connues d'emblée).
 - Une **semaine à la fois** (du lundi au dimanche), les matchs rangés **par jour puis par heure**, avec
   les logos et le score une fois joué (vainqueur en gras). Flèches pour changer de semaine, bouton
   « Prochains matchs » pour revenir à la semaine en cours. À l'ouverture : la première semaine qui

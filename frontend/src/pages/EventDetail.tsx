@@ -3,7 +3,7 @@ import { FaTwitch } from "react-icons/fa6";
 import { ArrowUpRight, CalendarDays, Download, Gamepad2, MapPin, Trophy } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { EliminationStage, GroupStage, StageStandings } from "@/components/events/Bracket";
+import { EliminationStage, GroupStage } from "@/components/events/Bracket";
 import { MEDIA_SIZES } from "@/lib/mediaSrcSet";
 import { ORGANIZATION_ID, SITE_URL, absoluteUrl, clip } from "@/lib/seo";
 import { Countdown, EventCover, EventWhen, PhaseBadge, TypeBadge } from "@/components/events/EventBits";
@@ -380,23 +380,7 @@ function EventPage({ event }: { event: EventDetailData }) {
               </div>
             )}
             {current === "rules" && <RulesBlock text={content.rules} url={event.rules_url} file={event.rules_file_url} />}
-            {current === "schedule" && (
-              <div className="space-y-12">
-                <Schedule event={event} />
-                {/* Le classement d'un championnat se lit sous le calendrier : il suit les scores saisis, même en cours de route. */}
-                {event.stages
-                  .filter((stage) => isTableFormat(stage.format) && stage.standings.length > 0)
-                  .map((stage, index) => (
-                    <section key={`${stage.name}-${index}`} aria-labelledby={`standings-${index}`}>
-                      <h3 id={`standings-${index}`} className="mb-4 font-display text-2xl">
-                        {t.events.planning.standings}
-                        {event.stages.filter((s) => isTableFormat(s.format)).length > 1 && ` - ${localizedStageName(stage, locale)}`}
-                      </h3>
-                      <StageStandings stage={stage} teams={event.teams} />
-                    </section>
-                  ))}
-              </div>
-            )}
+            {current === "schedule" && <Schedule event={event} />}
             {current === "bracket" && (
               <>
                 {bracketLink && <div className="mb-6 flex justify-end">{bracketLink}</div>}
