@@ -28,6 +28,7 @@ Déroulé :
 Toute erreur redirige vers `/connexion?error=<code>`.
 """
 
+import logging
 from typing import Annotated, Any
 from urllib.parse import urlencode
 
@@ -53,6 +54,8 @@ from app.core.security import (
 )
 from app.models.user import MeOut, PendingSignupOut, UserOut
 from app.services import discord, teams, users
+
+logger = logging.getLogger("uvicorn.error")
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -99,6 +102,20 @@ def discord_login(next: Annotated[str | None, Query()] = None) -> RedirectRespon
     return response
 
 
+def _log_login(conn: psycopg.Connection, kind: str) -> None:
+    """
+    Trace anonyme de la fréquentation : « Connexion membre » (retour) ou « Inscription membre »
+    (nouveau compte), avec le nombre total de comptes à cet instant. Aucun identifiant, pseudo ni
+    adresse IP : la date vient de l'horodatage des logs (`docker compose logs -t backend`), ce qui
+    suffit à compter les connexions par jour (cf. docs/journal-audit.md). Ne lève jamais.
+    """
+    try:
+        row = conn.execute("SELECT count(*) AS n FROM users").fetchone()
+        logger.info("%s membre | comptes membres : %s", kind, row["n"] if row else "?")
+    except psycopg.Error:
+        logger.info("%s membre", kind)
+
+
 def _ensure_player(conn: psycopg.Connection, user: dict[str, Any]) -> None:
     """
     Chaque compte du site a sa fiche (son profil), reliée par `discord_id`. Une fiche déjà
@@ -143,6 +160,7 @@ def discord_callback(
     )
     if existing is not None:
         _ensure_player(conn, existing)
+        _log_login(conn, "Connexion")
         default_target = "/admin" if permissions_of(existing) else "/"
         return _session_response(next_path or default_target, str(existing["id"]))
 
@@ -204,6 +222,7 @@ def complete_signup(request: Request, conn: Conn) -> RedirectResponse:
     )
     assert user is not None  # create=True : sign_in ne renvoie jamais None
     _ensure_player(conn, user)
+    _log_login(conn, "Inscription")
     default_target = "/admin" if permissions_of(user) else "/"
     return _session_response(pending["next"] or default_target, str(user["id"]))
 

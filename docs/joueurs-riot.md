@@ -129,6 +129,33 @@ remplissent les rangées restantes dans l'ordre renvoyé par Riot, sans garantie
 leur poste réel. Pas de nouvel appel Riot : uniquement une jointure sur des comptes déjà en
 base.
 
+## Seuil de sécurité du classement
+
+Chaque compte au classement coûte des appels Riot (budget ci-dessus) et des lignes en base : un
+afflux soudain (communauté qui s'emballe, abus du `/lier`) ne doit pas pouvoir saturer le quota
+de la clé. Un seuil plafonne donc le nombre de comptes (`app/services/capacity.py`).
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `LADDER_MAX_ACCOUNTS` | `100` | Nombre maximal de comptes Riot (visibles ou non). `0` = pas de seuil. |
+| `LADDER_ALERT_PERCENT` | `80` | Part du seuil à partir de laquelle une alerte est envoyée. |
+
+- **Atteint**, les liaisons en self-service (page Compte, `/lier`) sont refusées avec un message
+  clair. L'administration n'est **jamais** bloquée (elle peut dépasser le seuil, et déclenche la
+  même alerte) : les comptes déjà au classement ne sont pas touchés non plus.
+- **Débloquer** : relever `LADDER_MAX_ACCOUNTS` dans le `.env`, puis redémarrer le backend
+  (`docker compose up -d backend`). Penser au budget d'appels Riot avant de relever beaucoup :
+  une clé de développement tient une centaine de comptes, pas plus.
+- **Alerte** : un message du bot dans le salon de modération (`DISCORD_MODERATION_CHANNEL_ID`, le
+  même que pour les actualités) qui mentionne les administrateurs principaux
+  (`ADMIN_DISCORD_IDS`). Un message au franchissement du palier d'alerte, un autre quand le seuil
+  est atteint, puis plus rien tant que le niveau ne redescend pas. Le palier annoncé est retenu en
+  mémoire du processus : un redémarrage alors que le seuil est dépassé ré-annonce une fois.
+  Sans salon configuré, l'alerte reste dans les logs (`docker compose logs backend | grep Classement`).
+- Ce seuil s'ajoute au plafond par personne (`DISCORD_LADDER_MAX_ACCOUNTS_PER_PERSON`), il ne le
+  remplace pas. Les fiches joueurs sans compte Riot (créées à l'inscription) n'y comptent pas :
+  elles ne coûtent aucun appel Riot.
+
 ## Clé API
 
 `RIOT_API_KEY` dans le `.env` (jamais en dur, jamais committée). Une clé de **développement**

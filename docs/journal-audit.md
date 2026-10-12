@@ -67,6 +67,32 @@ nouvelles, 40 au plus de chaque côté).
   Les textes que la personne a saisis sur SA fiche (récit) figurent dans `changes` : ils
   disparaissent avec la purge, ou plus tôt sur demande en effaçant les lignes concernées.
 
+## Fréquentation : connexions au site
+
+Pour savoir si de plus en plus de monde se connecte, le backend écrit une ligne de log à chaque
+connexion Discord réussie (`app/api/auth.py`) :
+
+```
+Connexion membre | comptes membres : 42
+Inscription membre | comptes membres : 43
+```
+
+- **Anonyme** : ni identifiant Discord, ni pseudo, ni adresse IP, ni cookie. Rien n'est stocké en
+  base et aucune donnée personnelle n'est ajoutée : pas de mise à jour des textes légaux
+  nécessaire. La date vient de l'horodatage de Docker.
+- **Compter par jour** (connexions de retour, puis inscriptions) :
+
+  ```bash
+  docker compose logs -t backend | grep "Connexion membre" | cut -c1-10 | sort | uniq -c
+  docker compose logs -t backend | grep "Inscription membre" | cut -c1-10 | sort | uniq -c
+  ```
+
+- **Limites** : une même personne qui se reconnecte plusieurs fois compte plusieurs fois (c'est
+  le prix de l'anonymat : on mesure des connexions, pas des personnes distinctes), et les logs
+  suivent la rétention de Docker (sans rotation configurée, ils grossissent sans limite ; avec
+  `max-size`/`max-file`, les plus anciens disparaissent). La durée de session est de 14 jours : une personne déjà connectée
+  ne repasse pas par Discord et n'est pas comptée.
+
 ## Réglage
 
 `AUDIT_RETENTION_DAYS=365` (variable d'environnement, cf. `.env.example`).

@@ -32,7 +32,7 @@ from typing import Any
 from app.core.config import settings
 from app.db import session
 from app.models.riot import RiotAccountIn, parse_riot_id, riot_id
-from app.services import audit, riot_accounts, riot_api, riot_queue, riot_refresh, teams
+from app.services import audit, capacity, riot_accounts, riot_api, riot_queue, riot_refresh, teams
 from app.services.discord_embeds import (
     error_reply,
     escape,
@@ -77,6 +77,10 @@ def link_account(*, discord_id: str, raw_riot_id: str, display_name: str | None)
                 f"Tu as déjà {linked} compte(s) lié(s) (maximum "
                 f"{settings.discord_ladder_max_accounts_per_person}). Utilise `/delier` pour en retirer un."
             )
+        # Seuil de sécurité du classement entier (`capacity`), distinct du plafond par personne.
+        if not capacity.has_room(conn):
+            capacity.report(capacity.ladder_count(conn))
+            return error_reply(capacity.FULL_MESSAGE)
         player, created_player = teams.get_or_create_player_by_discord(
             conn, discord_id, default_handle=display_name or f"Discord {discord_id}"
         )
@@ -111,6 +115,7 @@ def link_account(*, discord_id: str, raw_riot_id: str, display_name: str | None)
     # comme un ajout depuis l'administration, jamais d'appel Riot hors de la file/limiteur.
     riot_queue.submit("full", account_ids=[row["id"]], force=True, label="/lier Discord")
     with session.connect() as conn:
+        capacity.report(capacity.ladder_count(conn))
         audit.record(
             conn,
             None,
