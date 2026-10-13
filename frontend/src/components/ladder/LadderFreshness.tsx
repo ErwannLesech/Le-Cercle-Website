@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { LinkAccountPrompt } from "@/components/ladder/LinkAccountPrompt";
 import { useI18n } from "@/contexts/AppProviders";
 import { ladderSyncStatus, refreshLadder, type SyncStatus } from "@/data/riot";
 import { formatRelativeMinutes } from "@/lib/format";
@@ -119,6 +120,7 @@ export function LadderFreshness({ status }: { status: SyncStatus | null }) {
         </button>
       </div>
       {error && <p className="fresh-error">{t.ladderPage.refreshError}</p>}
+      <LinkAccountPrompt />
     </div>
   );
 }

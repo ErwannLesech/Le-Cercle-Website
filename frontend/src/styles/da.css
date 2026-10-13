@@ -556,6 +556,8 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .acc-grid[hidden],.acc-guest[hidden]{display:none}
 .acc-form{display:flex;flex-direction:column;gap:22px}
 .acc-form > fieldset{border:1px solid var(--line);border-radius:6px;padding:22px 24px 24px;margin:0;display:flex;flex-direction:column;gap:14px;background:var(--card)}
+.acc-form > fieldset{scroll-margin-top:96px;transition:border-color .4s,box-shadow .4s}
+.acc-form > fieldset.is-targeted{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 .acc-form > fieldset > legend{font:400 24px var(--display);text-transform:uppercase;padding:0 8px}
 .acc-form label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
 .acc-form label em{font-style:normal;color:var(--accent);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-left:6px}
@@ -788,6 +790,10 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .fresh-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:14px}
 .fresh-text{font-size:13px;color:var(--mid);font-variant-numeric:tabular-nums}
 .fresh-error{font-size:12px;color:var(--accent)}
+.fresh-link{font-size:13px;color:var(--mid);text-align:right;max-width:34ch}
+.fresh-link a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.fresh-link a:hover{color:var(--accent)}
+@media (max-width:640px){.fresh{align-items:flex-start}.fresh-link{text-align:left;max-width:none}}
 .tabs .chip{display:inline-flex;align-items:center}
 .lt-tools{display:flex;flex-wrap:wrap;gap:20px 28px;align-items:flex-end;margin-bottom:24px}
 .lt-field{display:flex;flex-direction:column;gap:6px}
