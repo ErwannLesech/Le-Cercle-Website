@@ -47,6 +47,8 @@ html.lenis,html.lenis body{height:auto}
 .btn:hover{transform:translateY(-2px)}
 .btn-ink{background:var(--ink);color:var(--on-ink)}
 .btn-ink:hover{background:var(--ink-2)}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{background:color-mix(in srgb,var(--accent) 82%,#000)}
 .btn-ghost{border:1.5px solid var(--ink);background:rgba(var(--paper-rgb),.8);color:var(--ink)}
 .btn-ghost:hover{background:var(--ink);color:var(--on-ink)}
 .btn-light{background:#fff;color:#111}
@@ -790,10 +792,7 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .fresh-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:14px}
 .fresh-text{font-size:13px;color:var(--mid);font-variant-numeric:tabular-nums}
 .fresh-error{font-size:12px;color:var(--accent)}
-.fresh-link{font-size:13px;color:var(--mid);text-align:right;max-width:34ch}
-.fresh-link a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
-.fresh-link a:hover{color:var(--accent)}
-@media (max-width:640px){.fresh{align-items:flex-start}.fresh-link{text-align:left;max-width:none}}
+@media (max-width:640px){.fresh{align-items:flex-start}.fresh-row{justify-content:flex-start}}
 .tabs .chip{display:inline-flex;align-items:center}
 .lt-tools{display:flex;flex-wrap:wrap;gap:20px 28px;align-items:flex-end;margin-bottom:24px}
 .lt-field{display:flex;flex-direction:column;gap:6px}

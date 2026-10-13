@@ -118,9 +118,9 @@ export function LadderFreshness({ status }: { status: SyncStatus | null }) {
             {busy && <span className="btn-busy-dots" aria-hidden="true" />}
           </span>
         </button>
+        <LinkAccountPrompt />
       </div>
       {error && <p className="fresh-error">{t.ladderPage.refreshError}</p>}
-      <LinkAccountPrompt />
     </div>
   );
 }
