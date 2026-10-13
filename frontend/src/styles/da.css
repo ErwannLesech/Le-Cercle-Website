@@ -803,6 +803,8 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .lt-input{width:100%;height:44px;padding:0 14px;border:1px solid var(--light);border-radius:3px;background:var(--card);color:var(--ink);font:400 15px var(--sans)}
 .lt-search .lt-input{padding-left:40px}
 .lt-search-icon{position:absolute;left:14px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--mid);pointer-events:none}
+.lt-check{display:inline-flex;align-items:center;gap:8px;height:44px;font-size:13px;color:var(--mid);cursor:pointer;user-select:none}
+.lt-check input{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
 .lt-select{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;text-align:left}
 .role-filter-btn{border-radius:3px}
 .ladder-table th .th-sort{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}

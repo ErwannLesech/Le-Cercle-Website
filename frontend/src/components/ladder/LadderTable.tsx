@@ -29,7 +29,6 @@ type SortDir = "asc" | "desc";
 type Sort = { key: SortKey; dir: SortDir };
 
 /** Pseudo-identifiant des comptes sans équipe, pour les traiter comme une entrée du filtre. */
-const COMMUNITY_ID = "__community__";
 
 function RecentGames({ matches }: { matches: Match[] }) {
   const { t } = useI18n();
@@ -69,6 +68,10 @@ function placeTone(position: number): "gold" | "crimson" | "bronze" | undefined 
   return undefined;
 }
 
+function isCommunity(account: RiotAccount): boolean {
+  return !account.player?.teams.length;
+}
+
 function SortIndicator({ active, dir }: { active: boolean; dir: SortDir }) {
   return (
     <ChevronDown
@@ -90,26 +93,23 @@ export function LadderTable({
   const [search, setSearch] = useState("");
   const [roles, setRoles] = useState<Set<LinePosition>>(() => new Set(LINEUP_ORDER));
   const [teamIds, setTeamIds] = useState<Set<string> | null>(null); // null = toutes les équipes
+  const [showCommunity, setShowCommunity] = useState(true);
   const [sort, setSort] = useState<Sort>({ key: "tier", dir: "desc" });
 
   const rankById = useMemo(() => new Map(accounts.map((account, index) => [account.id, index + 1])), [accounts]);
 
+  /** Un compte sans équipe du Cercle (sans joueur, ou joueur sans équipe) fait partie de la communauté. */
+  const hasCommunity = useMemo(() => accounts.some(isCommunity), [accounts]);
+
   const teams = useMemo(() => {
     const byId = new Map<string, { id: string; name: string; color: string | null }>();
-    let hasCommunity = false;
     for (const account of accounts) {
-      const player = account.player;
-      if (!player) {
-        hasCommunity = true;
-        continue;
-      }
-      for (const team of player.teams) {
+      for (const team of account.player?.teams ?? []) {
         if (!byId.has(team.id)) byId.set(team.id, { id: team.id, name: team.name, color: team.color });
       }
     }
-    const sorted = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
-    return hasCommunity ? [...sorted, { id: COMMUNITY_ID, name: t.ladderPage.community, color: null }] : sorted;
-  }, [accounts, t.ladderPage.community]);
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [accounts]);
 
   function toggleRole(role: LinePosition) {
     setRoles((current) => {
@@ -120,19 +120,26 @@ export function LadderTable({
     });
   }
 
+  /**
+   * Restreindre à une ou plusieurs équipes veut dire « ne voir que leurs joueurs » : on décoche alors la communauté
+   * (la case permet de la réafficher). Revenir à « toutes les équipes » la remet. Entre deux sélections partielles,
+   * le choix de la personne n'est pas touché.
+   */
+  function applyTeamIds(next: Set<string> | null) {
+    if ((teamIds === null) !== (next === null)) setShowCommunity(next === null);
+    setTeamIds(next);
+  }
+
   function toggleTeam(teamId: string) {
-    setTeamIds((current) => {
-      const base = current ?? new Set(teams.map((team) => team.id));
-      const next = new Set(base);
-      if (next.has(teamId)) next.delete(teamId);
-      else next.add(teamId);
-      return next.size === teams.length ? null : next; // tout recoché = plus de filtre
-    });
+    const next = new Set(teamIds ?? teams.map((team) => team.id));
+    if (next.has(teamId)) next.delete(teamId);
+    else next.add(teamId);
+    applyTeamIds(next.size === teams.length ? null : next); // tout recoché = plus de filtre
   }
 
   /** « Toutes les équipes » : cochée, un clic vide la sélection (on coche ensuite l'équipe voulue) ; sinon elle remet tout. */
   function toggleAllTeams() {
-    setTeamIds((current) => (current === null ? new Set() : null));
+    applyTeamIds(teamIds === null ? new Set() : null);
   }
 
   function toggleSort(key: SortKey) {
@@ -151,10 +158,10 @@ export function LadderTable({
       }
       const position = account.player?.position as LinePosition | undefined;
       if (position && LINEUP_ORDER.includes(position) && !roles.has(position)) return false;
-      if (teamIds && !(account.player?.teams.length ? account.player.teams.some((team) => teamIds.has(team.id)) : teamIds.has(COMMUNITY_ID))) return false;
-      return true;
+      if (isCommunity(account)) return showCommunity;
+      return !teamIds || Boolean(account.player?.teams.some((team) => teamIds.has(team.id)));
     });
-  }, [accounts, search, roles, teamIds]);
+  }, [accounts, search, roles, teamIds, showCommunity]);
 
   const sorted = useMemo(() => {
     if (sort.key === "tier") return sort.dir === "desc" ? filtered : [...filtered].reverse();
@@ -241,7 +248,7 @@ export function LadderTable({
                 <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-72 min-w-[16rem]">
+            <DropdownMenuContent align="start" className="min-w-[16rem]">
               <DropdownMenuCheckboxItem
                 checked={teamIds === null}
                 onCheckedChange={toggleAllTeams}
@@ -269,6 +276,13 @@ export function LadderTable({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+
+        {hasCommunity && (
+          <label className="lt-check">
+            <input type="checkbox" checked={showCommunity} onChange={(e) => setShowCommunity(e.target.checked)} />
+            {t.ladderPage.showCommunity}
+          </label>
+        )}
       </div>
 
       {sorted.length === 0 ? (
