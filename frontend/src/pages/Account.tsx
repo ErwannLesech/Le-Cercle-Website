@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { inputClass } from "@/components/admin/Field";
@@ -8,6 +8,7 @@ import { MyStoryForm } from "@/components/account/MyStoryForm";
 import { PageHero } from "@/components/da/PageHero";
 import { AccountScene } from "@/components/da/scenes";
 import { FicheCard } from "@/components/fiche/FicheCard";
+import { RIOT_SECTION_HASH } from "@/components/ladder/LinkAccountPrompt";
 import { useToast } from "@/components/feedback/Toast";
 import { Avatar, LanguageToggle, ThemeChoice } from "@/components/layout/Controls";
 import { positionLabel } from "@/components/teams/PlayerMedallion";
@@ -52,6 +53,7 @@ const RIOT_ID = /^[^#\s][^#]{1,14}[^#\s]#[A-Za-z0-9]{2,5}$/;
 export function Account() {
   const { t } = useI18n();
   const { user, authReady } = useAuth();
+  const { hash } = useLocation();
   usePageMeta(`${t.account} - Le Cercle`, undefined, { noindex: true });
   const root = useRef<HTMLElement>(null);
   usePageMotion(root);
@@ -62,7 +64,8 @@ export function Account() {
         <p className="notice">{t.loading}</p>
       </main>
     );
-  if (!user) return <Navigate to="/connexion?next=/compte" replace />;
+  // L'ancre (ex. #comptes-riot) survit à la connexion : le backend la renvoie telle quelle dans `next`.
+  if (!user) return <Navigate to={`/connexion?next=${encodeURIComponent(`/compte${hash}`)}`} replace />;
 
   const copy = t.da.heroes.account;
   return (
@@ -232,7 +235,29 @@ function AccountBody() {
   const [draft, setDraft] = useState<PlayerStoryInput | null>(null);
   const [team, setTeam] = useState<Team | null>(null);
   const [toRemove, setToRemove] = useState<RiotAccount | null>(null);
+  const [highlightRiot, setHighlightRiot] = useState(false);
+  const { hash } = useLocation();
+  const handledHash = useRef(false);
   useEffect(() => setPlayer(data), [data]);
+
+  // Arrivée depuis le classement (« Lier mon compte Riot ») : la section des comptes Riot est rendue une fois le
+  // profil chargé, on la ramène alors au centre, on met le focus sur le champ et on la signale un instant.
+  useEffect(() => {
+    if (hash !== `#${RIOT_SECTION_HASH}` || loading || (data && !player) || handledHash.current) return;
+    const section = document.getElementById(RIOT_SECTION_HASH);
+    if (!section) return;
+    handledHash.current = true;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    section.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
+    document.getElementById("riot-id")?.focus({ preventScroll: true });
+    setHighlightRiot(true);
+  }, [hash, loading, data, player]);
+
+  useEffect(() => {
+    if (!highlightRiot) return;
+    const timer = window.setTimeout(() => setHighlightRiot(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [highlightRiot]);
 
   // La couleur et le logo de l'équipe viennent de l'annuaire public (la fiche joueur n'en porte que le nom).
   const handle = player?.handle;
@@ -297,7 +322,7 @@ function AccountBody() {
           {loading && !player && <div className="skeleton-block" role="status" aria-label={t.loading} />}
 
           {!loading && !player && (
-            <fieldset>
+            <fieldset id={RIOT_SECTION_HASH} className={cn(highlightRiot && "is-targeted")}>
               <legend>{t.accountPage.playerTitle}</legend>
               <p className="acc-noplayer-title">{t.accountPage.noPlayer.title}</p>
               <p className="hint">{t.accountPage.noPlayer.body}</p>
@@ -333,7 +358,7 @@ function AccountBody() {
                 <RoleField player={player} onSaved={setPlayer} />
               </fieldset>
 
-              <fieldset disabled={player.is_locked}>
+              <fieldset id={RIOT_SECTION_HASH} disabled={player.is_locked} className={cn(highlightRiot && "is-targeted")}>
                 <legend>{t.teams.accountsTitle}</legend>
                 {player.accounts.length > 0 ? (
                   <ul className="acc-accounts">
