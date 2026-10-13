@@ -7,8 +7,8 @@ import { useAsync } from "@/hooks/useAsync";
 export const RIOT_SECTION_HASH = "comptes-riot";
 
 /*
-  Invitation à lier son compte Riot, sous le bouton « Actualiser » : seuls les comptes liés apparaissent au
-  classement. Le lien mène à la section Riot de la page Compte (mise en évidence là-bas). Elle se masque dès que la
+  Invitation à lier son compte Riot, à côté du bouton « Actualiser » : seuls les comptes liés apparaissent au
+  classement. Le bouton rouge mène à la section Riot de la page Compte (mise en évidence là-bas). Elle se masque dès que la
   personne connectée a déjà au moins un compte lié ; un visiteur non connecté la voit toujours (la page Compte
   le renvoie vers la connexion, l'ancre est conservée).
 */
@@ -21,9 +21,8 @@ export function LinkAccountPrompt() {
   if (player && player.accounts.length > 0) return null;
 
   return (
-    <p className="fresh-link">
-      {t.ladderPage.linkPrompt.text}{" "}
-      <Link to={`/compte#${RIOT_SECTION_HASH}`}>{t.ladderPage.linkPrompt.cta}</Link>
-    </p>
+    <Link to={`/compte#${RIOT_SECTION_HASH}`} className="btn btn-accent btn-sm">
+      {t.ladderPage.linkPrompt.cta}
+    </Link>
   );
 }

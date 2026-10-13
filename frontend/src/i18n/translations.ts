@@ -480,10 +480,7 @@ export const dictionaries = {
       refreshing: "Actualisation… %s / %s comptes",
       refreshQueued: "Actualisation en attente…",
       refreshError: "L’actualisation n’a pas pu être lancée.",
-      linkPrompt: {
-        text: "Ton compte n’apparaît pas ici ? Lie-le à ton profil pour entrer au classement.",
-        cta: "Lier mon compte Riot",
-      },
+      linkPrompt: { cta: "Lier mon compte Riot" },
       podiumTitle: "Podium des équipes",
       podiumEmpty: "Le podium s’affichera dès qu’une équipe aura des joueurs classés.",
       podiumPoints: "%s LP cumulés",
@@ -1181,10 +1178,7 @@ export const dictionaries = {
       refreshing: "Refreshing… %s / %s accounts",
       refreshQueued: "Refresh queued…",
       refreshError: "Couldn’t start the refresh.",
-      linkPrompt: {
-        text: "Your account isn’t listed? Link it to your profile to join the ladder.",
-        cta: "Link my Riot account",
-      },
+      linkPrompt: { cta: "Link my Riot account" },
       podiumTitle: "Team podium",
       podiumEmpty: "The podium will show up once a team has ranked players.",
       podiumPoints: "%s combined LP",
