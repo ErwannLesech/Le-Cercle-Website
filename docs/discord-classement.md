@@ -162,8 +162,8 @@ du site (`/compte`) fait maintenant la même chose que `/lier` et `/delier`,
 pour qui préfère un formulaire à une commande Discord - un champ Riot ID et,
 sous chaque compte déjà lié, un bouton corbeille.
 
-La page Classement invite à lier son compte : sous le bouton « Actualiser », un
-lien « Lier mon compte Riot » (`LinkAccountPrompt`) mène à `/compte#comptes-riot`.
+La page Classement invite à lier son compte : à côté du bouton « Actualiser », un
+bouton rouge « Lier mon compte Riot » (`LinkAccountPrompt`) mène à `/compte#comptes-riot`.
 La page Compte y défile, met le focus sur le champ Riot ID et entoure la section
 un instant. Le lien disparaît dès que la personne connectée a un compte lié ;
 un visiteur non connecté est renvoyé vers la connexion, l'ancre est conservée.
