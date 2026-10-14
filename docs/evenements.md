@@ -169,8 +169,12 @@ partir des scores, suit tout seul.
   les formats restent modifiables match par match.
 - **Couleurs** : pour une équipe du Cercle, la couleur de la page Équipes part du bord de la ligne
   (liseré de 3 px puis dégradé à 18 % au plus) et s'efface vers le fond du thème avant le « contre »
-  central (`.match-tint`, `styles/app.css`). Une équipe externe n'a pas d'accent. Mêmes accents sur
-  les « Prochains matchs » du bandeau et de l'accueil.
+  central (`.match-tint`, `styles/app.css`). Une équipe externe prend la **moyenne des couleurs du
+  centre de son logo** (moitié centrale, fond transparent ignoré ; `media.center_color`), calculée à la
+  lecture et gardée en mémoire (`media.logo_color`) : rien à saisir ni à stocker. Un logo blanc, noir ou
+  gris n'a pas de couleur à reprendre : pas d'accent, comme sans logo. Une équipe du Cercle garde la
+  couleur de la page Équipes, même avec un logo propre à l'événement. Mêmes accents sur les « Prochains
+  matchs » du bandeau et de l'accueil.
 
 ### Équipes inscrites et logos
 

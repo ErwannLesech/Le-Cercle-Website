@@ -51,7 +51,7 @@ const HEX = /^#([0-9a-f]{6})$/i;
 
 /**
  * Accent d'une ligne de match : la couleur de chaque équipe du Cercle part de son bord et s'efface vers le fond
- * du thème (classe `.match-tint`, styles/app.css). Une équipe externe (sans couleur) n'a pas d'accent ; sans aucune
+ * du thème (classe `.match-tint`, styles/app.css). Une équipe externe prend la couleur de son logo (calculée par le serveur) ; sans couleur ni logo, pas d'accent ; sans aucune
  * couleur, la ligne reste neutre.
  */
 export function matchTintStyle(a: string | null | undefined, b: string | null | undefined): CSSProperties | undefined {

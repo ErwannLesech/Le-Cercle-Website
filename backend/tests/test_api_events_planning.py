@@ -5,16 +5,21 @@ ou saisis pour l'événement) et prochains matchs servis aux listes publiques.
 """
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
+
+from app.services import media
 
 from .conftest import ADMIN_ID, requires_postgres, sign_in
 
 pytestmark = requires_postgres
 
 NOW = datetime.now(UTC)
+LOGO = "d" * 32  # nom d'un logo importé (32 caractères hexadécimaux)
 
 
 def when(**delta: float) -> str:
@@ -281,6 +286,39 @@ def test_couleur_de_l_equipe_du_cercle_servie_au_planning(admin: TestClient) -> 
     assert teams["Alpha"]["color"] == "#8c1f28" and teams["Bravo"]["color"] is None
     upcoming = admin.get("/api/events").json()["items"][0]["next_matches"][0]
     assert (upcoming["a_color"], upcoming["b_color"]) == ("#8c1f28", None)
+
+
+def test_couleur_d_une_equipe_externe_tiree_de_son_logo(
+    admin: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(media, "UPLOADS_DIR", tmp_path)
+    media.logo_color.cache_clear()
+    Image.new("RGB", (40, 40), (20, 160, 60)).save(
+        tmp_path / f"{LOGO}.webp", format="WEBP", lossless=True
+    )
+    admin.post("/api/admin/teams", json={"name": "Alpha", "color": "#8c1f28"})
+    created = create(
+        admin,
+        ends_at=when(days=30),
+        stages=[
+            league(
+                [
+                    match(1, 1, "Alpha", "Vexalis", starts_at=when(days=1)),
+                    match(1, 2, "Alpha", "Sans logo"),
+                ]
+            )
+        ],
+        # Alpha a un logo propre à l'événement : sa couleur reste celle de la page Équipes.
+        participants=[
+            {"name": "Vexalis", "logo_url": f"/media/{LOGO}.webp"},
+            {"name": "Alpha", "logo_url": f"/media/{LOGO}.webp"},
+        ],
+    )
+    teams = {t["name"]: t["color"] for t in detail(admin, created["slug"])["teams"]}
+    assert teams == {"Alpha": "#8c1f28", "Vexalis": "#14a03c", "Sans logo": None}
+    upcoming = admin.get("/api/events").json()["items"][0]["next_matches"][0]
+    assert (upcoming["a_color"], upcoming["b_color"]) == ("#8c1f28", "#14a03c")
+    media.logo_color.cache_clear()
 
 
 def test_equipes_inscrites_sans_logo_conservees(admin: TestClient) -> None:

@@ -102,7 +102,7 @@ export type NextMatch = {
   b_name: string | null;
   a_logo_url: string | null;
   b_logo_url: string | null;
-  /** Couleur des équipes du Cercle (« #8c1f28 »), null pour une équipe externe. */
+  /** Couleur de l'équipe du Cercle (« #8c1f28 »), ou du logo d'une équipe externe ; null sans logo coloré. */
   a_color: string | null;
   b_color: string | null;
   best_of: BestOf | null;
