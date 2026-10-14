@@ -279,7 +279,7 @@ class TeamRef(BaseModel):
     name: str
     logo_url: str | None = None
     team_slug: str | None = None
-    # Couleur de l'équipe du Cercle (« #8c1f28 »), pour l'accent du planning ; None pour une équipe externe.
+    # Couleur de l'équipe du Cercle (« #8c1f28 »), ou celle du logo d'une équipe externe, pour l'accent du planning.
     color: str | None = None
 
 

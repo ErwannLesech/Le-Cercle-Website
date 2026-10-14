@@ -26,7 +26,9 @@ ailleurs (post dupliqué, lien partagé directement vers l'image, etc.).
 """
 
 import asyncio
+import colorsys
 from dataclasses import dataclass
+from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
@@ -105,6 +107,51 @@ def process_image(content: bytes) -> ProcessedImage:
         else:
             variants[width] = main  # déjà plus petite : le même fichier, pour que chaque nom existe
     return ProcessedImage(".webp", main, variants)
+
+
+# Couleur d'un logo (accent de l'équipe externe dans le planning) : moyenne du centre de l'image.
+COLOR_SAMPLE_SIDE = (
+    64  # le logo est réduit à ce côté avant la moyenne : le résultat n'en dépend pas
+)
+COLOR_CENTER_SHARE = 0.5  # part centrale (en largeur et en hauteur) prise en compte
+COLOR_MIN_ALPHA = 128  # en dessous, le pixel est du fond transparent et ne compte pas
+COLOR_MIN_SATURATION = (
+    0.12  # en dessous, le logo est blanc, noir ou gris : il n'a pas de couleur à reprendre
+)
+
+
+def center_color(image: Image.Image) -> str | None:
+    """Moyenne des couleurs au centre du logo (« #rrggbb »), fond transparent ignoré. None si le
+    centre est vide ou presque gris (logo blanc, noir ou gris) : il n'y a alors pas de couleur."""
+    sample = image.convert("RGBA")
+    sample.thumbnail((COLOR_SAMPLE_SIDE, COLOR_SAMPLE_SIDE), Image.Resampling.BOX)
+    margin_x = round(sample.width * (1 - COLOR_CENTER_SHARE) / 2)
+    margin_y = round(sample.height * (1 - COLOR_CENTER_SHARE) / 2)
+    center = sample.crop((margin_x, margin_y, sample.width - margin_x, sample.height - margin_y))
+    raw = center.tobytes()  # R, G, B, A à la suite pour chaque pixel
+    opaque = [i for i in range(0, len(raw), 4) if raw[i + 3] >= COLOR_MIN_ALPHA]
+    if not opaque:
+        return None
+    red, green, blue = (sum(raw[i + channel] for i in opaque) / len(opaque) for channel in range(3))
+    _, saturation, _ = colorsys.rgb_to_hsv(red / 255, green / 255, blue / 255)
+    if saturation < COLOR_MIN_SATURATION:
+        return None
+    return f"#{round(red):02x}{round(green):02x}{round(blue):02x}"
+
+
+@lru_cache(maxsize=256)
+def logo_color(url: str | None) -> str | None:
+    """Couleur du logo importé sous cette adresse (`/media/<id>.webp`) : un fichier importé ne change
+    jamais (son nom est unique), donc le résultat se garde en mémoire. Une adresse externe (non
+    importée) ou un fichier illisible donne None : le serveur ne va jamais chercher une image ailleurs."""
+    if not url or not url.startswith("/media/"):
+        return None
+    path = UPLOADS_DIR / Path(url).name
+    try:
+        with Image.open(path) as image:
+            return center_color(image)
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None
 
 
 # Documents (règlement d'une compétition) : un PDF servi tel quel sous `/media`, sans traitement.

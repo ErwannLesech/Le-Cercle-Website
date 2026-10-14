@@ -33,6 +33,7 @@ from app.models.event import (
     TeamRef,
 )
 from app.services import brackets
+from app.services.media import logo_color
 from app.services.posts import MAX_SLUG_ATTEMPTS, SlugTaken, candidate_slug, slugify
 
 # Durée d'un événement sans heure de fin annoncée - réglage isolé.
@@ -159,10 +160,14 @@ def _logo_of(
 
 
 def _color_of(
-    name: str | None, internal: dict[str, tuple[str, str | None, str | None]]
+    name: str | None,
+    custom: dict[str, str | None],
+    internal: dict[str, tuple[str, str | None, str | None]],
 ) -> str | None:
-    """Couleur de l'équipe du Cercle du même nom (None pour une équipe externe)."""
-    return (internal.get((name or "").lower()) or (None, None, None))[2]
+    """Couleur de l'équipe du Cercle du même nom ; à défaut (équipe externe), moyenne des couleurs
+    au centre de son logo. None sans logo, ou si le logo n'a pas de couleur (blanc, noir, gris)."""
+    key = (name or "").lower()
+    return (internal.get(key) or (None, None, None))[2] or logo_color(custom.get(key))
 
 
 def load_content(
@@ -285,7 +290,7 @@ def load_content(
             name=name,
             logo_url=_logo_of(name, mine, internal),
             team_slug=(internal.get(key) or (None, None, None))[0],
-            color=_color_of(name, internal),
+            color=_color_of(name, mine, internal),
         )
         for key, name in names.items()
     ]
@@ -324,8 +329,8 @@ def next_matches(conn: psycopg.Connection, event_ids: list[UUID]) -> dict[UUID, 
                 b_name=row["b_name"],
                 a_logo_url=_logo_of(row["a_name"], mine, internal),
                 b_logo_url=_logo_of(row["b_name"], mine, internal),
-                a_color=_color_of(row["a_name"], internal),
-                b_color=_color_of(row["b_name"], internal),
+                a_color=_color_of(row["a_name"], mine, internal),
+                b_color=_color_of(row["b_name"], mine, internal),
                 best_of=row["best_of"],
             )
         )
