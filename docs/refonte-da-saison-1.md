@@ -53,6 +53,12 @@ les survols CSS (cartes qui se soulèvent) reprennent la main.
 
 - **Rouge en thème sombre** : `#d9534c` au lieu de `#b3372b` pour les textes (le rouge du kit n'atteint que 3,1:1 sur
   `#111`). Les images d'encre restent rouges (filtre `.ink`). Un seul endroit : `theme.css`.
+- **Papier du thème clair : « brume chaude »** (retours utilisateurs, 2026-10) : le blanc pur éblouissait. Fond `#eeeae7`,
+  cartes `#f7f4f2` (un cran plus clair pour garder le relief), bandeaux `--color-bg-2` `#e4dfdc`, lavis `#dbd5d1`,
+  traits `#d3ccc8`, texte secondaire `#625955`. Encre `#111` et rouge sceau `#b3372b` inchangés (contraste 15,8:1 et 5,0:1
+  sur le fond). L'or (`#957330`) et le vert « live » (`#1a8447`) sont foncés en thème clair pour rester lisibles sur ce
+  fond ; le thème sombre garde les valeurs d'origine. Les plaques de logos restent blanches (logos fournis pour fond
+  clair). Un seul endroit : `theme.css`.
 - **Statut d'équipe** : la pastille des bannières (« Active », « En formation »…) est le champ **`division`** de l'équipe,
   saisi en administration (décision du 2026-10-02) ; les filtres de la page Équipes en sont les valeurs distinctes. Une équipe
   sans division n'a pas de pastille. Aucun champ ajouté. La couleur d'équipe existe déjà (`teams.color`).
