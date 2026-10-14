@@ -120,6 +120,12 @@ pages légales, bot Discord du classement, SEO. Chacun a son fichier dans
 - Commits : Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`,
   `refactor:`, `test:`)
 - Branches : `feature/<nom>`, `fix/<nom>`
+- Workflow par développement : chaque développement demandé se fait sur une
+  nouvelle branche créée depuis `main` (à jour), puis une pull request vers
+  `main` est ouverte quand le développement est terminé. Les correctifs et
+  ajustements demandés ensuite, jusqu'à la version souhaitée, sont poussés sur
+  la même branche pour alimenter et mettre à jour la même PR (pas de nouvelle
+  branche ni de nouvelle PR), jusqu'au merge par Erwann. Ne jamais merger soi-même.
 - Backend : formaté avec `ruff`, type hints obligatoires sur les fonctions
   publiques
 - Frontend : `eslint` + TypeScript strict
