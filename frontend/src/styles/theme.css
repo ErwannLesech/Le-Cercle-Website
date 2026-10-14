@@ -1,7 +1,8 @@
 /*
   Variables centralisées - DA « Saison 1 : le sceau rouge » (kit d'intégration d'Aton, 2026-10-01).
-  Encre noire sur papier blanc, un seul accent de saison : le rouge. Les noms de variables du site
-  sont conservés (--color-bg, --color-fg, --color-accent-red…) : le kit redéfinit leurs valeurs et
+  Encre noire sur papier, un seul accent de saison : le rouge. Le papier du thème clair est une brume
+  chaude (#eeeae7, cartes #f7f4f2) et non un blanc pur, pour ne pas éblouir (retours utilisateurs,
+  2026-10). Les noms de variables du site sont conservés (--color-bg, --color-fg, --color-accent-red…) : le kit redéfinit leurs valeurs et
   en ajoute quelques-unes (--color-bg-2, --color-wash, --color-on-ink, --paper-rgb…). Ne pas coder
   de couleur en dur dans les composants : passer par ces variables (contrainte n°7 du CLAUDE.md).
 
@@ -11,11 +12,11 @@
   rouges grâce au filtre `.ink` (cf. da.css).
 */
 :root {
-  --color-bg: #ffffff;
-  --color-bg-raised: #ffffff;
+  --color-bg: #eeeae7;
+  --color-bg-raised: #f7f4f2;
   --color-fg: #111111;
-  --color-fg-muted: #666666;
-  --color-border: #e6e6e6;
+  --color-fg-muted: #625955;
+  --color-border: #d3ccc8;
 
   /* Accent de SAISON (S1 = rouge). */
   --color-accent-red: #b3372b;
@@ -23,9 +24,9 @@
   --color-accent-red-glow: rgba(179, 55, 43, 0.35);
 
   /* Réservé au n°1 et aux récompenses. */
-  --color-accent-gold: #a8843a;
-  --color-accent-gold-soft: rgba(168, 132, 58, 0.14);
-  --color-accent-gold-glow: rgba(168, 132, 58, 0.35);
+  --color-accent-gold: #957330;
+  --color-accent-gold-soft: rgba(149, 115, 48, 0.14);
+  --color-accent-gold-glow: rgba(149, 115, 48, 0.35);
 
   /* Podium des résultats : l'or reprend l'accent secondaire ; argent et bronze sont des tons sourds. */
   --color-medal-gold: var(--color-accent-gold);
@@ -35,7 +36,7 @@
   /* Rang 4-10 du classement SoloQ : un rouge un peu plus vif que l'accent. */
   --color-rank-crimson: #b6323f;
 
-  --color-live: #1f9d55;
+  --color-live: #1a8447;
   --color-overlay: rgba(17, 17, 17, 0.7);
 
   /* Plaque claire des logos de partenaires/équipes : identique dans les deux thèmes (les logos sont
@@ -52,12 +53,12 @@
   --color-tile-fg: #ffffff;
 
   /* --- Ajouts de la DA (sans conflit avec les noms ci-dessus) --- */
-  --color-bg-2: #f6f6f6;
+  --color-bg-2: #e4dfdc;
   --color-fg-2: #2b2b2b;
   --color-fg-light: #a9a9a9;
-  --color-wash: #ededed; /* gris de lavis */
+  --color-wash: #dbd5d1; /* gris de lavis */
   --color-on-ink: #ffffff; /* texte posé sur un aplat d'encre */
-  --paper-rgb: 255, 255, 255; /* pour les brumes : rgba(var(--paper-rgb), a) */
+  --paper-rgb: 238, 234, 231; /* pour les brumes : rgba(var(--paper-rgb), a) */
   --shadow-ink: 0 30px 60px -40px rgba(0, 0, 0, 0.45);
 
   /* Titres capitales / éditorial et citations / texte courant. */
@@ -103,13 +104,17 @@
   --color-accent-red-soft: rgba(217, 83, 76, 0.14);
   --color-accent-red-glow: rgba(217, 83, 76, 0.4);
 
-  /* L'or du kit (#a8843a) tient déjà le contraste sur le fond sombre : seule la lueur est renforcée. */
+  /* L'or clair du kit (#a8843a) convient au fond sombre (le thème clair utilise un or plus foncé). */
+  --color-accent-gold: #a8843a;
+  --color-accent-gold-soft: rgba(168, 132, 58, 0.14);
   --color-accent-gold-glow: rgba(168, 132, 58, 0.4);
 
   --color-medal-silver: #b5b9c0;
   --color-medal-bronze: #c48a5c;
 
   --color-rank-crimson: #e0616d;
+
+  --color-live: #1f9d55;
 
   --color-bg-2: #181818;
   --color-fg-2: #cfcfcf;
