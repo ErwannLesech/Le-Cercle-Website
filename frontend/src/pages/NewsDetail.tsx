@@ -65,7 +65,7 @@ export function NewsDetail() {
       </nav>
 
       {loading && (
-        <div className="mx-auto mt-8 max-w-3xl animate-pulse" role="status" aria-label={t.loading}>
+        <div className="mx-auto mt-8 max-w-[60rem] animate-pulse" role="status" aria-label={t.loading}>
           <div className="h-3 w-1/4 bg-secondary" />
           <div className="mt-6 h-12 w-3/4 bg-secondary" />
           <div className="mt-8 aspect-video bg-secondary" />
@@ -73,7 +73,7 @@ export function NewsDetail() {
       )}
 
       {error && (
-        <div className="mx-auto mt-8 max-w-3xl border border-border p-8 text-center">
+        <div className="mx-auto mt-8 max-w-[60rem] border border-border p-8 text-center">
           <p>{notFound ? t.news.notFound : t.news.error}</p>
           {!notFound && (
             <button type="button" className="btn btn-ghost mt-4" onClick={reload}>
@@ -84,7 +84,7 @@ export function NewsDetail() {
       )}
 
       {post && content && (
-        <article className="mx-auto mt-8 max-w-3xl">
+        <article className="mx-auto mt-8 max-w-[60rem]">
           <PostMeta post={post} />
           <div className="detail-badges">
             <SourceBadge source={post.source} />

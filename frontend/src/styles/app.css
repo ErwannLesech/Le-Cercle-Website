@@ -208,7 +208,7 @@
 /* Texte des actualités (rendu de lib/markdown.ts) : le reset de Tailwind retire
    les styles natifs des titres, listes, etc. - on les redonne ici, aux couleurs du thème. */
 .prose-cercle {
-  font-size: 1.0625rem;
+  font-size: 1.1875rem;
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
