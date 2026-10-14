@@ -105,10 +105,18 @@ def _describe(response: httpx.Response) -> str:
         return f"HTTP {response.status_code}"
 
 
-def _post(channel_id: str, payload: dict[str, Any], client: httpx.Client | None) -> None:
-    """Publie un message dans un salon ; lève `DiscordBotError` en cas d'échec."""
+def _post(
+    channel_id: str,
+    payload: dict[str, Any],
+    client: httpx.Client | None,
+    token: str | None = None,
+) -> None:
+    """Publie un message dans un salon (avec le jeton du bot de recrutement par défaut)."""
     url = f"{DISCORD_API}/channels/{channel_id}/messages"
-    headers = {"Authorization": f"Bot {settings.discord_bot_token}", "User-Agent": USER_AGENT}
+    headers = {
+        "Authorization": f"Bot {token or settings.discord_bot_token}",
+        "User-Agent": USER_AGENT,
+    }
     owns_client = client is None
     client = client or httpx.Client(timeout=TIMEOUT_SECONDS)
     try:
@@ -230,3 +238,73 @@ def send_capacity_alert(
     """Prévient les administrateurs ; lève `DiscordBotError` en cas d'échec."""
     message = build_capacity_message(full=full, count=count, limit=limit)
     _post(settings.discord_moderation_channel_id, message, client)
+
+
+# --- Annonce d'une actualité publiée ------------------------------------------------
+# Faite par le bot du classement (« Le Cercle »), pas par celui du recrutement.
+
+NEWS_EXCERPT_LENGTH = 300
+
+
+def is_news_configured() -> bool:
+    """Jeton du bot, salon et adresse du site (sans elle, l'annonce n'aurait aucun lien)."""
+    return bool(
+        settings.discord_ladder_bot_token
+        and settings.discord_news_channel_id.isdigit()
+        and settings.public_site_url
+    )
+
+
+def _absolute(url: str | None) -> str | None:
+    """Les images importées sur le site sont servies en chemin relatif (`/media/…`)."""
+    if not url:
+        return None
+    return f"{settings.public_site_url}{url}" if url.startswith("/") else url
+
+
+def build_news_message(post: Mapping[str, Any]) -> dict[str, Any]:
+    """
+    Annonce d'une actualité : titre cliquable vers la page publique, extrait en citation (jamais
+    interprété) et image de couverture (ou vignette de la vidéo). Les actualités de la communauté
+    signent leur auteur, comme sur le site ; celles de l'équipe restent anonymes.
+    """
+    pings = settings.news_role_ids
+    fields = []
+    if post["category"]:
+        fields.append({"name": "Catégorie", "value": post["category"], "inline": True})
+    if post["format"] == "video":
+        fields.append({"name": "Format", "value": "Vidéo", "inline": True})
+    if post["source"] == "community" and post["author"]:
+        fields.append({"name": "Par", "value": post["author"], "inline": True})
+    embed: dict[str, Any] = {
+        "author": {"name": "LE CERCLE · ACTUALITÉS"},
+        "title": post["title"][:256],
+        "url": f"{settings.public_site_url}/actualites/{post['slug']}",
+        "color": EMBED_COLOR,
+        "fields": fields,
+    }
+    summary = post["excerpt"] or post["body"][:NEWS_EXCERPT_LENGTH]
+    if summary:
+        embed["description"] = _quote(summary[:NEWS_EXCERPT_LENGTH])
+    image = _absolute(post["cover_url"] or post["video_thumbnail_url"])
+    if image:
+        embed["image"] = {"url": image}
+    if post["published_at"]:
+        embed["timestamp"] = post["published_at"].isoformat()
+    message: dict[str, Any] = {
+        "embeds": [embed],
+        "allowed_mentions": {"parse": [], "roles": pings},
+    }
+    if pings:
+        message["content"] = " ".join(f"<@&{role_id}>" for role_id in pings)
+    return message
+
+
+def send_news(post: Mapping[str, Any], client: httpx.Client | None = None) -> None:
+    """Annonce l'actualité dans le salon ; lève `DiscordBotError` en cas d'échec."""
+    _post(
+        settings.discord_news_channel_id,
+        build_news_message(post),
+        client,
+        token=settings.discord_ladder_bot_token,
+    )
