@@ -402,6 +402,9 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("submitted_at", "timestamptz"),
         ("reviewed_at", "timestamptz"),
         ("reviewed_by", "uuid REFERENCES users(id) ON DELETE SET NULL"),
+        # Moment où le bot Discord a annoncé l'actualité (une seule annonce par actualité, même
+        # remise en brouillon puis republiée). NULL = pas encore annoncée.
+        ("announced_at", "timestamptz"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
@@ -787,6 +790,10 @@ def backfill_statements(existing: Mapping[str, set[str]] | None = None) -> list[
     `player_teams` : les équipes tenues jusqu'ici par `players.team_id` y sont recopiées, une
     seule fois (à la création de la table). Rejouer l'instruction à chaque démarrage
     ressusciterait une équipe retirée depuis, la colonne n'étant plus mise à jour.
+
+    `posts.announced_at` : les actualités déjà publiées avant l'annonce Discord sont marquées
+    comme annoncées, une seule fois (à la création de la colonne), sinon le premier démarrage
+    republierait tout l'historique dans le salon.
     """
     existing = existing or {}
     statements: list[str] = []
@@ -796,6 +803,8 @@ def backfill_statements(existing: Mapping[str, set[str]] | None = None) -> list[
             "SELECT id, team_id FROM players WHERE team_id IS NOT NULL "
             "ON CONFLICT (player_id, team_id) DO NOTHING"
         )
+    if "posts" in existing and "announced_at" not in existing["posts"]:
+        statements.append("UPDATE posts SET announced_at = now() WHERE published_at IS NOT NULL")
     return statements
 
 

@@ -1,0 +1,76 @@
+# Annonce Discord d'une actualité publiée
+
+Quand une actualité reste publiée quelques minutes, le bot Discord du classement
+(« Le Cercle », celui de `/lier`) publie une annonce dans un salon dédié.
+
+Le message contient :
+
+- l'**image** de l'actualité en grand (couverture, ou vignette de la vidéo) ;
+- le **titre**, cliquable vers la page de l'actualité ;
+- le début du **texte en markdown** (titres, listes, citations, gras, liens), environ
+  1000 caractères coupés en fin de paragraphe, avec « Lire la suite sur le site » si le texte
+  est plus long. Discord n'affiche pas les images ni les tableaux : les images sont retirées
+  et chaque rangée de tableau devient une ligne ;
+- la catégorie juste sous le titre, et l'auteur pour une actualité de la communauté ;
+- un rappel **« Ton avis compte »** et deux boutons : **Lire l'article** et **Donner mon
+  avis**. Ce dernier ouvre la page sur `#avis` : le site défile jusqu'au bloc de notes de 1 à 5
+  étoiles (`NewsDetail.tsx`).
+
+## Quand l'annonce part
+
+- **Après 3 minutes de publication** (`NEWS_ANNOUNCE_DELAY_SECONDS=180`) : on peut
+  publier pour tester puis repasser en brouillon sans que le salon ne le voie.
+- « Publiée » a le sens du site public : date de publication atteinte et, pour la
+  communauté, validée par la modération. Une actualité **programmée** est comptée à
+  partir de sa date de publication, pas de sa création.
+- **Une seule annonce par actualité** (`posts.announced_at`). La remettre en
+  brouillon puis la republier, ou la modifier, ne la ré-annonce pas. Pour forcer une
+  nouvelle annonce, remettre `announced_at` à `NULL` en base.
+- Les actualités publiées **avant** ce déploiement sont marquées comme déjà annoncées
+  au premier démarrage : l'historique n'est pas republié.
+- Fenêtre de 24 h (`NEWS_ANNOUNCE_MAX_AGE_SECONDS`) : une date de publication volontairement
+  ancienne, ou une longue panne, ne fait pas ressortir une actualité des jours plus tard.
+- Les événements ne sont pas concernés (actualités seulement).
+
+La vérification tourne toutes les minutes (`NEWS_ANNOUNCE_INTERVAL_SECONDS`), dans le
+processus backend, comme les tâches du classement : pas de worker ni d'ordonnanceur en
+plus. En cas d'échec d'envoi (Discord injoignable, salon inaccessible), l'annonce est
+retentée à la minute suivante tant que l'actualité est dans la fenêtre, et l'échec
+est écrit dans les logs.
+
+## Mise en place
+
+1. **Donner au bot le droit d'écrire.** Le bot du classement a été invité avec le
+   seul scope `applications.commands` (cf. `discord-classement.md`), ce qui suffit aux
+   commandes mais pas pour poster dans un salon. Le ré-inviter avec le scope `bot` et
+   les permissions *Voir le salon*, *Envoyer des messages* et *Intégrer des liens*
+   (valeur `19456`) :
+
+   ```
+   https://discord.com/oauth2/authorize?client_id=<APPLICATION_ID>&scope=bot+applications.commands&permissions=19456
+   ```
+
+   Ou, sans ré-invitation, ajouter le bot à la main dans les permissions du salon
+   d'annonce si le bot est déjà membre du serveur avec le scope `bot`.
+2. **Créer le salon** (par exemple `#actualités`) et copier son identifiant (clic droit,
+   *Copier l'identifiant du salon*, mode développeur activé).
+3. **Renseigner le `.env`** puis redémarrer le backend :
+
+   ```
+   DISCORD_NEWS_CHANNEL_ID=<identifiant du salon>
+   DISCORD_NEWS_ROLE_IDS=            # facultatif : rôles à mentionner, séparés par des virgules
+   SITE_URL=https://<domaine>        # déjà requis par les autres messages Discord
+   ```
+
+   Le jeton utilisé est `DISCORD_LADDER_BOT_TOKEN`. Tant que le salon, le jeton ou
+   `SITE_URL` manquent, aucune annonce n'est envoyée (rien ne casse, les actualités
+   restent publiées normalement).
+
+## Sécurité du message
+
+Le texte d'une actualité (surtout celui d'un contributeur de la communauté) ne peut
+jamais mentionner `@everyone` ni un rôle : les mentions de
+`allowed_mentions` se limitent aux seuls rôles configurés dans `DISCORD_NEWS_ROLE_IDS`.
+
+Aucune donnée nouvelle n'est collectée : le nom de l'auteur d'une actualité de la
+communauté est déjà affiché publiquement sur le site.

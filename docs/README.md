@@ -14,6 +14,8 @@
   l'email qui préviennent l'équipe à chaque candidature
 - `mise-en-production-recrutement.md` - feuille de route pour créer l'adresse
   mail du Cercle, envoyer depuis celle-ci, et checklist avant ouverture au public
+- `annonce-actualites-discord.md` - annonce d'une actualité dans un salon Discord par le bot du
+  classement, après quelques minutes de publication
 - `roles-administration.md` - rôles (rédacteur, manager, manager d'équipe) et page Permissions
 - `journal-audit.md` - journal des modifications pour la modération (texte avant/après),
   périmètre, RGPD et conservation

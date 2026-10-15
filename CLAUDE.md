@@ -47,7 +47,7 @@ pages légales, bot Discord du classement, SEO. Chacun a son fichier dans
 `docs/` : `joueurs-riot.md`, `equipes.md`, `evenements.md`,
 `createurs-twitch.md`, `organigramme.md`, `discord-classement.md`, `roles-administration.md`,
 `journal-audit.md`, `actualites-notes-contributions.md`,
-`notifications-recrutement.md`, `legal.md`, `seo.md`, `refonte-da-saison-1.md`.
+`notifications-recrutement.md`, `annonce-actualites-discord.md`, `legal.md`, `seo.md`, `refonte-da-saison-1.md`.
 
 ## Contraintes d'architecture critiques
 

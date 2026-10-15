@@ -24,9 +24,10 @@ from app.api import (
     twitch,
 )
 from app.core.config import settings
+from app.db import session
 from app.db.init_db import init_db
+from app.services import discord_bot, post_announcements, riot_api, riot_queue
 from app.services import media as media_service
-from app.services import riot_api, riot_queue
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -57,6 +58,25 @@ async def _riot_live_sync_loop() -> None:
         await asyncio.sleep(settings.riot_live_sync_interval_seconds)
 
 
+def _announce_news_once() -> None:
+    with session.connect() as conn:
+        post_announcements.announce_due(conn)
+
+
+async def _news_announce_loop() -> None:
+    """
+    Annonce Discord des actualités restées publiées quelques minutes (cf.
+    app/services/post_announcements.py). Les accès base et réseau tournent dans un thread, jamais
+    dans la boucle d'événements ; une erreur ne doit pas arrêter la tâche.
+    """
+    while True:
+        try:
+            await asyncio.to_thread(_announce_news_once)
+        except Exception:
+            logger.exception("Annonce des actualités : erreur inattendue")
+        await asyncio.sleep(settings.news_announce_interval_seconds)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if settings.db_auto_init:
@@ -82,7 +102,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             riot_sync = asyncio.create_task(_riot_sync_loop())
         if settings.riot_live_sync_enabled:
             riot_live_sync = asyncio.create_task(_riot_live_sync_loop())
+
+    news_announce: asyncio.Task[None] | None = None
+    if discord_bot.is_news_configured():
+        news_announce = asyncio.create_task(_news_announce_loop())
     yield
+    if news_announce is not None:
+        news_announce.cancel()
     if riot_sync is not None:
         riot_sync.cancel()
     if riot_live_sync is not None:

@@ -316,3 +316,13 @@ def test_base_existante_accepte_les_nouveaux_postes_apres_demarrage() -> None:
                 )
         finally:
             admin.execute(f"DROP SCHEMA {schema} CASCADE")
+
+
+def test_actualites_deja_publiees_ne_sont_pas_annoncees_au_demarrage() -> None:
+    avant = {"posts": {"id", "title", "published_at"}}
+    [marquage] = backfill_statements(avant)
+    assert "UPDATE posts SET announced_at = now()" in marquage
+    assert "published_at IS NOT NULL" in marquage
+    # Colonne déjà créée (démarrage suivant) ou base vierge : rien à marquer.
+    assert backfill_statements({"posts": {"id", "announced_at"}}) == []
+    assert backfill_statements({}) == []

@@ -111,6 +111,18 @@ class Settings(BaseSettings):
     discord_moderation_channel_id: str = ""
     # Identifiants de rôles séparés par des virgules (ex. « 123…,456… »).
     discord_moderation_role_ids: str = ""
+    # Annonce d'une actualité publiée (cf. app/services/post_announcements.py) : le bot Discord du
+    # classement (`discord_ladder_bot_token`, il doit pouvoir écrire dans ce salon) publie un
+    # message propre dans ce salon quand une actualité reste publiée `news_announce_delay_seconds`
+    # (le temps de se raviser après un test). Vide = pas d'annonce.
+    discord_news_channel_id: str = ""
+    # Rôles à mentionner dans l'annonce, identifiants séparés par des virgules (facultatif).
+    discord_news_role_ids: str = ""
+    news_announce_delay_seconds: int = 180
+    # Une actualité publiée depuis plus longtemps que ça n'est plus annoncée : une date
+    # volontairement ancienne, ou une panne prolongée, ne ressort pas des mois plus tard.
+    news_announce_max_age_seconds: int = 86_400
+    news_announce_interval_seconds: int = 60
     # Plafond d'articles de la communauté en attente de confirmation, par auteur.
     community_max_pending_per_author: int = 3
     # Anti-abus des contributeurs, par compte et par heure : imports d'images.
@@ -194,6 +206,12 @@ class Settings(BaseSettings):
     def moderation_role_ids(self) -> list[str]:
         """Rôles à mentionner pour une actualité à confirmer : identifiants valides, sans doublon."""
         parts = (part.strip() for part in self.discord_moderation_role_ids.split(","))
+        return list(dict.fromkeys(part for part in parts if part.isdigit()))
+
+    @property
+    def news_role_ids(self) -> list[str]:
+        """Rôles à mentionner dans l'annonce d'une actualité : identifiants valides, sans doublon."""
+        parts = (part.strip() for part in self.discord_news_role_ids.split(","))
         return list(dict.fromkeys(part for part in parts if part.isdigit()))
 
     @property
