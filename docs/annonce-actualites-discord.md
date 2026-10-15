@@ -11,7 +11,7 @@ Le message contient :
   1000 caractères coupés en fin de paragraphe, avec « Lire la suite sur le site » si le texte
   est plus long. Discord n'affiche pas les images ni les tableaux : les images sont retirées
   et chaque rangée de tableau devient une ligne ;
-- la catégorie, et l'auteur pour une actualité de la communauté ;
+- la catégorie juste sous le titre, et l'auteur pour une actualité de la communauté ;
 - un rappel **« Ton avis compte »** et deux boutons : **Lire l'article** et **Donner mon
   avis**. Ce dernier ouvre la page sur `#avis` : le site défile jusqu'au bloc de notes de 1 à 5
   étoiles (`NewsDetail.tsx`).

@@ -48,10 +48,11 @@ def test_message_image_titre_texte_boutons_et_appel_a_noter() -> None:
     embed = message["embeds"][0]
     url = "https://le-cercle.example/actualites/la-finale"
     assert embed["url"] == url
-    assert embed["description"] == "Un **grand** match"  # markdown laissé à Discord, sans coupe
+    # Catégorie juste sous le titre, puis le texte (markdown laissé à Discord, sans coupe).
+    assert embed["description"] == "🏷️ **Compétition**\n\nUn **grand** match"
     assert embed["image"] == {"url": "https://le-cercle.example/media/cover.webp"}
     # Actualité de l'équipe : pas d'auteur affiché, mais toujours l'appel à noter.
-    assert [f["name"] for f in embed["fields"]] == ["Catégorie", "⭐ Ton avis compte"]
+    assert [f["name"] for f in embed["fields"]] == ["⭐ Ton avis compte"]
     assert f"({url}#avis)" in embed["fields"][-1]["value"]
     [row] = message["components"]
     assert [(b["style"], b["url"]) for b in row["components"]] == [(5, url), (5, f"{url}#avis")]
@@ -69,7 +70,7 @@ def test_actualite_de_la_communaute_signe_son_auteur_et_video_prend_sa_vignette(
     embed = discord_bot.build_news_message(post)["embeds"][0]
     assert {"name": "Par", "value": "Kaï", "inline": True} in embed["fields"]
     assert embed["image"] == {"url": "https://img.example/v.jpg"}
-    assert embed["description"] == "@everyone venez voir"  # sans texte, l'extrait
+    assert embed["description"].endswith("\n\n@everyone venez voir")  # sans texte, l'extrait
 
 
 def test_sans_role_ni_image_le_message_reste_valide(monkeypatch: pytest.MonkeyPatch) -> None:

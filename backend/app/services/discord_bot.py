@@ -315,8 +315,6 @@ def build_news_message(post: Mapping[str, Any]) -> dict[str, Any]:
     url = f"{settings.public_site_url}/actualites/{post['slug']}"
     rating_url = f"{url}{RATING_ANCHOR}"
     fields = []
-    if post["category"]:
-        fields.append({"name": "Catégorie", "value": post["category"], "inline": True})
     if post["format"] == "video":
         fields.append({"name": "Format", "value": "Vidéo", "inline": True})
     if post["source"] == "community" and post["author"]:
@@ -331,6 +329,8 @@ def build_news_message(post: Mapping[str, Any]) -> dict[str, Any]:
     description, truncated = markdown_preview(post["body"] or post["excerpt"] or "")
     if truncated:
         description += f"\n\n**[Lire la suite sur le site →]({url})**"
+    if post["category"]:  # juste sous le titre, avant le texte
+        description = f"🏷️ **{post['category']}**\n\n{description}".rstrip()
     embed: dict[str, Any] = {
         "author": {"name": "LE CERCLE · ACTUALITÉS"},
         "title": post["title"][:256],
