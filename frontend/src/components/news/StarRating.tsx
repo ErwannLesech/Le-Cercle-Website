@@ -130,7 +130,7 @@ export function PostRating({
   const rated = rating && rating.average !== null && rating.count > 0;
   const canRate = Boolean(user && rating?.can_rate);
   return (
-    <section className="post-rating" aria-labelledby="post-rating-title">
+    <section id="avis" className="post-rating" aria-labelledby="post-rating-title">
       <header className="post-rating-head">
         <h2 id="post-rating-title" className="display">
           {r.title}

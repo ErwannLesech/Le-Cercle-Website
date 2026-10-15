@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { PostMeta, SourceBadge } from "@/components/news/PostCard";
 import { RichText } from "@/components/news/RichText";
 import { PostRating, RatingBadge } from "@/components/news/StarRating";
@@ -31,6 +31,12 @@ export function NewsDetail() {
       active = false;
     };
   }, [post?.slug, authReady, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Le lien « Donner mon avis » de l'annonce Discord arrive sur `#avis` : le bloc n'existe qu'une
+  // fois l'article chargé, le navigateur ne sait donc pas y défiler tout seul.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (post && hash === "#avis") document.getElementById("avis")?.scrollIntoView({ block: "center" });
+  }, [post?.slug, hash]); // eslint-disable-line react-hooks/exhaustive-deps
   const content = post ? localizedPost(post, locale) : null;
   const notFound = error instanceof ApiError && error.status === 404;
   const cover = post?.cover_url ?? post?.video_thumbnail_url ?? null;

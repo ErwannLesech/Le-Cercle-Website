@@ -11,6 +11,7 @@ Mise en place pas à pas : docs/notifications-recrutement.md.
 Distinct de `app/services/discord.py`, qui gère la connexion des membres (OAuth2).
 """
 
+import re
 import time
 from collections.abc import Mapping
 from typing import Any
@@ -243,7 +244,17 @@ def send_capacity_alert(
 # --- Annonce d'une actualité publiée ------------------------------------------------
 # Faite par le bot du classement (« Le Cercle »), pas par celui du recrutement.
 
-NEWS_EXCERPT_LENGTH = 300
+# Aperçu du texte dans l'annonce : de quoi donner envie, pas l'article entier (Discord accepte
+# 4096 caractères par description, mais un message trop long ne se lit plus).
+NEWS_BODY_LENGTH = 1000
+# Ancre du bloc « Ton avis » (frontend/src/components/news/StarRating.tsx).
+RATING_ANCHOR = "#avis"
+
+_IMAGE_LINE = re.compile(r"^\s*!\[[^\]]*\]\([^)]*\)\s*$")
+_INLINE_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+_RULE = re.compile(r"^\s*([-*_])(\s*\1){2,}\s*$")
+_TABLE_SEPARATOR = re.compile(r"^\s*\|?[\s:|-]*-{3,}[\s:|-]*\|?\s*$")
+_INTERNAL_LINK = re.compile(r"\]\((/(?!/)[^)\s]*)\)")
 
 
 def is_news_configured() -> bool:
@@ -262,13 +273,47 @@ def _absolute(url: str | None) -> str | None:
     return f"{settings.public_site_url}{url}" if url.startswith("/") else url
 
 
+def markdown_preview(text: str, limit: int = NEWS_BODY_LENGTH) -> tuple[str, bool]:
+    """
+    Aperçu d'un texte du site pour Discord, et s'il a été coupé. Le markdown du site (titres,
+    listes, citations, gras, italique, liens) est compris tel quel par Discord ; restent à
+    adapter ce qu'il n'affiche pas : images (retirées), tableaux (une ligne par rangée), filets
+    (retirés) et liens internes (rendus absolus). La coupe se fait en fin de paragraphe, puis de
+    ligne, pour ne pas laisser une mise en forme ouverte.
+    """
+    lines: list[str] = []
+    for line in text.replace("\r\n", "\n").split("\n"):
+        if _IMAGE_LINE.match(line) or _RULE.match(line) or _TABLE_SEPARATOR.match(line):
+            continue
+        if line.lstrip().startswith("|"):
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            line = "• " + " · ".join(cell for cell in cells if cell)
+        line = _INTERNAL_LINK.sub(lambda m: f"]({settings.public_site_url}{m.group(1)})", line)
+        lines.append(_INLINE_IMAGE.sub("", line).rstrip())
+    cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    if len(cleaned) <= limit:
+        return cleaned, False
+    head = cleaned[:limit]
+    for separator in ("\n\n", "\n"):
+        cut = head.rfind(separator)
+        if cut >= limit // 3:
+            return head[:cut].rstrip() + " …", True
+    head = head.rsplit(" ", 1)[0].rstrip()
+    if head.count("**") % 2:  # gras ouvert par la coupe
+        head += "**"
+    return head + " …", True
+
+
 def build_news_message(post: Mapping[str, Any]) -> dict[str, Any]:
     """
-    Annonce d'une actualité : titre cliquable vers la page publique, extrait en citation (jamais
-    interprété) et image de couverture (ou vignette de la vidéo). Les actualités de la communauté
-    signent leur auteur, comme sur le site ; celles de l'équipe restent anonymes.
+    Annonce d'une actualité : l'image en grand, le titre cliquable, le début du texte en markdown,
+    puis deux boutons (lire l'article, donner son avis) et un rappel de la note de 1 à 5 étoiles.
+    Les actualités de la communauté signent leur auteur, comme sur le site ; celles de l'équipe
+    restent anonymes.
     """
     pings = settings.news_role_ids
+    url = f"{settings.public_site_url}/actualites/{post['slug']}"
+    rating_url = f"{url}{RATING_ANCHOR}"
     fields = []
     if post["category"]:
         fields.append({"name": "Catégorie", "value": post["category"], "inline": True})
@@ -276,28 +321,59 @@ def build_news_message(post: Mapping[str, Any]) -> dict[str, Any]:
         fields.append({"name": "Format", "value": "Vidéo", "inline": True})
     if post["source"] == "community" and post["author"]:
         fields.append({"name": "Par", "value": post["author"], "inline": True})
+    fields.append(
+        {
+            "name": "⭐ Ton avis compte",
+            "value": f"Une fois lu, [note l'article de 1 à 5 étoiles]({rating_url}).",
+            "inline": False,
+        }
+    )
+    description, truncated = markdown_preview(post["body"] or post["excerpt"] or "")
+    if truncated:
+        description += f"\n\n**[Lire la suite sur le site →]({url})**"
     embed: dict[str, Any] = {
         "author": {"name": "LE CERCLE · ACTUALITÉS"},
         "title": post["title"][:256],
-        "url": f"{settings.public_site_url}/actualites/{post['slug']}",
+        "url": url,
+        "description": description,
         "color": EMBED_COLOR,
         "fields": fields,
+        "footer": {"text": "Le Cercle · lecture et notes sur le site"},
     }
-    summary = post["excerpt"] or post["body"][:NEWS_EXCERPT_LENGTH]
-    if summary:
-        embed["description"] = _quote(summary[:NEWS_EXCERPT_LENGTH])
     image = _absolute(post["cover_url"] or post["video_thumbnail_url"])
     if image:
         embed["image"] = {"url": image}
     if post["published_at"]:
         embed["timestamp"] = post["published_at"].isoformat()
-    message: dict[str, Any] = {
+    mentions = " ".join(f"<@&{role_id}>" for role_id in pings)
+    return {
+        "content": f"{mentions} 📰 **Nouvelle actualité** sur le site du Cercle".strip(),
         "embeds": [embed],
+        # Boutons de lien (type 2, style 5) : de simples liens, aucune interaction à traiter.
+        "components": [
+            {
+                "type": 1,
+                "components": [
+                    {
+                        "type": 2,
+                        "style": 5,
+                        "label": "Lire l'article",
+                        "emoji": {"name": "📖"},
+                        "url": url,
+                    },
+                    {
+                        "type": 2,
+                        "style": 5,
+                        "label": "Donner mon avis",
+                        "emoji": {"name": "⭐"},
+                        "url": rating_url,
+                    },
+                ],
+            }
+        ],
+        # Le texte d'une actualité ne peut jamais mentionner @everyone ni un rôle.
         "allowed_mentions": {"parse": [], "roles": pings},
     }
-    if pings:
-        message["content"] = " ".join(f"<@&{role_id}>" for role_id in pings)
-    return message
 
 
 def send_news(post: Mapping[str, Any], client: httpx.Client | None = None) -> None:

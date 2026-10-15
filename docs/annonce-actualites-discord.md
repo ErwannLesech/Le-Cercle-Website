@@ -1,9 +1,20 @@
 # Annonce Discord d'une actualité publiée
 
 Quand une actualité reste publiée quelques minutes, le bot Discord du classement
-(« Le Cercle », celui de `/lier`) publie une annonce dans un salon dédié : titre
-cliquable vers la page de l'actualité, extrait, image de couverture (ou vignette
-de la vidéo), catégorie, et l'auteur pour une actualité de la communauté.
+(« Le Cercle », celui de `/lier`) publie une annonce dans un salon dédié.
+
+Le message contient :
+
+- l'**image** de l'actualité en grand (couverture, ou vignette de la vidéo) ;
+- le **titre**, cliquable vers la page de l'actualité ;
+- le début du **texte en markdown** (titres, listes, citations, gras, liens), environ
+  1000 caractères coupés en fin de paragraphe, avec « Lire la suite sur le site » si le texte
+  est plus long. Discord n'affiche pas les images ni les tableaux : les images sont retirées
+  et chaque rangée de tableau devient une ligne ;
+- la catégorie, et l'auteur pour une actualité de la communauté ;
+- un rappel **« Ton avis compte »** et deux boutons : **Lire l'article** et **Donner mon
+  avis**. Ce dernier ouvre la page sur `#avis` : le site défile jusqu'au bloc de notes de 1 à 5
+  étoiles (`NewsDetail.tsx`).
 
 ## Quand l'annonce part
 
@@ -58,7 +69,7 @@ est écrit dans les logs.
 ## Sécurité du message
 
 Le texte d'une actualité (surtout celui d'un contributeur de la communauté) ne peut
-jamais mentionner `@everyone` ni un rôle : l'extrait est cité, les mentions de
+jamais mentionner `@everyone` ni un rôle : les mentions de
 `allowed_mentions` se limitent aux seuls rôles configurés dans `DISCORD_NEWS_ROLE_IDS`.
 
 Aucune donnée nouvelle n'est collectée : le nom de l'auteur d'une actualité de la

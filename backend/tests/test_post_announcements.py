@@ -41,16 +41,20 @@ def _settings(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(settings, name, value)
 
 
-def test_message_lie_la_page_publique_et_cite_l_extrait() -> None:
-    message = discord_bot.build_news_message(POST)
-    assert message["content"] == "<@&111>"
+def test_message_image_titre_texte_boutons_et_appel_a_noter() -> None:
+    message = discord_bot.build_news_message({**POST, "body": "Un **grand** match"})
+    assert message["content"] == "<@&111> 📰 **Nouvelle actualité** sur le site du Cercle"
     assert message["allowed_mentions"] == {"parse": [], "roles": ["111"]}
     embed = message["embeds"][0]
-    assert embed["url"] == "https://le-cercle.example/actualites/la-finale"
-    assert embed["description"] == "> @everyone venez voir"  # jamais interprété
+    url = "https://le-cercle.example/actualites/la-finale"
+    assert embed["url"] == url
+    assert embed["description"] == "Un **grand** match"  # markdown laissé à Discord, sans coupe
     assert embed["image"] == {"url": "https://le-cercle.example/media/cover.webp"}
-    # Actualité de l'équipe : pas d'auteur affiché.
-    assert [f["name"] for f in embed["fields"]] == ["Catégorie"]
+    # Actualité de l'équipe : pas d'auteur affiché, mais toujours l'appel à noter.
+    assert [f["name"] for f in embed["fields"]] == ["Catégorie", "⭐ Ton avis compte"]
+    assert f"({url}#avis)" in embed["fields"][-1]["value"]
+    [row] = message["components"]
+    assert [(b["style"], b["url"]) for b in row["components"]] == [(5, url), (5, f"{url}#avis")]
 
 
 def test_actualite_de_la_communaute_signe_son_auteur_et_video_prend_sa_vignette() -> None:
@@ -60,18 +64,62 @@ def test_actualite_de_la_communaute_signe_son_auteur_et_video_prend_sa_vignette(
         "format": "video",
         "cover_url": None,
         "video_thumbnail_url": "https://img.example/v.jpg",
-        "excerpt": None,
+        "body": "",
     }
     embed = discord_bot.build_news_message(post)["embeds"][0]
     assert {"name": "Par", "value": "Kaï", "inline": True} in embed["fields"]
     assert embed["image"] == {"url": "https://img.example/v.jpg"}
-    assert embed["description"] == "> Texte"  # sans extrait, début du corps
+    assert embed["description"] == "@everyone venez voir"  # sans texte, l'extrait
 
 
 def test_sans_role_ni_image_le_message_reste_valide(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "discord_news_role_ids", "")
     message = discord_bot.build_news_message({**POST, "cover_url": None, "category": None})
-    assert "content" not in message and "image" not in message["embeds"][0]
+    assert message["content"] == "📰 **Nouvelle actualité** sur le site du Cercle"
+    assert message["allowed_mentions"] == {"parse": [], "roles": []}
+    assert "image" not in message["embeds"][0]
+
+
+def test_apercu_adapte_le_markdown_du_site_a_discord() -> None:
+    source = (
+        "## Titre\n"
+        "![couverture](https://img.example/a.jpg)\n"
+        "Texte avec [lien interne](/equipes) et [externe](https://x.example).\n"
+        "---\n"
+        "| Équipe | Score |\n"
+        "|---|---:|\n"
+        "| Alpha | 3 |\n"
+        "- une\n- deux"
+    )
+    preview, truncated = discord_bot.markdown_preview(source)
+    assert truncated is False
+    assert preview == (
+        "## Titre\n"
+        "Texte avec [lien interne](https://le-cercle.example/equipes) et [externe](https://x.example).\n"
+        "• Équipe · Score\n"
+        "• Alpha · 3\n"
+        "- une\n- deux"
+    )
+
+
+def test_apercu_long_coupe_en_fin_de_paragraphe_et_renvoie_vers_le_site() -> None:
+    paragraphs = [f"Paragraphe {i} " + "mot " * 20 for i in range(30)]
+    body = "\n\n".join(paragraphs)
+    preview, truncated = discord_bot.markdown_preview(body, limit=500)
+    assert truncated is True
+    assert len(preview) <= 505 and preview.endswith(" …")
+    assert preview.removesuffix(" …").endswith("mot")  # paragraphe entier, jamais coupé au milieu
+    description = discord_bot.build_news_message({**POST, "body": body})["embeds"][0]["description"]
+    assert len(description) <= 4096
+    assert description.endswith(
+        "**[Lire la suite sur le site →](https://le-cercle.example/actualites/la-finale)**"
+    )
+
+
+def test_apercu_sans_saut_de_ligne_ferme_le_gras_ouvert_par_la_coupe() -> None:
+    preview, truncated = discord_bot.markdown_preview("**" + "mot " * 200 + "**", limit=100)
+    assert truncated is True
+    assert preview.count("**") % 2 == 0
 
 
 def test_envoi_par_le_bot_du_classement_dans_le_salon_des_actualites() -> None:
