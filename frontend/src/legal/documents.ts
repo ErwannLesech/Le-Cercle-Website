@@ -1,5 +1,6 @@
 import type { Locale } from "@/i18n/translations";
 import { LEGAL_ENTITY as E, RETENTION, TODO } from "./entity";
+import { applyCoachingLegal } from "./coaching";
 import { RIOT_LEGAL_DISCLAIMER } from "./riotDisclaimer";
 
 /*
@@ -761,6 +762,8 @@ const en: Record<LegalKind, LegalDocument> = {
 };
 
 export const legalDocuments: Record<Locale, Record<LegalKind, LegalDocument>> = { fr, en };
+// Coaching (Lot 2) : ses textes ne s'ajoutent que quand il est ouvert, cf. legal/coaching.ts.
+applyCoachingLegal(legalDocuments);
 
 /** Vrai tant qu'un champ d'identité reste à renseigner (avertit le développeur, jamais le visiteur). */
 export const legalIsIncomplete = JSON.stringify(E).includes(TODO);

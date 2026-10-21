@@ -4,6 +4,8 @@
 @import "./theme.css";
 /* DA « Saison 1 » (kit d'intégration d'Aton) : composants du site public, cf. da.css. */
 @import "./da.css";
+/* Coaching (Lot 2) : cf. coaching.css. */
+@import "./coaching.css";
 
 /*
   Cette couche ne redéfinit jamais de couleur : elle aliase les tokens

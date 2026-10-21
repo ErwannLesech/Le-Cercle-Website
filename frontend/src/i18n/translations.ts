@@ -3,11 +3,13 @@
   ou interface seule ?" tranché provisoirement en faveur de l'interface seule).
   Le contenu éditorial (actus, events) restera piloté par le CMS plus tard.
 */
+import { coachingEn, coachingFr } from "./coaching";
 import { daEn, daFr } from "./da";
 
 export const dictionaries = {
   fr: {
     da: daFr,
+    coaching: coachingFr,
     skip: "Aller au contenu",
     help: "Aide",
     dismiss: "Fermer l’annonce",
@@ -706,6 +708,7 @@ export const dictionaries = {
   },
   en: {
     da: daEn,
+    coaching: coachingEn,
     skip: "Skip to content",
     help: "Help",
     dismiss: "Dismiss announcement",

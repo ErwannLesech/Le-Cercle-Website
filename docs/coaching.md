@@ -4,10 +4,57 @@ Réservation de sessions de coaching entre des coachs indépendants et des joueu
 ayant un compte sur le site, avec paiement externalisé (Stripe Connect) et une
 commission réglable pour la structure.
 
-**État : cadrage (branche `feature/coaching`).** Rien n'est construit. Ce document
+**État : phase 1 construite (branche `feature/coaching`), fermée par défaut.** Ce document
 fixe les décisions prises avec Erwann, le périmètre par phases, le modèle de
 données, les parcours et les points légaux à traiter avant l'ouverture des
 paiements. Il est mis à jour au fil du développement.
+
+## État d'avancement
+
+| Phase | État |
+| --- | --- |
+| 0. Cadrage | Fait (ce document) |
+| 1. Vitrine et réservation sans paiement | Construite : backend testé (`tests/test_api_coaching.py`, `tests/test_coaching_slots.py`), frontend compilé et lint propre, **pas encore vérifié visuellement dans un navigateur** |
+| 2. Paiement Stripe Connect | Non commencée (attend la clé de production Riot, la validation légale et le choix de charge Stripe) |
+| 3. Confort (avis, groupes, quiz, agenda) | Non commencée |
+
+### Ce que contient la phase 1
+
+- Backend : `app/api/coaching.py` (public, élève, espace coach, administration),
+  `app/services/coaching.py` (réglages, profils, offres, disponibilités, créneaux),
+  `coaching_bookings.py` (réservations, séries, mineurs, tâche de fond),
+  `coaching_slots.py` (calcul pur des créneaux), `coaching_notifications.py` (e-mail au
+  représentant légal, messages privés Discord).
+- Frontend : `/coaching`, `/coaching/<slug>`, `/coaching/mes-seances`, `/coaching/espace` (espace
+  coach), `/coaching/autorisation/<jeton>` (représentant légal), `/admin/coaching`.
+- Textes légaux du coaching (`frontend/src/legal/coaching.ts`) : ajoutés aux CGU et à la politique de
+  confidentialité seulement quand le coaching est ouvert. **Projet à faire valider par un juriste.**
+- Rien n'est payant : `PAYMENTS_AVAILABLE = False` (`coaching.py`) refuse toute offre à prix non nul.
+
+### Écarts au plan initial
+
+- **Pas de contrainte d'exclusion PostgreSQL** (elle exigerait l'extension `btree_gist`) : la
+  réservation prend un verrou sur la ligne du coach (`SELECT ... FOR UPDATE`) puis revérifie le créneau
+  dans la même transaction (test de concurrence du créneau pris).
+- Statut de réservation `pending_coach` ajouté (le coach valide, si `auto_confirm` est faux).
+- Les élèves n'ont pas d'e-mail sur le site : leurs rappels passent par un **message privé Discord** du
+  bot du classement (`DISCORD_LADDER_BOT_TOKEN`) ; sans bot configuré, ils sont simplement ignorés.
+  L'e-mail ne sert qu'au représentant légal d'un mineur (SMTP et `SITE_URL` requis).
+- Pas de `coach_applications` en phase 1 : l'administration crée le profil d'un compte existant
+  (par identifiant Discord), le coach le remplit puis le soumet, l'administration le valide.
+- L'espace du coach est en français seulement (comme l'administration).
+- Les séances de groupe et les avis sont refusés par l'API tant que la phase 3 n'existe pas.
+
+### Pour ouvrir le coaching (checklist)
+
+1. `COACHING_ENABLED=true` (backend) **et** `VITE_COACHING_ENABLED=true` (frontend, lu à la
+   construction).
+2. SMTP et `SITE_URL` (accord parental), `DISCORD_LADDER_BOT_TOKEN` (rappels).
+3. Textes légaux relus par un juriste, puis `LEGAL_VERSION` (`legal/entity.ts`) et `terms_version`
+   (`backend/app/core/config.py`) passés à la même nouvelle date.
+4. Registre des traitements mis à jour (`docs/legal.md`) : date de naissance, représentant légal,
+   réservations, notes de séance.
+5. Message à Riot Games envoyé (fonctionnalité déclarée avant tout paiement).
 
 À ne pas confondre avec le poste « coach » du recrutement (`data/recruitment.ts`,
 `models/application.py`) : c'est un rôle dans la structure, pas ce service payant.
@@ -99,11 +146,10 @@ d'une ligne `coaches` active reliée au compte.
 - **Créneaux** : calculés à la demande à partir des règles hebdomadaires, des
   exceptions et des réservations existantes (tout statut sauf cancelled). Aucun
   créneau n'est stocké à l'avance.
-- **Réservation** : un créneau est mis de côté (`held`) pendant `hold_minutes` le
-  temps du paiement ou de l'autorisation parentale, puis libéré par une tâche
-  périodique du `lifespan`. Une contrainte d'exclusion PostgreSQL sur
-  (`coach_id`, plage horaire) empêche deux réservations actives qui se chevauchent,
-  même sous concurrence.
+- **Réservation** : un créneau est mis de côté (`held_until`) pendant `hold_minutes` (paiement) ou
+  `guardian_hold_hours` (autorisation parentale), puis libéré par une tâche
+  périodique du `lifespan`. Un verrou sur la ligne du coach, pris pendant la
+  réservation, empêche deux réservations simultanées du même créneau.
 - **Commission** : `commission_cents = round(price_cents * commission_bp / 10000)`,
   `coach_net_cents = price_cents - commission_cents`. Calculés à la création de la
   réservation et jamais recalculés.

@@ -37,6 +37,13 @@ import { AdminEventEditor } from "@/pages/admin/AdminEventEditor";
 import { AdminHome } from "@/pages/admin/AdminHome";
 import { AdminPermissions } from "@/pages/admin/AdminPermissions";
 import { AdminAudit } from "@/pages/admin/AdminAudit";
+import { AdminCoaching } from "@/pages/admin/AdminCoaching";
+import { Coaching } from "@/pages/Coaching";
+import { CoachingBookings } from "@/pages/CoachingBookings";
+import { CoachingGuardian } from "@/pages/CoachingGuardian";
+import { CoachingProfile } from "@/pages/CoachingProfile";
+import { CoachSpace } from "@/pages/CoachSpace";
+import { COACHING_ENABLED } from "@/lib/features";
 
 function App() {
   return (
@@ -77,12 +84,22 @@ function App() {
                 <Route path="createurs" element={<AdminCreators />} />
                 <Route path="createurs/nouveau" element={<AdminCreatorEditor />} />
                 <Route path="createurs/:id" element={<AdminCreatorEditor />} />
+                {COACHING_ENABLED && <Route path="coaching" element={<AdminCoaching />} />}
               </Route>
               <Route path="/equipes" element={<Teams />} />
               <Route path="/equipes/:slug" element={<TeamDetail />} />
               <Route path="/events" element={<Events />} />
               <Route path="/events/:slug" element={<EventDetail />} />
               <Route path="/classement" element={<Ladder />} />
+              {COACHING_ENABLED && (
+                <>
+                  <Route path="/coaching" element={<Coaching />} />
+                  <Route path="/coaching/mes-seances" element={<CoachingBookings />} />
+                  <Route path="/coaching/espace" element={<CoachSpace />} />
+                  <Route path="/coaching/autorisation/:token" element={<CoachingGuardian />} />
+                  <Route path="/coaching/:slug" element={<CoachingProfile />} />
+                </>
+              )}
               <Route path="/createurs" element={<Creators />} />
               <Route path="/partenaires" element={<Partners />} />
               <Route path="/recrutement" element={<Recruitment />} />

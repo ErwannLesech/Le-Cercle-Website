@@ -11,6 +11,10 @@ export class ApiError extends Error {
     message: string,
     /** Erreurs de validation par champ (réponse 422), ex. { title: "…" }. */
     readonly fields: Record<string, string> = {},
+    /** Code stable d'une erreur métier (détail objet `{ code, message }`, ex. le coaching), sinon null. */
+    readonly code: string | null = null,
+    /** Détail objet complet d'une erreur métier (ex. `missing` d'un profil incomplet). */
+    readonly detail: Record<string, unknown> | null = null,
   ) {
     super(message);
   }
@@ -28,6 +32,11 @@ function describeError(status: number, body: unknown): ApiError {
       fields[key] ??= String(item.msg).replace(/^Value error, /, "");
     }
     return new ApiError(status, Object.values(fields)[0] ?? "Requête invalide", fields);
+  }
+  if (detail && typeof detail === "object") {
+    const info = detail as Record<string, unknown>;
+    const message = typeof info.message === "string" ? info.message : `Erreur ${status}`;
+    return new ApiError(status, message, {}, typeof info.code === "string" ? info.code : null, info);
   }
   return new ApiError(status, typeof detail === "string" ? detail : `Erreur ${status}`);
 }
