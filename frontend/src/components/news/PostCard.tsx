@@ -93,7 +93,7 @@ export function PostCard({ post, index = 0 }: { post: PostSummary; index?: numbe
               {t.news.by} <b>{post.author}</b>
             </small>
           )}
-          <LikeBadge count={post.like_count} />
+          <LikeBadge count={post.like_count} liked={post.liked_by_me} />
         </div>
       </div>
     </Link>

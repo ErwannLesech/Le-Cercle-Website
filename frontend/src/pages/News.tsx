@@ -15,7 +15,7 @@ type Status = "loading" | "ready" | "error";
 
 export function News() {
   const { t } = useI18n();
-  const { user } = useAuth();
+  const { user, authReady } = useAuth();
   usePageMeta(`${t.nav.news} - Le Cercle`, t.news.intro);
   const [filter, setFilter] = useState<Filter>("all");
   const [source, setSource] = useState<PostSourceFilter>("all");
@@ -31,6 +31,8 @@ export function News() {
   usePageMotion(root, [status, items.length]);
 
   useEffect(() => {
+    // Les likes du lecteur (cœurs pleins) dépendent de son compte : on attend de le connaître.
+    if (!authReady) return;
     let active = true;
     // On garde les éléments précédents affichés (juste atténués) pendant le
     // chargement : les vider tout de suite provoquait un flash de grille vide.
@@ -54,7 +56,7 @@ export function News() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [format, source, sort, attempt]);
+  }, [format, source, sort, attempt, authReady, user?.id]);
 
   const loadMore = useCallback(async () => {
     setLoadingMore(true);

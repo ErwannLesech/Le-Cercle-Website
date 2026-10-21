@@ -122,6 +122,23 @@ def test_on_aime_deux_fois_pour_une_et_on_retire_son_like(
     assert reader.delete(f"/api/posts/{slug}/like").json()["count"] == 1
 
 
+def test_la_liste_indique_les_likes_du_lecteur(
+    admin: TestClient, visitor_for: Callable[[str, str], TestClient]
+) -> None:
+    aimee = _official(admin, title="Aimée")
+    autre = _official(admin, title="Pas aimée")
+    reader = visitor_for(MEMBER_ID, "Nova")
+    reader.put(f"/api/posts/{aimee['slug']}/like")
+    visitor_for(READER_ID, "Lux").put(f"/api/posts/{autre['slug']}/like")
+
+    mine = {p["title"]: p["liked_by_me"] for p in reader.get("/api/posts").json()["items"]}
+    assert mine == {"Aimée": True, "Pas aimée": False}
+    # Le nombre reste visible pour tous, aimé ou non ; un visiteur n'a aucun cœur plein.
+    anonymous = TestClient(app, follow_redirects=False)
+    items = anonymous.get("/api/posts").json()["items"]
+    assert [(p["like_count"], p["liked_by_me"]) for p in items] == [(1, False), (1, False)]
+
+
 def test_un_like_est_un_cinq_sur_cinq_en_base(
     admin: TestClient,
     visitor_for: Callable[[str, str], TestClient],

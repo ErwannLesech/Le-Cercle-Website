@@ -14,12 +14,15 @@ import { cn } from "@/lib/utils";
   cf. styles/da.css.
 */
 
-/** Cœur plein + nombre de likes, sans geste. N'affiche rien tant que personne n'a aimé. */
-export function LikeBadge({ count, className }: { count: number; className?: string }) {
+/**
+ * Cœur + nombre de likes, sans geste. Le cœur n'est plein que si le lecteur a aimé ; sinon il reste
+ * vide, le nombre s'affiche quand même. Rien tant que personne n'a aimé.
+ */
+export function LikeBadge({ count, liked = false, className }: { count: number; liked?: boolean; className?: string }) {
   const formatCount = useLikeCount();
   if (count <= 0) return null;
   return (
-    <span className={cn("like-badge", className)} role="img" aria-label={formatCount(count)}>
+    <span className={cn("like-badge", liked && "is-liked", className)} role="img" aria-label={formatCount(count)}>
       <Heart aria-hidden="true" />
       <span className="like-count">{count}</span>
     </span>

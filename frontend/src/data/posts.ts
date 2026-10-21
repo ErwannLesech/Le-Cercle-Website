@@ -24,6 +24,8 @@ export type PostSummary = {
   source: PostSource;
   /** Nombre de likes (0 tant que personne n'a aimé). */
   like_count: number;
+  /** Le compte connecté a aimé (liste publique ; faux pour un visiteur). */
+  liked_by_me?: boolean;
 };
 export type PostDetail = PostSummary & { body: string; body_en: string | null; video_url: string | null };
 export type PostAdmin = PostDetail & {

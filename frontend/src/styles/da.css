@@ -1081,7 +1081,8 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 /* --- Likes et origine des actualités --- */
 /* Cœur + nombre, sans geste (cartes, listes) */
 .like-badge{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:700;color:var(--mid)}
-.like-badge svg{width:19px;height:19px;flex:none;fill:var(--accent);stroke:none}
+.like-badge svg{width:19px;height:19px;flex:none;fill:transparent;stroke:var(--mid);stroke-width:2}
+.like-badge.is-liked svg{fill:var(--accent);stroke:var(--accent)}
 /* Le bouton « J'aime ». En tête d'article : un cœur vide qui se remplit au clic + le nombre. En fin
    d'article (.is-lg) : cadre, libellé et séparateur. Le texte reste toujours en --ink : seul le cœur
    prend la couleur d'accent, et l'état aimé n'utilise qu'un lavis (--color-accent-red-soft), lisible en clair

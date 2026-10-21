@@ -103,7 +103,9 @@ def list_published(
     offset: int,
     source: SourceFilter = "all",
     sort: SortOrder = "recent",
+    user_id: UUID | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
+    """Page d'actualités publiées ; `liked_by_me` vaut vrai pour celles que ce compte a aimées."""
     where = (
         f"p.kind = %(kind)s AND {PUBLISHED} AND (%(fmt)s::text IS NULL OR p.format = %(fmt)s) "
         "AND (%(source)s = 'all' OR p.source = %(source)s)"
@@ -113,6 +115,18 @@ def list_published(
         f"{SELECT_POST} WHERE {where} ORDER BY {ORDER_BY[sort]} LIMIT %(limit)s OFFSET %(offset)s",
         params,
     ).fetchall()
+    liked: set[UUID] = set()
+    if user_id is not None and rows:
+        liked = {
+            row["post_id"]
+            for row in conn.execute(
+                "SELECT post_id FROM post_ratings "
+                "WHERE user_id = %s AND score >= %s AND post_id = ANY(%s)",
+                (user_id, LIKE_MIN_SCORE, [row["id"] for row in rows]),
+            ).fetchall()
+        }
+    for row in rows:
+        row["liked_by_me"] = row["id"] in liked
     total = conn.execute(f"SELECT count(*) AS n FROM posts p WHERE {where}", params).fetchone()
     return rows, total["n"] if total else 0
 
