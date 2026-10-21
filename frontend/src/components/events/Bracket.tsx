@@ -28,13 +28,13 @@ function MatchSide({ name, score, won, lost }: ReturnType<typeof sideOf>) {
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-2 border-l-2 px-2.5 py-1.5 text-sm",
+        "flex items-center justify-between gap-2 border-l-2 px-3 py-2 text-base",
         won ? "border-primary font-semibold" : "border-transparent",
         lost && "text-muted-foreground",
       )}
     >
       <span className={cn("truncate", !name && "text-muted-foreground/70")}>{name ?? t.events.tbd}</span>
-      <span className="font-display text-base tabular-nums">{score ?? ""}</span>
+      <span className="font-display text-xl tabular-nums">{score ?? ""}</span>
     </div>
   );
 }
@@ -46,7 +46,7 @@ export function MatchCard({ match, className }: { match: Match; className?: stri
     <div className={cn("w-full divide-y divide-border border border-border bg-surface", className)}>
       <MatchSide {...sideOf(match, "a")} />
       {match.is_bye ? (
-        <div className="px-2.5 py-1.5 text-sm italic text-muted-foreground/70">{t.events.bye}</div>
+        <div className="px-3 py-2 text-base italic text-muted-foreground/70">{t.events.bye}</div>
       ) : (
         <MatchSide {...sideOf(match, "b")} />
       )}
@@ -130,12 +130,32 @@ export function EliminationStage({ stage }: { stage: StageOut }) {
         </div>
       )}
       {grandFinal.length > 0 && (
-        <div className="max-w-[210px]">
+        <div className="max-w-[260px]">
           <h4 className="mb-3 text-xs font-semibold uppercase tracking-[.12em]">{t.events.rounds.grandFinal}</h4>
           <MatchCard match={grandFinal[0]} className="border-primary/60" />
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Valeur d'une colonne chiffrée du classement. Quand l'équipe du dessus a la même valeur, un tiret la remplace : on
+ * ne lit pas dix fois « 0 » d'affilée. La valeur reste dite aux lecteurs d'écran.
+ */
+function StatCell({ value, previous, className }: { value: number; previous: number | undefined; className?: string }) {
+  const repeated = previous === value;
+  return (
+    <td className={cn("px-3 py-3 text-right tabular-nums", className, repeated && "text-muted-foreground/60")}>
+      {repeated ? (
+        <>
+          <span aria-hidden="true">–</span>
+          <span className="sr-only">{value}</span>
+        </>
+      ) : (
+        value
+      )}
+    </td>
   );
 }
 
@@ -145,84 +165,113 @@ function StandingsTable({ standing, teams }: { standing: GroupStanding; teams?: 
   const s = t.events.standings;
   const refs = useMemo(() => new Map((teams ?? []).map((team) => [team.name.toLowerCase(), team])), [teams]);
   const headers = [s.played, s.wins, s.losses, s.points];
+  // Pas de nul sur League of Legends : parties jouées = victoires + défaites. Les points ne suivent pas toujours les
+  // victoires : ceux du serveur, ajustés à la main le cas échéant.
+  const stats = standing.rows.map((row) => [row.wins + row.losses, row.wins, row.losses, row.points ?? row.wins]);
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[300px] border-collapse text-left text-sm">
+      <table className="w-full min-w-[340px] border-collapse text-left text-base">
         <caption className="sr-only">{t.events.standingsCaption}</caption>
-        <thead className="text-[10px] uppercase text-muted-foreground">
+        <thead className="text-xs uppercase text-muted-foreground">
           <tr>
-            <th scope="col" className="w-6 px-3 py-2">
+            <th scope="col" className="w-8 px-4 py-2">
               #
             </th>
-            <th scope="col" className="px-2 py-2">
+            <th scope="col" className="px-3 py-2">
               {s.team}
             </th>
             {headers.map((header) => (
-              <th key={header} scope="col" className="px-2 py-2 text-right">
+              <th key={header} scope="col" className="px-3 py-2 text-right">
                 {header}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {standing.rows.map((row, index) => (
-            <tr key={row.name} className="border-t border-border">
-              <td className="px-3 py-2 font-display tabular-nums text-muted-foreground">{index + 1}</td>
-              <td className="px-2 py-2 font-medium">
-                {teams ? (
-                  <span className="flex items-center gap-3">
-                    <TeamMark
-                      team={{ name: row.name, logo_url: refs.get(row.name.toLowerCase())?.logo_url ?? null, color: refs.get(row.name.toLowerCase())?.color ?? null }}
-                      className="is-mini"
-                    />
-                    {refs.get(row.name.toLowerCase())?.team_slug ? (
-                      <Link to={`/equipes/${refs.get(row.name.toLowerCase())?.team_slug}`} className="hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                        {row.name}
-                      </Link>
-                    ) : (
-                      row.name
-                    )}
-                  </span>
-                ) : (
-                  row.name
-                )}
-              </td>
-              {/* Pas de nul sur League of Legends : parties jouées = victoires + défaites. */}
-              <td className="px-2 py-2 text-right tabular-nums text-muted-foreground">{row.wins + row.losses}</td>
-              <td className="px-2 py-2 text-right tabular-nums">{row.wins}</td>
-              <td className="px-2 py-2 text-right tabular-nums text-muted-foreground">{row.losses}</td>
-              {/* Les points ne suivent pas toujours les victoires : ceux du serveur, ajustés à la main le cas échéant. */}
-              <td className="px-2 py-2 text-right font-display text-base tabular-nums">{row.points ?? row.wins}</td>
-            </tr>
-          ))}
+          {standing.rows.map((row, index) => {
+            const ref = refs.get(row.name.toLowerCase());
+            const [played, wins, losses, points] = stats[index];
+            const before = stats[index - 1];
+            return (
+              <tr key={row.name} className="border-t border-border">
+                <td className="px-4 py-3 font-display text-lg tabular-nums text-muted-foreground">{index + 1}</td>
+                <td className="px-3 py-3 font-medium">
+                  {teams ? (
+                    <span className="flex items-center gap-3">
+                      <TeamMark team={{ name: row.name, logo_url: ref?.logo_url ?? null, color: ref?.color ?? null }} className="is-mini" />
+                      {ref?.team_slug ? (
+                        <Link to={`/equipes/${ref.team_slug}`} className="hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          {row.name}
+                        </Link>
+                      ) : (
+                        row.name
+                      )}
+                    </span>
+                  ) : (
+                    row.name
+                  )}
+                </td>
+                <StatCell value={played} previous={before?.[0]} className="text-muted-foreground" />
+                <StatCell value={wins} previous={before?.[1]} />
+                <StatCell value={losses} previous={before?.[2]} className="text-muted-foreground" />
+                <StatCell value={points} previous={before?.[3]} className="font-display text-xl" />
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
   );
 }
 
-/** Les rencontres d'une poule, ronde par ronde (« Journée n » en championnat). */
-function GroupMatches({ matches, league }: { matches: Match[]; league: boolean }) {
+/** Une équipe d'une rencontre de poule : médaillon du côté du score, nom vers l'extérieur. */
+function GroupTeam({ name, team, won, lost, side }: { name: string | null; team: TeamRef | undefined; won: boolean; lost: boolean; side: "a" | "b" }) {
   const { t } = useI18n();
+  return (
+    <span className={cn("flex min-w-0 items-center gap-3", side === "a" && "flex-row-reverse text-right")}>
+      {name && <TeamMark team={{ name, logo_url: team?.logo_url ?? null, color: team?.color ?? null }} className="is-mini" />}
+      <span className={cn("truncate", won && "font-semibold", lost && "text-muted-foreground", !name && "text-muted-foreground/70")}>
+        {name ?? t.events.tbd}
+      </span>
+    </span>
+  );
+}
+
+/** Les rencontres d'une poule, ronde par ronde (« Journée n » en championnat). */
+function GroupMatches({ matches, league, teams }: { matches: Match[]; league: boolean; teams?: TeamRef[] }) {
+  const { t } = useI18n();
+  const refs = useMemo(() => new Map((teams ?? []).map((team) => [team.name.toLowerCase(), team])), [teams]);
   const roundTitle = league ? t.events.planning.round : t.events.rounds.roundRobin;
   return (
-    <div className="space-y-3 p-4">
+    <div className="space-y-5 p-4 sm:p-5">
       {groupByRound(matches).map(([round, items]) => (
         <div key={round}>
-          <h5 className="mb-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
+          <h5 className="mb-2 text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">
             {roundTitle.replace("%s", String(round))}
           </h5>
-          <ul className="space-y-1">
+          <ul className="space-y-2">
             {items.map((match) => (
-              <li key={match.match_no} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm">
-                <span className={cn("truncate text-right", match.winner === "a" && "font-semibold", match.winner === "b" && "text-muted-foreground")}>
-                  {match.a_name ?? t.events.tbd}
+              <li key={match.match_no} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-base">
+                <span className="flex justify-end">
+                  <GroupTeam
+                    name={match.a_name}
+                    team={match.a_name ? refs.get(match.a_name.toLowerCase()) : undefined}
+                    won={match.winner === "a"}
+                    lost={match.winner === "b"}
+                    side="a"
+                  />
                 </span>
-                <span className="min-w-14 text-center font-display tabular-nums">
+                <span className="min-w-16 text-center font-display text-xl tabular-nums">
                   {match.a_score === null || match.b_score === null ? "–" : `${match.a_score} – ${match.b_score}`}
                 </span>
-                <span className={cn("truncate", match.winner === "b" && "font-semibold", match.winner === "a" && "text-muted-foreground")}>
-                  {match.b_name ?? t.events.tbd}
+                <span className="flex justify-start">
+                  <GroupTeam
+                    name={match.b_name}
+                    team={match.b_name ? refs.get(match.b_name.toLowerCase()) : undefined}
+                    won={match.winner === "b"}
+                    lost={match.winner === "a"}
+                    side="b"
+                  />
                 </span>
               </li>
             ))}
@@ -266,7 +315,7 @@ export function GroupStage({ stage, teams }: { stage: StageOut; teams?: TeamRef[
           {rounds.map((group) => (
             <section key={group.name} className="border border-border bg-surface">
               {groupTitle(group.name)}
-              <GroupMatches matches={group.matches} league={league} />
+              <GroupMatches matches={group.matches} league={league} teams={teams} />
             </section>
           ))}
         </div>

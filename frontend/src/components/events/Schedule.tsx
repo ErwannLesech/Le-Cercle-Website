@@ -51,12 +51,12 @@ function Side({
   const { t } = useI18n();
   const ref = name ? refs.get(name.toLowerCase()) : undefined;
   const label = (
-    <span className={cn("min-w-0 truncate", won && "font-semibold", lost && "text-muted-foreground", !name && "text-muted-foreground/70")}>
+    <span className={cn("min-w-0 truncate text-base", won && "font-semibold", lost && "text-muted-foreground", !name && "text-muted-foreground/70")}>
       {name ?? t.events.tbd}
     </span>
   );
   return (
-    <div className={cn("flex min-w-0 items-center gap-3", reverse && "sm:flex-row-reverse")}>
+    <div className={cn("flex min-w-0 items-center gap-3", reverse && "sm:flex-row-reverse sm:text-right")}>
       {name ? (
         <TeamMark team={{ name, logo_url: ref?.logo_url ?? null, color: ref?.color ?? null }} className="is-mini" />
       ) : (
@@ -82,76 +82,52 @@ function MatchRow({ match, refs, now, showStage }: { match: PlannedMatch; refs: 
   const hasScore = match.a_score !== null && match.b_score !== null;
   const round = isLeagueRound(match) ? fillTemplate(t.events.planning.round, match.round_no) : null;
   const meta = [showStage ? match.stageName : null, round].filter(Boolean).join(" · ");
-  // Équipes du Cercle : leur couleur part du bord de la ligne et s'efface vers le « contre » central.
+  const time = match.starts_at && state !== "postponed" ? formatTime(match.starts_at, locale) : null;
+  const bestOf = match.best_of ? fillTemplate(t.events.planning.bestOf, match.best_of) : null;
+  // Sous le score, on garde l'heure à laquelle le match s'est joué ; sous l'horaire, seulement le format.
+  const caption = (hasScore ? [time, bestOf] : [bestOf]).filter(Boolean).join(" · ");
+  // Équipes du Cercle : leur couleur part du bord de la ligne et s'efface vers l'horaire central.
   const tint = matchTintStyle(
     match.a_name ? refs.get(match.a_name.toLowerCase())?.color : null,
     match.b_name ? refs.get(match.b_name.toLowerCase())?.color : null,
-  );
-  const sides = (
-    <>
-      <Side
-        name={match.a_name}
-        refs={refs}
-        score={match.a_score}
-        won={match.winner === "a"}
-        lost={match.winner === "b"}
-        reverse
-      />
-      <div className="hidden text-center sm:block">
-        {hasScore ? (
-          <span className="font-display text-2xl tabular-nums">
-            <span className={cn(match.winner === "b" && "text-muted-foreground")}>{match.a_score}</span>
-            <span className="mx-1.5 text-muted-foreground">–</span>
-            <span className={cn(match.winner === "a" && "text-muted-foreground")}>{match.b_score}</span>
-          </span>
-        ) : (
-          <span className="text-xs font-semibold uppercase tracking-[.14em] text-muted-foreground">
-            {state === "finished" ? "–" : t.events.planning.versus}
-          </span>
-        )}
-      </div>
-      <Side
-        name={match.b_name}
-        refs={refs}
-        score={match.b_score}
-        won={match.winner === "b"}
-        lost={match.winner === "a"}
-      />
-    </>
   );
   return (
     <li
       style={tint}
       className={cn(
-        "grid gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)_7rem_minmax(0,1fr)_9rem] sm:items-center",
+        "grid gap-x-4 gap-y-2 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_9rem_minmax(0,1fr)] sm:items-center",
         tint && "match-tint",
         state === "live" && "bg-secondary",
       )}
     >
-      <div className="flex items-baseline justify-between gap-3 sm:block">
-        <div className="flex items-baseline gap-2 sm:block">
-          {match.starts_at && state !== "postponed" ? (
-            <time dateTime={match.starts_at} className="font-display text-xl tabular-nums">
-              {formatTime(match.starts_at, locale)}
-            </time>
-          ) : (
-            <span className="font-display text-xl text-muted-foreground">–</span>
-          )}
-          {match.best_of && (
-            <span className="text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground sm:block">
-              {fillTemplate(t.events.planning.bestOf, match.best_of)}
-            </span>
-          )}
+      {/* Sous 640 px, la ligne d'informations (horaire, format, pastilles) passe au-dessus des équipes. */}
+      <div className="flex items-baseline justify-between gap-3 sm:hidden">
+        <div className="flex items-baseline gap-2">
+          <span className="font-display text-xl tabular-nums text-foreground">{time ?? "–"}</span>
+          {bestOf && <span className="text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">{bestOf}</span>}
         </div>
-        {/* Sous 640 px, la ligne d'informations passe au-dessus des équipes. */}
-        <div className="flex flex-wrap items-center justify-end gap-2 sm:hidden">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <MatchBadges match={match} state={state} meta={meta} />
         </div>
       </div>
-      {sides}
-      <div className="hidden flex-col items-end gap-1 text-right sm:flex">
-        <MatchBadges match={match} state={state} meta={meta} />
+      <Side name={match.a_name} refs={refs} score={match.a_score} won={match.winner === "a"} lost={match.winner === "b"} reverse />
+      {/* Au centre : le score une fois joué, sinon l'horaire (plutôt qu'un « contre » répété à chaque ligne). */}
+      <div className="hidden flex-col items-center gap-1 text-center sm:flex">
+        {hasScore ? (
+          <span className="font-display text-3xl tabular-nums">
+            <span className={cn(match.winner === "b" && "text-muted-foreground")}>{match.a_score}</span>
+            <span className="mx-1.5 text-muted-foreground">–</span>
+            <span className={cn(match.winner === "a" && "text-muted-foreground")}>{match.b_score}</span>
+          </span>
+        ) : (
+          <span className={cn("font-display text-3xl tabular-nums", !time && "text-muted-foreground")}>{time ?? "–"}</span>
+        )}
+        {caption && <span className="text-[11px] font-semibold uppercase tracking-[.1em] text-muted-foreground tabular-nums">{caption}</span>}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <MatchBadges match={match} state={state} meta={meta} />
+        </div>
       </div>
+      <Side name={match.b_name} refs={refs} score={match.b_score} won={match.winner === "b"} lost={match.winner === "a"} />
     </li>
   );
 }

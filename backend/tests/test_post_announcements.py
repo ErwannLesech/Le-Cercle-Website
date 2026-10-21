@@ -147,6 +147,22 @@ def test_non_configure_sans_jeton_salon_ou_adresse_du_site(
     assert discord_bot.is_news_configured() is False
 
 
+@pytest.mark.parametrize(
+    ("setting", "variable"),
+    [
+        ("discord_ladder_bot_token", "DISCORD_LADDER_BOT_TOKEN"),
+        ("discord_news_channel_id", "DISCORD_NEWS_CHANNEL_ID"),
+        ("site_url", "SITE_URL"),
+    ],
+)
+def test_reglage_manquant_nomme_dans_les_logs(
+    monkeypatch: pytest.MonkeyPatch, setting: str, variable: str
+) -> None:
+    assert discord_bot.missing_news_settings() == []
+    monkeypatch.setattr(settings, setting, "")
+    assert discord_bot.missing_news_settings() == [variable]
+
+
 # --- Échéance (PostgreSQL) -----------------------------------------------------
 
 

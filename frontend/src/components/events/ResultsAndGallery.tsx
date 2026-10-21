@@ -74,7 +74,7 @@ export function ResultsBlock({ results }: { results: Result[] }) {
                 {step.entries.map((entry, index) => (
                   <li key={`${entry.name}-${index}`}>
                     <p className="font-display text-3xl leading-tight">{entry.name}</p>
-                    {entry.detail && <p className="mt-0.5 text-sm text-muted-foreground">{entry.detail}</p>}
+                    {entry.detail && <p className="mt-0.5 text-base text-muted-foreground">{entry.detail}</p>}
                   </li>
                 ))}
               </ul>
@@ -94,7 +94,7 @@ export function ResultsBlock({ results }: { results: Result[] }) {
                 {group.entries.map((entry, index) => (
                   <li key={`${entry.name}-${index}`} className="flex flex-wrap items-baseline gap-x-4">
                     <span className="font-medium">{entry.name}</span>
-                    {entry.detail && <span className="ml-auto text-sm text-muted-foreground">{entry.detail}</span>}
+                    {entry.detail && <span className="ml-auto text-base text-muted-foreground">{entry.detail}</span>}
                   </li>
                 ))}
               </ul>

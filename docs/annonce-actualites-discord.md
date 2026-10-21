@@ -66,6 +66,34 @@ est écrit dans les logs.
    `SITE_URL` manquent, aucune annonce n'est envoyée (rien ne casse, les actualités
    restent publiées normalement).
 
+## Comprendre une annonce qui n'est pas partie
+
+Les logs du backend disent tout (ligne `Actualité <8 premiers caractères de l'id>` pour chaque
+annonce) :
+
+```bash
+docker compose -f docker-compose.prod.yml logs --since 24h backend | grep -i "annonce"
+```
+
+- `Annonce Discord des actualités désactivée, réglage manquant : …` au démarrage : la
+  tâche n'a pas été lancée, le message nomme les variables absentes du `.env`. Un `.env` modifié
+  n'est lu qu'à la recréation du conteneur (`--force-recreate --no-deps backend`, cf.
+  `deploiement-vps.md`).
+- `Annonce Discord des actualités activée` : la tâche tourne. Une ligne
+  `annonce Discord échouée : …` donne alors la raison renvoyée par Discord (403 : le bot n'a pas
+  accès au salon ; 404 : mauvais identifiant de salon ; 401 : jeton invalide).
+- Aucune ligne pour l'actualité : elle ne remplissait pas les conditions. Vérifier en base :
+
+  ```sql
+  SELECT slug, published_at, review_status, announced_at FROM posts
+  WHERE kind = 'news' ORDER BY published_at DESC LIMIT 5;
+  ```
+
+  `announced_at` renseigné = déjà annoncée (voir plus haut), `review_status` autre que `approved`
+  = en attente de modération, `published_at` à plus de 24 h = hors fenêtre.
+- Les logs Docker repartent à zéro quand le conteneur est recréé (déploiement) : une annonce
+  ratée avant un redéploiement n'y figure plus.
+
 ## Sécurité du message
 
 Le texte d'une actualité (surtout celui d'un contributeur de la communauté) ne peut
