@@ -10,7 +10,7 @@ from fastapi import Depends, HTTPException, Request, status
 from app.core.permissions import has_any
 from app.core.security import SESSION_COOKIE, read_session_token
 from app.db.session import get_conn
-from app.services import users
+from app.services import coaching, users
 
 Conn = Annotated[psycopg.Connection, Depends(get_conn)]
 
@@ -87,12 +87,34 @@ def require_contributor(user: CurrentUser) -> dict[str, Any]:
 
 ContributorUser = Annotated[dict[str, Any], Depends(require_contributor)]
 
+
+def require_member(user: CurrentUser) -> dict[str, Any]:
+    """Compte connecté, quel qu'il soit (réservation de coaching, espace « mes séances »)."""
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Connexion requise")
+    return user
+
+
+MemberUser = Annotated[dict[str, Any], Depends(require_member)]
+
+
+def require_coach(user: MemberUser, conn: Conn) -> dict[str, Any]:
+    """Compte connecté qui a un profil de coach (même en brouillon) : ce profil est renvoyé."""
+    coach = coaching.get_by_user(conn, user["id"])
+    if coach is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Tu n'as pas de profil de coach.")
+    return coach
+
+
+CoachUser = Annotated[dict[str, Any], Depends(require_coach)]
+
 # Une dépendance par rubrique de l'administration. Les partenaires, la page
 # Permissions et la synchronisation Riot restent sur `AdminUser`.
 PostsUser = Annotated[dict[str, Any], Depends(require_permission("posts"))]
 EventsUser = Annotated[dict[str, Any], Depends(require_permission("events"))]
 CreatorsUser = Annotated[dict[str, Any], Depends(require_permission("creators"))]
 TeamsUser = Annotated[dict[str, Any], Depends(require_permission("teams"))]
+CoachingAdmin = Annotated[dict[str, Any], Depends(require_permission("coaching"))]
 # Joueurs : la rubrique entière ou seulement sa propre équipe (cf. `player_scope`).
 PlayersUser = Annotated[dict[str, Any], Depends(require_permission("players", "own_team_players"))]
 # Lecture des équipes (liste déroulante de la fiche joueur) : toute personne qui gère

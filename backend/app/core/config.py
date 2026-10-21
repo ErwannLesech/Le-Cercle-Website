@@ -129,6 +129,12 @@ class Settings(BaseSettings):
     community_max_uploads_per_hour: int = 20
     # Anti-abus des notes : modifications de notes par compte et par heure.
     like_max_per_user_per_hour: int = 120
+    # --- Coaching (Lot 2, cf. docs/coaching.md) ---
+    # Garde-fou : tant que c'est faux, aucune route de coaching ne répond (404) et la tâche de
+    # fond ne tourne pas. À passer à true seulement quand le module est prêt pour la production.
+    coaching_enabled: bool = False
+    # Fréquence de la tâche de fond du coaching (libère les créneaux en attente expirés).
+    coaching_housekeeping_interval_seconds: int = 300
     # Adresse publique du site (https://<domaine>, sans « / » final) : sert aux liens
     # des messages Discord et de l'email. Vide = ces messages n'ont simplement pas de lien.
     site_url: str = ""

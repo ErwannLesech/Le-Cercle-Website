@@ -11,6 +11,7 @@ from app.api import (
     applications,
     audit,
     auth,
+    coaching,
     creators,
     discord_interactions,
     events,
@@ -26,7 +27,7 @@ from app.api import (
 from app.core.config import settings
 from app.db import session
 from app.db.init_db import init_db
-from app.services import discord_bot, post_announcements, riot_api, riot_queue
+from app.services import coaching_bookings, discord_bot, post_announcements, riot_api, riot_queue
 from app.services import media as media_service
 
 logger = logging.getLogger("uvicorn.error")
@@ -77,6 +78,27 @@ async def _news_announce_loop() -> None:
         await asyncio.sleep(settings.news_announce_interval_seconds)
 
 
+def _coaching_housekeeping_once() -> None:
+    with session.connect() as conn:
+        done = coaching_bookings.housekeeping(conn)
+    if any(done.values()):
+        logger.info("Coaching : tâche de fond %s", done)
+
+
+async def _coaching_housekeeping_loop() -> None:
+    """
+    Tâche de fond du coaching (cf. app/services/coaching_bookings.py) : libère les créneaux en
+    attente expirés, clôture les séances passées, envoie les rappels. Les accès base et réseau
+    tournent dans un thread ; une erreur n'arrête pas la tâche.
+    """
+    while True:
+        try:
+            await asyncio.to_thread(_coaching_housekeeping_once)
+        except Exception:
+            logger.exception("Coaching : tâche de fond, erreur inattendue")
+        await asyncio.sleep(settings.coaching_housekeeping_interval_seconds)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if settings.db_auto_init:
@@ -113,7 +135,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             "Annonce Discord des actualités désactivée, réglage manquant : %s",
             ", ".join(discord_bot.missing_news_settings()),
         )
+    coaching_housekeeping: asyncio.Task[None] | None = None
+    if settings.coaching_enabled:
+        coaching_housekeeping = asyncio.create_task(_coaching_housekeeping_loop())
+        logger.info("Coaching activé")
     yield
+    if coaching_housekeeping is not None:
+        coaching_housekeeping.cancel()
     if news_announce is not None:
         news_announce.cancel()
     if riot_sync is not None:
@@ -147,6 +175,9 @@ app.include_router(media.community_router)
 app.include_router(admin_users.router)
 app.include_router(audit.router)
 app.include_router(applications.router)
+app.include_router(coaching.router)
+app.include_router(coaching.coach_router)
+app.include_router(coaching.admin_router)
 app.include_router(discord_interactions.router)
 # Images envoyées depuis l'administration (cf. app/services/media.py).
 app.mount("/media", StaticFiles(directory=media_service.UPLOADS_DIR), name="media")

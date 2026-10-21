@@ -50,6 +50,9 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("terms_accepted_at", "timestamptz NOT NULL"),
         ("terms_version", "varchar(20) NOT NULL"),
         ("deletion_requested_at", "timestamptz"),
+        # Demandée à la première réservation de coaching seulement (docs/coaching.md) : sert à
+        # savoir si l'autorisation d'un représentant légal est requise (moins de 18 ans).
+        ("birth_date", "date"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
@@ -672,6 +675,178 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("changes", "jsonb NOT NULL DEFAULT '{}'::jsonb"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
+    # --- Coaching (Lot 2, cf. docs/coaching.md) ---
+    # Réglages modifiables en administration : une ligne par clé (`value` en jsonb).
+    "coaching_settings": (
+        ("key", "varchar(60) NOT NULL UNIQUE"),
+        ("value", "jsonb NOT NULL"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Profil public d'un coach : relié à un compte du site, et seulement facultativement à une
+    # fiche joueur (un coach n'est pas forcément un joueur de la structure : ne pas fusionner).
+    "coaches": (
+        ("user_id", "uuid NOT NULL UNIQUE REFERENCES users (id) ON DELETE CASCADE"),
+        ("player_id", "uuid REFERENCES players (id) ON DELETE SET NULL"),
+        ("slug", "varchar(80) NOT NULL UNIQUE"),
+        ("display_name", "varchar(80) NOT NULL"),
+        ("headline", "varchar(160)"),
+        ("headline_en", "varchar(160)"),
+        ("bio", "text"),
+        ("bio_en", "text"),
+        ("photo_url", "varchar(500)"),
+        ("banner_url", "varchar(500)"),
+        ("intro_video_url", "varchar(500)"),
+        # Langues parlées, postes coachés et spécialités (listes de clés, cf. app/models/coaching.py).
+        ("languages", "text[] NOT NULL DEFAULT '{}'"),
+        ("roles", "text[] NOT NULL DEFAULT '{}'"),
+        ("specialties", "text[] NOT NULL DEFAULT '{}'"),
+        # Fuseau IANA dans lequel sont lues les règles hebdomadaires de disponibilité.
+        ("timezone", "varchar(60) NOT NULL DEFAULT 'Europe/Paris'"),
+        (
+            "status",
+            (
+                "varchar(10) NOT NULL DEFAULT 'draft' "
+                "CHECK (status IN ('draft', 'pending', 'active', 'suspended'))"
+            ),
+        ),
+        (
+            "employment_type",
+            (
+                "varchar(20) NOT NULL DEFAULT 'independent' "
+                "CHECK (employment_type IN ('independent', 'structure_employee'))"
+            ),
+        ),
+        # Identité professionnelle d'un coach indépendant (vérifiée par Stripe à la phase 2).
+        ("siret", "varchar(14)"),
+        ("legal_name", "varchar(160)"),
+        # Badge de transparence : le coach est lié au Cercle (joueur, staff).
+        ("is_cercle_member", "boolean NOT NULL DEFAULT false"),
+        # true = une réservation est confirmée tout de suite ; false = le coach la valide.
+        ("auto_confirm", "boolean NOT NULL DEFAULT true"),
+        # Lien de visio du coach (Discord, Meet…), recopié sur chaque réservation confirmée.
+        ("meeting_url", "varchar(500)"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Palmarès, équipes coachées, expérience : la frise du profil.
+    "coach_references": (
+        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE CASCADE"),
+        (
+            "kind",
+            "varchar(15) NOT NULL CHECK (kind IN ('achievement', 'team_coached', 'experience'))",
+        ),
+        ("title", "varchar(160) NOT NULL"),
+        ("organisation", "varchar(120)"),
+        ("placement", "varchar(60)"),
+        ("year", "smallint"),
+        ("url", "varchar(500)"),
+        ("sort_order", "integer NOT NULL DEFAULT 0"),
+        # Renseigné par un administrateur après vérification : badge « vérifié » sur le profil.
+        ("verified_at", "timestamptz"),
+        ("verified_by", "uuid REFERENCES users (id) ON DELETE SET NULL"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Ce que le coach vend. Montants en centimes entiers (jamais de flottant).
+    "coach_offers": (
+        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE CASCADE"),
+        ("title", "varchar(120) NOT NULL"),
+        ("title_en", "varchar(120)"),
+        ("description", "text"),
+        ("description_en", "text"),
+        (
+            "format",
+            "varchar(10) NOT NULL DEFAULT 'individual' CHECK (format IN ('individual', 'group'))",
+        ),
+        ("duration_minutes", "smallint NOT NULL CHECK (duration_minutes BETWEEN 15 AND 480)"),
+        ("price_cents", "integer NOT NULL DEFAULT 0 CHECK (price_cents >= 0)"),
+        ("capacity", "smallint NOT NULL DEFAULT 1 CHECK (capacity BETWEEN 1 AND 50)"),
+        # Série (pack) : nombre de séances réservées d'un coup, à intervalle régulier.
+        ("series_size", "smallint NOT NULL DEFAULT 1 CHECK (series_size BETWEEN 1 AND 20)"),
+        ("series_interval_days", "smallint NOT NULL DEFAULT 7 CHECK (series_interval_days >= 1)"),
+        ("is_active", "boolean NOT NULL DEFAULT true"),
+        ("sort_order", "integer NOT NULL DEFAULT 0"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Semaine type : weekday 0 = lundi ... 6 = dimanche, heures lues dans le fuseau du coach.
+    "coach_availability_rules": (
+        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE CASCADE"),
+        ("weekday", "smallint NOT NULL CHECK (weekday BETWEEN 0 AND 6)"),
+        ("start_time", "time NOT NULL"),
+        ("end_time", "time NOT NULL CHECK (end_time > start_time)"),
+        ("valid_from", "date"),
+        ("valid_until", "date"),
+    ),
+    # Congés (`block`) et créneaux ajoutés hors semaine type (`extra`), en UTC.
+    "coach_availability_exceptions": (
+        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE CASCADE"),
+        ("starts_at", "timestamptz NOT NULL"),
+        ("ends_at", "timestamptz NOT NULL CHECK (ends_at > starts_at)"),
+        ("kind", "varchar(5) NOT NULL CHECK (kind IN ('block', 'extra'))"),
+        ("note", "varchar(160)"),
+    ),
+    # Accord d'un représentant légal pour un élève mineur (jeton hashé, jamais en clair).
+    "guardian_authorizations": (
+        ("user_id", "uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE"),
+        ("guardian_name", "varchar(120) NOT NULL"),
+        ("guardian_email", "varchar(200) NOT NULL"),
+        ("token_hash", "varchar(64) NOT NULL UNIQUE"),
+        ("expires_at", "timestamptz NOT NULL"),
+        ("authorized_at", "timestamptz"),
+        ("terms_version", "varchar(20)"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Une séance. La commission est copiée ici : changer le taux ne touche pas l'existant.
+    "bookings": (
+        ("offer_id", "uuid NOT NULL REFERENCES coach_offers (id) ON DELETE RESTRICT"),
+        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE RESTRICT"),
+        ("series_id", "uuid"),
+        ("series_index", "smallint NOT NULL DEFAULT 0"),
+        ("starts_at", "timestamptz NOT NULL"),
+        ("ends_at", "timestamptz NOT NULL CHECK (ends_at > starts_at)"),
+        (
+            "status",
+            (
+                "varchar(20) NOT NULL CHECK (status IN ('awaiting_guardian', 'pending_coach', "
+                "'awaiting_payment', 'confirmed', 'completed', 'cancelled', 'no_show'))"
+            ),
+        ),
+        # Fin de la mise de côté d'un créneau (autorisation parentale ou paiement en attente).
+        ("held_until", "timestamptz"),
+        ("price_cents", "integer NOT NULL DEFAULT 0"),
+        ("commission_bp", "integer NOT NULL DEFAULT 0"),
+        ("commission_cents", "integer NOT NULL DEFAULT 0"),
+        ("coach_net_cents", "integer NOT NULL DEFAULT 0"),
+        ("meeting_url", "varchar(500)"),
+        (
+            "cancelled_by",
+            "varchar(10) CHECK (cancelled_by IN ('student', 'coach', 'admin', 'system'))",
+        ),
+        ("cancel_reason", "varchar(200)"),
+        ("reminded_24h_at", "timestamptz"),
+        ("reminded_1h_at", "timestamptz"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Élèves d'une séance (un seul en individuel, plusieurs en groupe).
+    "booking_participants": (
+        ("booking_id", "uuid NOT NULL REFERENCES bookings (id) ON DELETE CASCADE"),
+        ("user_id", "uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE"),
+        (
+            "guardian_authorization_id",
+            "uuid REFERENCES guardian_authorizations (id) ON DELETE SET NULL",
+        ),
+        ("note", "varchar(500)"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Compte rendu et devoirs d'une séance, écrits par le coach.
+    "session_notes": (
+        ("booking_id", "uuid NOT NULL UNIQUE REFERENCES bookings (id) ON DELETE CASCADE"),
+        ("author_user_id", "uuid REFERENCES users (id) ON DELETE SET NULL"),
+        ("content", "text NOT NULL"),
+        ("shared_with_student", "boolean NOT NULL DEFAULT false"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
 }
 
 # Index en plus des contraintes UNIQUE déjà créées avec les colonnes.
@@ -709,6 +884,20 @@ INDEXES: tuple[str, ...] = (
     ),
     "CREATE INDEX IF NOT EXISTS ix_riot_match_players_account ON riot_match_players (account_id)",
     "CREATE INDEX IF NOT EXISTS ix_audit_logs_created_at ON audit_logs (created_at DESC)",
+    "CREATE INDEX IF NOT EXISTS ix_coach_references_coach ON coach_references (coach_id)",
+    "CREATE INDEX IF NOT EXISTS ix_coach_offers_coach ON coach_offers (coach_id)",
+    "CREATE INDEX IF NOT EXISTS ix_coach_rules_coach ON coach_availability_rules (coach_id)",
+    (
+        "CREATE INDEX IF NOT EXISTS ix_coach_exceptions_coach "
+        "ON coach_availability_exceptions (coach_id, starts_at)"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_bookings_coach_starts ON bookings (coach_id, starts_at)",
+    "CREATE INDEX IF NOT EXISTS ix_bookings_series ON bookings (series_id)",
+    (
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_booking_participants "
+        "ON booking_participants (booking_id, user_id)"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_booking_participants_user ON booking_participants (user_id)",
 )
 
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*")

@@ -9,7 +9,7 @@ retoucher un ne demande aucune migration. `users.is_admin` reste le rôle
 « administrateur » : il donne toutes les permissions, dont la page Permissions.
 
 Permissions (clé = rubrique de l'administration) :
-- posts, events, creators, partners, teams, players : la rubrique entière ;
+- posts, events, creators, partners, teams, players, coaching : la rubrique entière ;
 - own_team_players : les joueurs de SA seule équipe (l'équipe de la fiche joueur
   rattachée à son compte par `discord_id`) - cf. app/api/deps.py.
 La page Permissions et la synchronisation Riot restent réservées aux administrateurs.
@@ -26,6 +26,7 @@ PERMISSIONS: tuple[str, ...] = (
     "teams",
     "players",
     "own_team_players",
+    "coaching",
 )
 
 # Clé de rôle → (libellé affiché, description, permissions accordées).
@@ -44,6 +45,11 @@ ROLES: dict[str, tuple[str, str, frozenset[str]]] = {
         "Manager d’équipe",
         "Les joueurs de sa propre équipe (celle de sa fiche joueur).",
         frozenset({"own_team_players"}),
+    ),
+    "coaching_manager": (
+        "Responsable coaching",
+        "Coachs, réservations, litiges et réglages du coaching.",
+        frozenset({"coaching"}),
     ),
 }
 

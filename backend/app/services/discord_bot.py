@@ -392,3 +392,41 @@ def send_news(post: Mapping[str, Any], client: httpx.Client | None = None) -> No
         client,
         token=settings.discord_ladder_bot_token,
     )
+
+
+def is_direct_message_configured() -> bool:
+    return bool(settings.discord_ladder_bot_token)
+
+
+def send_direct_message(discord_id: str, content: str, client: httpx.Client | None = None) -> None:
+    """
+    Message privé du bot du classement à un membre (rappels et suivi du coaching). Discord refuse
+    quand la personne n'accepte pas les messages privés du serveur : c'est une erreur normale
+    (`DiscordBotError`), jamais un motif pour faire échouer l'action décrite par le message.
+    """
+    if not discord_id.isdigit():
+        raise DiscordBotError("identifiant Discord invalide")
+    headers = {
+        "Authorization": f"Bot {settings.discord_ladder_bot_token}",
+        "User-Agent": USER_AGENT,
+    }
+    owns_client = client is None
+    client = client or httpx.Client(timeout=TIMEOUT_SECONDS)
+    try:
+        channel = client.post(
+            f"{DISCORD_API}/users/@me/channels", json={"recipient_id": discord_id}, headers=headers
+        )
+        if not channel.is_success:
+            raise DiscordBotError(_describe(channel))
+        response = client.post(
+            f"{DISCORD_API}/channels/{channel.json()['id']}/messages",
+            json={"content": content[:1900], "allowed_mentions": {"parse": []}},
+            headers=headers,
+        )
+    except (httpx.HTTPError, ValueError, KeyError) as error:
+        raise DiscordBotError("Discord injoignable") from error
+    finally:
+        if owns_client:
+            client.close()
+    if not response.is_success:
+        raise DiscordBotError(_describe(response))
