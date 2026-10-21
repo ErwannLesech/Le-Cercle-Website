@@ -36,7 +36,7 @@ function RulesBlock({ text, url, file }: { text: string; url: string | null; fil
   const { t } = useI18n();
   const hasLinks = url !== null || file !== null;
   return (
-    <div className="max-w-3xl">
+    <div>
       {text && (
         <div className="prose-cercle">
           <RichText source={text} />
@@ -143,8 +143,8 @@ function InfoRow({ icon: Icon, label, children }: { icon: typeof MapPin; label: 
     <div className="flex gap-3">
       <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
       <div className="min-w-0">
-        <dt className="text-[10px] font-semibold uppercase tracking-[.12em] text-muted-foreground">{label}</dt>
-        <dd className="mt-0.5 text-sm">{children}</dd>
+        <dt className="text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">{label}</dt>
+        <dd className="mt-0.5 text-base">{children}</dd>
       </div>
     </div>
   );
@@ -378,7 +378,7 @@ function EventPage({ event }: { event: EventDetailData }) {
         <div className="mt-12 min-w-0">
           <SectionTabs sections={sections} label={t.events.sectionsLabel} current={current} onSelect={select}>
             {current === "about" && (
-              <div className="prose-cercle max-w-3xl">
+              <div className="prose-cercle">
                 <RichText source={content.body} />
               </div>
             )}

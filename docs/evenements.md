@@ -21,7 +21,10 @@ Tout se gère dans **Administration → Événements**.
   en a aucun. Chaque élément mène à la page de l'événement.
 - Le **bandeau** de la page Events montre les mêmes « Prochains matchs » sous le texte de chaque
   compétition en cours (`next_matches`, 5 au plus (`MAX_NEXT_MATCHES`), de quoi couvrir une journée d'un championnat à dix
-  équipes, calculés par `services/events.next_matches`).
+  équipes, calculés par `services/events.next_matches`). Chaque ligne est symétrique : logo et nom
+  de chaque équipe de part et d'autre, **jour et heure** au centre (« En cours » pour un match
+  commencé) avec le format (BO) dessous. Dans un conteneur étroit (carte de l'accueil, mobile), le nom
+  passe sous le logo.
 - **Mise en avant** : une case « Mettre en avant en premier » dans la colonne de droite de l'éditeur
   (`events.is_featured`) fait passer l'événement devant les autres sur l'accueil et sur le bandeau,
   même s'il n'a pas commencé (un événement à venir mis en avant rejoint alors le bandeau, tout en restant
@@ -144,8 +147,14 @@ partir des scores, suit tout seul.
   « Journée n ». Seuls les matchs **déjà annoncés** y figurent (une date, un report ou un résultat) :
   les suivants ne sont pas connus à l'avance et n'apparaissent pas. Pour des poules, toutes les
   rencontres sont listées (elles sont connues d'emblée).
+- **Classement lisible** : dans un tableau de classement, une valeur identique à celle de l'équipe du
+  dessus (parties jouées, victoires, défaites, points) n'est écrite qu'une fois, les suivantes
+  affichent un tiret (la valeur reste lue par les lecteurs d'écran). Les lignes des rencontres de
+  poule portent les logos des équipes, comme le planning.
 - Une **semaine à la fois** (du lundi au dimanche), les matchs rangés **par jour puis par heure**, avec
-  les logos et le score une fois joué (vainqueur en gras). Flèches pour changer de semaine, bouton
+  les logos et le score une fois joué (vainqueur en gras). Chaque ligne est **symétrique** : équipe,
+  **horaire** (ou score une fois joué, l'heure passant dessous) au centre, équipe, avec le format (BO)
+  sous l'horaire. Flèches pour changer de semaine, bouton
   « Prochains matchs » pour revenir à la semaine en cours. À l'ouverture : la première semaine qui
   contient encore un match à venir ou en cours, à défaut la dernière.
 - Pour une compétition **en cours ou à venir** qui a un planning (des matchs datés ou reportés), l'onglet Planning passe **en premier** dans la

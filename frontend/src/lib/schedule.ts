@@ -122,13 +122,9 @@ export const formatDayTitle = (date: Date, locale: "fr" | "en") =>
 export const formatTime = (iso: string, locale: "fr" | "en") =>
   new Intl.DateTimeFormat(intlLocale(locale), { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
-/** « ven. 16 oct. · 19:00 » : date courte d'un prochain match (bandeau, accueil). */
-export function formatKickoff(iso: string, locale: "fr" | "en"): string {
-  const date = new Date(iso);
-  const tag = intlLocale(locale);
-  const day = new Intl.DateTimeFormat(tag, { weekday: "short", day: "numeric", month: "short" }).format(date);
-  return `${day} · ${formatTime(iso, locale)}`;
-}
+/** « ven. 16 oct. » : jour d'un prochain match (bandeau, accueil). */
+export const formatKickoffDay = (iso: string, locale: "fr" | "en") =>
+  new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short", day: "numeric", month: "short" }).format(new Date(iso));
 
 /** Libellé de la ronde : « Journée 3 » en championnat ou en poules, rien pour un arbre (la phase suffit). */
 export const isLeagueRound = (match: Pick<PlannedMatch, "stageFormat">) => isTableFormat(match.stageFormat);
