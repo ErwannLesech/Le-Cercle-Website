@@ -12,7 +12,8 @@ from psycopg.rows import dict_row
 
 from app.core.config import settings
 from app.db.init_db import init_db
-from app.services import discord_bot, post_announcements
+from app.models.post import PostIn
+from app.services import discord_bot, post_announcements, posts
 
 POST: dict[str, Any] = {
     "id": UUID("8f14e45f-ceea-467a-9f4e-0d6a5c1a2b3c"),
@@ -223,6 +224,31 @@ def test_une_seule_annonce_meme_republiee(conn: psycopg.Connection, sent: list[s
     conn.commit()
     assert post_announcements.announce_due(conn) == 0
     assert sent == ["test"]
+
+
+def _edit(conn: psycopg.Connection, published_at: datetime | None) -> None:
+    post_id = conn.execute("SELECT id FROM posts").fetchone()["id"]  # type: ignore[index]
+    posts.update(conn, "news", post_id, PostIn(title="test", body="b", published_at=published_at))
+
+
+def test_nouvelle_date_de_publication_relance_l_annonce(
+    conn: psycopg.Connection, sent: list[str]
+) -> None:
+    _insert(conn, "test", published_ago=timedelta(minutes=5))
+    assert post_announcements.announce_due(conn) == 1
+    published = conn.execute("SELECT published_at FROM posts").fetchone()["published_at"]  # type: ignore[index]
+
+    # Même date (à la seconde près, l'éditeur n'envoie que les minutes) : rien de nouveau.
+    _edit(conn, published.replace(second=0, microsecond=0))
+    assert post_announcements.announce_due(conn) == 0
+
+    # Brouillon puis nouvelle date : due trois minutes après la nouvelle date seulement.
+    _edit(conn, None)
+    _edit(conn, datetime.now(UTC))
+    assert post_announcements.announce_due(conn) == 0
+    _edit(conn, datetime.now(UTC) - timedelta(minutes=5))
+    assert post_announcements.announce_due(conn) == 1
+    assert sent == ["test", "test"]
 
 
 def test_echec_d_envoi_retente_au_passage_suivant(

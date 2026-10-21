@@ -195,6 +195,11 @@ def update(
     """
     Modifie un post ; le slug ne change que s'il est explicitement fourni. La source et l'état
     de modération ne changent jamais ici : seule la modération (`approve`, `reject`) les pilote.
+
+    Nouvelle date de publication (à la minute près, l'éditeur n'envoie pas les secondes) : l'annonce
+    Discord est de nouveau due, 3 minutes après cette date si l'actualité est toujours publiée.
+    Un simple retour en brouillon (date vide) ne change rien, mais republier ensuite fixe une
+    nouvelle date et relance donc l'annonce.
     """
     try:
         with conn.transaction():
@@ -205,6 +210,11 @@ def update(
                     excerpt = %(excerpt)s, excerpt_en = %(excerpt_en)s, body = %(body)s,
                     body_en = %(body_en)s, category = %(category)s, cover_url = %(cover_url)s,
                     video_url = %(video_url)s, video_thumbnail_url = %(video_thumbnail_url)s,
+                    announced_at = CASE
+                        WHEN %(published_at)s::timestamptz IS NOT NULL
+                         AND date_trunc('minute', published_at) IS DISTINCT FROM
+                             date_trunc('minute', %(published_at)s::timestamptz)
+                        THEN NULL ELSE announced_at END,
                     published_at = %(published_at)s, slug = COALESCE(%(slug)s, slug),
                     updated_at = now()
                 WHERE id = %(id)s AND kind = %(kind)s AND (

@@ -19,13 +19,15 @@ Le message contient :
 ## Quand l'annonce part
 
 - **Après 3 minutes de publication** (`NEWS_ANNOUNCE_DELAY_SECONDS=180`) : on peut
-  publier pour tester puis repasser en brouillon sans que le salon ne le voie.
+  publier pour tester puis repasser en brouillon dans l'intervalle sans que le salon ne le voie.
 - « Publiée » a le sens du site public : date de publication atteinte et, pour la
   communauté, validée par la modération. Une actualité **programmée** est comptée à
   partir de sa date de publication, pas de sa création.
-- **Une seule annonce par actualité** (`posts.announced_at`). La remettre en
-  brouillon puis la republier, ou la modifier, ne la ré-annonce pas. Pour forcer une
-  nouvelle annonce, remettre `announced_at` à `NULL` en base.
+- **Une annonce par date de publication** (`posts.announced_at`) : modifier une actualité sans
+  toucher à sa date ne la ré-annonce pas. **Changer la date de publication** (à la minute près)
+  remet l'annonce à faire : elle part 3 minutes après la nouvelle date si l'actualité est toujours
+  publiée. Repasser en brouillon puis republier fixe une nouvelle date, donc relance aussi
+  l'annonce. Pour annoncer sans toucher à la date, remettre `announced_at` à `NULL` en base.
 - Les actualités publiées **avant** ce déploiement sont marquées comme déjà annoncées
   au premier démarrage : l'historique n'est pas republié.
 - Fenêtre de 24 h (`NEWS_ANNOUNCE_MAX_AGE_SECONDS`) : une date de publication volontairement
