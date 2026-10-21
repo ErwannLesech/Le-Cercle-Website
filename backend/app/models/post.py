@@ -141,6 +141,7 @@ def _summary_fields(row: dict[str, Any]) -> dict[str, Any]:
         "author": row["author"],
         "source": row["source"],
         "like_count": row["like_count"],
+        "liked_by_me": row.get("liked_by_me", False),
     }
 
 
@@ -164,6 +165,8 @@ class PostSummary(BaseModel):
     source: PostSource
     # Nombre de likes (0 tant que personne n'a aimé).
     like_count: int
+    # Le compte connecté a aimé (renseigné par la liste publique, faux ailleurs et pour un visiteur).
+    liked_by_me: bool = False
 
     @classmethod
     def from_row(cls, row: dict[str, Any]) -> "PostSummary":

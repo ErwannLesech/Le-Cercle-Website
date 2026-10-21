@@ -24,7 +24,8 @@ restent possibles à terme, la table n'a donc pas changé.
   (« Cet article t'a plu ? », ancre `#like`) avec le libellé « J'aime ». Le texte des boutons reste en
   `--ink` dans tous les états et thèmes ; seul le cœur prend le rouge d'accent (l'état aimé du gros
   bouton n'ajoute qu'un lavis `--color-accent-red-soft`).
-  Le clic est optimiste, avec un petit sursaut du cœur. Sur les cartes : `♥ 23` (rien à 0 like).
+  Le clic est optimiste, avec un petit sursaut du cœur. Sur les cartes : `♡ 23` (rien à 0 like), le cœur n'étant plein que si le lecteur connecté a aimé
+  (`liked_by_me` dans `GET /api/posts`, faux pour un visiteur).
 - Tri **« Plus aimées »** : nombre de likes décroissant, puis les plus récentes.
 - Anti-abus : `LIKE_MAX_PER_USER_PER_HOUR` (120) likes ou retraits par compte et par heure.
 - Les likes sont supprimés avec le compte (`ON DELETE CASCADE`) ou avec l'actualité.

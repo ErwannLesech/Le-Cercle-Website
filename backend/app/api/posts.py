@@ -61,13 +61,16 @@ def _slug_conflict() -> HTTPException:
 @public_router.get("")
 def list_posts(
     conn: Conn,
+    user: CurrentUser,
     format: Annotated[PostFormat | None, Query()] = None,
     source: Annotated[SourceFilter, Query()] = "all",
     sort: Annotated[SortOrder, Query()] = "recent",
     limit: Annotated[int, Query(ge=1, le=50)] = 12,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> PostPage:
-    rows, total = posts.list_published(conn, NEWS, format, limit, offset, source, sort)
+    rows, total = posts.list_published(
+        conn, NEWS, format, limit, offset, source, sort, user["id"] if user else None
+    )
     return PostPage(items=[PostSummary.from_row(row) for row in rows], total=total)
 
 
