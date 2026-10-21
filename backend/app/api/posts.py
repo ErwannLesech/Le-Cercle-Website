@@ -1,7 +1,7 @@
 """
-Actualités : lecture et notation publiques (`/api/posts`), gestion et modération réservées
+Actualités : lecture et likes publics (`/api/posts`), gestion et modération réservées
 à l'administration (`/api/admin/posts`), et espace des contributeurs certifiés
-(`/api/community/posts`) - décision développeur du 2026-10-07, à valider avec le client.
+(`/api/community/posts`).
 """
 
 from typing import Annotated, Any
@@ -15,14 +15,13 @@ from app.core.config import settings
 from app.core.request_limit import SlidingWindowLimiter
 from app.models.post import (
     CommunityPostIn,
+    LikeOut,
     PostAdmin,
     PostDetail,
     PostFormat,
     PostIn,
     PostPage,
     PostSummary,
-    RatingIn,
-    RatingOut,
     ReviewRejectIn,
 )
 from app.services import audit, notifications, posts
@@ -33,7 +32,7 @@ from app.services.posts import Kind, SlugTaken, SortOrder, SourceFilter, StatusF
 NEWS: Kind = "news"
 
 ONE_HOUR_SECONDS = 3600
-_rating_limiter = SlidingWindowLimiter(ONE_HOUR_SECONDS)
+_like_limiter = SlidingWindowLimiter(ONE_HOUR_SECONDS)
 
 public_router = APIRouter(prefix="/api/posts", tags=["actualités"])
 admin_router = APIRouter(prefix="/api/admin/posts", tags=["administration"])
@@ -80,20 +79,18 @@ def read_post(slug: str, conn: Conn) -> PostDetail:
     return PostDetail.from_row(row)
 
 
-# --- Notes -------------------------------------------------------------------
+# --- Likes -------------------------------------------------------------------
 
 
-def _rating_out(
+def _like_out(
     conn: psycopg.Connection, post: dict[str, Any], user: dict[str, Any] | None
-) -> RatingOut:
-    summary = posts.get_rating(conn, post["id"], user["id"] if user else None)
-    average = summary["average"]
-    return RatingOut(
-        average=None if average is None else round(float(average), 1),
+) -> LikeOut:
+    summary = posts.get_likes(conn, post["id"], user["id"] if user else None)
+    return LikeOut(
         count=summary["count"],
-        mine=summary["mine"],
-        # L'auteur ne note pas sa propre actualité ; un visiteur peut (il sera invité à se connecter).
-        can_rate=not (user and post["author_id"] == user["id"]),
+        liked=summary["liked"],
+        # L'auteur n'aime pas sa propre actualité ; un visiteur peut (il sera invité à se connecter).
+        can_like=not (user and post["author_id"] == user["id"]),
     )
 
 
@@ -104,39 +101,39 @@ def _published_or_404(conn: psycopg.Connection, slug: str) -> dict[str, Any]:
     return post
 
 
-@public_router.get("/{slug}/rating")
-def read_rating(slug: str, conn: Conn, user: CurrentUser) -> RatingOut:
-    return _rating_out(conn, _published_or_404(conn, slug), user)
+@public_router.get("/{slug}/like")
+def read_likes(slug: str, conn: Conn, user: CurrentUser) -> LikeOut:
+    return _like_out(conn, _published_or_404(conn, slug), user)
 
 
-def _check_can_rate(post: dict[str, Any], user: dict[str, Any] | None) -> dict[str, Any]:
+def _check_can_like(post: dict[str, Any], user: dict[str, Any] | None) -> dict[str, Any]:
     if user is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Connecte-toi pour noter une actualité")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Connecte-toi pour aimer une actualité")
     if post["author_id"] == user["id"]:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Tu ne peux pas noter ta propre actualité")
-    if not _rating_limiter.allow(str(user["id"]), settings.rating_max_per_user_per_hour):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Tu ne peux pas aimer ta propre actualité")
+    if not _like_limiter.allow(str(user["id"]), settings.like_max_per_user_per_hour):
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
-            "Trop de notes en peu de temps. Réessaie plus tard.",
+            "Trop de likes en peu de temps. Réessaie plus tard.",
             headers={"Retry-After": str(ONE_HOUR_SECONDS)},
         )
     return user
 
 
-@public_router.put("/{slug}/rating")
-def rate_post(slug: str, data: RatingIn, conn: Conn, user: CurrentUser) -> RatingOut:
+@public_router.put("/{slug}/like")
+def like_post(slug: str, conn: Conn, user: CurrentUser) -> LikeOut:
     post = _published_or_404(conn, slug)
-    account = _check_can_rate(post, user)
-    posts.set_rating(conn, post["id"], account["id"], data.score)
-    return _rating_out(conn, post, account)
+    account = _check_can_like(post, user)
+    posts.set_like(conn, post["id"], account["id"])
+    return _like_out(conn, post, account)
 
 
-@public_router.delete("/{slug}/rating")
-def unrate_post(slug: str, conn: Conn, user: CurrentUser) -> RatingOut:
+@public_router.delete("/{slug}/like")
+def unlike_post(slug: str, conn: Conn, user: CurrentUser) -> LikeOut:
     post = _published_or_404(conn, slug)
-    account = _check_can_rate(post, user)
-    posts.clear_rating(conn, post["id"], account["id"])
-    return _rating_out(conn, post, account)
+    account = _check_can_like(post, user)
+    posts.clear_like(conn, post["id"], account["id"])
+    return _like_out(conn, post, account)
 
 
 # --- Administration ----------------------------------------------------------

@@ -109,11 +109,7 @@ export function AdminPosts() {
                   {post.published_at ? formatDate(post.published_at) : `Modifié le ${formatDate(post.updated_at)}`}
                 </span>
                 {post.author && <span>par {post.author}</span>}
-                {post.rating_count > 0 && post.rating_average !== null && (
-                  <span className="tabular-nums">
-                    ★ {post.rating_average.toFixed(1)} ({post.rating_count})
-                  </span>
-                )}
+                {post.like_count > 0 && <span className="tabular-nums">♥ {post.like_count}</span>}
               </div>
             </div>
             <div className="flex items-center gap-1">

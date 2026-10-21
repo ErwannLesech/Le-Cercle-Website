@@ -1078,16 +1078,24 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
   .rk-split .rk-block+.rk-block{padding-right:0;border-left:2px solid var(--ink)}
 }
 
-/* --- Notes (1 à 5 étoiles) et origine des actualités - décision développeur du 2026-10-07 --- */
-.stars{position:relative;display:inline-flex;flex:none;color:var(--light)}
-.stars-row{display:inline-flex}
-.stars-fill{position:absolute;inset:0 auto 0 0;overflow:hidden;color:var(--accent)}
-.stars svg,.star-input svg{width:1em;height:1em;flex:none;fill:currentColor;stroke:none}
-.rating-badge{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--mid)}
-.rating-badge .stars{font-size:15px}
-.rating-badge b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
-.rating-badge.is-empty{font-size:12px;letter-spacing:.06em}
-.rating-count{font-variant-numeric:tabular-nums}
+/* --- Likes et origine des actualités --- */
+.like-count{font-variant-numeric:tabular-nums}
+/* Cœur + nombre, sans geste (cartes, listes) */
+.like-badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mid)}
+.like-badge svg{width:15px;height:15px;flex:none;fill:var(--accent);stroke:none}
+/* Le bouton « J'aime » : en tête d'article (petit) et en fin d'article (.is-lg) */
+.like-btn{display:inline-flex;align-items:center;gap:8px;padding:7px 16px 7px 13px;border:1.5px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font:700 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s}
+.like-btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;transition:fill .2s}
+.like-btn .like-count{padding-left:8px;border-left:1.5px solid currentColor;opacity:.85}
+.like-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.like-btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.like-btn[aria-pressed=true] svg{fill:currentColor}
+.like-btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.like-btn:disabled{cursor:not-allowed;opacity:.55}
+.like-btn.is-pop[aria-pressed=true] svg{animation:like-pop .5s var(--ease)}
+.like-btn.is-lg{padding:13px 28px 13px 22px;font-size:15px}
+.like-btn.is-lg svg{width:26px;height:26px}
+@keyframes like-pop{0%{transform:scale(1)}35%{transform:scale(1.45)}100%{transform:scale(1)}}
 /* Pastille d'origine : « Officiel » (sceau rouge) ou « Communauté » (encre). */
 .src-pill{display:inline-flex;align-items:center;padding:6px 12px;border-radius:2px;background:var(--paper);color:var(--ink);font:700 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .src-pill.is-official{background:var(--accent);color:#fff}
@@ -1101,28 +1109,17 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 .news-bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 36px;margin-bottom:36px}
 .news-bar .filters{margin-bottom:0}
 .news-bar .news-write{margin-left:auto}
-.star-input{display:inline-flex;gap:2px}
-.star-input button{background:none;border:0;padding:4px;cursor:pointer;color:var(--light);font-size:36px;line-height:0;transition:color .18s,transform .25s var(--ease)}
-.star-input button[data-on]{color:var(--accent)}
-.star-input button:hover:not(:disabled){transform:scale(1.14)}
-.star-input button:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
-.star-input button:disabled{cursor:progress;opacity:.7}
-.post-rating{margin-top:64px;padding:28px 32px;border:1px solid var(--line);border-top:3px solid var(--ink);border-radius:4px;background:var(--card);display:flex;flex-direction:column;gap:20px}
-.post-rating-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}
-.post-rating h2{font-size:clamp(28px,3.2vw,38px);line-height:1;text-transform:uppercase}
-.post-rating-avg{display:flex;align-items:center;gap:10px;color:var(--mid);font-size:14px}
-.post-rating-avg .stars{font-size:18px}
-.post-rating-avg b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
-.post-rating-avg.is-empty{font-size:13px;letter-spacing:.06em}
-.post-rating-action{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-top:20px;border-top:1px solid var(--line)}
-.post-rating-msg{font-size:16px;font-weight:700;color:var(--ink)}
-.post-rating-callout{flex:1 1 100%;padding:14px 18px;border-left:4px solid var(--accent);background:var(--wash);font-size:16px;font-weight:700;color:var(--ink)}
-.post-rating-remove{background:none;border:0;padding:0;font:600 13px var(--sans);color:var(--mid);text-decoration:underline;cursor:pointer}
-.post-rating-status{min-height:1.2em;margin-top:-8px;font-size:14px;color:var(--mid)}
-.post-rating-status:empty{display:none}
-.post-rating-status.is-error{color:var(--accent);font-weight:700}
-@media (max-width:640px){.post-rating{padding:22px 18px}}
-@media (prefers-reduced-motion:reduce){.star-input button{transition:none}.star-input button:hover:not(:disabled){transform:none}}
+/* Bloc d'invitation en fin d'article */
+.post-like{margin-top:64px;padding:28px 32px;border:1px solid var(--line);border-top:3px solid var(--ink);border-radius:4px;background:var(--card);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 32px}
+.post-like-text{flex:1 1 320px;display:flex;flex-direction:column;gap:8px}
+.post-like h2{font-size:clamp(28px,3.2vw,38px);line-height:1;text-transform:uppercase}
+.post-like-text p{font-size:16px;color:var(--ink)}
+.post-like-login a{font-weight:700;text-decoration:underline}
+.post-like-status{flex:1 1 100%;min-height:1.2em;margin-top:-6px;font-size:14px;color:var(--mid)}
+.post-like-status:empty{display:none}
+.post-like-status.is-error{color:var(--accent);font-weight:700}
+@media (max-width:640px){.post-like{padding:22px 18px}}
+@media (prefers-reduced-motion:reduce){.like-btn,.like-btn svg{transition:none}.like-btn.is-pop[aria-pressed=true] svg{animation:none}}
 
 /* --- Espace des contributeurs : « Mes actualités » et éditeur --- */
 .mine-list{display:flex;flex-direction:column;gap:14px;margin-top:8px}

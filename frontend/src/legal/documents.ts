@@ -178,11 +178,11 @@ const fr: Record<LegalKind, LegalDocument> = {
       },
       {
         id: "actualites",
-        title: "7. Actualités, notes et contributions",
+        title: "7. Actualités, likes et contributions",
         body: [
           "Les actualités du site sont soit publiées par l’équipe du Cercle (mention « Officiel »), soit écrites par des membres de la communauté dont la fiche est certifiée par l’équipe (mention « Communauté »). Chaque actualité de la communauté est relue par la modération avant d’être publiée ; elle peut être refusée, modifiée par la modération ou retirée à tout moment.",
           "Si tu écris une actualité, tu en es l’auteur et le seul responsable : elle ne doit contenir aucun propos illicite, haineux, diffamatoire ni aucun contenu dont tu ne détiens pas les droits (texte, image, vidéo). Ton pseudo est affiché comme auteur. Tu peux la modifier ou la supprimer à tout moment ; la modifier une fois publiée la soumet à une nouvelle relecture.",
-          "Connecté, tu peux noter une actualité de 1 à 5 étoiles, une seule note par compte, que tu peux modifier ou retirer. Tu ne peux pas noter ta propre actualité. Les notes sont affichées sous forme de moyenne et servent à classer les actualités ; ta note individuelle n’est pas rendue publique.",
+          "Connecté, tu peux aimer une actualité (« like »), une seule fois par compte, et retirer ton like à tout moment. Tu ne peux pas aimer ta propre actualité. Seul le nombre de likes est affiché et sert à classer les actualités ; la liste de celles et ceux qui ont aimé n’est pas rendue publique.",
         ],
       },
       {
@@ -278,9 +278,9 @@ const fr: Record<LegalKind, LegalDocument> = {
             `Finalité : étudier ta candidature et te répondre. Durée : ${RETENTION.applicationMonths} mois, puis suppression automatique si elle n’aboutit pas ; si tu es retenu, tes données rejoignent le dossier de ton rôle.`,
             "Elles sont partagées avec l’équipe de recrutement par un salon Discord privé et par email.",
           ],
-          "Noter et écrire des actualités - base : ton consentement (tu le fais toi-même) :",
+          "Aimer et écrire des actualités - base : ton consentement (tu le fais toi-même) :",
           [
-            "Note : le nombre d’étoiles (1 à 5) que tu donnes à une actualité, rattaché à ton compte pour qu’il n’y en ait qu’une par personne. Seule la moyenne est affichée ; ta note individuelle n’est jamais rendue publique. Supprimée avec ton compte.",
+            "Like : ton « j’aime » sur une actualité, rattaché à ton compte pour qu’il n’y en ait qu’un par personne. Seul le nombre total est affiché ; ton like individuel n’est jamais rendu public. Supprimé avec ton compte.",
             "Actualité écrite (membres certifiés) : titre, texte, image et lien éventuels, ton pseudo comme auteur. Un brouillon n’est visible que de toi ; une fois envoyée, l’équipe de modération la lit, et son titre, son extrait et ton pseudo sont signalés dans un salon Discord privé de l’équipe. Durée : tant que l’actualité existe ; suppression à ta demande, ou depuis ta page « Mes actualités ».",
           ],
           "Créateurs :",
@@ -540,11 +540,11 @@ const en: Record<LegalKind, LegalDocument> = {
       },
       {
         id: "actualites",
-        title: "7. News, ratings and contributions",
+        title: "7. News, likes and contributions",
         body: [
           "News on the site is either published by the Le Cercle team (“Official” label) or written by community members whose profile is certified by the team (“Community” label). Every community post is reviewed by moderation before publication; it may be declined, edited by moderation or removed at any time.",
           "If you write a post, you are its author and solely responsible for it: it must not contain anything unlawful, hateful or defamatory, nor any content you do not hold the rights to (text, image, video). Your nickname is displayed as the author. You can edit or delete it at any time; editing a published post sends it back for review.",
-          "When signed in, you can rate a post from 1 to 5 stars, one rating per account, which you can change or remove. You cannot rate your own post. Ratings are shown as an average and are used to rank the news; your individual rating is not made public.",
+          "When signed in, you can like a post, once per account, and remove your like at any time. You cannot like your own post. Only the number of likes is displayed and used to rank the news; the list of who liked a post is not made public.",
         ],
       },
       {
@@ -639,9 +639,9 @@ const en: Record<LegalKind, LegalDocument> = {
             `Purpose: review your application and reply. Retention: ${RETENTION.applicationMonths} months, then automatic deletion if it doesn’t go anywhere; if you are accepted, your data joins the file for your role.`,
             "It is shared with the recruitment team through a private Discord channel and by email.",
           ],
-          "Rating and writing posts - basis: your consent (you do it yourself):",
+          "Liking and writing posts - basis: your consent (you do it yourself):",
           [
-            "Rating: the number of stars (1 to 5) you give a post, linked to your account so there is only one per person. Only the average is displayed; your individual rating is never made public. Deleted with your account.",
+            "Like: your “like” on a post, linked to your account so there is only one per person. Only the total is displayed; your individual like is never made public. Deleted with your account.",
             "Posts you write (certified members): title, text, optional image and link, your nickname as the author. A draft is only visible to you; once sent, the moderation team reads it, and its title, summary and your nickname are posted in a private team Discord channel. Retention: as long as the post exists; deletion on your request, or from your “My posts” page.",
           ],
           "Creators:",

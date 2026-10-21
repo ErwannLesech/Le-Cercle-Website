@@ -1,4 +1,4 @@
-# Actualités : notes, origine et contributions de la communauté
+# Actualités : likes, origine et contributions de la communauté
 
 Décision développeur du 2026-10-07, **à valider avec le client** (ajout au DAT §4.1.3, qui ne prévoit
 ni notation ni auteurs externes). Tout est additif : les actualités existantes restent officielles et
@@ -6,19 +6,28 @@ publiées, sans migration de données.
 
 ## Ce qui a été ajouté
 
-### 1. Notes de 1 à 5 étoiles
+### 1. Likes
 
-- Choix **étoiles plutôt que likes** : elles permettent de nuancer et de trier par « mieux notées »
-  (un like ne dit que « oui »). Sur chaque carte : `★ 4,6 · 23 avis` ou « Pas encore noté ».
-- **Un compte connecté = une note par actualité**, modifiable, retirable (`post_ratings`, index unique
-  `(post_id, user_id)`). Un visiteur voit les notes mais est invité à se connecter pour noter.
-- **L'auteur ne note pas sa propre actualité** (403).
-- Le geste est en **fin d'article** (« Ton avis ») : au survol ou au focus clavier les étoiles se
-  remplissent jusqu'à celle visée, un clic enregistre ; la moyenne est aussi rappelée en tête d'article.
-- Tri **« Mieux notées »** : moyenne **bayésienne** (`BAYES_PRIOR = 3` votes fictifs à la moyenne générale,
-  `app/services/posts.py`) pour qu'un 5 ★ unique ne devance pas une 4,8 ★ sur quarante votes.
-- Anti-abus : `RATING_MAX_PER_USER_PER_HOUR` (120) modifications de notes par compte et par heure.
-- Les notes sont supprimées avec le compte (`ON DELETE CASCADE`) ou avec l'actualité.
+Les actualités ont d'abord été **notées de 1 à 5 étoiles**. Avec le peu d'engagement actuel, les
+moyennes n'étaient pas représentatives : le site propose maintenant un simple **like**. Les étoiles
+restent possibles à terme, la table n'a donc pas changé.
+
+- **Un like est stocké comme une note de 5** dans `post_ratings` (index unique `(post_id, user_id)`,
+  contrainte `score BETWEEN 1 AND 5` conservée). Aucune migration. Les anciennes notes de **4 et 5**
+  comptent comme des likes (`LIKE_MIN_SCORE = 4`, `app/services/posts.py`) ; celles de 1 à 3 restent en
+  base sans être affichées. Aimer remplace une ancienne note par un 5.
+- **Un compte connecté = un like par actualité**, retirable. Un visiteur voit le nombre de likes et son
+  bouton le mène à la connexion.
+- **L'auteur n'aime pas sa propre actualité** (403, bouton grisé).
+- Le geste est **en tête d'article** (bouton « J'aime » + nombre, à côté de la pastille d'origine) et
+  rappelé **en fin d'article** dans un bloc d'invitation (« Cet article t'a plu ? », ancre `#like`).
+  Le clic est optimiste, avec un petit sursaut du cœur. Sur les cartes : `♥ 23` (rien à 0 like).
+- Tri **« Plus aimées »** : nombre de likes décroissant, puis les plus récentes.
+- Anti-abus : `LIKE_MAX_PER_USER_PER_HOUR` (120) likes ou retraits par compte et par heure.
+- Les likes sont supprimés avec le compte (`ON DELETE CASCADE`) ou avec l'actualité.
+- **Revenir aux étoiles** : `post_ratings.score` porte déjà les notes ; il suffirait de remettre un
+  sélecteur 1 à 5 côté front et une route `PUT .../rating` (l'historique git contient l'ancienne version,
+  moyenne bayésienne comprise).
 
 ### 2. Origine : officielle / communauté
 
@@ -65,9 +74,9 @@ publiées, sans migration de données.
 
 | Route | Accès | Rôle |
 |---|---|---|
-| `GET /api/posts?format=&source=all\|official\|community&sort=recent\|top` | public | Liste (note moyenne et nombre de votes inclus) |
-| `GET /api/posts/{slug}/rating` | public | Moyenne, votes, ma note, `can_rate` |
-| `PUT` / `DELETE /api/posts/{slug}/rating` | compte connecté | Noter (1–5) / retirer sa note |
+| `GET /api/posts?format=&source=all\|official\|community&sort=recent\|top` | public | Liste (nombre de likes inclus) |
+| `GET /api/posts/{slug}/like` | public | Nombre de likes, `liked`, `can_like` |
+| `PUT` / `DELETE /api/posts/{slug}/like` | compte connecté | Aimer / retirer son like |
 | `GET/POST /api/community/posts`, `GET/PUT/DELETE /api/community/posts/{id}` | fiche certifiée | Mes actualités (`submit` envoie à confirmer) |
 | `POST /api/community/media` | fiche certifiée | Image de couverture |
 | `GET /api/admin/posts?status=pending\|rejected\|…` | permission `posts` | Liste d'administration |
@@ -76,11 +85,12 @@ publiées, sans migration de données.
 ## Données et RGPD
 
 - Nouvelles colonnes de `posts` : `source`, `review_status`, `review_note`, `submitted_at`, `reviewed_at`,
-  `reviewed_by` ; nouvelle table `post_ratings`. Créées au démarrage (`DB_AUTO_INIT`), sans toucher aux données.
-- Une note est une donnée personnelle (rattachée au compte) : les textes légaux sont mis à jour
-  (`frontend/src/legal/documents.ts` : CGU §7 « Actualités, notes et contributions », confidentialité,
-  journal de modération) et `LEGAL_VERSION` / `TERMS_VERSION` passent à `2026-10-07`. Seule la moyenne est
-  publique ; la note individuelle ne l'est jamais.
+  `reviewed_by` ; nouvelle table `post_ratings` (support des likes). Créées au démarrage (`DB_AUTO_INIT`), sans toucher aux données.
+- Un like est une donnée personnelle (rattaché au compte) : les textes légaux le décrivent
+  (`frontend/src/legal/documents.ts` : CGU §7 « Actualités, likes et contributions », confidentialité).
+  Seul le nombre total est public ; le like individuel ne l'est jamais. Le passage des étoiles aux likes
+  réduit la donnée collectée : `LEGAL_VERSION` / `TERMS_VERSION` ne sont pas changées, pour ne pas
+  imposer une nouvelle acceptation à tous les comptes.
 - Un article de la communauté est du contenu d'utilisateur : l'auteur en est responsable (CGU), la
   modération peut le refuser ou le retirer.
 

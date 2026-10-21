@@ -128,7 +128,7 @@ class Settings(BaseSettings):
     # Anti-abus des contributeurs, par compte et par heure : imports d'images.
     community_max_uploads_per_hour: int = 20
     # Anti-abus des notes : modifications de notes par compte et par heure.
-    rating_max_per_user_per_hour: int = 120
+    like_max_per_user_per_hour: int = 120
     # Adresse publique du site (https://<domaine>, sans « / » final) : sert aux liens
     # des messages Discord et de l'email. Vide = ces messages n'ont simplement pas de lien.
     site_url: str = ""

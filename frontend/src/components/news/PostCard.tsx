@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Play } from "lucide-react";
 import { useI18n } from "@/contexts/AppProviders";
-import { RatingBadge } from "@/components/news/StarRating";
+import { LikeBadge } from "@/components/news/PostLike";
 import { localizedPost, type PostSource, type PostSummary } from "@/data/posts";
 import { formatDate } from "@/lib/format";
 import { inkThumb } from "@/lib/inkThumb";
@@ -93,7 +93,7 @@ export function PostCard({ post, index = 0 }: { post: PostSummary; index?: numbe
               {t.news.by} <b>{post.author}</b>
             </small>
           )}
-          <RatingBadge average={post.rating_average} count={post.rating_count} />
+          <LikeBadge count={post.like_count} />
         </div>
       </div>
     </Link>

@@ -45,7 +45,7 @@ Chacune est notée « à valider avec le client » dans `CLAUDE.md` ; les écart
 - menus Coaching et Boutique masqués au lieu de « visibles mais non actifs » (DAT §4.1.1) ;
 - module Équipes, refonte de l'accueil, pages légales, SEO, journal d'audit, rôles d'administration ;
 - fiches joueurs : certification, verrouillage de modération, récit modifiable par le joueur ;
-- actualités de la communauté (notes, contributions de membres certifiés, modération) ;
+- actualités de la communauté (likes, contributions de membres certifiés, modération) ;
 - événements (modèle dédié, formats de phase), partenaires (niveaux), créateurs (réseaux, spécialité) ;
 - 9 rôles de candidature au lieu de 4 ;
 - PostgreSQL en conteneur sur le VPS (pas d'offre managée) : sauvegardes hors VPS à organiser

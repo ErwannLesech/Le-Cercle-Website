@@ -247,8 +247,8 @@ def send_capacity_alert(
 # Aperçu du texte dans l'annonce : de quoi donner envie, pas l'article entier (Discord accepte
 # 4096 caractères par description, mais un message trop long ne se lit plus).
 NEWS_BODY_LENGTH = 1000
-# Ancre du bloc « Ton avis » (frontend/src/components/news/StarRating.tsx).
-RATING_ANCHOR = "#avis"
+# Ancre du bloc « Un like ? » en fin d'article (frontend/src/components/news/PostLike.tsx).
+LIKE_ANCHOR = "#like"
 
 _IMAGE_LINE = re.compile(r"^\s*!\[[^\]]*\]\([^)]*\)\s*$")
 _INLINE_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
@@ -315,13 +315,13 @@ def markdown_preview(text: str, limit: int = NEWS_BODY_LENGTH) -> tuple[str, boo
 def build_news_message(post: Mapping[str, Any]) -> dict[str, Any]:
     """
     Annonce d'une actualité : l'image en grand, le titre cliquable, le début du texte en markdown,
-    puis deux boutons (lire l'article, donner son avis) et un rappel de la note de 1 à 5 étoiles.
+    puis deux boutons (lire l'article, l'aimer) et une invitation à laisser un like.
     Les actualités de la communauté signent leur auteur, comme sur le site ; celles de l'équipe
     restent anonymes.
     """
     pings = settings.news_role_ids
     url = f"{settings.public_site_url}/actualites/{post['slug']}"
-    rating_url = f"{url}{RATING_ANCHOR}"
+    like_url = f"{url}{LIKE_ANCHOR}"
     fields = []
     if post["format"] == "video":
         fields.append({"name": "Format", "value": "Vidéo", "inline": True})
@@ -329,8 +329,8 @@ def build_news_message(post: Mapping[str, Any]) -> dict[str, Any]:
         fields.append({"name": "Par", "value": post["author"], "inline": True})
     fields.append(
         {
-            "name": "⭐ Ton avis compte",
-            "value": f"Une fois lu, [note l'article de 1 à 5 étoiles]({rating_url}).",
+            "name": "❤️ Un like fait plaisir",
+            "value": f"L'article t'a plu ? [Laisse-lui un like]({like_url}) en un clic.",
             "inline": False,
         }
     )
@@ -346,7 +346,7 @@ def build_news_message(post: Mapping[str, Any]) -> dict[str, Any]:
         "description": description,
         "color": EMBED_COLOR,
         "fields": fields,
-        "footer": {"text": "Le Cercle · lecture et notes sur le site"},
+        "footer": {"text": "Le Cercle · lecture et likes sur le site"},
     }
     image = _absolute(post["cover_url"] or post["video_thumbnail_url"])
     if image:
@@ -372,9 +372,9 @@ def build_news_message(post: Mapping[str, Any]) -> dict[str, Any]:
                     {
                         "type": 2,
                         "style": 5,
-                        "label": "Donner mon avis",
-                        "emoji": {"name": "⭐"},
-                        "url": rating_url,
+                        "label": "Liker l'article",
+                        "emoji": {"name": "❤️"},
+                        "url": like_url,
                     },
                 ],
             }

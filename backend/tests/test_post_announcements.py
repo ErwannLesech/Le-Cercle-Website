@@ -42,7 +42,7 @@ def _settings(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(settings, name, value)
 
 
-def test_message_image_titre_texte_boutons_et_appel_a_noter() -> None:
+def test_message_image_titre_texte_boutons_et_appel_a_liker() -> None:
     message = discord_bot.build_news_message({**POST, "body": "Un **grand** match"})
     assert message["content"] == "<@&111> 📰 **Nouvelle actualité** sur le site du Cercle"
     assert message["allowed_mentions"] == {"parse": [], "roles": ["111"]}
@@ -52,11 +52,11 @@ def test_message_image_titre_texte_boutons_et_appel_a_noter() -> None:
     # Catégorie juste sous le titre, puis le texte (markdown laissé à Discord, sans coupe).
     assert embed["description"] == "🏷️ **Compétition**\n\nUn **grand** match"
     assert embed["image"] == {"url": "https://le-cercle.example/media/cover.webp"}
-    # Actualité de l'équipe : pas d'auteur affiché, mais toujours l'appel à noter.
-    assert [f["name"] for f in embed["fields"]] == ["⭐ Ton avis compte"]
-    assert f"({url}#avis)" in embed["fields"][-1]["value"]
+    # Actualité de l'équipe : pas d'auteur affiché, mais toujours l'appel à liker.
+    assert [f["name"] for f in embed["fields"]] == ["❤️ Un like fait plaisir"]
+    assert f"({url}#like)" in embed["fields"][-1]["value"]
     [row] = message["components"]
-    assert [(b["style"], b["url"]) for b in row["components"]] == [(5, url), (5, f"{url}#avis")]
+    assert [(b["style"], b["url"]) for b in row["components"]] == [(5, url), (5, f"{url}#like")]
 
 
 def test_actualite_de_la_communaute_signe_son_auteur_et_video_prend_sa_vignette() -> None:
