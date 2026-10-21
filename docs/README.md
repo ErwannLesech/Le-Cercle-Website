@@ -26,6 +26,8 @@
   tracking / boutique / monétisation
 - `organigramme.md` - organigramme en cercle de l'accueil : pôles, liaison aux fiches joueur,
   page d'administration
+- `coaching.md` - Lot 2 : coaching payant (coachs indépendants, réservation, Stripe Connect,
+  commission réglable, mineurs), cadrage et décisions
 - `a-faire.md` - ce qui reste à compléter avant l'ouverture au public (placeholders,
   comptes à créer, points à valider avec le client)
 - `riot-legal-disclaimer.txt` - mention légale obligatoire à afficher

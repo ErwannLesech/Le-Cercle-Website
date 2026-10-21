@@ -23,8 +23,9 @@ Pour Claude Code :
   confirmation explicite » restent en vigueur.
 
 ## Périmètre
-Seul le Lot 1 existe. Ne pas développer le Lot 2 (Coaching) ni le Lot 3
-(Merchandising) sans demande explicite d'Erwann. Leurs entrées de menu sont
+Seul le Lot 1 existe. Le Lot 2 (Coaching) est en cadrage sur la branche
+`feature/coaching` (demandé par Erwann, cf. `docs/coaching.md`). Ne pas développer le
+Lot 3 (Merchandising) sans demande explicite d'Erwann. Leurs entrées de menu sont
 masquées via `hidden: true` dans `frontend/src/nav/navItems.ts`.
 
 ## Stack technique
@@ -45,7 +46,7 @@ likes et contributions de la communauté), Events, Partenaires, Créateurs,
 Recrutement, Espace d'administration (rôles et permissions, journal d'audit),
 pages légales, bot Discord du classement, SEO. Chacun a son fichier dans
 `docs/` : `joueurs-riot.md`, `equipes.md`, `evenements.md`,
-`createurs-twitch.md`, `organigramme.md`, `discord-classement.md`, `roles-administration.md`,
+`createurs-twitch.md`, `organigramme.md`, `discord-classement.md`, `coaching.md`, `roles-administration.md`,
 `journal-audit.md`, `actualites-notes-contributions.md`,
 `notifications-recrutement.md`, `annonce-actualites-discord.md`, `legal.md`, `seo.md`, `refonte-da-saison-1.md`.
 
