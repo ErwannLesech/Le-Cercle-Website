@@ -28,7 +28,8 @@ export function LikeBadge({ count, className }: { count: number; className?: str
 
 /**
  * Le bouton « J'aime ». Un visiteur est mené à la connexion (lien), l'auteur de l'article ne peut pas
- * l'aimer (bouton grisé). `size="lg"` pour le bloc de fin d'article.
+ * l'aimer (bouton grisé). `size="sm"` (tête d'article) : un cœur vide qui se remplit au clic, suivi du
+ * nombre. `size="lg"` (bloc de fin d'article) : le libellé « J'aime » en plus.
  */
 export function LikeButton({
   like,
@@ -48,20 +49,19 @@ export function LikeButton({
   const [pop, setPop] = useState(false);
   const l = t.news.like;
   const classes = cn("like-btn", size === "lg" && "is-lg", pop && "is-pop", className);
+  const hint = like.canLike ? (like.liked ? l.unlikeHint : l.likeHint) : l.own;
   const content = (
     <>
       <Heart aria-hidden="true" />
-      <span>{like.liked ? l.liked : l.action}</span>
-      <span className="like-count" aria-label={formatCount(like.count)}>
-        {like.count}
-      </span>
+      {size === "lg" && <span>{like.liked ? l.liked : l.action}</span>}
+      <span className="like-count">{like.count}</span>
     </>
   );
 
   if (authReady && !user) {
     const next = `/actualites/${encodeURIComponent(slug)}`;
     return (
-      <Link className={classes} to={`/connexion?next=${encodeURIComponent(next)}`} title={l.login}>
+      <Link className={classes} to={`/connexion?next=${encodeURIComponent(next)}`} title={l.login} aria-label={`${l.login} (${formatCount(like.count)})`}>
         {content}
       </Link>
     );
@@ -72,7 +72,8 @@ export function LikeButton({
       className={classes}
       aria-pressed={like.liked}
       disabled={!like.canLike}
-      title={like.canLike ? (like.liked ? l.unlikeHint : l.likeHint) : l.own}
+      title={hint}
+      aria-label={size === "sm" ? `${hint} (${formatCount(like.count)})` : undefined}
       onClick={() => {
         setPop(!like.liked);
         like.toggle();

@@ -1079,22 +1079,28 @@ table.rk tr[data-player]:hover td{background:var(--wash)}
 }
 
 /* --- Likes et origine des actualités --- */
-.like-count{font-variant-numeric:tabular-nums}
 /* Cœur + nombre, sans geste (cartes, listes) */
-.like-badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mid)}
-.like-badge svg{width:15px;height:15px;flex:none;fill:var(--accent);stroke:none}
-/* Le bouton « J'aime » : en tête d'article (petit) et en fin d'article (.is-lg) */
-.like-btn{display:inline-flex;align-items:center;gap:8px;padding:7px 16px 7px 13px;border:1.5px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font:700 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s}
-.like-btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;transition:fill .2s}
-.like-btn .like-count{padding-left:8px;border-left:1.5px solid currentColor;opacity:.85}
-.like-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
-.like-btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-.like-btn[aria-pressed=true] svg{fill:currentColor}
-.like-btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.like-badge{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:700;color:var(--mid)}
+.like-badge svg{width:19px;height:19px;flex:none;fill:var(--accent);stroke:none}
+/* Le bouton « J'aime ». En tête d'article : un cœur vide qui se remplit au clic + le nombre. En fin
+   d'article (.is-lg) : cadre, libellé et séparateur. Le texte reste toujours en --ink : seul le cœur
+   prend la couleur d'accent, et l'état aimé n'utilise qu'un lavis (--color-accent-red-soft), lisible en clair
+   comme en sombre. */
+.like-btn{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1.5px solid transparent;border-radius:999px;background:transparent;color:var(--ink);font:700 15px var(--sans);text-decoration:none;cursor:pointer;transition:background-color .2s,border-color .2s}
+.like-btn svg{width:24px;height:24px;flex:none;fill:transparent;stroke:var(--ink);stroke-width:2;transition:fill .2s,stroke .2s}
+.like-count{font-variant-numeric:tabular-nums}
+.like-btn:hover:not(:disabled){background:var(--wash)}
+.like-btn:hover:not(:disabled) svg,.like-btn:focus-visible svg{stroke:var(--accent)}
+.like-btn[aria-pressed=true] svg{fill:var(--accent);stroke:var(--accent)}
+.like-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .like-btn:disabled{cursor:not-allowed;opacity:.55}
 .like-btn.is-pop[aria-pressed=true] svg{animation:like-pop .5s var(--ease)}
-.like-btn.is-lg{padding:13px 28px 13px 22px;font-size:15px}
+.detail-badges .like-btn{margin-left:auto}
+.like-btn.is-lg{padding:12px 26px 12px 20px;border-color:var(--ink);font-size:14px;letter-spacing:.06em;text-transform:uppercase}
 .like-btn.is-lg svg{width:26px;height:26px}
+.like-btn.is-lg .like-count{padding-left:10px;border-left:1.5px solid var(--line)}
+.like-btn.is-lg[aria-pressed=true]{background:var(--color-accent-red-soft);border-color:var(--accent)}
+.like-btn.is-lg:hover:not(:disabled){border-color:var(--accent)}
 @keyframes like-pop{0%{transform:scale(1)}35%{transform:scale(1.45)}100%{transform:scale(1)}}
 /* Pastille d'origine : « Officiel » (sceau rouge) ou « Communauté » (encre). */
 .src-pill{display:inline-flex;align-items:center;padding:6px 12px;border-radius:2px;background:var(--paper);color:var(--ink);font:700 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.18)}

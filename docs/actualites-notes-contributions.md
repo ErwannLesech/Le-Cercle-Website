@@ -19,8 +19,11 @@ restent possibles à terme, la table n'a donc pas changé.
 - **Un compte connecté = un like par actualité**, retirable. Un visiteur voit le nombre de likes et son
   bouton le mène à la connexion.
 - **L'auteur n'aime pas sa propre actualité** (403, bouton grisé).
-- Le geste est **en tête d'article** (bouton « J'aime » + nombre, à côté de la pastille d'origine) et
-  rappelé **en fin d'article** dans un bloc d'invitation (« Cet article t'a plu ? », ancre `#like`).
+- Le geste est **en tête d'article** (un cœur vide qui se remplit au clic, suivi du nombre, aligné à
+  droite de la ligne de la pastille d'origine) et rappelé **en fin d'article** dans un bloc d'invitation
+  (« Cet article t'a plu ? », ancre `#like`) avec le libellé « J'aime ». Le texte des boutons reste en
+  `--ink` dans tous les états et thèmes ; seul le cœur prend le rouge d'accent (l'état aimé du gros
+  bouton n'ajoute qu'un lavis `--color-accent-red-soft`).
   Le clic est optimiste, avec un petit sursaut du cœur. Sur les cartes : `♥ 23` (rien à 0 like).
 - Tri **« Plus aimées »** : nombre de likes décroissant, puis les plus récentes.
 - Anti-abus : `LIKE_MAX_PER_USER_PER_HOUR` (120) likes ou retraits par compte et par heure.
