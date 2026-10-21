@@ -383,7 +383,7 @@ function EventPage({ event }: { event: EventDetailData }) {
               </div>
             )}
             {current === "rules" && <RulesBlock text={content.rules} url={event.rules_url} file={event.rules_file_url} />}
-            {current === "schedule" && <Schedule event={event} />}
+            {current === "schedule" && <Schedule event={event} onSeeStandings={available.bracket ? () => select("bracket") : undefined} />}
             {current === "bracket" && (
               <>
                 {bracketLink && <div className="mb-6 flex justify-end">{bracketLink}</div>}

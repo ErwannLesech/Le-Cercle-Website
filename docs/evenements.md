@@ -147,14 +147,16 @@ partir des scores, suit tout seul.
   « Journée n ». Seuls les matchs **déjà annoncés** y figurent (une date, un report ou un résultat) :
   les suivants ne sont pas connus à l'avance et n'apparaissent pas. Pour des poules, toutes les
   rencontres sont listées (elles sont connues d'emblée).
-- **Classement lisible** : dans un tableau de classement, une valeur identique à celle de l'équipe du
-  dessus (parties jouées, victoires, défaites, points) n'est écrite qu'une fois, les suivantes
-  affichent un tiret (la valeur reste lue par les lecteurs d'écran). Les lignes des rencontres de
-  poule portent les logos des équipes, comme le planning.
+- Les rencontres de poule portent les logos des équipes, comme le planning ; classement et scores sont
+  affichés en grands chiffres.
 - Une **semaine à la fois** (du lundi au dimanche), les matchs rangés **par jour puis par heure**, avec
   les logos et le score une fois joué (vainqueur en gras). Chaque ligne est **symétrique** : équipe,
   **horaire** (ou score une fois joué, l'heure passant dessous) au centre, équipe, avec le format (BO)
-  sous l'horaire. Flèches pour changer de semaine, bouton
+  sous l'horaire.
+- **Rappel du classement** : sur grand écran, le planning occupe la gauche de l'onglet et un rappel du
+  classement actuel (rang, équipe, victoires, défaites, points ; une table par poule) reste visible à droite,
+  avec un lien vers le classement complet de l'onglet Bracket. Il n'apparaît que pour une phase en poules
+  ou en championnat qui a un classement ; sur mobile, il passe sous le planning. Flèches pour changer de semaine, bouton
   « Prochains matchs » pour revenir à la semaine en cours. À l'ouverture : la première semaine qui
   contient encore un match à venir ou en cours, à défaut la dernière.
 - Pour une compétition **en cours ou à venir** qui a un planning (des matchs datés ou reportés), l'onglet Planning passe **en premier** dans la
