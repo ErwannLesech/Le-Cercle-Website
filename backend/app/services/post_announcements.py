@@ -7,7 +7,8 @@ le salon ne s'en aperçoive. « Publiée » a le sens du site public : date atte
 communauté, validée par la modération. Une actualité programmée est donc comptée à partir de sa
 date de publication, pas de sa création.
 
-Une seule annonce par actualité (`posts.announced_at`) : la republier ne la ré-annonce pas.
+Une annonce par date de publication (`posts.announced_at`) : modifier l'actualité ne la
+ré-annonce pas, mais changer sa date de publication (`posts.update`) remet l'annonce à faire.
 Un échec d'envoi (Discord injoignable, salon inaccessible) est retenté au passage suivant, tant
 que l'actualité reste dans la fenêtre `news_announce_max_age_seconds`.
 
