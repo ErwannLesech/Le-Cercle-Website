@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = False
     # Version des conditions acceptées à l'inscription (enregistrée dans
     # users.terms_version). À changer quand les CGU évoluent.
-    terms_version: str = "2026-10-10"
+    terms_version: str = "2026-10-22"
 
     # Crée les tables et colonnes manquantes à chaque démarrage du backend
     # (cf. app/db/init_db.py). Mettre DB_AUTO_INIT=false pour désactiver.
@@ -130,9 +130,6 @@ class Settings(BaseSettings):
     # Anti-abus des notes : modifications de notes par compte et par heure.
     like_max_per_user_per_hour: int = 120
     # --- Coaching (Lot 2, cf. docs/coaching.md) ---
-    # Garde-fou : tant que c'est faux, aucune route de coaching ne répond (404) et la tâche de
-    # fond ne tourne pas. À passer à true seulement quand le module est prêt pour la production.
-    coaching_enabled: bool = False
     # Fréquence de la tâche de fond du coaching (libère les créneaux en attente expirés).
     coaching_housekeeping_interval_seconds: int = 300
     # Adresse publique du site (https://<domaine>, sans « / » final) : sert aux liens

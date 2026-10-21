@@ -63,7 +63,7 @@ export const LEGAL_ENTITY = {
  * à changer à chaque évolution significative des CGU ou de la politique de
  * confidentialité.
  */
-export const LEGAL_VERSION = "2026-10-10";
+export const LEGAL_VERSION = "2026-10-22";
 export const LEGAL_UPDATED = { fr: "10 octobre 2026", en: "10 October 2026" } as const;
 
 /** Durées de conservation, alignées sur le code (cf. docs/legal.md). */

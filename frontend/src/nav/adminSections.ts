@@ -11,7 +11,6 @@ import {
   Video,
   type LucideIcon,
 } from "lucide-react";
-import { COACHING_ENABLED } from "@/lib/features";
 
 /*
   Rubriques de l'administration et permission qui ouvre chacune (cf. les rôles dans
@@ -33,9 +32,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { to: "/admin/joueurs", label: "Joueurs", icon: UserRound, permissions: ["players", "own_team_players"] },
   { to: "/admin/partenaires", label: "Partenaires", icon: Handshake, permissions: ["partners"] },
   { to: "/admin/createurs", label: "Créateurs", icon: Video, permissions: ["creators"] },
-  ...(COACHING_ENABLED
-    ? [{ to: "/admin/coaching", label: "Coaching", icon: GraduationCap, permissions: ["coaching"] }]
-    : []),
+  { to: "/admin/coaching", label: "Coaching", icon: GraduationCap, permissions: ["coaching"] },
   {
     to: "/admin/visuels",
     label: "Visuels",

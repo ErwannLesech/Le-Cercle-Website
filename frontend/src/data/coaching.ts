@@ -2,8 +2,7 @@ import type { Locale } from "@/i18n/translations";
 import { api } from "./http";
 
 /*
-  Coaching (Lot 2, cf. docs/coaching.md). Les noms suivent l'API (snake_case). Le module est fermé
-  par `COACHING_ENABLED` côté backend et par `VITE_COACHING_ENABLED` côté frontend (lib/features.ts).
+  Coaching (Lot 2, cf. docs/coaching.md). Les noms suivent l'API (snake_case).
 */
 
 /** Postes couverts par un coach, dans l'ordre d'affichage. À garder aligné sur COACH_ROLES (backend). */

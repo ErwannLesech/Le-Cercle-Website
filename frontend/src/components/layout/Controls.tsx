@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { THEME_PREFERENCES, useAuth, useI18n, useTheme, type ThemePreference } from "@/contexts/AppProviders";
 import { DISCORD_URL } from "@/data/socials";
-import { COACHING_ENABLED } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 /** FR / EN : un petit sélecteur segmenté (classe `.seg` de la DA). */
@@ -118,11 +117,9 @@ export function AuthControl() {
         <DropdownMenuItem asChild className="acct-item">
           <Link to="/compte">{t.account}</Link>
         </DropdownMenuItem>
-        {COACHING_ENABLED && (
-          <DropdownMenuItem asChild className="acct-item">
-            <Link to="/coaching/mes-seances">{t.coaching.mine.title}</Link>
-          </DropdownMenuItem>
-        )}
+        <DropdownMenuItem asChild className="acct-item">
+          <Link to="/coaching/mes-seances">{t.coaching.mine.title}</Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild className="acct-item">
           <a href={DISCORD_URL} target="_blank" rel="noreferrer">
             <FaDiscord aria-hidden="true" />

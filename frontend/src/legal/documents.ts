@@ -762,7 +762,7 @@ const en: Record<LegalKind, LegalDocument> = {
 };
 
 export const legalDocuments: Record<Locale, Record<LegalKind, LegalDocument>> = { fr, en };
-// Coaching (Lot 2) : ses textes ne s'ajoutent que quand il est ouvert, cf. legal/coaching.ts.
+// Coaching (Lot 2) : ses textes s'ajoutent aux CGU et à la confidentialité, cf. legal/coaching.ts.
 applyCoachingLegal(legalDocuments);
 
 /** Vrai tant qu'un champ d'identité reste à renseigner (avertit le développeur, jamais le visiteur). */

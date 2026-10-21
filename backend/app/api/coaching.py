@@ -5,18 +5,16 @@ Coaching (Lot 2, docs/coaching.md) :
 - `/api/coaching/coach` : espace du coach (profil, offres, disponibilités, séances) ;
 - `/api/admin/coaching` : validation des coachs, réglages (taux de commission), séances.
 
-Tout répond 404 tant que `COACHING_ENABLED` est faux : le module reste fermé en production.
 """
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import BaseModel
 
 from app.api.deps import CoachingAdmin, CoachUser, Conn, MemberUser
-from app.core.config import settings
 from app.models.coaching import (
     AvailabilityOut,
     AvailabilityRuleIn,
@@ -52,18 +50,9 @@ COACH_AUDIT_FIELDS = ("status", "employment_type", "is_cercle_member", "player_i
 SETTINGS_AUDIT_FIELDS = tuple(coaching.DEFAULT_SETTINGS)
 
 
-def _enabled() -> None:
-    if not settings.coaching_enabled:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
-
-
-router = APIRouter(prefix="/api/coaching", tags=["coaching"], dependencies=[Depends(_enabled)])
-coach_router = APIRouter(
-    prefix="/api/coaching/coach", tags=["coaching"], dependencies=[Depends(_enabled)]
-)
-admin_router = APIRouter(
-    prefix="/api/admin/coaching", tags=["administration"], dependencies=[Depends(_enabled)]
-)
+router = APIRouter(prefix="/api/coaching", tags=["coaching"])
+coach_router = APIRouter(prefix="/api/coaching/coach", tags=["coaching"])
+admin_router = APIRouter(prefix="/api/admin/coaching", tags=["administration"])
 
 
 def _booking_error(error: coaching_bookings.BookingError) -> HTTPException:

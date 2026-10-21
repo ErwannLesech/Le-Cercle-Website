@@ -15,7 +15,7 @@ NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 
 
 class FakeConn:
-    """Rejoue, dans l'ordre des requêtes de `build_sitemap` : équipes, événements, actualités."""
+    """Rejoue, dans l'ordre des requêtes de `build_sitemap` : équipes, événements, actualités, coachs."""
 
     def __init__(self, *results: list[dict[str, Any]]) -> None:
         self._results = list(results)
@@ -38,22 +38,24 @@ def test_pages_statiques_et_fiches() -> None:
         [{"slug": "alpha"}],
         [{"slug": "cercle-open", "updated_at": datetime(2026, 10, 1, 12, tzinfo=UTC)}],
         [{"slug": "saison-1", "updated_at": datetime(2026, 9, 20, 8, tzinfo=UTC)}],
+        [{"slug": "mayu", "updated_at": datetime(2026, 10, 2, 9, tzinfo=UTC)}],
     )
     xml = sitemap.build_sitemap(conn, "https://exemple.fr")  # type: ignore[arg-type]
     found = locs(xml)
     assert found[0] == "https://exemple.fr/"
-    for path in ("/actualites", "/events", "/equipes", "/classement", "/recrutement"):
+    for path in ("/actualites", "/events", "/equipes", "/classement", "/coaching", "/recrutement"):
         assert f"https://exemple.fr{path}" in found
     assert "https://exemple.fr/equipes/alpha" in found
     assert "https://exemple.fr/events/cercle-open" in found
     assert "https://exemple.fr/actualites/saison-1" in found
+    assert "https://exemple.fr/coaching/mayu" in found
     assert "<lastmod>2026-10-01</lastmod>" in xml
     # Rien de privé.
     assert not any(part in xml for part in ("/admin", "/compte", "/connexion"))
 
 
 def test_caracteres_speciaux_echappes() -> None:
-    conn = FakeConn([{"slug": "a&b"}], [], [])
+    conn = FakeConn([{"slug": "a&b"}], [], [], [])
     assert "https://exemple.fr/equipes/a&amp;b" in sitemap.build_sitemap(conn, "https://exemple.fr")  # type: ignore[arg-type]
 
 

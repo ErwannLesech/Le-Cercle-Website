@@ -23,10 +23,11 @@ Pour Claude Code :
   confirmation explicite » restent en vigueur.
 
 ## Périmètre
-Seul le Lot 1 existe. Le Lot 2 (Coaching) est en cadrage sur la branche
-`feature/coaching` (demandé par Erwann, cf. `docs/coaching.md`). Ne pas développer le
-Lot 3 (Merchandising) sans demande explicite d'Erwann. Leurs entrées de menu sont
-masquées via `hidden: true` dans `frontend/src/nav/navItems.ts`.
+Le Lot 1 est terminé. Le Lot 2 (Coaching) est en développement sur la branche
+`feature/coaching` (demandé par Erwann, cf. `docs/coaching.md`) : sans drapeau d'activation, il
+s'ouvre en production avec la fusion de cette branche. Ne pas développer le Lot 3
+(Merchandising) sans demande explicite d'Erwann ; son entrée de menu reste masquée via
+`hidden: true` dans `frontend/src/nav/navItems.ts`.
 
 ## Stack technique
 - Frontend : React + Vite + TypeScript (animations GSAP isolées dans

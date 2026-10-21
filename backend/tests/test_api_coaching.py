@@ -10,7 +10,6 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.config import settings
 from app.services import coaching, coaching_bookings
 from app.services import coaching_notifications as notifications
 
@@ -22,11 +21,6 @@ COACH_ID = MEMBER_ID
 STUDENT_ID = "333333333333333333"
 OTHER_STUDENT_ID = "444444444444444444"
 ADULT = "1990-05-01"
-
-
-@pytest.fixture(autouse=True)
-def coaching_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "coaching_enabled", True)
 
 
 @pytest.fixture
@@ -102,15 +96,7 @@ def book(client: TestClient, offer_id: str, start: str, **extra: object):
     )
 
 
-# --- Module fermé, droits ------------------------------------------------------------
-
-
-def test_module_ferme_tant_que_le_drapeau_est_faux(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(settings, "coaching_enabled", False)
-    assert client.get("/api/coaching/coaches").status_code == 404
-    assert client.get("/api/admin/coaching/settings").status_code == 404
+# --- Droits --------------------------------------------------------------------------
 
 
 def test_administration_reservee_aux_droits_coaching(

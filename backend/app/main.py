@@ -135,13 +135,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             "Annonce Discord des actualités désactivée, réglage manquant : %s",
             ", ".join(discord_bot.missing_news_settings()),
         )
-    coaching_housekeeping: asyncio.Task[None] | None = None
-    if settings.coaching_enabled:
-        coaching_housekeeping = asyncio.create_task(_coaching_housekeeping_loop())
-        logger.info("Coaching activé")
+    coaching_housekeeping = asyncio.create_task(_coaching_housekeeping_loop())
     yield
-    if coaching_housekeeping is not None:
-        coaching_housekeeping.cancel()
+    coaching_housekeeping.cancel()
     if news_announce is not None:
         news_announce.cancel()
     if riot_sync is not None:

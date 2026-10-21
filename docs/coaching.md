@@ -4,7 +4,7 @@ Réservation de sessions de coaching entre des coachs indépendants et des joueu
 ayant un compte sur le site, avec paiement externalisé (Stripe Connect) et une
 commission réglable pour la structure.
 
-**État : phase 1 construite (branche `feature/coaching`), fermée par défaut.** Ce document
+**État : phase 1 construite (branche `feature/coaching`).** Pas de drapeau d'activation : le module est visible dès que la branche tourne, et fusionner la PR dans `main` vaut décision de l'ouvrir en production. Ce document
 fixe les décisions prises avec Erwann, le périmètre par phases, le modèle de
 données, les parcours et les points légaux à traiter avant l'ouverture des
 paiements. Il est mis à jour au fil du développement.
@@ -28,7 +28,7 @@ paiements. Il est mis à jour au fil du développement.
 - Frontend : `/coaching`, `/coaching/<slug>`, `/coaching/mes-seances`, `/coaching/espace` (espace
   coach), `/coaching/autorisation/<jeton>` (représentant légal), `/admin/coaching`.
 - Textes légaux du coaching (`frontend/src/legal/coaching.ts`) : ajoutés aux CGU et à la politique de
-  confidentialité seulement quand le coaching est ouvert. **Projet à faire valider par un juriste.**
+  confidentialité. **Projet à faire valider par un juriste avant la fusion.**
 - Rien n'est payant : `PAYMENTS_AVAILABLE = False` (`coaching.py`) refuse toute offre à prix non nul.
 
 ### Écarts au plan initial
@@ -45,14 +45,23 @@ paiements. Il est mis à jour au fil du développement.
 - L'espace du coach est en français seulement (comme l'administration).
 - Les séances de groupe et les avis sont refusés par l'API tant que la phase 3 n'existe pas.
 
-### Pour ouvrir le coaching (checklist)
+### Voir le coaching en local
 
-1. `COACHING_ENABLED=true` (backend) **et** `VITE_COACHING_ENABLED=true` (frontend, lu à la
-   construction).
-2. SMTP et `SITE_URL` (accord parental), `DISCORD_LADDER_BOT_TOKEN` (rappels).
-3. Textes légaux relus par un juriste, puis `LEGAL_VERSION` (`legal/entity.ts`) et `terms_version`
-   (`backend/app/core/config.py`) passés à la même nouvelle date.
-4. Registre des traitements mis à jour (`docs/legal.md`) : date de naissance, représentant légal,
+1. Lancer le site comme d'habitude (`docker compose up`) : les tables se créent au démarrage.
+2. `docker compose exec backend python -m app.cli.coaching_demo` crée trois coachs de démonstration
+   (comptes factices, jamais à utiliser en production) : `/coaching` est aussitôt rempli.
+   `--remove` les retire.
+3. Pour tester l'espace coach avec votre propre compte : `/admin/coaching`, « Créer un coach » avec
+   votre identifiant Discord, puis `/coaching/espace`.
+4. L'accord parental envoie un e-mail seulement si SMTP et `SITE_URL` sont renseignés ; les rappels
+   Discord demandent `DISCORD_LADDER_BOT_TOKEN`. Sans eux, tout fonctionne, ces envois sont ignorés.
+
+### Avant de fusionner dans `main` (checklist)
+
+1. SMTP et `SITE_URL` (accord parental), `DISCORD_LADDER_BOT_TOKEN` (rappels) sur le serveur.
+2. Textes légaux relus par un juriste (`LEGAL_VERSION` et `terms_version` sont déjà passés au
+   2026-10-22 avec cette branche).
+3. Registre des traitements mis à jour (`docs/legal.md`) : date de naissance, représentant légal,
    réservations, notes de séance.
 5. Message à Riot Games envoyé (fonctionnalité déclarée avant tout paiement).
 
@@ -86,9 +95,8 @@ paiements. Il est mis à jour au fil du développement.
 3. **Confort** : avis vérifiés, séances de groupe, packs, quiz « trouver mon coach »,
    synchronisation d'agenda.
 
-Un drapeau `COACHING_ENABLED` (variable d'environnement, faux par défaut) garde tout
-le module fermé en production tant qu'il n'est pas prêt ; `navItems.ts` garde
-`hidden: true` jusqu'à l'ouverture.
+Il n'y a pas de drapeau d'activation (décision d'Erwann, 2026-10-22) : le module est ouvert dès
+que la branche est fusionnée dans `main`. L'entrée « Coaching » du menu (`navItems.ts`) est visible.
 
 ## Ce que voit le visiteur
 
@@ -188,8 +196,7 @@ d'une ligne `coaches` active reliée au compte.
   `charge.refunded`, `account.updated`, `charge.dispute.created`.
 - Remboursements déclenchés depuis le site (annulation, litige), jamais à la main
   chez Stripe sans trace dans notre base.
-- Variables d'environnement : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
-  `COACHING_ENABLED`. Jamais en dur, jamais dans un `.env` committé.
+- Variables d'environnement : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Jamais en dur, jamais dans un `.env` committé.
 - Environnement de test Stripe pour tout le développement.
 
 ## API (esquisse)

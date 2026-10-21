@@ -1,13 +1,11 @@
 import type { Locale } from "@/i18n/translations";
-import { COACHING_ENABLED } from "@/lib/features";
 import type { LegalBlock, LegalDocument, LegalKind } from "./documents";
 
 /*
-  Textes légaux du coaching (Lot 2, docs/coaching.md), ajoutés aux CGU et à la politique de confidentialité
-  SEULEMENT quand le coaching est ouvert (VITE_COACHING_ENABLED) : tant qu'il ne l'est pas, les textes
-  actuels disent qu'il n'est pas ouvert. PROJET À FAIRE VALIDER par un juriste avant l'ouverture, et à
-  l'ouverture : passer `LEGAL_VERSION` (legal/entity.ts) et `terms_version` (backend/app/core/config.py)
-  à la même nouvelle date, puis ajouter les conditions de vente quand le paiement s'ouvrira (phase 2).
+  Textes légaux du coaching (Lot 2, docs/coaching.md), ajoutés aux CGU et à la politique de confidentialité.
+  PROJET À FAIRE VALIDER par un juriste avant la fusion en production. Quand le paiement s'ouvrira (phase 2),
+  ajouter les conditions générales de vente et repasser `LEGAL_VERSION` (legal/entity.ts) et `terms_version`
+  (backend/app/core/config.py) à la même nouvelle date.
 
   Chaque affirmation sur les données renvoie à du code : date de naissance (`users.birth_date`), représentant
   légal (`guardian_authorizations`), séances (`bookings`, `booking_participants`, `session_notes`), messages privés
@@ -70,9 +68,8 @@ const privacyEn: LegalBlock[] = [
   ],
 ];
 
-/** Ajoute le coaching aux documents légaux, quand il est ouvert. Modifie les documents reçus. */
+/** Ajoute le coaching aux documents légaux. Modifie les documents reçus. */
 export function applyCoachingLegal(documents: Record<Locale, Docs>): void {
-  if (!COACHING_ENABLED) return;
   const terms: Record<Locale, { title: string; body: LegalBlock[] }> = {
     fr: { title: "11. Coaching et services à venir", body: termsFr },
     en: { title: "11. Coaching and upcoming services", body: termsEn },

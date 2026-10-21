@@ -1,5 +1,3 @@
-import { COACHING_ENABLED } from "@/lib/features";
-
 export type NavKey =
   | "home"
   | "news"
@@ -41,8 +39,8 @@ export const navItems: NavItem[] = [
   { key: "partners", href: "/partenaires" },
   { key: "recruitment", href: "/recrutement" },
   { key: "merch", disabled: true, hidden: true },
-  // Coaching (Lot 2, docs/coaching.md) : fermé tant que VITE_COACHING_ENABLED n'est pas « true ».
-  { key: "coaching", href: "/coaching", hidden: !COACHING_ENABLED },
+  // Coaching (Lot 2, docs/coaching.md) : ouvert avec la fusion de la branche `feature/coaching`.
+  { key: "coaching", href: "/coaching" },
 ];
 
 export const visibleNavItems = navItems.filter((item) => !item.hidden);
