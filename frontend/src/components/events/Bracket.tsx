@@ -34,7 +34,7 @@ function MatchSide({ name, score, won, lost }: ReturnType<typeof sideOf>) {
       )}
     >
       <span className={cn("truncate", !name && "text-muted-foreground/70")}>{name ?? t.events.tbd}</span>
-      <span className="font-display text-xl tabular-nums">{score ?? ""}</span>
+      <span className="font-display text-2xl tabular-nums">{score ?? ""}</span>
     </div>
   );
 }
@@ -139,35 +139,12 @@ export function EliminationStage({ stage }: { stage: StageOut }) {
   );
 }
 
-/**
- * Valeur d'une colonne chiffrée du classement. Quand l'équipe du dessus a la même valeur, un tiret la remplace : on
- * ne lit pas dix fois « 0 » d'affilée. La valeur reste dite aux lecteurs d'écran.
- */
-function StatCell({ value, previous, className }: { value: number; previous: number | undefined; className?: string }) {
-  const repeated = previous === value;
-  return (
-    <td className={cn("px-3 py-3 text-right tabular-nums", className, repeated && "text-muted-foreground/60")}>
-      {repeated ? (
-        <>
-          <span aria-hidden="true">–</span>
-          <span className="sr-only">{value}</span>
-        </>
-      ) : (
-        value
-      )}
-    </td>
-  );
-}
-
 /** Médaillon, couleur et fiche d'une équipe du classement quand l'événement les connaît (équipe du Cercle, logo saisi). */
 function StandingsTable({ standing, teams }: { standing: GroupStanding; teams?: TeamRef[] }) {
   const { t } = useI18n();
   const s = t.events.standings;
   const refs = useMemo(() => new Map((teams ?? []).map((team) => [team.name.toLowerCase(), team])), [teams]);
   const headers = [s.played, s.wins, s.losses, s.points];
-  // Pas de nul sur League of Legends : parties jouées = victoires + défaites. Les points ne suivent pas toujours les
-  // victoires : ceux du serveur, ajustés à la main le cas échéant.
-  const stats = standing.rows.map((row) => [row.wins + row.losses, row.wins, row.losses, row.points ?? row.wins]);
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[340px] border-collapse text-left text-base">
@@ -190,8 +167,6 @@ function StandingsTable({ standing, teams }: { standing: GroupStanding; teams?: 
         <tbody>
           {standing.rows.map((row, index) => {
             const ref = refs.get(row.name.toLowerCase());
-            const [played, wins, losses, points] = stats[index];
-            const before = stats[index - 1];
             return (
               <tr key={row.name} className="border-t border-border">
                 <td className="px-4 py-3 font-display text-lg tabular-nums text-muted-foreground">{index + 1}</td>
@@ -211,10 +186,12 @@ function StandingsTable({ standing, teams }: { standing: GroupStanding; teams?: 
                     row.name
                   )}
                 </td>
-                <StatCell value={played} previous={before?.[0]} className="text-muted-foreground" />
-                <StatCell value={wins} previous={before?.[1]} />
-                <StatCell value={losses} previous={before?.[2]} className="text-muted-foreground" />
-                <StatCell value={points} previous={before?.[3]} className="font-display text-xl" />
+                {/* Pas de nul sur League of Legends : parties jouées = victoires + défaites. */}
+                <td className="px-3 py-3 text-right font-display text-xl tabular-nums text-muted-foreground">{row.wins + row.losses}</td>
+                <td className="px-3 py-3 text-right font-display text-xl tabular-nums">{row.wins}</td>
+                <td className="px-3 py-3 text-right font-display text-xl tabular-nums text-muted-foreground">{row.losses}</td>
+                {/* Les points ne suivent pas toujours les victoires : ceux du serveur, ajustés à la main le cas échéant. */}
+                <td className="px-3 py-3 text-right font-display text-2xl tabular-nums">{row.points ?? row.wins}</td>
               </tr>
             );
           })}
@@ -261,7 +238,7 @@ function GroupMatches({ matches, league, teams }: { matches: Match[]; league: bo
                     side="a"
                   />
                 </span>
-                <span className="min-w-16 text-center font-display text-xl tabular-nums">
+                <span className="min-w-20 text-center font-display text-3xl tabular-nums">
                   {match.a_score === null || match.b_score === null ? "–" : `${match.a_score} – ${match.b_score}`}
                 </span>
                 <span className="flex justify-start">
