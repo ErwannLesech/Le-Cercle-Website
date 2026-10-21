@@ -28,6 +28,8 @@ from app.services import coaching_slots as slots
 from app.services.posts import candidate_slug, slugify
 
 MAX_SLUG_ATTEMPTS = 50
+# Adresses prises par les pages du module (/coaching/espace, /coaching/mes-seances…) : jamais un profil.
+RESERVED_SLUGS = frozenset({"espace", "mes-seances", "autorisation"})
 
 # Le paiement arrive à la phase 2 (Stripe Connect) : d'ici là, toute offre est gratuite, pour
 # qu'aucun argent ne circule hors de la plateforme. Passer à True avec le flux de paiement.
@@ -128,6 +130,10 @@ def create_coach(conn: psycopg.Connection, data: CoachCreateIn) -> dict[str, Any
     if conn.execute("SELECT 1 FROM coaches WHERE user_id = %s", (user["id"],)).fetchone():
         raise AlreadyCoach
     base = data.slug or slugify(data.display_name)
+    if base in RESERVED_SLUGS:
+        if data.slug:
+            raise SlugTaken
+        base = f"{base}-coach"
     attempts = 1 if data.slug else MAX_SLUG_ATTEMPTS
     for attempt in range(1, attempts + 1):
         try:
@@ -166,6 +172,8 @@ def admin_update(
     changes = data.model_dump(exclude_unset=True)
     if "slug" in changes and changes["slug"] is None:
         del changes["slug"]
+    if changes.get("slug") in RESERVED_SLUGS:
+        raise SlugTaken
     for key in ("status", "employment_type", "is_cercle_member"):
         if key in changes and changes[key] is None:
             del changes[key]

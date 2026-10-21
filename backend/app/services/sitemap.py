@@ -13,6 +13,8 @@ from xml.sax.saxutils import escape
 
 import psycopg
 
+from app.core.config import settings
+
 # (chemin, fréquence de mise à jour indicative, priorité) - pages sans paramètre.
 STATIC_PAGES: tuple[tuple[str, str, str], ...] = (
     ("/", "daily", "1.0"),
@@ -52,6 +54,16 @@ def _dynamic_entries(conn: psycopg.Connection) -> list[Entry]:
     entries += [
         (f"/actualites/{r['slug']}", _day(r["updated_at"]), "monthly", "0.6") for r in posts
     ]
+    if settings.coaching_enabled:  # Lot 2 : seulement quand le module est ouvert
+        entries.append(("/coaching", None, "daily", "0.7"))
+        coaches = conn.execute(
+            "SELECT slug, updated_at FROM coaches c WHERE status = 'active' AND EXISTS "
+            "(SELECT 1 FROM coach_offers o WHERE o.coach_id = c.id AND o.is_active) "
+            "ORDER BY lower(display_name), id"
+        ).fetchall()
+        entries += [
+            (f"/coaching/{r['slug']}", _day(r["updated_at"]), "weekly", "0.6") for r in coaches
+        ]
     return entries
 
 

@@ -560,3 +560,29 @@ def test_tache_de_fond_libere_les_attentes_expirees_et_cloture(
             "/api/coaching/coaches/coach-mayu/slots", params={"offer_id": offer_id}
         ).json()["starts"]
     )
+
+
+# --- Adresses réservées, plan du site ------------------------------------------------
+
+
+def test_une_adresse_reservee_par_le_module_n_est_jamais_un_profil(
+    client: TestClient, login: Callable[[str, str], None]
+) -> None:
+    login(COACH_ID, "Coach")
+    login(ADMIN_ID, "Aton")
+    created = client.post(
+        "/api/admin/coaching/coaches", json={"discord_id": COACH_ID, "display_name": "Espace"}
+    )
+    assert created.status_code == 201 and created.json()["slug"] == "espace-coach"
+    refused = client.put(
+        f"/api/admin/coaching/coaches/{created.json()['id']}", json={"slug": "mes-seances"}
+    )
+    assert refused.status_code == 409
+
+
+def test_le_plan_du_site_liste_les_coachs_actifs(
+    client: TestClient, login: Callable[[str, str], None]
+) -> None:
+    staff_setup(client, login)
+    sitemap = client.get("/sitemap.xml").text
+    assert "/coaching</loc>" in sitemap and "/coaching/coach-mayu</loc>" in sitemap
