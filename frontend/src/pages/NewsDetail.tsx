@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { PostMeta, SourceBadge } from "@/components/news/PostCard";
 import { RichText } from "@/components/news/RichText";
-import { PostRating, RatingBadge } from "@/components/news/StarRating";
+import { LikeButton, PostLike } from "@/components/news/PostLike";
 import { VideoEmbed } from "@/components/news/VideoEmbed";
-import { useAuth, useI18n } from "@/contexts/AppProviders";
+import { useI18n } from "@/contexts/AppProviders";
 import { ApiError } from "@/data/http";
-import { getPost, getRating, localizedPost, type Rating } from "@/data/posts";
+import { getPost, localizedPost } from "@/data/posts";
 import { useAsync } from "@/hooks/useAsync";
+import { usePostLike } from "@/hooks/usePostLike";
 import { usePageMeta, useNoIndex } from "@/hooks/usePageMeta";
 import { MEDIA_SIZES, mediaSrcSet } from "@/lib/mediaSrcSet";
 import { ORGANIZATION_ID, SITE_NAME, SITE_URL, absoluteUrl, clip } from "@/lib/seo";
@@ -16,26 +17,13 @@ export function NewsDetail() {
   const { t, locale } = useI18n();
   const { slug = "" } = useParams();
   const { data: post, error, loading, reload } = useAsync(() => getPost(slug), [slug]);
-  const { user, authReady } = useAuth();
-  // La note vient d'une requête à part : elle dépend du compte connecté (sa note, droit de noter).
-  const [rating, setRating] = useState<Rating | null>(null);
-  useEffect(() => {
-    setRating(null);
-    if (!post || !authReady) return;
-    let active = true;
-    getRating(post.slug).then(
-      (value) => active && setRating(value),
-      () => undefined, // la fiche reste lisible sans la note
-    );
-    return () => {
-      active = false;
-    };
-  }, [post?.slug, authReady, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Le lien « Donner mon avis » de l'annonce Discord arrive sur `#avis` : le bloc n'existe qu'une
-  // fois l'article chargé, le navigateur ne sait donc pas y défiler tout seul.
+  const like = usePostLike(post?.slug, post?.like_count ?? 0);
+  // Le lien « Liker l'article » de l'annonce Discord arrive sur `#like` (`#avis` pour les annonces
+  // d'avant les likes) : le bloc n'existe qu'une fois l'article chargé, le navigateur ne sait donc
+  // pas y défiler tout seul.
   const { hash } = useLocation();
   useEffect(() => {
-    if (post && hash === "#avis") document.getElementById("avis")?.scrollIntoView({ block: "center" });
+    if (post && (hash === "#like" || hash === "#avis")) document.getElementById("like")?.scrollIntoView({ block: "center" });
   }, [post?.slug, hash]); // eslint-disable-line react-hooks/exhaustive-deps
   const content = post ? localizedPost(post, locale) : null;
   const notFound = error instanceof ApiError && error.status === 404;
@@ -94,7 +82,7 @@ export function NewsDetail() {
           <PostMeta post={post} />
           <div className="detail-badges">
             <SourceBadge source={post.source} />
-            <RatingBadge average={rating ? rating.average : post.rating_average} count={rating ? rating.count : post.rating_count} />
+            <LikeButton like={like} slug={post.slug} />
           </div>
           <h1 className="mt-4 font-display text-4xl leading-tight sm:text-6xl">{content.title}</h1>
           <img className="uline detail-uline ink" src="/img/underline.webp" alt="" />
@@ -128,7 +116,7 @@ export function NewsDetail() {
             </div>
           )}
 
-          <PostRating slug={post.slug} rating={rating} onChange={setRating} />
+          <PostLike slug={post.slug} like={like} />
         </article>
       )}
     </main>

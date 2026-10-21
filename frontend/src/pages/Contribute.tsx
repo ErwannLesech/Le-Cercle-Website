@@ -4,7 +4,7 @@ import { ExternalLink, PenLine, Play, Trash2 } from "lucide-react";
 import { PageHero } from "@/components/da/PageHero";
 import { NewsScene } from "@/components/da/scenes";
 import { useToast } from "@/components/feedback/Toast";
-import { RatingBadge } from "@/components/news/StarRating";
+import { LikeBadge } from "@/components/news/PostLike";
 import { useAuth, useI18n } from "@/contexts/AppProviders";
 import { deleteMyPost, listMyPosts, type PostAdmin } from "@/data/posts";
 import { useAsync } from "@/hooks/useAsync";
@@ -97,7 +97,7 @@ function MyPosts() {
       setConfirming(null);
       reload();
     } catch {
-      notify(t.news.rating.error);
+      notify(c.deleteError);
     } finally {
       setBusy(false);
     }
@@ -150,7 +150,7 @@ function MyPosts() {
                         {post.submitted_at && status === "pending" && (
                           <span>{fillTemplate(c.sentOn, formatDate(post.submitted_at))}</span>
                         )}
-                        {online && <RatingBadge average={post.rating_average} count={post.rating_count} />}
+                        {online && <LikeBadge count={post.like_count} />}
                       </div>
                     </div>
                     <div className="mine-actions">

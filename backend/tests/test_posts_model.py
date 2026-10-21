@@ -106,12 +106,3 @@ def test_un_contributeur_ne_fixe_ni_la_date_ni_l_adresse() -> None:
     )
     assert not hasattr(data, "published_at") and not hasattr(data, "slug")
     assert data.submit is False
-
-
-def test_une_note_est_comprise_entre_1_et_5() -> None:
-    from app.models.post import RatingIn
-
-    assert RatingIn(score=1).score == 1 and RatingIn(score=5).score == 5
-    for score in (0, 6):
-        with pytest.raises(ValidationError):
-            RatingIn(score=score)

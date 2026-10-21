@@ -22,9 +22,8 @@ export type PostSummary = {
   published_at: string | null;
   author: string | null;
   source: PostSource;
-  /** Moyenne des notes (1 à 5, au dixième) ; null tant que personne n'a voté. */
-  rating_average: number | null;
-  rating_count: number;
+  /** Nombre de likes (0 tant que personne n'a aimé). */
+  like_count: number;
 };
 export type PostDetail = PostSummary & { body: string; body_en: string | null; video_url: string | null };
 export type PostAdmin = PostDetail & {
@@ -35,8 +34,8 @@ export type PostAdmin = PostDetail & {
   updated_at: string;
 };
 
-/** Note d'une actualité : moyenne, votes, et ce que le visiteur connecté en a fait. */
-export type Rating = { average: number | null; count: number; mine: number | null; can_rate: boolean };
+/** Likes d'une actualité : leur nombre, et ce que le visiteur connecté en a fait. */
+export type Likes = { count: number; liked: boolean; can_like: boolean };
 
 /** Contenu saisi par un contributeur certifié (ni date ni adresse : la modération s'en charge). */
 export type CommunityPostInput = Omit<PostInput, "published_at" | "slug"> & {
@@ -97,10 +96,10 @@ export const getPost = (slug: string) => api<PostDetail>(`/api/posts/${encodeURI
 
 
 // --- Notes (compte connecté) ---
-const ratingPath = (slug: string) => `/api/posts/${encodeURIComponent(slug)}/rating`;
-export const getRating = (slug: string) => api<Rating>(ratingPath(slug));
-export const ratePost = (slug: string, score: number) => api<Rating>(ratingPath(slug), { method: "PUT", json: { score } });
-export const unratePost = (slug: string) => api<Rating>(ratingPath(slug), { method: "DELETE" });
+const likePath = (slug: string) => `/api/posts/${encodeURIComponent(slug)}/like`;
+export const getLikes = (slug: string) => api<Likes>(likePath(slug));
+export const likePost = (slug: string) => api<Likes>(likePath(slug), { method: "PUT" });
+export const unlikePost = (slug: string) => api<Likes>(likePath(slug), { method: "DELETE" });
 
 // --- Contributeurs certifiés ---
 export const listMyPosts = () => api<PostAdmin[]>("/api/community/posts");

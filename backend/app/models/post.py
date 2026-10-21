@@ -115,19 +115,14 @@ class ReviewRejectIn(BaseModel):
         return clean(value)
 
 
-class RatingIn(BaseModel):
-    score: int = Field(ge=1, le=5)
+class LikeOut(BaseModel):
+    """Likes d'une actualité : leur nombre, et ce que le visiteur en a fait."""
 
-
-class RatingOut(BaseModel):
-    """Note d'une actualité : moyenne, nombre de votes, et ce que le visiteur en a fait."""
-
-    average: float | None
     count: int
-    # Note du compte connecté (None : visiteur, ou pas encore noté).
-    mine: int | None
-    # Faux pour l'auteur de l'actualité : il ne la note pas lui-même.
-    can_rate: bool
+    # Le compte connecté a aimé (faux pour un visiteur).
+    liked: bool
+    # Faux pour l'auteur de l'actualité : il ne l'aime pas lui-même.
+    can_like: bool
 
 
 def _summary_fields(row: dict[str, Any]) -> dict[str, Any]:
@@ -145,15 +140,8 @@ def _summary_fields(row: dict[str, Any]) -> dict[str, Any]:
         "published_at": row["published_at"],
         "author": row["author"],
         "source": row["source"],
-        "rating_average": _average(row),
-        "rating_count": row["rating_count"],
+        "like_count": row["like_count"],
     }
-
-
-def _average(row: dict[str, Any]) -> float | None:
-    """Moyenne arrondie au dixième (le calcul SQL en renvoie bien davantage)."""
-    value = row["rating_average"]
-    return None if value is None else round(float(value), 1)
 
 
 class PostSummary(BaseModel):
@@ -174,9 +162,8 @@ class PostSummary(BaseModel):
     published_at: datetime | None
     author: str | None
     source: PostSource
-    # Note moyenne (1 à 5) et nombre de votes ; None tant que personne n'a voté.
-    rating_average: float | None
-    rating_count: int
+    # Nombre de likes (0 tant que personne n'a aimé).
+    like_count: int
 
     @classmethod
     def from_row(cls, row: dict[str, Any]) -> "PostSummary":

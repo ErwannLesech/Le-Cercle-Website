@@ -41,7 +41,7 @@ masquées via `hidden: true` dans `frontend/src/nav/navItems.ts`.
 
 ## Modules
 Accueil, Compte / Paramètres, Classement SoloQ, Équipes, Actualités (avec
-notes et contributions de la communauté), Events, Partenaires, Créateurs,
+likes et contributions de la communauté), Events, Partenaires, Créateurs,
 Recrutement, Espace d'administration (rôles et permissions, journal d'audit),
 pages légales, bot Discord du classement, SEO. Chacun a son fichier dans
 `docs/` : `joueurs-riot.md`, `equipes.md`, `evenements.md`,

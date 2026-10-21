@@ -409,7 +409,8 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
     # Notes des actualités (1 à 5 étoiles), une par compte connecté et par actualité,
-    # modifiable. Supprimée avec le compte (RGPD) ou avec l'actualité.
+    # modifiable. Le site n'affiche plus que des likes : un like est une note de 5 (cf.
+    # app/services/posts.py). Supprimée avec le compte (RGPD) ou avec l'actualité.
     "post_ratings": (
         ("post_id", "uuid NOT NULL REFERENCES posts(id) ON DELETE CASCADE"),
         ("user_id", "uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE"),

@@ -5,10 +5,10 @@ Toutes les fonctions prennent `kind` ('news' aujourd'hui, 'event' plus tard) :
 la table sert aux deux, l'espace d'administration pourra donc s'étendre aux
 événements sans changer ce module.
 
-Décision développeur du 2026-10-07, à valider avec le client : une actualité a une
-source - officielle (équipe, depuis l'administration) ou communauté (joueur certifié,
-depuis le site, modérée avant publication) - et reçoit des notes de 1 à 5 étoiles
-(`post_ratings`). Cf. docs/actualites-notes-contributions.md.
+Une actualité a une source - officielle (équipe, depuis l'administration) ou communauté
+(joueur certifié, depuis le site, modérée avant publication) - et reçoit des likes. Un like est
+stocké dans `post_ratings` comme un 5 sur 5 : la table des notes d'origine est conservée telle
+quelle, pour pouvoir revenir aux étoiles. Cf. docs/actualites-notes-contributions.md.
 """
 
 import re
@@ -31,20 +31,25 @@ SortOrder = Literal["recent", "top"]
 SLUG_MAX_LENGTH = 160
 MAX_SLUG_ATTEMPTS = 50
 
-# Auteur affiché = pseudo du compte ; NULL si le compte a été supprimé. Note : moyenne et
-# nombre de votes (aucun vote : moyenne NULL, 0 vote).
-SELECT_POST = """
+# Un like est un 5 sur 5 (`LIKE_SCORE`). Les anciennes notes de 4 et 5 étoiles comptent aussi comme
+# des likes (`LIKE_MIN_SCORE`), celles de 1 à 3 non : elles restent en base sans être affichées.
+LIKE_SCORE = 5
+LIKE_MIN_SCORE = 4
+
+# Auteur affiché = pseudo du compte ; NULL si le compte a été supprimé. Likes : nombre de
+# comptes ayant aimé l'actualité (0 si aucun).
+SELECT_POST = f"""
     SELECT p.id, p.slug, p.title, p.title_en, p.format, p.excerpt, p.excerpt_en, p.category,
            p.cover_url, p.published_at, p.body, p.body_en, p.video_url, p.video_thumbnail_url,
            p.source, p.review_status, p.review_note, p.submitted_at, p.author_id,
            p.created_at, p.updated_at, u.display_name AS author,
-           r.rating_average, COALESCE(r.rating_count, 0) AS rating_count
+           COALESCE(l.like_count, 0) AS like_count
     FROM posts p
     LEFT JOIN users u ON u.id = p.author_id
     LEFT JOIN (
-        SELECT post_id, avg(score) AS rating_average, count(*) AS rating_count
-        FROM post_ratings GROUP BY post_id
-    ) r ON r.post_id = p.id
+        SELECT post_id, count(*) AS like_count
+        FROM post_ratings WHERE score >= {LIKE_MIN_SCORE} GROUP BY post_id
+    ) l ON l.post_id = p.id
 """
 # Visible du public : date atteinte ET, pour la communauté, validée par la modération.
 PUBLISHED = (
@@ -53,18 +58,10 @@ PUBLISHED = (
 # Un brouillon de la communauté reste privé : ni la liste ni la fiche de l'administration.
 MODERATION_VISIBLE = "NOT (p.source = 'community' AND p.review_status = 'draft')"
 
-# Tri « mieux notées » : moyenne bayésienne, pour qu'une actualité notée 5 une seule fois ne
-# passe pas devant une 4,8 sur quarante votes. `BAYES_PRIOR` votes fictifs à la moyenne
-# générale tirent les actualités peu votées vers le milieu (réglage isolé).
-BAYES_PRIOR = 3
-RATING_SORT = (
-    f"(COALESCE(r.rating_count, 0) * COALESCE(r.rating_average, 0) + {BAYES_PRIOR} * "
-    "(SELECT COALESCE(avg(score), 3) FROM post_ratings)) / "
-    f"(COALESCE(r.rating_count, 0) + {BAYES_PRIOR})"
-)
+# Tri « plus aimées » : le nombre de likes, à égalité les plus récentes d'abord.
 ORDER_BY: dict[str, str] = {
     "recent": "p.published_at DESC, p.id",
-    "top": f"{RATING_SORT} DESC, p.published_at DESC, p.id",
+    "top": "COALESCE(l.like_count, 0) DESC, p.published_at DESC, p.id",
 }
 
 ADMIN_FILTERS: dict[str, str] = {
@@ -126,38 +123,41 @@ def get_published(conn: psycopg.Connection, kind: Kind, slug: str) -> dict[str, 
     ).fetchone()
 
 
-# --- Notes -------------------------------------------------------------------
+# --- Likes -------------------------------------------------------------------
 
 
-def get_rating(conn: psycopg.Connection, post_id: UUID, user_id: UUID | None) -> dict[str, Any]:
-    """Moyenne, nombre de votes et note de ce compte (None s'il n'a pas voté ou n'est pas connecté)."""
+def get_likes(conn: psycopg.Connection, post_id: UUID, user_id: UUID | None) -> dict[str, Any]:
+    """Nombre de likes, et si ce compte a aimé (faux pour un visiteur non connecté)."""
     summary = conn.execute(
-        "SELECT avg(score) AS average, count(*) AS count FROM post_ratings WHERE post_id = %s",
-        (post_id,),
+        "SELECT count(*) AS count FROM post_ratings WHERE post_id = %s AND score >= %s",
+        (post_id, LIKE_MIN_SCORE),
     ).fetchone()
-    mine = None
+    liked = False
     if user_id is not None:
-        row = conn.execute(
-            "SELECT score FROM post_ratings WHERE post_id = %s AND user_id = %s", (post_id, user_id)
-        ).fetchone()
-        mine = row["score"] if row else None
+        liked = (
+            conn.execute(
+                "SELECT 1 FROM post_ratings WHERE post_id = %s AND user_id = %s AND score >= %s",
+                (post_id, user_id, LIKE_MIN_SCORE),
+            ).fetchone()
+            is not None
+        )
     assert summary is not None
-    return {"average": summary["average"], "count": summary["count"], "mine": mine}
+    return {"count": summary["count"], "liked": liked}
 
 
-def set_rating(conn: psycopg.Connection, post_id: UUID, user_id: UUID, score: int) -> None:
-    """Un vote par compte et par actualité : revoter remplace la note précédente."""
+def set_like(conn: psycopg.Connection, post_id: UUID, user_id: UUID) -> None:
+    """Un like par compte et par actualité : aimer deux fois revient au même (5 sur 5)."""
     conn.execute(
         """
         INSERT INTO post_ratings (post_id, user_id, score) VALUES (%s, %s, %s)
         ON CONFLICT (post_id, user_id) DO UPDATE SET score = EXCLUDED.score, updated_at = now()
         """,
-        (post_id, user_id, score),
+        (post_id, user_id, LIKE_SCORE),
     )
     conn.commit()
 
 
-def clear_rating(conn: psycopg.Connection, post_id: UUID, user_id: UUID) -> None:
+def clear_like(conn: psycopg.Connection, post_id: UUID, user_id: UUID) -> None:
     conn.execute("DELETE FROM post_ratings WHERE post_id = %s AND user_id = %s", (post_id, user_id))
     conn.commit()
 

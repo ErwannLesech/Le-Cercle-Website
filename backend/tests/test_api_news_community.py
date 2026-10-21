@@ -1,5 +1,5 @@
 """
-Notes (1 à 5 étoiles) des actualités et actualités de la communauté (PostgreSQL requis,
+Likes des actualités et actualités de la communauté (PostgreSQL requis,
 cf. TEST_DATABASE_URL). Seul Discord est simulé ; le reste passe par la vraie base.
 """
 
@@ -71,143 +71,165 @@ def draft(**overrides: object) -> dict[str, object]:
     return {"title": "Mon récit de la finale", "body": "On y était.", **overrides}
 
 
-# --- Notes -------------------------------------------------------------------
+# --- Likes -------------------------------------------------------------------
 
 
-def test_une_actualite_sans_vote_n_a_ni_moyenne_ni_note(admin: TestClient) -> None:
+def test_une_actualite_sans_like_n_en_a_aucun(admin: TestClient) -> None:
     post = _official(admin)
-    assert (post["rating_average"], post["rating_count"], post["source"]) == (None, 0, "official")
-    assert admin.get(f"/api/posts/{post['slug']}/rating").json() == {
-        "average": None,
+    assert (post["like_count"], post["source"]) == (0, "official")
+    assert admin.get(f"/api/posts/{post['slug']}/like").json() == {
         "count": 0,
-        "mine": None,
-        "can_rate": False,  # l'auteur ne note pas sa propre actualité
+        "liked": False,
+        "can_like": False,  # l'auteur n'aime pas sa propre actualité
     }
 
 
-def test_noter_exige_un_compte_connecte(admin: TestClient, client: TestClient) -> None:
+def test_aimer_exige_un_compte_connecte(admin: TestClient, client: TestClient) -> None:
     post = _official(admin)
     anonymous = TestClient(app, follow_redirects=False)
-    assert anonymous.put(f"/api/posts/{post['slug']}/rating", json={"score": 5}).status_code == 401
-    rating = anonymous.get(f"/api/posts/{post['slug']}/rating").json()
-    assert (rating["count"], rating["can_rate"]) == (
+    assert anonymous.put(f"/api/posts/{post['slug']}/like").status_code == 401
+    likes = anonymous.get(f"/api/posts/{post['slug']}/like").json()
+    assert (likes["count"], likes["can_like"]) == (
         0,
         True,
     )  # un visiteur est invité à se connecter
 
 
-def test_on_vote_revote_et_retire_sa_note(
+def test_on_aime_deux_fois_pour_une_et_on_retire_son_like(
     admin: TestClient, visitor_for: Callable[[str, str], TestClient]
 ) -> None:
     post = _official(admin)
     slug = post["slug"]
     reader, other = visitor_for(MEMBER_ID, "Nova"), visitor_for(READER_ID, "Lux")
 
-    assert reader.put(f"/api/posts/{slug}/rating", json={"score": 4}).json() == {
-        "average": 4.0,
+    assert reader.put(f"/api/posts/{slug}/like").json() == {
         "count": 1,
-        "mine": 4,
-        "can_rate": True,
+        "liked": True,
+        "can_like": True,
     }
-    # Revoter remplace la note : toujours un seul vote par compte.
-    assert reader.put(f"/api/posts/{slug}/rating", json={"score": 2}).json()["average"] == 2.0
-    after_second = other.put(f"/api/posts/{slug}/rating", json={"score": 5}).json()
-    assert (after_second["average"], after_second["count"], after_second["mine"]) == (3.5, 2, 5)
+    # Aimer de nouveau ne double pas le like : un seul par compte.
+    assert reader.put(f"/api/posts/{slug}/like").json()["count"] == 1
+    after_second = other.put(f"/api/posts/{slug}/like").json()
+    assert (after_second["count"], after_second["liked"]) == (2, True)
 
-    # Les listes et la fiche portent la moyenne et le nombre de votes.
-    listed = reader.get("/api/posts").json()["items"][0]
-    assert (listed["rating_average"], listed["rating_count"]) == (3.5, 2)
-    assert reader.get(f"/api/posts/{slug}").json()["rating_count"] == 2
+    # Les listes et la fiche portent le nombre de likes.
+    assert reader.get("/api/posts").json()["items"][0]["like_count"] == 2
+    assert reader.get(f"/api/posts/{slug}").json()["like_count"] == 2
 
-    removed = reader.delete(f"/api/posts/{slug}/rating").json()
-    assert (removed["average"], removed["count"], removed["mine"]) == (5.0, 1, None)
+    removed = reader.delete(f"/api/posts/{slug}/like").json()
+    assert (removed["count"], removed["liked"]) == (1, False)
+    # Retirer un like absent est sans effet.
+    assert reader.delete(f"/api/posts/{slug}/like").json()["count"] == 1
 
 
-def test_note_hors_de_1_a_5_refusee(
-    admin: TestClient, visitor_for: Callable[[str, str], TestClient]
+def test_un_like_est_un_cinq_sur_cinq_en_base(
+    admin: TestClient,
+    visitor_for: Callable[[str, str], TestClient],
+    db_conn: psycopg.Connection,
+) -> None:
+    """La table des notes d'origine sert de support : on peut revenir aux étoiles un jour."""
+    post = _official(admin)
+    visitor_for(MEMBER_ID, "Nova").put(f"/api/posts/{post['slug']}/like")
+    rows = db_conn.execute(
+        "SELECT score FROM post_ratings WHERE post_id = %s", (post["id"],)
+    ).fetchall()
+    assert [row["score"] for row in rows] == [5]
+
+
+def test_les_anciennes_notes_de_4_et_5_comptent_comme_des_likes(
+    admin: TestClient,
+    visitor_for: Callable[[str, str], TestClient],
+    db_conn: psycopg.Connection,
 ) -> None:
     post = _official(admin)
+    slug = post["slug"]
     reader = visitor_for(MEMBER_ID, "Nova")
-    for score in (0, 6, -1):
-        response = reader.put(f"/api/posts/{post['slug']}/rating", json={"score": score})
-        assert response.status_code == 422
+    other = visitor_for(READER_ID, "Lux")
+    user_ids = {
+        row["discord_id"]: row["id"]
+        for row in db_conn.execute("SELECT id, discord_id FROM users").fetchall()
+    }
+    for discord_id, score in ((MEMBER_ID, 4), (READER_ID, 3)):
+        db_conn.execute(
+            "INSERT INTO post_ratings (post_id, user_id, score) VALUES (%s, %s, %s)",
+            (post["id"], user_ids[discord_id], score),
+        )
+    assert reader.get(f"/api/posts/{slug}/like").json()["liked"] is True
+    assert other.get(f"/api/posts/{slug}/like").json()["liked"] is False
+    assert reader.get(f"/api/posts/{slug}").json()["like_count"] == 1
+    # Aimer remplace une ancienne note faible par un 5 sur 5.
+    assert other.put(f"/api/posts/{slug}/like").json()["count"] == 2
 
 
-def test_l_auteur_ne_note_pas_sa_propre_actualite(admin: TestClient) -> None:
+def test_l_auteur_n_aime_pas_sa_propre_actualite(admin: TestClient) -> None:
     post = _official(admin)
-    response = admin.put(f"/api/posts/{post['slug']}/rating", json={"score": 5})
-    assert response.status_code == 403
+    assert admin.put(f"/api/posts/{post['slug']}/like").status_code == 403
 
 
-def test_on_ne_note_pas_une_actualite_non_publiee(
+def test_on_n_aime_pas_une_actualite_non_publiee(
     admin: TestClient, visitor_for: Callable[[str, str], TestClient]
 ) -> None:
     brouillon = _official(admin, title="Brouillon", published_at=None)
     reader = visitor_for(MEMBER_ID, "Nova")
-    assert (
-        reader.put(f"/api/posts/{brouillon['slug']}/rating", json={"score": 3}).status_code == 404
-    )
-    assert reader.get(f"/api/posts/{brouillon['slug']}/rating").status_code == 404
+    assert reader.put(f"/api/posts/{brouillon['slug']}/like").status_code == 404
+    assert reader.get(f"/api/posts/{brouillon['slug']}/like").status_code == 404
 
 
-def test_plafond_de_notes_par_compte(
+def test_plafond_de_likes_par_compte(
     admin: TestClient,
     visitor_for: Callable[[str, str], TestClient],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.api import posts as posts_api
 
-    posts_api._rating_limiter.reset()
-    monkeypatch.setattr(settings, "rating_max_per_user_per_hour", 2)
+    posts_api._like_limiter.reset()
+    monkeypatch.setattr(settings, "like_max_per_user_per_hour", 2)
     post = _official(admin)
     reader = visitor_for(MEMBER_ID, "Nova")
-    url = f"/api/posts/{post['slug']}/rating"
-    assert reader.put(url, json={"score": 1}).status_code == 200
-    assert reader.put(url, json={"score": 2}).status_code == 200
-    assert reader.put(url, json={"score": 3}).status_code == 429
-    posts_api._rating_limiter.reset()
+    url = f"/api/posts/{post['slug']}/like"
+    assert reader.put(url).status_code == 200
+    assert reader.delete(url).status_code == 200
+    assert reader.put(url).status_code == 429
+    posts_api._like_limiter.reset()
 
 
-def test_tri_mieux_notees_est_bayesien(admin: TestClient, db_conn: psycopg.Connection) -> None:
-    """Un 5 unique ne devance pas une bonne note très votée quand la moyenne générale est basse."""
-    seul = _official(admin, title="Cinq étoiles, un seul vote")
-    solide = _official(admin, title="Solide et très votée")
-    boudee = _official(admin, title="Boudée")
+def test_tri_plus_aimees(admin: TestClient, db_conn: psycopg.Connection) -> None:
+    """Les plus aimées d'abord ; à égalité, la plus récente."""
+    peu = _official(admin, title="Peu aimée")
+    beaucoup = _official(admin, title="Très aimée")
+    aucune = _official(admin, title="Boudée")
     db_conn.execute(
         "INSERT INTO users (discord_id, display_name, terms_accepted_at, terms_version) "
-        "SELECT 'v' || g, 'V' || g, now(), 'test' FROM generate_series(1, 60) g"
+        "SELECT 'v' || g, 'V' || g, now(), 'test' FROM generate_series(1, 5) g"
     )
 
-    def vote(post: dict[str, Any], voters: int, score: int) -> None:
+    def like(post: dict[str, Any], voters: int) -> None:
         db_conn.execute(
             "INSERT INTO post_ratings (post_id, user_id, score) "
-            "SELECT %s, id, %s FROM (SELECT id FROM users WHERE discord_id LIKE 'v%%' "
+            "SELECT %s, id, 5 FROM (SELECT id FROM users WHERE discord_id LIKE 'v%%' "
             "ORDER BY discord_id LIMIT %s) v",
-            (post["id"], score, voters),
+            (post["id"], voters),
         )
 
-    vote(seul, 1, 5)
-    vote(solide, 20, 5)  # moyenne 5,0 sur 20 votes
-    vote(boudee, 60, 2)
+    like(peu, 1)
+    like(beaucoup, 5)
     ordre_brut = [p["title"] for p in admin.get("/api/posts?sort=recent").json()["items"]]
     assert ordre_brut[0] == "Boudée"  # le plus récent d'abord : la création la plus tardive
 
     top = [p["title"] for p in admin.get("/api/posts?sort=top").json()["items"]]
-    assert top[0] == "Solide et très votée"
-    assert top.index("Solide et très votée") < top.index("Cinq étoiles, un seul vote")
-    assert top[-1] == "Boudée"
+    assert top[:3] == ["Très aimée", "Peu aimée", aucune["title"]]
 
 
-def test_supprimer_le_compte_efface_ses_notes(
+def test_supprimer_le_compte_efface_ses_likes(
     admin: TestClient,
     visitor_for: Callable[[str, str], TestClient],
     db_conn: psycopg.Connection,
 ) -> None:
     post = _official(admin)
     reader = visitor_for(MEMBER_ID, "Nova")
-    reader.put(f"/api/posts/{post['slug']}/rating", json={"score": 5})
+    reader.put(f"/api/posts/{post['slug']}/like")
     db_conn.execute("DELETE FROM users WHERE discord_id = %s", (MEMBER_ID,))
-    assert admin.get(f"/api/posts/{post['slug']}").json()["rating_count"] == 0
+    assert admin.get(f"/api/posts/{post['slug']}").json()["like_count"] == 0
 
 
 # --- Droit d'écrire -----------------------------------------------------------
@@ -438,16 +460,14 @@ def test_une_video_exige_son_lien(author: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_l_auteur_ne_note_pas_son_actualite_de_la_communaute(
+def test_l_auteur_n_aime_pas_son_actualite_de_la_communaute(
     author: TestClient, moderator: TestClient
 ) -> None:
     created = author.post("/api/community/posts", json=draft(submit=True)).json()
     moderator.post(f"/api/admin/posts/{created['id']}/approve")
-    assert author.put(f"/api/posts/{created['slug']}/rating", json={"score": 5}).status_code == 403
+    assert author.put(f"/api/posts/{created['slug']}/like").status_code == 403
     # Le modérateur, lui, est un lecteur comme un autre.
-    assert (
-        moderator.put(f"/api/posts/{created['slug']}/rating", json={"score": 5}).status_code == 200
-    )
+    assert moderator.put(f"/api/posts/{created['slug']}/like").status_code == 200
 
 
 def test_moderation_journalisee(
