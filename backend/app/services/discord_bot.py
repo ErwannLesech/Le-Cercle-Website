@@ -257,13 +257,21 @@ _TABLE_SEPARATOR = re.compile(r"^\s*\|?[\s:|-]*-{3,}[\s:|-]*\|?\s*$")
 _INTERNAL_LINK = re.compile(r"\]\((/(?!/)[^)\s]*)\)")
 
 
+def missing_news_settings() -> list[str]:
+    """Réglages manquants pour l'annonce d'une actualité (jeton du bot, salon, adresse du site)."""
+    missing = []
+    if not settings.discord_ladder_bot_token:
+        missing.append("DISCORD_LADDER_BOT_TOKEN")
+    if not settings.discord_news_channel_id.isdigit():
+        missing.append("DISCORD_NEWS_CHANNEL_ID")
+    if not settings.public_site_url:
+        missing.append("SITE_URL")
+    return missing
+
+
 def is_news_configured() -> bool:
     """Jeton du bot, salon et adresse du site (sans elle, l'annonce n'aurait aucun lien)."""
-    return bool(
-        settings.discord_ladder_bot_token
-        and settings.discord_news_channel_id.isdigit()
-        and settings.public_site_url
-    )
+    return not missing_news_settings()
 
 
 def _absolute(url: str | None) -> str | None:

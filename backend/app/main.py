@@ -106,6 +106,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     news_announce: asyncio.Task[None] | None = None
     if discord_bot.is_news_configured():
         news_announce = asyncio.create_task(_news_announce_loop())
+        logger.info("Annonce Discord des actualités activée")
+    else:
+        # Sans cette ligne, l'absence d'annonce ne laisse aucune trace dans les logs.
+        logger.warning(
+            "Annonce Discord des actualités désactivée, réglage manquant : %s",
+            ", ".join(discord_bot.missing_news_settings()),
+        )
     yield
     if news_announce is not None:
         news_announce.cancel()
