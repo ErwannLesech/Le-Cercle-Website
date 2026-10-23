@@ -1,287 +1,273 @@
-# Coaching (Lot 2)
+# Coaching (Lot 2) - cahier des charges v2
 
-Réservation de sessions de coaching entre des coachs indépendants et des joueurs
-ayant un compte sur le site, avec paiement externalisé (Stripe Connect) et une
-commission réglable pour la structure.
+Réservation et paiement de séances de coaching entre des coachs indépendants et des joueurs ayant un
+compte sur le site. **Les séances sont payantes dès le lancement**, au prix fixé par chaque coach ; Le Cercle
+prélève une commission réglable.
 
-**État : phase 1 construite (branche `feature/coaching`).** Pas de drapeau d'activation : le module est visible dès que la branche tourne, et fusionner la PR dans `main` vaut décision de l'ouvrir en production. Ce document
-fixe les décisions prises avec Erwann, le périmètre par phases, le modèle de
-données, les parcours et les points légaux à traiter avant l'ouverture des
-paiements. Il est mis à jour au fil du développement.
+**État : brouillon à valider avec Erwann avant toute nouvelle ligne de code.** Une première version
+(phase 1 sans paiement) existe sur la branche `feature/coaching`. Elle contenait des choix non demandés
+(séances gratuites, bandeau « test », coachs fictifs, champ « exercé sous le nom ») : ils sont retirés
+dans cette v2. La section 10 dit ce qui est conservé, modifié ou supprimé.
 
-## État d'avancement
+## 1. Principes
 
-| Phase | État |
+1. **Payant dès le premier jour.** Aucune offre gratuite. Le prix est libre, fixé par le coach, avec un
+   plancher et un plafond réglables par l'administration. Le coach voit sa part nette au moment de saisir
+   son prix.
+2. **Tout se passe sur le site.** La réservation et le paiement ne se font jamais en dehors de la
+   plateforme : les coordonnées privées d'un coach (e-mail, Discord) ne sont pas publiques ; le lien ou
+   l'identifiant de visio n'est donné à l'élève qu'une fois la séance payée et confirmée.
+3. **Le Cercle ne détient jamais les fonds** : paiement et reversement passent par Stripe Connect.
+4. **Rien d'inventé.** Un profil ne montre que ce que le coach a renseigné ; une référence n'est marquée
+   « vérifiée » qu'après contrôle d'un administrateur.
+5. **Un agenda lisible d'un coup d'œil** : l'élève voit la semaine du coach, ce qui est libre, ce qui est
+   déjà pris (case barrée d'une croix rouge, avec légende), et réserve en un clic.
+
+## 2. Acteurs et parcours
+
+| Acteur | Ce qu'il fait |
 | --- | --- |
-| 0. Cadrage | Fait (ce document) |
-| 1. Vitrine et réservation sans paiement | Construite : backend testé (`tests/test_api_coaching.py`, `tests/test_coaching_slots.py`), frontend compilé et lint propre, **pas encore vérifié visuellement dans un navigateur** |
-| 2. Paiement Stripe Connect | Non commencée (attend la clé de production Riot, la validation légale et le choix de charge Stripe) |
-| 3. Confort (avis, groupes, quiz, agenda) | Non commencée |
+| Élève | Parcourt les coachs, ouvre un profil, choisit une offre puis un créneau dans le calendrier, paie, reçoit le lien de visio et des rappels, peut annuler selon la politique, laisse un avis (phase ultérieure). |
+| Représentant légal | Pour un élève de moins de 18 ans : donne son accord par un lien reçu par e-mail (et, selon la décision n°14, paie lui-même). |
+| Coach | Remplit son profil, ses offres et son calendrier, ouvre son compte Stripe pour être payé, confirme ou refuse (si la validation manuelle est activée), clôture les séances, écrit un compte rendu. |
+| Administrateur (permission `coaching`) | Crée le profil d'un coach, vérifie ses références, valide ou suspend, règle commission et délais, gère litiges et remboursements. Tout est journalisé. |
 
-### Ce que contient la phase 1
+Parcours de réservation (élève) : profil du coach > offre > créneau dans le calendrier > récapitulatif
+(prix, rappel que le coach ne joue jamais sur le compte de l'élève, renonciation au droit de rétractation)
+> paiement Stripe > confirmation, ajout à l'agenda, message privé Discord.
 
-- Backend : `app/api/coaching.py` (public, élève, espace coach, administration),
-  `app/services/coaching.py` (réglages, profils, offres, disponibilités, créneaux),
-  `coaching_bookings.py` (réservations, séries, mineurs, tâche de fond),
-  `coaching_slots.py` (calcul pur des créneaux), `coaching_notifications.py` (e-mail au
-  représentant légal, messages privés Discord).
-- Frontend : `/coaching`, `/coaching/<slug>`, `/coaching/mes-seances`, `/coaching/espace` (espace
-  coach), `/coaching/autorisation/<jeton>` (représentant légal), `/admin/coaching`.
-- Textes légaux du coaching (`frontend/src/legal/coaching.ts`) : ajoutés aux CGU et à la politique de
-  confidentialité. **Projet à faire valider par un juriste avant la fusion.**
-- Rien n'est payant : `PAYMENTS_AVAILABLE = False` (`coaching.py`) refuse toute offre à prix non nul.
+## 3. Fiche d'un coach
 
-### Écarts au plan initial
+Contenu (inspiré d'un vrai site de coach, voir l'annexe A) :
 
-- **Pas de contrainte d'exclusion PostgreSQL** (elle exigerait l'extension `btree_gist`) : la
-  réservation prend un verrou sur la ligne du coach (`SELECT ... FOR UPDATE`) puis revérifie le créneau
-  dans la même transaction (test de concurrence du créneau pris).
-- Statut de réservation `pending_coach` ajouté (le coach valide, si `auto_confirm` est faux).
-- Les élèves n'ont pas d'e-mail sur le site : leurs rappels passent par un **message privé Discord** du
-  bot du classement (`DISCORD_LADDER_BOT_TOKEN`) ; sans bot configuré, ils sont simplement ignorés.
-  L'e-mail ne sert qu'au représentant légal d'un mineur (SMTP et `SITE_URL` requis).
-- Pas de `coach_applications` en phase 1 : l'administration crée le profil d'un compte existant
-  (par identifiant Discord), le coach le remplit puis le soumet, l'administration le valide.
-- L'espace du coach est en français seulement (comme l'administration).
-- Les séances de groupe et les avis sont refusés par l'API tant que la phase 3 n'existe pas.
-
-### Voir le coaching en local
-
-1. Lancer le site comme d'habitude (`docker compose up`) : les tables se créent au démarrage.
-2. `docker compose exec backend python -m app.cli.coaching_demo` crée trois coachs de démonstration
-   (comptes factices, jamais à utiliser en production) : `/coaching` est aussitôt rempli.
-   `--remove` les retire.
-3. Pour tester l'espace coach avec votre propre compte : `/admin/coaching`, « Créer un coach » avec
-   votre identifiant Discord, puis `/coaching/espace`.
-4. L'accord parental envoie un e-mail seulement si SMTP et `SITE_URL` sont renseignés ; les rappels
-   Discord demandent `DISCORD_LADDER_BOT_TOKEN`. Sans eux, tout fonctionne, ces envois sont ignorés.
-
-### Avant de fusionner dans `main` (checklist)
-
-1. SMTP et `SITE_URL` (accord parental), `DISCORD_LADDER_BOT_TOKEN` (rappels) sur le serveur.
-2. Textes légaux relus par un juriste (`LEGAL_VERSION` et `terms_version` sont déjà passés au
-   2026-10-22 avec cette branche).
-3. Registre des traitements mis à jour (`docs/legal.md`) : date de naissance, représentant légal,
-   réservations, notes de séance.
-5. Message à Riot Games envoyé (fonctionnalité déclarée avant tout paiement).
-
-À ne pas confondre avec le poste « coach » du recrutement (`data/recruitment.ts`,
-`models/application.py`) : c'est un rôle dans la structure, pas ce service payant.
-
-## Décisions prises
-
-| Sujet | Décision |
-| --- | --- |
-| Qui encaisse la commission | L'EI d'Antoine Debreil, puis la future structure déposée. Le modèle ne code donc aucune identité en dur : l'entité qui perçoit la commission vient de la configuration Stripe (compte plateforme) et des mentions légales. |
-| Commission | Pourcentage prélevé **sur le prix du coach** (l'élève paie le prix affiché, le coach reçoit le prix moins la commission). Valeur par défaut **10 %**, **réglable depuis l'administration** (page Coaching, rubrique réglages) et **copiée sur chaque réservation** : changer le taux n'altère jamais les réservations existantes. |
-| Prix | Fixés par chaque coach, par offre. La commission et le net perçu s'affichent au coach au moment où il saisit son prix. Plancher et plafond optionnels dans les réglages. |
-| Statut des coachs | Indépendants avec SIRET au départ. Le champ `employment_type` prévoit déjà « salarié de la structure » pour plus tard (les flux de paiement différeront alors : pas de Connect, pas de commission). |
-| Paiement | Stripe Connect (comptes Express, vérification d'identité par Stripe). Le Cercle ne détient jamais les fonds. |
-| Mineurs | Ils peuvent réserver et payer, avec **autorisation d'un représentant légal pour tout moins de 18 ans**. Âge minimum 13 ans (à aligner sur les CGU). Date de naissance demandée à la première réservation, pas à l'inscription. |
-| Récurrence | Au départ, des **séries** de N séances réservées d'un coup (pack). Pas d'abonnement. |
-| Dépendance | `stripe` (SDK Python) : **à confirmer avant l'ajout** (règle de `CLAUDE.md`). |
-
-## Périmètre par phases
-
-0. **Cadrage** : ce document, dossier de questions pour un comptable ou un juriste,
-   message à Riot, maquette des écrans.
-1. **Vitrine et réservation sans paiement** : profils de coachs, disponibilités,
-   offres, réservation (confirmée par le coach ou immédiate), autorisation du
-   représentant légal, rappels, export `.ics`, administration. Aucun flux d'argent :
-   aucun sujet Riot de monétisation.
-2. **Paiement Stripe Connect** : inscription des coachs chez Stripe, Checkout,
-   commission, webhooks, remboursements, factures. **Pas avant** que le produit soit
-   approuvé par Riot et que les questions légales ci-dessous soient tranchées.
-3. **Confort** : avis vérifiés, séances de groupe, packs, quiz « trouver mon coach »,
-   synchronisation d'agenda.
-
-Il n'y a pas de drapeau d'activation (décision d'Erwann, 2026-10-22) : le module est ouvert dès
-que la branche est fusionnée dans `main`. L'entrée « Coaching » du menu (`navItems.ts`) est visible.
-
-## Ce que voit le visiteur
-
-- `/coaching` : liste de coachs avec filtres (rôle, champion, langue, format, prix,
-  disponibilité). Chaque carte montre la **prochaine disponibilité** et réserve en un
-  clic. Option « Trouver mon coach » en quelques questions (phase 3).
-- `/coaching/<slug>` : profil riche (vidéo de présentation, spécialités, palmarès en
-  frise, équipes coachées, offres et prix, avis vérifiés) avec un panneau de
-  réservation qui reste visible au défilement.
-- Réservation en trois étapes dans un tiroir : offre, créneau (fuseau horaire de
-  l'élève, lisible), récapitulatif et paiement. Puis confirmation, ajout au
-  calendrier (`.ics`), notification par e-mail et Discord.
-- `/compte/coaching` : mes sessions (à venir, passées), annulation ou report, nouvelle
-  réservation en un clic avec le même coach, factures.
-- `/coach` (tableau de bord du coach) : planning, disponibilités, offres, revenus,
-  état de l'inscription Stripe, notes de séance et devoirs partagés.
-- Administration : validation des coachs, litiges, remboursements, réglages (taux de
-  commission, délais, plancher et plafond de prix).
-
-Direction artistique : celle du site (cf. `docs/refonte-da-saison-1.md`), variables dans
-`theme.css`, composants dans `da.css`, aucune couleur en dur ailleurs.
-
-## Modèle de données
-
-Conventions de `app/db/schema.py` : clé `id uuid`, valeurs fermées en `varchar` + `CHECK`,
-`updated_at` écrit par l'application. Montants en **centimes entiers** (jamais de
-flottant), devise `EUR`. Horaires stockés en UTC (`timestamptz`), le fuseau du coach
-sert seulement à interpréter ses règles hebdomadaires.
-
-Ajout à `users` : `birth_date date` (nullable, demandée à la première réservation).
-
-| Table | Rôle | Colonnes principales |
+| Bloc | Contenu | Visible |
 | --- | --- | --- |
-| `coaching_settings` | Réglages modifiables en administration | `key` (unique), `value` (jsonb). Clés : `commission_bp` (1000 = 10 %), `hold_minutes`, `min_notice_hours`, `free_cancel_hours`, `min_age`, `price_min_cents`, `price_max_cents` |
-| `coaches` | Profil public d'un coach | `user_id` (unique), `player_id` (lien facultatif vers la fiche joueur, ne pas fusionner), `slug`, `display_name`, `headline` / `_en`, `bio` / `_en`, `photo_url`, `banner_url`, `intro_video_url`, `languages`, `roles`, `specialties`, `timezone`, `status` (draft, pending, active, suspended), `employment_type` (independent, structure_employee), `siret`, `legal_name`, `vat_status`, `is_cercle_member` (badge de transparence), `stripe_account_id`, `stripe_charges_enabled`, `stripe_payouts_enabled` |
-| `coach_references` | Palmarès, équipes coachées, expérience | `coach_id`, `kind` (achievement, team_coached, experience), `title`, `organisation`, `placement`, `year`, `url`, `sort_order`, `verified_at`, `verified_by` |
-| `coach_offers` | Ce que le coach vend | `coach_id`, `title` / `_en`, `description` / `_en`, `format` (individual, group), `duration_minutes`, `price_cents`, `capacity`, `series_size`, `series_interval_days`, `is_active` |
-| `coach_availability_rules` | Semaine type | `coach_id`, `weekday`, `start_time`, `end_time`, `valid_from`, `valid_until` |
-| `coach_availability_exceptions` | Congés et créneaux ajoutés | `coach_id`, `starts_at`, `ends_at`, `kind` (block, extra) |
-| `bookings` | Une séance | `offer_id`, `coach_id`, `series_id`, `series_index`, `starts_at`, `ends_at`, `status` (held, awaiting_guardian, awaiting_payment, confirmed, completed, cancelled, refunded, no_show), `held_until`, `price_cents`, `commission_bp`, `commission_cents`, `coach_net_cents`, `meeting_url`, `cancelled_by`, `cancel_reason` |
-| `booking_participants` | Élèves d'une séance (un seul en individuel) | `booking_id`, `user_id`, `riot_account_id` (facultatif), `status`, `guardian_authorization_id` |
-| `guardian_authorizations` | Accord du représentant légal | `user_id` (le mineur), `guardian_name`, `guardian_email`, `token_hash`, `expires_at`, `authorized_at`, `terms_version` |
-| `payments` | Trace Stripe d'une séance | `booking_id`, `stripe_checkout_session_id`, `stripe_payment_intent_id`, `amount_cents`, `application_fee_cents`, `status`, `refunded_cents`, `payer_kind` (user, guardian), `receipt_url` |
-| `stripe_events` | Idempotence des webhooks | `event_id` (unique), `type`, `processed_at` |
-| `session_notes` | Compte rendu et devoirs | `booking_id`, `author_user_id`, `content`, `shared_with_student` |
-| `reviews` | Avis (phase 3) | `participant_id` (unique : un avis par séance suivie), `rating` ou simple like (à trancher), `comment`, `status` de modération |
-| `coach_applications` | Candidatures de coachs | `user_id`, présentation, références, `siret`, `status`. Table distincte du recrutement de la structure |
+| Identité | Nom affiché, photo, accroche (FR, EN facultative), localisation (facultative) | public |
+| Présentation | Texte libre FR/EN, vidéo de présentation facultative | public |
+| Parcours | Lignes typées : équipe coachée, palmarès, expérience (titre, structure, rôle, année, lien de preuve) ; badge « vérifié » posé par un administrateur | public |
+| Méthode | Étapes du déroulé d'un coaching (titre + texte, 3 à 6 étapes) | public |
+| Faits | Postes coachés, langues, spécialités | public, **grille de deux lignes et deux colonnes** |
+| Offres | Titre, description, durée, prix, nombre de participants, séance seule ou série | public |
+| Transparence | Badge « Membre du Cercle » (posé par l'administration), badge « Indépendant déclaré » (SIRET renseigné) | public |
+| SIRET, fuseau, lien de visio | Statut professionnel et réglages | privé (coach et administration) |
 
-Rôles : nouvelle permission `coaching` (administration du module) dans
-`app/core/permissions.py`. Être coach ne passe pas par `admin_roles` : c'est l'existence
-d'une ligne `coaches` active reliée au compte.
+Le champ « exercé sous le nom » est **supprimé** (il n'apportait rien à l'élève). Le SIRET reste privé et
+sert à l'inscription Stripe et à la mention « Indépendant déclaré ».
 
-## Règles métier
+## 4. Offres
 
-- **Créneaux** : calculés à la demande à partir des règles hebdomadaires, des
-  exceptions et des réservations existantes (tout statut sauf cancelled). Aucun
-  créneau n'est stocké à l'avance.
-- **Réservation** : un créneau est mis de côté (`held_until`) pendant `hold_minutes` (paiement) ou
-  `guardian_hold_hours` (autorisation parentale), puis libéré par une tâche
-  périodique du `lifespan`. Un verrou sur la ligne du coach, pris pendant la
-  réservation, empêche deux réservations simultanées du même créneau.
-- **Commission** : `commission_cents = round(price_cents * commission_bp / 10000)`,
-  `coach_net_cents = price_cents - commission_cents`. Calculés à la création de la
-  réservation et jamais recalculés.
-- **Annulation** : remboursement intégral jusqu'à `free_cancel_hours` avant la
-  séance, au-delà selon la politique des CGV. Annulation par le coach : remboursement
-  intégral automatique.
-- **Série** : réserver N séances crée N `bookings` liées par `series_id`. Paiement en
-  une fois en phase 2 ; chaque séance se rembourse indépendamment.
-- **Mineurs** : à la première réservation, date de naissance. Moins de `min_age` :
-  refus. Moins de 18 ans : la réservation passe en `awaiting_guardian`, un e-mail
-  est envoyé au représentant avec un lien à usage unique (jeton hashé en base,
-  expirant). En phase 2, ce même lien lui permet de **payer lui-même** par Stripe
-  Checkout. Les séances avec un mineur se déroulent sur un canal traçable (salon
-  Discord ou lien de la plateforme), jamais en messages privés hors plateforme, et
-  la charte du coach le rappelle.
-- **Intégrité du jeu** : le coach ne joue jamais sur le compte de l'élève, aucun
-  partage de compte, aucun service de « boost ». Écrit dans les CGV et la charte du
-  coach, avec signalement et suspension possibles depuis l'administration.
-- **Données Riot** : les rangs affichés sur un profil de coach ou d'élève viennent de
-  la base (`riot_ranks`), jamais d'un appel au rendu, et passent par le même
-  limiteur que le reste (contrainte n°1 de `CLAUDE.md`). Aucune promesse de rang ou
-  de résultat sur les pages.
+Un coach peut proposer plusieurs offres. Chacune a : titre, description, durée (15 min à 8 h), prix en
+euros TTC, type de séance.
 
-## Stripe Connect (phase 2)
+| Type | Participants | Notes |
+| --- | --- | --- |
+| Individuel | 1 | cas de base |
+| Duo | 2 | un seul payeur, le second participant est renseigné par son pseudo (décision n°9) |
+| Équipe | 3 à 5 | idem |
+| Formation de coach | 1 | une offre comme une autre, destinée aux coachs |
 
-- Comptes **Express** : Stripe gère l'inscription, la vérification d'identité et les
-  virements au coach. Le coach renseigne SIRET et statut de TVA dans son profil ;
-  Stripe le vérifie de son côté.
-- Paiement par **Checkout** (page hébergée par Stripe : aucune donnée de carte ne
-  transite par nos serveurs) avec `application_fee_amount = commission_cents`.
-  Type de charge (directe sur le compte du coach ou « destination » depuis la
-  plateforme) **à trancher avec le comptable** : il détermine qui est le
-  vendeur sur la facture et qui supporte les litiges bancaires.
-- **Webhooks** (`/api/stripe/webhook`, signature vérifiée, idempotence par
-  `stripe_events`), jamais de scrutation : `checkout.session.completed`,
-  `charge.refunded`, `account.updated`, `charge.dispute.created`.
-- Remboursements déclenchés depuis le site (annulation, litige), jamais à la main
-  chez Stripe sans trace dans notre base.
-- Variables d'environnement : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Jamais en dur, jamais dans un `.env` committé.
-- Environnement de test Stripe pour tout le développement.
+Une offre peut être une **série** de N séances à intervalle régulier, payée en une fois (décision n°10).
+Aucune offre gratuite : le prix doit respecter le plancher et le plafond fixés par l'administration.
 
-## API (esquisse)
+## 5. Agenda
 
-Préfixe `/api/coaching` : `GET /coaches`, `GET /coaches/{slug}`,
-`GET /coaches/{slug}/slots?from=&to=` (créneaux libres), `POST /bookings`,
-`GET /me/bookings`, `POST /bookings/{id}/cancel`, `POST /guardian/{token}`.
-Espace coach : `/coaching/me/profile`, `/offers`, `/availability`, `/bookings`,
-`/notes`, `/stripe/onboarding`. Administration : `/admin/coaching/coaches`,
-`/applications`, `/bookings`, `/settings`, `/refunds`. Les modifications de
-modération et de réglages passent par le journal d'audit existant
-(`docs/journal-audit.md`, nouveaux `entity_type` : `coach`, `coaching_settings`,
-`booking`).
+### 5.1 Côté coach : définir ses disponibilités
+- **Semaine type** : le coach peint ses plages sur une grille semaine (jours en colonnes, heures en
+  lignes, cellules de 30 minutes). Elle se répète chaque semaine.
+- **Exceptions** : sur une semaine précise, il ouvre un créneau en plus ou bloque une période (congés).
+- Il voit en même temps ses séances réservées, par statut (à confirmer, confirmée, en attente de
+  paiement).
+- Les horaires sont saisis dans le fuseau du coach.
 
-## Notifications
+### 5.2 Côté élève : le calendrier du coach
+Le profil d'un coach affiche une **vue semaine** (navigation semaine précédente / suivante) dans le fuseau
+de l'élève. Chaque cellule de 30 minutes a un état, rappelé par une **légende** toujours visible :
 
-Réutilisation de l'existant : e-mail (`app/services/mailer.py`) et bot Discord
-(`app/services/discord_bot.py`). Confirmation, rappel 24 h et 1 h avant (tâche
-périodique du `lifespan`, pas de Celery), annulation, demande d'autorisation
-parentale, nouvelle réservation côté coach.
+| État | Rendu | Cliquable |
+| --- | --- | --- |
+| Libre | fond clair, bordure encre | oui, si la durée de l'offre choisie tient dans la plage libre |
+| Réservé | fond gris barré d'une **croix rouge** | non |
+| En cours de réservation par quelqu'un d'autre | gris hachuré | non, redevient libre à l'expiration |
+| Fermé (hors plage du coach, congés, délai de prévenance, passé) | fond neutre | non |
+| Mon créneau (si l'élève a déjà une séance ici) | accent rouge plein | non |
 
-## Légal et conformité (à traiter avant la phase 2)
+Un créneau n'indique jamais qui l'a réservé. Le choix de l'offre précède la sélection : la durée détermine
+combien de cellules se colorent au survol.
 
-**Riot Games** ([Developer API Policy](https://support-developer.riotgames.com/hc/en-us/articles/22698735834515))
-- Monétiser suppose un produit enregistré et en statut Approved ou Acknowledged. La
-  clé de production est encore en demande (`docs/a-faire.md`) : pas de paiement avant.
-- Un niveau gratuit doit exister (classement, équipes, actualités : c'est le cas), le
-  contenu payant doit être transformatif et le prix non abusif.
-- Le boosting déguisé en coaching est cité comme exemple d'atteinte à l'intégrité du
-  jeu dans la politique 2XKO ; à **vérifier sur la politique LoL**. Dans tous les
-  cas, interdit dans les CGV (cf. règle « Intégrité du jeu »).
-- Déclarer la fonctionnalité à Riot avant le lancement (message à rédiger).
-- Illustrations Riot en contexte commercial : à vérifier dans leur politique de
-  propriété intellectuelle. Le pied de page `riot-legal-disclaimer.txt` reste
-  obligatoire.
+### 5.3 Règles
+- Pas de chevauchement possible (verrou sur le coach pendant la réservation).
+- Délai minimum avant une séance et horizon de réservation réglables (par défaut 12 h et 60 jours).
+- Le créneau est mis de côté pendant le paiement (15 minutes), puis libéré s'il n'aboutit pas.
 
-**Conflits d'intérêts**
-- Le Cercle tient à la fois une structure, un classement et une place de marché dont
-  il touche une commission. Un coach lié au Cercle porte le badge
-  `is_cercle_member`. Aucune mise en avant payante ; critères de tri affichés.
-- Loyauté des plateformes (Code de la consommation, art. L111-7) : indiquer les
-  critères de référencement et de classement, la qualité de professionnel des
-  coachs et la commission.
-- Avis : uniquement d'élèves ayant suivi une séance, mention « avis vérifié ».
-- Règle à fixer pour le coaching d'un membre de la même équipe ou d'un concurrent
-  direct.
+## 6. Réservation, paiement et remboursement
 
-**Argent, fiscalité, statuts** (à faire valider par un comptable ou un juriste)
-- Les commissions sont le chiffre d'affaires de l'EI d'Antoine : seuils de TVA,
-  micro-entreprise et assurance à vérifier. `vatNumber` est vide dans `entity.ts`.
-- Ne jamais détenir les fonds des clients (service de paiement réglementé) : c'est le
-  rôle de Stripe.
-- Coachs indépendants : le Cercle ne leur impose ni horaires ni méthodes, sous peine de
-  requalification en salariat.
-- DAC7 : déclaration annuelle des revenus des vendeurs par les opérateurs de
-  plateforme. Répartition des obligations avec Stripe et seuils applicables aux
-  services : à confirmer.
-- CGV, information sur le droit de rétractation (14 jours, renonciation expresse si
-  exécution immédiate), politique d'annulation, médiation de la consommation, prix
-  TTC, factures.
+### 6.1 Statuts d'une séance
+`awaiting_guardian` (mineur) > `awaiting_payment` > `pending_coach` (si validation manuelle) >
+`confirmed` > `completed` ou `no_show` ; `cancelled` possible avant la séance.
 
-**Mineurs** : validité du contrat avec accord du représentant légal (case
-d'attestation seule ou validation par lien, à faire confirmer), sécurité des échanges
-coach et mineur, minimisation des données.
+### 6.2 Paiement : Stripe Connect
+- Chaque coach ouvre un compte **Express** Stripe (vérification d'identité et virements par Stripe). Il ne
+  peut être réservé qu'une fois son compte prêt à encaisser.
+- Paiement par **Stripe Checkout** (page hébergée : aucune donnée de carte chez nous), avec la commission
+  de la structure prélevée automatiquement (`application_fee_amount`).
+- Intégration par l'**API REST de Stripe via `httpx`** (déjà une dépendance du projet) : aucune dépendance
+  ajoutée.
+- **Webhooks** (signature vérifiée, idempotence) pour confirmer le paiement, plus une **vérification au
+  retour** de Stripe : en local, sans webhook, la séance se confirme quand même.
+- Reçu envoyé par Stripe. Variables : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, jamais en dur.
+- Mode test de Stripe pour tout le développement.
 
-**RGPD** : nouvelles données (date de naissance, e-mail du représentant, paiements,
-notes de séance, historique des réservations). À la mise en œuvre : mettre à jour
-`frontend/src/legal/documents.ts`, `LEGAL_VERSION` et `TERMS_VERSION`, ajouter CGV
-du coaching et charte du coach, Stripe comme sous-traitant, durées de conservation
-(autorisations parentales, notes, factures).
+### 6.3 Commission
+Pourcentage du prix, par défaut 10 %, réglable dans l'administration, **copié sur chaque séance** (le
+changer ne touche pas les séances existantes). Prélevée sur la part du coach : l'élève paie le prix
+affiché. Les frais Stripe sont à répartir (décision n°6).
 
-## Tests prévus
+### 6.4 Annulation et remboursement
+Politique à fixer (décision n°7). Principe retenu : annulation par le coach ou par l'administration =
+remboursement intégral automatique ; annulation par l'élève = remboursement intégral jusqu'à N heures avant
+la séance, aucun après.
 
-Calcul des créneaux (fuseaux, passage heure d'été, exceptions), absence de
-chevauchement sous concurrence, arrondi de la commission, snapshot du taux,
-libération des créneaux expirés, flux d'autorisation parentale (jeton expiré, réutilisé),
-idempotence des webhooks Stripe.
+### 6.5 Élèves mineurs
+Accord d'un représentant légal pour tout moins de 18 ans, âge minimum 13 ans. Parcours : l'élève
+renseigne son représentant, qui reçoit un e-mail avec un lien (accord, puis paiement selon la décision
+n°14). Le créneau est gardé 48 h en attendant.
 
-## Questions ouvertes
+## 7. Interface
 
-- Type de charge Stripe (directe ou destination) et traitement de la TVA : comptable.
-- Âge minimum exact (13 ans proposé) : à aligner sur les CGU actuelles.
-- Avis : note sur 5 ou simples likes comme sur les actualités.
-- Visio : salon Discord créé par le bot ou lien libre du coach ; enregistrement des
-  séances autorisé ou non.
-- Élèves : compte Riot lié obligatoire ou non, et accès du coach à l'historique.
-- Validation des coachs : entretien, vérification du palmarès, qui décide.
-- Politique d'annulation chiffrée (délai de remboursement intégral).
+- **Profil d'un coach** : deux colonnes. À gauche, la fiche (présentation, faits en grille 2 x 2,
+  parcours, méthode, offres). **À droite, le calendrier et le panneau de réservation occupent la moitié
+  de la largeur** de l'écran, collés en haut au défilement. Sous 980 px, le calendrier passe sous la fiche
+  et devient une vue jour avec défilement horizontal.
+- **Liste des coachs** : cartes avec photo, accroche, postes, langues, « à partir de » le prix, prochain
+  créneau.
+- **Espace coach** : séances, profil, offres, calendrier (grille semaine), paiements (état Stripe).
+- Palette de la DA du site, aucune couleur en dur (variables de `theme.css`).
+
+## 8. Données (changements par rapport à la v1)
+
+| Table | Changement |
+| --- | --- |
+| `coaches` | + `stripe_account_id`, `stripe_charges_enabled`, `stripe_payouts_enabled`, `location`, `discord_handle` (privé) ; - `legal_name` |
+| `coach_method_steps` (nouvelle) | étapes du déroulé : `coach_id`, `position`, `title`, `body` |
+| `coach_references` | + `role` (ex. head coach, assistant) |
+| `coach_offers` | `price_cents` obligatoire > 0 ; + `participants` (1 à 5) ; `format` supprimé |
+| `booking_participants` | + `display_name` pour un participant sans compte (duo, équipe) |
+| `payments` (nouvelle) | `booking_id`, `stripe_checkout_session_id`, `stripe_payment_intent_id`, `amount_cents`, `application_fee_cents`, `status`, `refunded_cents` |
+| `stripe_events` (nouvelle) | identifiant d'événement unique, pour l'idempotence |
+| `users` | `birth_date` (inchangé) |
+
+## 9. Légal
+
+- **Conditions générales de vente** du coaching, acceptées à chaque paiement : prix TTC, commission,
+  politique d'annulation, médiation de la consommation.
+- **Droit de rétractation** (services à distance, 14 jours) : case obligatoire au paiement, par laquelle
+  l'élève demande l'exécution avant la fin du délai et reconnaît perdre son droit une fois la séance
+  réalisée.
+- **Médiateur de la consommation** à désigner pour l'EI (obligatoire dès la vente aux consommateurs).
+- **Loyauté des plateformes** (L111-7) : critères de classement (ordre alphabétique), qualité de
+  professionnel du coach, existence d'une commission : déjà affichés.
+- **Fiscalité** : TVA de la commission pour l'EI, mention de franchise du coach sur son reçu, déclaration
+  DAC7 des revenus des coachs : à valider avec un comptable.
+- **Riot Games** : monétiser exige un produit enregistré et approuvé (clé de production). **Le paiement
+  ne peut pas ouvrir au public avant cette approbation.** Interdiction écrite du partage de compte et du
+  « boost ».
+- **RGPD** : données du coaching déjà décrites dans `frontend/src/legal/coaching.ts` ; à compléter avec
+  Stripe comme sous-traitant et les durées de conservation des paiements.
+
+## 10. Reprise du code existant
+
+| Élément | Décision |
+| --- | --- |
+| Calcul des créneaux (`coaching_slots.py`), verrou anti-double réservation, accord du représentant légal, messages Discord, tâche de fond | **Conservés** |
+| Tables `coaches`, `coach_offers`, règles et exceptions de disponibilité, `bookings` | **Modifiées** (section 8) |
+| Éditeur de disponibilités en liste | **Remplacé** par la grille semaine |
+| Panneau de réservation (jours + heures) | **Remplacé** par le calendrier semaine à droite |
+| Profil public (faits sur une ligne, « exercé sous le nom ») | **Refait** (section 7) |
+| Mentions « gratuit », bandeau « test », `PAYMENTS_AVAILABLE`, CGU « séances gratuites » | **Supprimés** |
+| Coachs de démonstration (`coaching_demo.py`) | **Supprimés** ; un premier vrai coach est inséré à la place (annexe A) |
+
+Le code n'est pas repris de zéro : la base (créneaux, concurrence, mineurs) est saine. Ce qui change
+touche l'agenda, les offres et le paiement, qui se conçoivent ensemble : d'où ce cahier des charges
+avant la prochaine passe unique.
+
+## 11. Décisions à prendre
+
+Chaque question a une recommandation (en gras) : une réponse « ok » suffit.
+
+**Paiement**
+1. Compte Stripe : créez un compte Stripe, activez Connect (comptes Express) et fournissez-moi les clés de
+   **test** (`sk_test_...`), à mettre dans votre `.env` local, jamais dans le dépôt. **Nécessaire pour voir
+   le paiement fonctionner.**
+2. Type de charge : **directe sur le compte du coach** (le coach est le vendeur, la structure ne subit pas
+   les litiges et facture seulement sa commission) ou depuis la plateforme (la structure est le vendeur).
+   À valider avec le comptable ; je pars sur la charge directe.
+3. Validation par le coach : **confirmation automatique au paiement** ; ou le coach accepte chaque demande
+   (le paiement est alors seulement autorisé puis capturé à l'acceptation, avec une limite de 7 jours).
+4. Commission : **10 %** par défaut, réglable (déjà le cas) ; plancher de prix par défaut ?
+5. Prix : plancher et plafond par défaut ? **Plancher 10 €, pas de plafond.**
+6. Frais Stripe (environ 1,5 % + 0,25 € pour une carte européenne) : **à la charge du coach** (déduits de
+   son versement) ou pris sur la commission.
+7. Annulation par l'élève : **remboursement intégral jusqu'à 24 h avant, rien après** ; le coach qui
+   annule rembourse intégralement.
+
+**Offres**
+8. Types d'offres : individuel, duo, équipe, formation de coach (le site de Kerigan en propose quatre) :
+   **oui aux quatre**, avec le nombre de participants fixé par le type.
+9. Duo et équipe : **un seul payeur**, les autres participants sont saisis par leur pseudo (pas besoin
+   de compte). Le prix est-il par séance (**oui**) ou par personne ?
+10. Séries et packs (ex. « 4 séances par mois ») : **hors lancement** ; une séance = une réservation.
+    La série existante est-elle à retirer pour simplifier ? **Oui, la retirer.**
+
+**Agenda**
+11. Cellules de 30 minutes, semaine en cours et suivantes visibles sur 8 semaines : **ok** ?
+12. Le coach définit une **semaine type** répétée, avec des exceptions par semaine : **ok**, ou préférez-vous
+    qu'il ouvre ses créneaux semaine par semaine à la main ?
+13. Un coach peut-il avoir plusieurs séances à la suite sans pause ? **Oui**, avec une pause optionnelle
+    réglable par coach (0 par défaut).
+
+**Mineurs et légal**
+14. Mineur : le représentant légal reçoit l'e-mail et **paie lui-même** par le lien Stripe (la carte est
+    la sienne). Alternative : l'élève paie avec sa propre carte après l'accord.
+15. Qui est le médiateur de la consommation de l'EI, et avez-vous un comptable pour la TVA sur la
+    commission ? Sans médiateur, la vente aux consommateurs n'est pas conforme.
+16. Où en est la clé de production Riot, et peut-on déclarer le coaching à Riot avant l'ouverture ?
+
+**Contenu et interface**
+17. Contact du coach : jamais public (**oui**). Son identifiant Discord est affiché à l'élève après
+    paiement.
+18. Avis des élèves : **hors lancement**, ajoutés après les premières séances.
+19. Photo et bannière : téléversement depuis l'espace coach (comme l'administration) plutôt que des
+    adresses ? **Oui.**
+20. Langues de l'espace coach : le français seul suffit-il ? **Oui pour commencer.**
+
+## 12. Ce dont j'ai besoin pour la passe unique
+
+1. Vos réponses aux questions ci-dessus (une ligne par numéro suffit).
+2. Les clés Stripe de test (question 1).
+3. L'identifiant Discord du coach de test (pour lier son compte), et son accord pour afficher ses
+   informations (annexe A).
+
+## Annexe A. Premier coach de test, d'après son site public
+
+Source : `kerigan-coaching.com` (pages « À propos », « Mes services », « Comment se déroule un
+coaching », « Mes expériences »), lues le 2026-10-23. Seul ce que le site affiche est repris.
+
+| Champ | Valeur relevée |
+| --- | --- |
+| Nom affiché | Arnaud Roulin « Kerigan » |
+| Localisation | Fontainebleau, France |
+| Accroche | Coach League of Legends |
+| Présentation | « Joueur passionné de League of Legends depuis la création du jeu, il accompagne les joueurs qui veulent progresser de façon efficace et durable. Il propose des sessions de coaching individuelles sur Discord, avec analyse du gameplay, des prises de décision et des points qui freinent la progression, ainsi qu'un suivi personnalisé. » |
+| Parcours | Assistant Coach de la Team Suisse pour l'Esport Nation Cup 2026 (en cours) ; Head coach de Lille Esport en Division 2 ; Head coach pour Zephir Esport à l'invitational de la LFL ; travail de review avec le joueur Bwipo (rôle non précisé) |
+| Méthode | 1. Explication : le coach expose son point de vue et sa méthodologie. 2. Apprentissage : exercices visuels, écrits ou oraux, adaptés au profil. 3. Consolidation : répétition des exercices, questions de révision. 4. Maîtrise / évolution : approfondissement du raisonnement et des points forts. |
+| Offres (1 h, 25 € chacune) | Coaching individuel ; Coaching équipe ; Coaching DuoQ ; Formations de coach |
+| Condition | Réservé aux joueurs ayant un compte League of Legends actif |
+| Contact (privé sur Le Cercle) | e-mail et Discord indiqués sur son site |
+
+À confirmer avec lui avant de les afficher, car le site se contredit ou reste flou :
+- le pied de page signe « Simon Roulin » alors que le nom affiché est Arnaud Roulin ;
+- la page « À propos » cite KC Kamiloo, KCBS Koala et Bwipo comme anciens joueurs coachés, mais la page
+  « Mes expériences » ne reconnaît aucun lien de coaching avec les deux premiers ;
+- aucune année, aucun résultat, aucun poste ni langue n'est indiqué ;
+- une « offre spéciale et gratuite » (rapport personnalisé à partir de 4 séances par mois) n'a ni prix ni
+  conditions précises : elle n'est pas reprise, la gratuité n'existant pas sur la plateforme.
