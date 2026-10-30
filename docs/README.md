@@ -28,6 +28,8 @@
   page d'administration
 - `coaching.md` - Lot 2 : coaching payant (coachs indépendants, réservation, Stripe Connect,
   commission réglable, mineurs), cadrage et décisions
+- `coaching-stripe-dossier.md` - dossier de référence du coaching payant (Stripe Connect, agenda, légal,
+  données, interface) et questionnaire à remplir avant le cahier des charges final
 - `a-faire.md` - ce qui reste à compléter avant l'ouverture au public (placeholders,
   comptes à créer, points à valider avec le client)
 - `riot-legal-disclaimer.txt` - mention légale obligatoire à afficher
