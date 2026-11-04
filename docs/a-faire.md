@@ -23,7 +23,9 @@ une décision à faire valider.
 - **Twitch et YouTube du Cercle** : ceux d'Aton (`@at0n_1`, `@ATON__1-d3s`) sont affichés en attendant
   (`provisional: true` dans `socials.ts`, hors données structurées). Les remplacer dès que les comptes existent.
 - **Clé Riot de production** : le projet tourne avec une clé de développement (budget d'appels presque
-  saturé par les deux suivis périodiques, cf. `docs/joueurs-riot.md`). Demande en cours.
+  saturé par les deux suivis périodiques, cf. `docs/joueurs-riot.md`). Demande en cours : Riot vérifie la
+  propriété du site via `https://www.le-cercle-esport.fr/riot.txt` (`frontend/public/riot.txt`, servi tel quel par
+  Caddy, hors routes du SPA). Ne pas le supprimer ni en changer le contenu tant que la clé n'est pas validée.
 - **Twitch EventSub** : `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `TWITCH_EVENTSUB_CALLBACK_URL` et
   `TWITCH_EVENTSUB_SECRET` valent encore `changeme` ou sont vides dans `.env.example` ; sans eux, le badge
   « En direct » ne s'allume pas (cf. `docs/createurs-twitch.md`).
