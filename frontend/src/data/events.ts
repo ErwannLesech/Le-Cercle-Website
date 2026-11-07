@@ -26,13 +26,14 @@ export const REGISTRATION_LABEL: Record<RegistrationStatus, string> = {
 };
 
 /** Formats de phase (alignés sur STAGE_FORMATS côté backend). */
-export const STAGE_FORMATS = ["single_elimination", "double_elimination", "round_robin", "league"] as const;
+export const STAGE_FORMATS = ["single_elimination", "double_elimination", "round_robin", "league", "free"] as const;
 export type StageFormat = (typeof STAGE_FORMATS)[number];
 export const FORMAT_LABEL: Record<StageFormat, string> = {
   single_elimination: "Élimination directe",
   double_elimination: "Double élimination",
   round_robin: "Poules",
   league: "Championnat",
+  free: "Format libre",
 };
 
 /** Un forfait désigne son vainqueur (trophée) ou a un score qui départage : le serveur refuse sinon. */
@@ -43,6 +44,8 @@ export const isUndecidedForfeit = (match: Match) =>
 
 /** Formats à classement (poules, championnat) : les autres sont des arbres. */
 export const isTableFormat = (format: StageFormat) => format === "round_robin" || format === "league";
+/** Formats qui ont un classement à afficher : poules, championnat et format libre (matchs saisis un par un). */
+export const hasStandings = (format: StageFormat) => isTableFormat(format) || format === "free";
 /** Poule unique d'un championnat (miroir de LEAGUE_GROUP, backend models/event.py). */
 export const LEAGUE_GROUP = "A";
 
@@ -68,9 +71,16 @@ export type Match = {
   starts_at: string | null;
   best_of: BestOf | null;
   status: MatchStatus | null;
+  /** Points rapportés au classement par ce match (format libre) ; null = POINTS_PER_WIN au vainqueur, 0 au perdant. */
+  win_points?: number | null;
+  loss_points?: number | null;
 };
 /** Points d'une victoire par défaut au classement (miroir de POINTS_PER_WIN, backend services/brackets.py). */
 export const POINTS_PER_WIN = 1;
+/** Points qu'un match du format libre peut rapporter, en plus ou en moins (miroir de MAX_MATCH_POINTS, backend). */
+export const MAX_MATCH_POINTS = 99;
+/** Points du vainqueur et du perdant d'un match : miroir de `match_points` (backend services/brackets.py). */
+export const matchPoints = (match: Match): [number, number] => [match.win_points ?? POINTS_PER_WIN, match.loss_points ?? 0];
 /** Ligne de classement ; `points` est calculé par le serveur (victoires, ou valeur ajustée à la main). */
 export type StandingRow = { name: string; wins: number; losses: number; points?: number };
 /** Points d'une équipe ajustés à la main : ils remplacent les points calculés. */
@@ -85,6 +95,8 @@ export type Stage = {
   manual_standings: GroupStanding[];
   /** Points ajustés à la main, équipe par équipe (poules et championnat). */
   manual_points: PointsRow[];
+  /** Format libre : position (0 = première) du championnat dont il alimente le classement ; null = classement propre. */
+  counts_toward: number | null;
 };
 export type StageOut = Stage & { standings: GroupStanding[] };
 /** Ligne du podium / classement ; `place_to` = fin d'une plage partagée (5 à 8 pour les quarts de finale). */

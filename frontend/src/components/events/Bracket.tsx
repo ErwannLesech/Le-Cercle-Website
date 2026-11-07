@@ -214,11 +214,9 @@ function GroupTeam({ name, team, won, lost, side }: { name: string | null; team:
   );
 }
 
-/** Les rencontres d'une poule, ronde par ronde (« Journée n » en championnat). */
-function GroupMatches({ matches, league, teams }: { matches: Match[]; league: boolean; teams?: TeamRef[] }) {
-  const { t } = useI18n();
+/** Les rencontres d'une poule, ronde par ronde (« Journée n » en championnat, « Semaine n » en format libre). */
+function GroupMatches({ matches, roundTitle, teams }: { matches: Match[]; roundTitle: string; teams?: TeamRef[] }) {
   const refs = useMemo(() => new Map((teams ?? []).map((team) => [team.name.toLowerCase(), team])), [teams]);
-  const roundTitle = league ? t.events.planning.round : t.events.rounds.roundRobin;
   return (
     <div className="space-y-5 p-4 sm:p-5">
       {groupByRound(matches).map(([round, items]) => (
@@ -260,13 +258,28 @@ function GroupMatches({ matches, league, teams }: { matches: Match[]; league: bo
 }
 
 /**
- * Phase en poules ou en championnat : d'abord le classement de chaque poule, puis, en dessous, les rencontres ronde par
- * ronde. En championnat, seuls les matchs déjà annoncés (une date, un report ou un résultat) sont listés : on ne connaît
- * pas les suivants à l'avance.
+ * Phase en poules, en championnat ou en format libre : d'abord le classement de chaque poule, puis, en dessous, les
+ * rencontres ronde par ronde. En championnat et en format libre, seuls les matchs déjà annoncés (une date, un report ou
+ * un résultat) sont listés : on ne connaît pas les suivants à l'avance. Un format libre rattaché à un championnat montre
+ * le classement de ce championnat (`linkedName` : son nom).
  */
-export function GroupStage({ stage, teams }: { stage: StageOut; teams?: TeamRef[] }) {
+export function GroupStage({
+  stage,
+  teams,
+  linkedName,
+  fedBy,
+}: {
+  stage: StageOut;
+  teams?: TeamRef[];
+  /** Format libre : nom du championnat dont il alimente le classement. */
+  linkedName?: string | null;
+  /** Championnat : noms des phases en format libre qui comptent pour son classement. */
+  fedBy?: string[];
+}) {
   const { t } = useI18n();
-  const league = stage.format === "league";
+  const league = stage.format === "league" || stage.format === "free";
+  const roundTitle =
+    stage.format === "free" ? t.events.planning.freeRound : league ? t.events.planning.round : t.events.rounds.roundRobin;
   const groupTitle = (name: string) =>
     !league && <h4 className="px-4 pt-4 font-display text-2xl">{t.events.groupLabel.replace("%s", name)}</h4>;
   const rounds = stage.standings
@@ -277,6 +290,10 @@ export function GroupStage({ stage, teams }: { stage: StageOut; teams?: TeamRef[
     .filter((group) => group.matches.length > 0);
   return (
     <div className="space-y-6">
+      {linkedName && <p className="text-sm text-muted-foreground">{t.events.planning.countsToward.replace("%s", linkedName)}</p>}
+      {fedBy && fedBy.length > 0 && (
+        <p className="text-sm text-muted-foreground">{t.events.planning.fedBy.replace("%s", fedBy.join(", "))}</p>
+      )}
       <div className={cn("grid gap-6", stage.standings.length > 1 && "lg:grid-cols-2")}>
         {stage.standings.map((standing) => (
           <section key={standing.group_name} className="border border-border bg-surface">
@@ -292,7 +309,7 @@ export function GroupStage({ stage, teams }: { stage: StageOut; teams?: TeamRef[
           {rounds.map((group) => (
             <section key={group.name} className="border border-border bg-surface">
               {groupTitle(group.name)}
-              <GroupMatches matches={group.matches} league={league} teams={teams} />
+              <GroupMatches matches={group.matches} roundTitle={roundTitle} teams={teams} />
             </section>
           ))}
         </div>

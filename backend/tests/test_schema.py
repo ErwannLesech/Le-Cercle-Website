@@ -14,6 +14,7 @@ from app.db.schema import (
     build_statements,
     is_valid_identifier,
     obsolete_columns,
+    check_statements,
     position_statements,
 )
 
@@ -326,3 +327,20 @@ def test_actualites_deja_publiees_ne_sont_pas_annoncees_au_demarrage() -> None:
     # Colonne déjà créée (démarrage suivant) ou base vierge : rien à marquer.
     assert backfill_statements({"posts": {"id", "announced_at"}}) == []
     assert backfill_statements({}) == []
+
+
+def test_contrainte_des_formats_de_phase_accepte_le_format_libre() -> None:
+    ancienne = (
+        "event_stages_format_check",
+        (
+            "CHECK (((format)::text = ANY ((ARRAY['single_elimination'::character varying, "
+            "'double_elimination'::character varying, 'round_robin'::character varying, "
+            "'league'::character varying])::text[])))"
+        ),
+    )
+    drop, add = check_statements("event_stages", "format", ancienne)
+    assert "DROP CONSTRAINT" in drop and "event_stages_format_check" in drop
+    assert "'free'" in add and "'league'" in add
+    # À jour (ou absente) : rien à faire.
+    assert check_statements("event_stages", "format", (ancienne[0], add)) == []
+    assert check_statements("event_stages", "format", None) == []

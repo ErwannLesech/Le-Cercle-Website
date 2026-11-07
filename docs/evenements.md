@@ -84,20 +84,56 @@ collée en bas de l'écran dès qu'il y a quelque chose à sauvegarder (inutile 
 - **Classement saisi à la main** (poules et championnat) : pour une compétition passée, on peut
   renseigner directement le classement final (table `event_standings`) au lieu de retracer chaque
   match (on saisit V et D ; J s'en déduit). Il remplace le classement calculé.
+- **Format libre** (`free`) : aucun tableau généré, on ajoute soi-même les matchs **semaine par
+  semaine** (rencontres choisies, éliminatoires, barrages…). Voir « Format libre » plus bas.
 - **Concours / classement sans arbre** : pas de phase, seulement l'onglet Résultats (et Visuels).
 
-> **Mise à jour d'une base existante** : le schéma ne modifie jamais une contrainte. Pour accepter
-> le format `league`, exécuter une fois à la main :
-> `ALTER TABLE event_stages DROP CONSTRAINT event_stages_format_check;`
-> `ALTER TABLE event_stages ADD CONSTRAINT event_stages_format_check CHECK (format IN
-> ('single_elimination', 'double_elimination', 'round_robin', 'league'));`
-> (la table `event_standings` est créée toute seule au démarrage).
+> **Mise à jour d'une base existante** : la liste des formats acceptés par la contrainte
+> `event_stages_format_check` suit le schéma toute seule au démarrage (`check_statements`,
+> `app/db/schema.py`) : rien à exécuter à la main pour `league` ni pour `free`.
 >
 > **Colonnes retirées de `event_standings`** (`played`, `draws`, `score_for`, `score_against`,
 > `points`) : le schéma ne supprime jamais de colonne. Elles ont une valeur par défaut et ne gênent
 > aucune insertion ; pour les retirer une fois la mise en production validée :
 > `ALTER TABLE event_standings DROP COLUMN played, DROP COLUMN draws, DROP COLUMN score_for,
 > DROP COLUMN score_against, DROP COLUMN points;`
+
+## Format libre
+
+Pensé pour une phase qui ne suit pas un format tout fait : par exemple une **phase retour** jouée
+deux jours par semaine, avec des affiches choisies par le staff (le premier contre le dernier,
+matchs éliminatoires…) plutôt qu'un aller-retour où tout le monde se croise.
+
+- **Saisie** : dans l'onglet « Bracket, poules & planning », une phase au format « Format libre »
+  n'a pas de générateur. Le bouton **« Ajouter la semaine n »** crée une semaine avec un premier
+  match, **« Ajouter un match à la semaine n »** complète la semaine. Chaque match se règle comme
+  ailleurs (équipes, date et heure, BO, statut, score, trophée du forfait), avec en plus sa
+  **semaine** (pour le déplacer) et ses **points**, et une corbeille pour le supprimer. Le raccourci
+  « Planifier cette journée » marche aussi sur une semaine.
+- **Points par match** : par défaut le vainqueur gagne `POINTS_PER_WIN` (1) et le perdant 0. Les
+  cases « Pts vainq. » et « Pts perd. » d'un match remplacent ces valeurs pour CE match (de -99 à
+  99, `MAX_MATCH_POINTS`) : 2 points pour une victoire du dernier du classement, 1 point de
+  consolation au perdant d'un barrage… Case vide = valeur par défaut. Colonnes
+  `event_matches.win_points` / `loss_points` (`services/brackets.match_points`, miroir `matchPoints`
+  dans `data/events.ts`).
+- **Classement** : le menu « Classement » de la phase choisit un **championnat placé avant elle**
+  (`event_stages.counts_toward`, position du championnat dans l'événement, 0 = première phase). Les
+  victoires, défaites et points de ses matchs **s'ajoutent alors au classement de ce championnat** :
+  un seul classement pour la phase aller et la phase retour, calculé à chaque lecture. La phase en
+  format libre affiche ce même classement (avec la mention « Ces matchs comptent pour le classement
+  de … »), le championnat signale « Ce classement compte aussi les matchs de … », et le rappel du
+  classement à côté du planning n'apparaît qu'une fois. Sans championnat choisi, la phase a son
+  propre classement, calculé de la même façon. À l'ajout d'une phase en format libre, le dernier
+  championnat placé avant elle est présélectionné ; déplacer ou supprimer des phases garde le lien
+  tant que le championnat reste avant elle (sinon il retombe sur « classement propre »).
+- Les **points ajustés à la main** du championnat (bloc « Points au classement ») s'appliquent au
+  total cumulé, matchs du format libre compris (le bloc les inclut dans ses points calculés). Un
+  **classement saisi à la main** sur le championnat le remplace entièrement, matchs du format libre
+  compris : c'est un résumé figé.
+- **Affichage** : les matchs s'affichent comme ceux d'un championnat, seulement une fois annoncés
+  (date, report ou résultat). Au planning, chaque ligne porte « Phase retour · Semaine n » (nom de la
+  phase et numéro de la semaine saisie, sans lien avec la semaine du calendrier). Les matchs datés
+  alimentent aussi les « Prochains matchs » du bandeau et de l'accueil.
 
 ## Règlement et planning
 
@@ -264,7 +300,11 @@ Colonnes **ajoutées** (ajoutées toutes seules au démarrage, rien à exécuter
 - `events.rules`, `events.rules_en`, `events.rules_url`, `events.rules_file_url` - le règlement ;
 - `events.is_featured` - la mise en avant (réglage ; l'état effectif se déduit des dates) ;
 - `event_matches.starts_at` (`timestamptz`, NULL = pas planifié), `event_matches.best_of` (1, 3 ou 5) et
-  `event_matches.status` (`postponed` ou `forfeit`) - le planning.
+  `event_matches.status` (`postponed` ou `forfeit`) - le planning ;
+- `event_matches.win_points`, `event_matches.loss_points` (`smallint`, NULL = 1 au vainqueur, 0 au
+  perdant) - les points d'un match du format libre ;
+- `event_stages.counts_toward` (`smallint`, NULL = classement propre) - position du championnat
+  qu'une phase en format libre alimente.
 
 Valeurs fermées : `events.type` (`tournament`, `internal`, `contest`, `community` - liste
 `EVENT_TYPES`, backend `app/models/event.py` et frontend `data/events.ts`),

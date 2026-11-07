@@ -18,6 +18,7 @@ import psycopg
 from psycopg.errors import UniqueViolation
 
 from app.models.event import (
+    FREE_FORMAT,
     MAX_NEXT_MATCHES,
     TABLE_FORMATS,
     EventImage,
@@ -178,7 +179,8 @@ def load_content(
     match_rows = conn.execute(
         """
         SELECT m.stage_id, m.bracket, m.group_name, m.round_no, m.match_no, m.a_name, m.b_name,
-               m.a_score, m.b_score, m.winner, m.is_bye, m.starts_at, m.best_of, m.status
+               m.a_score, m.b_score, m.winner, m.is_bye, m.starts_at, m.best_of, m.status,
+               m.win_points, m.loss_points
         FROM event_matches m JOIN event_stages s ON s.id = m.stage_id
         WHERE s.event_id = %s
         ORDER BY m.bracket, m.group_name, m.round_no, m.match_no
@@ -218,12 +220,22 @@ def load_content(
         stage_id = row.pop("stage_id")
         points_by_stage.setdefault(stage_id, []).append(PointsRow(**row))
 
-    stages: list[StageOut] = []
-    for row in conn.execute(
-        "SELECT id, name, name_en, format FROM event_stages WHERE event_id = %s "
+    stage_rows = conn.execute(
+        "SELECT id, name, name_en, format, counts_toward FROM event_stages WHERE event_id = %s "
         "ORDER BY sort_order, id",
         (event_id,),
-    ).fetchall():
+    ).fetchall()
+    # Un championnat compte aussi les matchs des phases en format libre qui l'alimentent (phase
+    # retour particulière) : un seul classement pour les deux phases.
+    fed_by: dict[int, list[Match]] = {}
+    for row in stage_rows:
+        target = row["counts_toward"]
+        if row["format"] == FREE_FORMAT and target is not None and target < len(stage_rows):
+            if stage_rows[target]["format"] == "league":
+                fed_by.setdefault(target, []).extend(matches_by_stage.get(row["id"], []))
+
+    stages: list[StageOut] = []
+    for index, row in enumerate(stage_rows):
         matches = matches_by_stage.get(row["id"], [])
         manual = [
             GroupStanding(group_name=group, rows=rows)
@@ -232,7 +244,11 @@ def load_content(
         # Le classement saisi à la main prime sur celui que les matchs permettent de calculer.
         adjusted = points_by_stage.get(row["id"], [])
         points = {(p.group_name, p.name.lower()): p.points for p in adjusted}
-        computed = brackets.standings(matches, points) if row["format"] in TABLE_FORMATS else []
+        computed = (
+            brackets.standings([*matches, *fed_by.get(index, [])], points)
+            if row["format"] in (*TABLE_FORMATS, FREE_FORMAT)
+            else []
+        )
         # Classement saisi à la main : l'ordre est celui de la saisie, les points sont les siens ou ceux des victoires.
         for table in manual:
             for line in table.rows:
@@ -245,9 +261,15 @@ def load_content(
                 matches=matches,
                 manual_standings=manual,
                 manual_points=adjusted,
+                counts_toward=row["counts_toward"],
                 standings=manual or computed,
             )
         )
+    # Format libre rattaché à un championnat : il affiche le classement de ce championnat.
+    for stage in stages:
+        target = stage.counts_toward
+        if stage.format == FREE_FORMAT and target is not None and target in fed_by:
+            stage.standings = stages[target].standings
     results = [
         Result(**row)
         for row in conn.execute(
@@ -388,9 +410,9 @@ def _replace_content(conn: psycopg.Connection, event_id: UUID, data: EventIn) ->
     conn.execute("DELETE FROM event_participants WHERE event_id = %s", (event_id,))
     for order, stage in enumerate(data.stages, start=1):
         row = conn.execute(
-            "INSERT INTO event_stages (event_id, sort_order, name, name_en, format) "
-            "VALUES (%s, %s, %s, %s, %s) RETURNING id",
-            (event_id, order, stage.name, stage.name_en, stage.format),
+            "INSERT INTO event_stages (event_id, sort_order, name, name_en, format, counts_toward) "
+            "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+            (event_id, order, stage.name, stage.name_en, stage.format, stage.counts_toward),
         ).fetchone()
         assert row is not None
         # Vainqueurs et emplacements alimentés recalculés : la base ne garde que du cohérent.
@@ -400,10 +422,10 @@ def _replace_content(conn: psycopg.Connection, event_id: UUID, data: EventIn) ->
                 """
                 INSERT INTO event_matches (stage_id, bracket, group_name, round_no, match_no,
                                            a_name, b_name, a_score, b_score, winner, is_bye,
-                                           starts_at, best_of, status)
+                                           starts_at, best_of, status, win_points, loss_points)
                 VALUES (%(stage_id)s, %(bracket)s, %(group_name)s, %(round_no)s, %(match_no)s,
                         %(a_name)s, %(b_name)s, %(a_score)s, %(b_score)s, %(winner)s, %(is_bye)s,
-                        %(starts_at)s, %(best_of)s, %(status)s)
+                        %(starts_at)s, %(best_of)s, %(status)s, %(win_points)s, %(loss_points)s)
                 """,
                 [{**match.model_dump(), "stage_id": row["id"]} for match in matches],
             )

@@ -5,7 +5,7 @@ import { LiveBadge } from "@/components/creators/CreatorCards";
 import { TeamMark } from "@/components/teams/TeamMark";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
-import { isTableFormat, type EventDetail, type GroupStanding, type TeamRef } from "@/data/events";
+import { hasStandings, type EventDetail, type GroupStanding, type TeamRef } from "@/data/events";
 import { useNow } from "@/hooks/useEvents";
 import { fillTemplate } from "@/lib/format";
 import { matchTintStyle } from "@/lib/teamStyle";
@@ -80,7 +80,9 @@ function MatchRow({ match, refs, now, showStage }: { match: PlannedMatch; refs: 
   const { t, locale } = useI18n();
   const state = matchState(match, now);
   const hasScore = match.a_score !== null && match.b_score !== null;
-  const round = isLeagueRound(match) ? fillTemplate(t.events.planning.round, match.round_no) : null;
+  const round = isLeagueRound(match)
+    ? fillTemplate(match.stageFormat === "free" ? t.events.planning.freeRound : t.events.planning.round, match.round_no)
+    : null;
   const meta = [showStage ? match.stageName : null, round].filter(Boolean).join(" · ");
   const time = match.starts_at && state !== "postponed" ? formatTime(match.starts_at, locale) : null;
   const bestOf = match.best_of ? fillTemplate(t.events.planning.bestOf, match.best_of) : null;
@@ -261,8 +263,12 @@ export function Schedule({
   const refs = useMemo<Refs>(() => new Map(event.teams.map((team) => [team.name.toLowerCase(), team])), [event.teams]);
   const planning = useMemo(() => buildPlanning(plannedMatches(event.stages)), [event.stages]);
   const showStage = new Set(plannedMatches(event.stages).map((match) => match.stageIndex)).size > 1;
-  // Classement des phases en poules ou en championnat, pour le rappel à côté du planning.
-  const standings = event.stages.filter((stage) => isTableFormat(stage.format)).flatMap((stage) => stage.standings).filter((standing) => standing.rows.length > 0);
+  // Classement des phases en poules, en championnat ou en format libre, pour le rappel à côté du planning. Un format
+  // libre rattaché à un championnat reprend le classement de celui-ci : il n'est pas répété.
+  const standings = event.stages
+    .filter((stage) => hasStandings(stage.format) && !(stage.format === "free" && stage.counts_toward !== null))
+    .flatMap((stage) => stage.standings)
+    .filter((standing) => standing.rows.length > 0);
 
   const [picked, setPicked] = useState<string | null>(null);
   const autoKey = currentWeekKey(planning.weeks, now);

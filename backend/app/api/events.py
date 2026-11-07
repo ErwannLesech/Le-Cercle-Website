@@ -61,6 +61,7 @@ STAGE_FORMAT_LABEL = {
     "double_elimination": "double élimination",
     "round_robin": "poules",
     "league": "championnat",
+    "free": "format libre",
 }
 
 
@@ -83,6 +84,11 @@ def _match_lines(stages: list[StageOut]) -> list[str]:
                 *([f"le {match.starts_at:%Y-%m-%d %H:%M %Z}"] if match.starts_at else []),
                 *([f"BO{match.best_of}"] if match.best_of else []),
                 *([MATCH_STATUS_LABEL[match.status]] if match.status else []),
+                *(
+                    [f"points {match.win_points or 0}/{match.loss_points or 0}"]
+                    if match.win_points is not None or match.loss_points is not None
+                    else []
+                ),
             ]
             lines.append(
                 f"{' · '.join(where)} · tour {match.round_no}, match {match.match_no} : "
@@ -117,6 +123,11 @@ def _event_audit_view(
             f"{len(stage.matches)} matchs"
             + (", classement saisi à la main" if stage.manual_standings else "")
             + (f", points ajustés : {adjusted_points(stage)}" if stage.manual_points else "")
+            + (
+                f", compte pour la phase {stage.counts_toward + 1}"
+                if stage.counts_toward is not None
+                else ""
+            )
             for stage in stages
         ],
         "podium": [_podium_line(result) for result in results],

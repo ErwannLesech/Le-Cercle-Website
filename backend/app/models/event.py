@@ -17,7 +17,9 @@ RegistrationStatus = Literal["soon", "open", "closed"]
 
 # Formats de phase (aligné sur la contrainte CHECK de `event_stages.format`).
 # « league » : championnat, tout le monde dans une seule poule (aller ou aller-retour).
-StageFormat = Literal["single_elimination", "double_elimination", "round_robin", "league"]
+# « free » : format libre, les matchs s'ajoutent un par un (semaine par semaine) ; ses résultats
+# peuvent compter pour le classement d'un championnat de l'événement (`StageIn.counts_toward`).
+StageFormat = Literal["single_elimination", "double_elimination", "round_robin", "league", "free"]
 STAGE_FORMATS: tuple[str, ...] = get_args(StageFormat)
 
 # Position d'un match dans une phase (cf. services/brackets.py) : tableau des vainqueurs,
@@ -28,9 +30,13 @@ ALLOWED_BRACKETS: dict[str, tuple[str, ...]] = {
     "double_elimination": ("winners", "losers", "final"),
     "round_robin": ("group",),
     "league": ("group",),
+    "free": ("group",),
 }
 # Formats dont le classement se déduit des matchs ou se saisit à la main.
 TABLE_FORMATS: tuple[str, ...] = ("round_robin", "league")
+FREE_FORMAT = "free"
+# Formats sans arbre : rien ne se propage d'un match à l'autre, un classement se calcule.
+NO_TREE_FORMATS: tuple[str, ...] = (*TABLE_FORMATS, FREE_FORMAT)
 LEAGUE_GROUP = "A"
 
 # `upcoming` : pas commencé ; `ongoing` : en cours ; `past` : terminé (déduits des dates).
@@ -50,6 +56,8 @@ MAX_NEXT_MATCHES = 5
 # « postponed » : reporté (nouvelle date à venir) ; « forfeit » : forfait (vainqueur désigné).
 BestOf = Literal[1, 3, 5]
 MatchStatus = Literal["postponed", "forfeit"]
+# Points qu'un match du format libre peut rapporter (ou retirer) à une équipe.
+MAX_MATCH_POINTS = 99
 
 
 class Match(BaseModel):
@@ -71,6 +79,10 @@ class Match(BaseModel):
     starts_at: datetime | None = None
     best_of: BestOf | None = None
     status: MatchStatus | None = None
+    # Points rapportés au classement par CE match (format libre) : None = POINTS_PER_WIN pour le
+    # vainqueur, 0 pour le perdant (services/brackets.py). Un match peut valoir plus qu'un autre.
+    win_points: int | None = Field(default=None, ge=-MAX_MATCH_POINTS, le=MAX_MATCH_POINTS)
+    loss_points: int | None = Field(default=None, ge=-MAX_MATCH_POINTS, le=MAX_MATCH_POINTS)
 
     @field_validator("group_name", "a_name", "b_name", mode="before")
     @classmethod
@@ -150,6 +162,9 @@ class StageIn(BaseModel):
     manual_points: list[PointsRow] = Field(
         default_factory=list, max_length=MAX_PARTICIPANTS_PER_TABLE * 16
     )
+    # Format libre : position (0 = première) du championnat de l'événement dont ces matchs
+    # alimentent le classement (phase retour particulière) ; None = classement propre à la phase.
+    counts_toward: int | None = Field(default=None, ge=0, lt=MAX_STAGES)
 
     @field_validator("name")
     @classmethod
@@ -166,6 +181,10 @@ class StageIn(BaseModel):
 
     @model_validator(mode="after")
     def _matches_fit_format(self) -> "StageIn":
+        if self.format == FREE_FORMAT:
+            free_group(self.matches)
+        elif self.counts_toward is not None:
+            raise ValueError("seule une phase en format libre compte pour un autre classement")
         check_matches(self.format, self.matches)
         check_manual_standings(self.format, self.manual_standings)
         if self.manual_points and self.format not in TABLE_FORMATS:
@@ -174,6 +193,13 @@ class StageIn(BaseModel):
         if len(set(keys)) != len(keys):
             raise ValueError("une équipe a deux fois ses points ajustés")
         return self
+
+
+def free_group(matches: list[Match]) -> None:
+    """Format libre : une poule unique, celle du championnat qu'il peut alimenter."""
+    for match in matches:
+        match.bracket = "group"
+        match.group_name = LEAGUE_GROUP
 
 
 def check_manual_standings(fmt: str, standings: list[GroupStanding]) -> None:
@@ -198,7 +224,7 @@ def check_matches(fmt: str, matches: list[Match]) -> None:
         if match.key in seen:
             raise ValueError("deux matchs occupent la même place dans la phase")
         seen.add(match.key)
-        if fmt in TABLE_FORMATS and not match.group_name:
+        if fmt in NO_TREE_FORMATS and not match.group_name:
             raise ValueError("un match de poule doit indiquer sa poule")
 
 
@@ -405,6 +431,14 @@ class EventIn(BaseModel):
         names = [participant.name.lower() for participant in self.participants]
         if len(set(names)) != len(names):
             raise ValueError("deux participants portent le même nom")
+        for index, stage in enumerate(self.stages):
+            target = stage.counts_toward
+            if target is None:
+                continue
+            if target >= index or self.stages[target].format != "league":
+                raise ValueError(
+                    f"la phase « {stage.name} » doit compter pour un championnat placé avant elle"
+                )
         return self
 
 
@@ -441,6 +475,8 @@ class PropagateRequest(BaseModel):
 
     @model_validator(mode="after")
     def _matches_fit_format(self) -> "PropagateRequest":
+        if self.format == FREE_FORMAT:
+            free_group(self.matches)
         check_matches(self.format, self.matches)
         return self
 
@@ -449,7 +485,8 @@ class PropagateRequest(BaseModel):
 
 
 class StageOut(StageIn):
-    # Classement de chaque poule (phase en poules), déduit des matchs ; vide sinon.
+    # Classement de chaque poule (phase en poules), déduit des matchs ; vide sinon. Un format libre
+    # qui compte pour un championnat reprend le classement de ce championnat (matchs des deux phases).
     standings: list[GroupStanding] = Field(default_factory=list)
 
 

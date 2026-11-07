@@ -26,6 +26,7 @@ from app.db.schema import (
     TABLES,
     backfill_statements,
     build_statements,
+    check_statements,
     obsolete_columns,
     position_statements,
 )
@@ -76,6 +77,20 @@ def _existing_columns(conn: psycopg.Connection) -> dict[str, set[str]]:
     return columns
 
 
+def _check_constraint(conn: psycopg.Connection, table: str, column: str) -> tuple[str, str] | None:
+    """Contrainte CHECK (nom, définition) actuelle d'une colonne, si présente."""
+    row = conn.execute(
+        """
+        SELECT c.conname, pg_get_constraintdef(c.oid)
+        FROM pg_constraint c
+        WHERE c.conrelid = to_regclass(%s) AND c.contype = 'c'
+          AND pg_get_constraintdef(c.oid) LIKE %s
+        """,
+        (table, f"%{column}%"),
+    ).fetchone()
+    return (row[0], row[1]) if row else None
+
+
 def _position_column(conn: psycopg.Connection) -> tuple[tuple[str, str] | None, int | None]:
     """Contrainte CHECK (nom, définition) et longueur actuelles de `players.position`, si présentes."""
     length = conn.execute(
@@ -85,15 +100,8 @@ def _position_column(conn: psycopg.Connection) -> tuple[tuple[str, str] | None, 
           AND column_name = 'position'
         """
     ).fetchone()
-    row = conn.execute(
-        """
-        SELECT c.conname, pg_get_constraintdef(c.oid)
-        FROM pg_constraint c
-        WHERE c.conrelid = to_regclass('players') AND c.contype = 'c'
-          AND pg_get_constraintdef(c.oid) LIKE '%%position%%'
-        """
-    ).fetchone()
-    return ((row[0], row[1]) if row else None, length[0] if length else None)
+    constraint = _check_constraint(conn, "players", "position")
+    return (constraint, length[0] if length else None)
 
 
 def _log_changes(before: Mapping[str, set[str]], after: Mapping[str, set[str]]) -> None:
@@ -128,6 +136,11 @@ def init_db(database_url: str | None = None) -> None:
         for statement in backfill_statements(before):
             conn.execute(statement)
         for statement in position_statements(*_position_column(conn)):
+            conn.execute(statement)
+        # Formats de phase : la liste suit le schéma (format libre ajouté après coup).
+        for statement in check_statements(
+            "event_stages", "format", _check_constraint(conn, "event_stages", "format")
+        ):
             conn.execute(statement)
         after = _existing_columns(conn)
     _log_changes(before, after)

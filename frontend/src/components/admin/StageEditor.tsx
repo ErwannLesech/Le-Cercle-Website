@@ -1,5 +1,5 @@
-import { useId, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Sparkles, Trash2, Trophy } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Plus, Sparkles, Trash2, Trophy } from "lucide-react";
 import { Field, inputClass } from "@/components/admin/Field";
 import { ROSTER_LIST_ID } from "@/components/admin/EventTeams";
 import { ManualStandings, type ManualRow } from "@/components/admin/ManualStandings";
@@ -12,6 +12,9 @@ import {
   FORMAT_LABEL,
   isTableFormat,
   isUndecidedForfeit,
+  LEAGUE_GROUP,
+  MAX_MATCH_POINTS,
+  POINTS_PER_WIN,
   STAGE_FORMATS,
   type BestOf,
   type BracketSide,
@@ -31,13 +34,19 @@ export type StageForm = {
   standings: ManualRow[];
   /** Points ajustés à la main (vide : points calculés). */
   points: PointsForm[];
+  /** Format libre : position du championnat dont il alimente le classement (null : classement propre). */
+  counts_toward: number | null;
 };
+
+/** Championnat de l'événement qu'une phase en format libre peut alimenter. */
+export type LeagueTarget = { index: number; label: string };
 
 const FORMAT_HELP: Record<StageFormat, string> = {
   single_elimination: "Arbre classique : le perdant est éliminé. Effectif libre (les exempts sont placés pour toi).",
   double_elimination: "Winner bracket et loser bracket, puis grande finale. 4, 8, 16, 32 ou 64 participants exactement.",
   round_robin: "Chacun rencontre chacun dans sa poule ; le classement se calcule tout seul (victoires et défaites).",
   league: "Toutes les équipes dans une seule poule, en match aller ou aller-retour ; classement calculé. Tu peux aussi saisir le classement final directement.",
+  free: "Tu ajoutes toi-même les matchs, semaine par semaine (rencontres choisies, éliminatoires…). Chaque match rapporte 1 point au vainqueur et 0 au perdant, modifiables match par match. Les résultats peuvent compter pour le classement d’un championnat de l’événement (phase retour particulière).",
 };
 
 /** Date saisie (heure locale) -> ISO avec fuseau, écrite comme le serveur la renvoie (pas de millisecondes). */
@@ -50,10 +59,11 @@ const sameMatch = (a: Match, b: Match) =>
 
 /** Un emplacement est calculé (jamais saisi) s'il est alimenté par un match précédent. */
 const isFed = (format: StageFormat, match: Match) =>
-  !isTableFormat(format) && !(match.bracket === "winners" && match.round_no === 1);
+  !isTableFormat(format) && format !== "free" && !(match.bracket === "winners" && match.round_no === 1);
 
 function roundTitle(format: StageFormat, matches: Match[], match: Match): string {
   if (format === "league") return `Journée ${match.round_no}`;
+  if (format === "free") return `Semaine ${match.round_no}`;
   if (format === "round_robin") return `Poule ${match.group_name} - ronde ${match.round_no}`;
   if (match.bracket === "final") return "Grande finale";
   if (match.bracket === "losers") return `Loser bracket - tour ${match.round_no}`;
@@ -73,14 +83,104 @@ function groupedByRound(format: StageFormat, matches: Match[]) {
       a.round_no - b.round_no ||
       a.match_no - b.match_no,
   );
-  const groups: { title: string; matches: Match[] }[] = [];
+  const groups: { title: string; round: number; matches: Match[] }[] = [];
   for (const match of sorted) {
     const title = roundTitle(format, matches, match);
     const last = groups[groups.length - 1];
     if (last?.title === title) last.matches.push(match);
-    else groups.push({ title, matches: [match] });
+    else groups.push({ title, round: match.round_no, matches: [match] });
   }
   return groups;
+}
+
+/** Match vide d'un format libre, à la suite de ceux de sa semaine. */
+function newFreeMatch(matches: Match[], round: number, bestOf: BestOf | ""): Match {
+  const used = matches.filter((m) => m.round_no === round).map((m) => m.match_no);
+  return {
+    bracket: "group",
+    group_name: LEAGUE_GROUP,
+    round_no: round,
+    match_no: Math.max(0, ...used) + 1,
+    a_name: null,
+    b_name: null,
+    a_score: null,
+    b_score: null,
+    winner: null,
+    is_bye: false,
+    starts_at: null,
+    best_of: bestOf || null,
+    status: null,
+    win_points: null,
+    loss_points: null,
+  };
+}
+
+/** Points saisis (chaîne vide : valeur par défaut). */
+const pointsValue = (value: string) =>
+  value === "" ? null : Math.max(-MAX_MATCH_POINTS, Math.min(MAX_MATCH_POINTS, Math.round(Number(value)) || 0));
+
+/** Format libre : semaine du match, points du vainqueur et du perdant, suppression. */
+function FreeMatchFields({
+  match,
+  weeks,
+  onChange,
+  onMoveRound,
+  onRemove,
+}: {
+  match: Match;
+  /** Nombre de semaines proposées (celles qui existent, plus la suivante). */
+  weeks: number;
+  onChange: (patch: Partial<Match>) => void;
+  onMoveRound: (round: number) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-1.5 px-2 py-1.5">
+      <label className="text-[10px] uppercase text-muted-foreground">
+        Semaine
+        <select
+          value={match.round_no}
+          onChange={(e) => onMoveRound(Number(e.target.value))}
+          className={cn(inputClass, "mt-0.5 h-8 px-1.5 text-xs normal-case")}
+        >
+          {Array.from({ length: weeks }, (_, i) => i + 1).map((week) => (
+            <option key={week} value={week}>
+              {week}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="text-[10px] uppercase text-muted-foreground" title={`Points du vainqueur au classement (vide : ${POINTS_PER_WIN})`}>
+        Pts vainq.
+        <input
+          type="number"
+          inputMode="numeric"
+          min={-MAX_MATCH_POINTS}
+          max={MAX_MATCH_POINTS}
+          value={match.win_points ?? ""}
+          placeholder={String(POINTS_PER_WIN)}
+          onChange={(e) => onChange({ win_points: pointsValue(e.target.value) })}
+          className={cn(inputClass, "mt-0.5 h-8 px-1.5 text-center text-xs tabular-nums", match.win_points != null && "border-primary/60")}
+        />
+      </label>
+      <label className="text-[10px] uppercase text-muted-foreground" title="Points du perdant au classement (vide : 0)">
+        Pts perd.
+        <input
+          type="number"
+          inputMode="numeric"
+          min={-MAX_MATCH_POINTS}
+          max={MAX_MATCH_POINTS}
+          value={match.loss_points ?? ""}
+          placeholder="0"
+          onChange={(e) => onChange({ loss_points: pointsValue(e.target.value) })}
+          className={cn(inputClass, "mt-0.5 h-8 px-1.5 text-center text-xs tabular-nums", match.loss_points != null && "border-primary/60")}
+        />
+      </label>
+      <Button type="button" variant="ghost" size="icon" aria-label="Supprimer le match" onClick={onRemove}>
+        <Trash2 />
+      </Button>
+    </div>
+  );
 }
 
 function SideRow({
@@ -156,6 +256,7 @@ function MatchEditorCard({
   roster,
   onChange,
   onLeave,
+  children,
 }: {
   format: StageFormat;
   match: Match;
@@ -163,6 +264,8 @@ function MatchEditorCard({
   onChange: (patch: Partial<Match>) => void;
   /** Le focus quitte la carte : c'est le moment de recalculer la suite du tableau. */
   onLeave: () => void;
+  /** Champs propres au format (format libre : semaine, points, suppression). */
+  children?: ReactNode;
 }) {
   const fed = isFed(format, match);
   return (
@@ -218,6 +321,7 @@ function MatchEditorCard({
               </p>
             )}
           </div>
+          {children}
         </>
       )}
     </div>
@@ -319,6 +423,8 @@ export function StageEditor({
   index,
   count,
   roster,
+  leagues,
+  linkedMatches,
   onChange,
   onRemove,
   onMove,
@@ -328,6 +434,10 @@ export function StageEditor({
   count: number;
   /** Équipes inscrites à la compétition, dans l'ordre des têtes de série. */
   roster: string[];
+  /** Championnats placés avant cette phase, qu'un format libre peut alimenter. */
+  leagues: LeagueTarget[];
+  /** Championnat : matchs des phases en format libre qui comptent pour son classement. */
+  linkedMatches: Match[];
   onChange: (patch: Partial<StageForm>) => void;
   onRemove: () => void;
   onMove: (direction: -1 | 1) => void;
@@ -390,6 +500,17 @@ export function StageEditor({
     if ("winner" in patch && patch.winner !== null && !("a_score" in patch) && !("b_score" in patch)) void recompute(matches);
   };
 
+  const free = stage.format === "free";
+  const weeks = Math.max(0, ...stage.matches.map((m) => m.round_no));
+  const addMatch = (round: number) => onChange({ matches: [...stage.matches, newFreeMatch(stage.matches, round, plannedBestOf)] });
+  const removeMatch = (target: Match) => onChange({ matches: stage.matches.filter((m) => !sameMatch(m, target)) });
+  /** Change la semaine d'un match : il prend la dernière place de sa nouvelle semaine. */
+  const moveToRound = (target: Match, round: number) => {
+    const others = stage.matches.filter((m) => !sameMatch(m, target));
+    const placed = { ...target, round_no: round, match_no: newFreeMatch(others, round, "").match_no };
+    onChange({ matches: stage.matches.map((m) => (sameMatch(m, target) ? placed : m)) });
+  };
+
   /** Pose horaires et format d'une journée d'un coup (même ordre que ses matchs). */
   const planRound = (round: Match[], starts: (string | null)[] | undefined, bestOf: BestOf | "") =>
     onChange({
@@ -445,13 +566,23 @@ export function StageEditor({
 
       <fieldset className="mt-4">
         <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[.1em]">Format</legend>
-        <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-5">
           {STAGE_FORMATS.map((format) => (
             <button
               key={format}
               type="button"
               aria-pressed={stage.format === format}
-              onClick={() => stage.format !== format && onChange({ format, matches: [], standings: [], points: [] })}
+              onClick={() =>
+                stage.format !== format &&
+                onChange({
+                  format,
+                  matches: [],
+                  standings: [],
+                  points: [],
+                  // Un format libre compte d'emblée pour le dernier championnat placé avant lui.
+                  counts_toward: format === "free" ? (leagues[leagues.length - 1]?.index ?? null) : null,
+                })
+              }
               className="border border-border px-3 py-2 text-left text-sm font-medium transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-secondary"
             >
               {FORMAT_LABEL[format]}
@@ -463,6 +594,49 @@ export function StageEditor({
         </p>
       </fieldset>
 
+      {free && (
+        <div className="mt-5 border border-dashed border-border p-4">
+          <Field
+            id={`stage-${index}-counts`}
+            label="Classement"
+            hint={
+              leagues.length === 0
+                ? "Aucun championnat avant cette phase : le classement est propre à la phase. Place un championnat au-dessus pour que ces matchs y comptent."
+                : "Les résultats de ces matchs (victoires, défaites et points) s’ajoutent au classement du championnat choisi, qui s’affiche aussi sur cette phase."
+            }
+          >
+            <select
+              id={`stage-${index}-counts`}
+              value={stage.counts_toward ?? ""}
+              onChange={(e) => onChange({ counts_toward: e.target.value === "" ? null : Number(e.target.value) })}
+              className={cn(inputClass, "h-10")}
+            >
+              <option value="">Classement propre à cette phase</option>
+              {leagues.map((league) => (
+                <option key={league.index} value={league.index}>
+                  Compte pour : {league.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Button type="button" variant="outline" onClick={() => addMatch(weeks + 1)}>
+              <Plus />
+              Ajouter la semaine {weeks + 1}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Chaque semaine s’affiche « {stage.name.trim() || "Phase"} · Semaine n » au planning ; ajoute ensuite ses matchs un par un.
+            </p>
+          </div>
+          {error && (
+            <p role="alert" className="mt-3 text-sm text-primary">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+
+      {!free && (
       <div className="mt-5 border border-dashed border-border p-4">
         <h4 className="text-xs font-semibold uppercase tracking-[.1em]">Générer le tableau</h4>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -527,21 +701,29 @@ export function StageEditor({
           </p>
         )}
       </div>
+      )}
 
       {isTableFormat(stage.format) && (
         <ManualStandings index={index} format={stage.format} rows={stage.standings} onChange={(standings) => onChange({ standings })} />
       )}
 
       {isTableFormat(stage.format) && (
-        <PointsEditor matches={stage.matches} standings={stage.standings} rows={stage.points} onChange={(points) => onChange({ points })} />
+        <PointsEditor
+          matches={[...stage.matches, ...linkedMatches]}
+          linked={linkedMatches.length > 0}
+          standings={stage.standings}
+          rows={stage.points}
+          onChange={(points) => onChange({ points })}
+        />
       )}
 
       {stage.matches.length > 0 && (
         <div className="mt-6 space-y-6">
           <p className="text-xs text-muted-foreground" aria-live="polite">
-            Saisis les scores : dès que tu sors d’un match, le vainqueur avance tout seul au tour suivant. Les emplacements
-            en gris sont calculés. Le trophée désigne un vainqueur sans score (forfait). La date et le format (BO) alimentent
-            le planning public ; « Reporté » sort le match du calendrier jusqu’à sa nouvelle date.
+            {free
+              ? "Choisis les deux équipes de chaque match et saisis le score une fois joué. Le trophée désigne un vainqueur sans score (forfait). Un match apparaît au planning public dès qu’il a une date ; des points vides valent 1 pour le vainqueur et 0 pour le perdant."
+              : "Saisis les scores : dès que tu sors d’un match, le vainqueur avance tout seul au tour suivant. Les emplacements en gris sont calculés. Le trophée désigne un vainqueur sans score (forfait)."}{" "}
+            La date et le format (BO) alimentent le planning public ; « Reporté » sort le match du calendrier jusqu’à sa nouvelle date.
             {computing && <span className="ml-2 font-medium text-foreground">Calcul du tableau…</span>}
           </p>
           {groupedByRound(stage.format, stage.matches).map((group) => (
@@ -562,9 +744,25 @@ export function StageEditor({
                     roster={rosterSet}
                     onChange={(patch) => patchMatch(match, patch)}
                     onLeave={() => void recompute()}
-                  />
+                  >
+                    {free && (
+                      <FreeMatchFields
+                        match={match}
+                        weeks={weeks + 1}
+                        onChange={(patch) => patchMatch(match, patch)}
+                        onMoveRound={(round) => moveToRound(match, round)}
+                        onRemove={() => removeMatch(match)}
+                      />
+                    )}
+                  </MatchEditorCard>
                 ))}
               </div>
+              {free && (
+                <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => addMatch(group.round)}>
+                  <Plus />
+                  Ajouter un match à la semaine {group.round}
+                </Button>
+              )}
             </div>
           ))}
         </div>
