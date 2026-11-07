@@ -80,9 +80,7 @@ function MatchRow({ match, refs, now, showStage }: { match: PlannedMatch; refs: 
   const { t, locale } = useI18n();
   const state = matchState(match, now);
   const hasScore = match.a_score !== null && match.b_score !== null;
-  const round = isLeagueRound(match)
-    ? fillTemplate(match.stageFormat === "free" ? t.events.planning.freeRound : t.events.planning.round, match.round_no)
-    : null;
+  const round = isLeagueRound(match) ? fillTemplate(t.events.planning.round, match.round_no) : null;
   const meta = [showStage ? match.stageName : null, round].filter(Boolean).join(" · ");
   const time = match.starts_at && state !== "postponed" ? formatTime(match.starts_at, locale) : null;
   const bestOf = match.best_of ? fillTemplate(t.events.planning.bestOf, match.best_of) : null;

@@ -126,5 +126,5 @@ export const formatTime = (iso: string, locale: "fr" | "en") =>
 export const formatKickoffDay = (iso: string, locale: "fr" | "en") =>
   new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short", day: "numeric", month: "short" }).format(new Date(iso));
 
-/** Libellé de la ronde : « Journée 3 » en championnat ou en poules, « Semaine 3 » en format libre, rien pour un arbre (la phase suffit). */
+/** Libellé de la ronde : « Journée 3 » en championnat, en poules ou en format libre, rien pour un arbre (la phase suffit). */
 export const isLeagueRound = (match: Pick<PlannedMatch, "stageFormat">) => hasStandings(match.stageFormat);

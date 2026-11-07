@@ -23,7 +23,6 @@ import {
   type StageFormat,
 } from "@/data/events";
 import { toLocalInput } from "@/lib/format";
-import { formatDayTitle } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 
 /** Phase en cours de saisie (les champs facultatifs sont des chaînes, comme dans un formulaire). */
@@ -47,7 +46,7 @@ const FORMAT_HELP: Record<StageFormat, string> = {
   double_elimination: "Winner bracket et loser bracket, puis grande finale. 4, 8, 16, 32 ou 64 participants exactement.",
   round_robin: "Chacun rencontre chacun dans sa poule ; le classement se calcule tout seul (victoires et défaites).",
   league: "Toutes les équipes dans une seule poule, en match aller ou aller-retour ; classement calculé. Tu peux aussi saisir le classement final directement.",
-  free: "Tu ajoutes toi-même les matchs, semaine par semaine (rencontres choisies, éliminatoires…). Chaque match rapporte 1 point au vainqueur et 0 au perdant, modifiables match par match. Les résultats peuvent compter pour le classement d’un championnat de l’événement (phase retour particulière).",
+  free: "Tu ajoutes toi-même les matchs, journée par journée (rencontres choisies, éliminatoires…). Chaque match rapporte 1 point au vainqueur et 0 au perdant, modifiables match par match. Les résultats peuvent compter pour le classement d’un championnat de l’événement (phase retour particulière).",
 };
 
 /** Date saisie (heure locale) -> ISO avec fuseau, écrite comme le serveur la renvoie (pas de millisecondes). */
@@ -64,7 +63,7 @@ const isFed = (format: StageFormat, match: Match) =>
 
 function roundTitle(format: StageFormat, matches: Match[], match: Match): string {
   if (format === "league") return `Journée ${match.round_no}`;
-  if (format === "free") return `Semaine ${match.round_no}`;
+  if (format === "free") return `Journée ${match.round_no}`;
   if (format === "round_robin") return `Poule ${match.group_name} - ronde ${match.round_no}`;
   if (match.bracket === "final") return "Grande finale";
   if (match.bracket === "losers") return `Loser bracket - tour ${match.round_no}`;
@@ -94,7 +93,7 @@ function groupedByRound(format: StageFormat, matches: Match[]) {
   return groups;
 }
 
-/** Match vide d'un format libre, à la suite de ceux de sa semaine (`startsAt` : sa date, s'il en a une). */
+/** Match vide d'un format libre, à la suite de ceux de sa journée (`startsAt` : sa date, s'il en a une). */
 function newFreeMatch(matches: Match[], round: number, bestOf: BestOf | "", startsAt: string | null = null): Match {
   const used = matches.filter((m) => m.round_no === round).map((m) => m.match_no);
   return {
@@ -119,22 +118,33 @@ function newFreeMatch(matches: Match[], round: number, bestOf: BestOf | "", star
 /** Jour calendaire local d'un match (« 2026-11-14 »), vide sans date. */
 const dayOf = (match: Match) => (match.starts_at ? toLocalInput(match.starts_at).slice(0, 10) : "");
 
-/** Les matchs d'une semaine rangés par journée (jour calendaire), dans l'ordre ; les matchs sans date en dernier. */
-function groupedByDay(matches: Match[]) {
+/** Une journée contient des matchs datés de plusieurs jours (une ancienne « semaine » samedi + dimanche, par exemple). */
+const spansSeveralDays = (matches: Match[]) =>
+  [...new Set(matches.map((m) => m.round_no))].some(
+    (round) => new Set(matches.filter((m) => m.round_no === round && m.starts_at).map(dayOf)).size > 1,
+  );
+
+/**
+ * Une journée par jour : les matchs datés sont renumérotés dans l'ordre de leurs dates, une journée par jour calendaire
+ * (samedi = journée 1, dimanche = journée 2…) ; ceux sans date forment une dernière journée. Scores, horaires et points
+ * sont conservés, seuls les numéros de journée et de match changent.
+ */
+function oneRoundPerDay(matches: Match[]): Match[] {
   const sorted = [...matches].sort(
     (a, b) =>
       Number(a.starts_at === null) - Number(b.starts_at === null) ||
       (a.starts_at ?? "").localeCompare(b.starts_at ?? "") ||
+      a.round_no - b.round_no ||
       a.match_no - b.match_no,
   );
-  const days: { key: string; matches: Match[] }[] = [];
-  for (const match of sorted) {
-    const key = dayOf(match);
-    const last = days[days.length - 1];
-    if (last?.key === key) last.matches.push(match);
-    else days.push({ key, matches: [match] });
-  }
-  return days;
+  const days = [...new Set(sorted.map(dayOf))];
+  const numbers = new Map<number, number>();
+  return sorted.map((match) => {
+    const round = days.indexOf(dayOf(match)) + 1;
+    const number = (numbers.get(round) ?? 0) + 1;
+    numbers.set(round, number);
+    return { ...match, round_no: round, match_no: number };
+  });
 }
 
 /** Décale une date ISO (minutes et jours), écrite comme le serveur la renvoie. */
@@ -152,17 +162,17 @@ const FREE_MATCH_GAP_MINUTES = 60;
 const pointsValue = (value: string) =>
   value === "" ? null : Math.max(-MAX_MATCH_POINTS, Math.min(MAX_MATCH_POINTS, Math.round(Number(value)) || 0));
 
-/** Format libre : semaine du match, points du vainqueur et du perdant, suppression. */
+/** Format libre : journée du match, points du vainqueur et du perdant, suppression. */
 function FreeMatchFields({
   match,
-  weeks,
+  rounds,
   onChange,
   onMoveRound,
   onRemove,
 }: {
   match: Match;
-  /** Nombre de semaines proposées (celles qui existent, plus la suivante). */
-  weeks: number;
+  /** Nombre de journées proposées (celles qui existent, plus la suivante). */
+  rounds: number;
   onChange: (patch: Partial<Match>) => void;
   onMoveRound: (round: number) => void;
   onRemove: () => void;
@@ -170,15 +180,15 @@ function FreeMatchFields({
   return (
     <div className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-1.5 px-2 py-1.5">
       <label className="text-[10px] uppercase text-muted-foreground">
-        Semaine
+        Journée
         <select
           value={match.round_no}
           onChange={(e) => onMoveRound(Number(e.target.value))}
           className={cn(inputClass, "mt-0.5 h-8 px-1.5 text-xs normal-case")}
         >
-          {Array.from({ length: weeks }, (_, i) => i + 1).map((week) => (
-            <option key={week} value={week}>
-              {week}
+          {Array.from({ length: rounds }, (_, i) => i + 1).map((round) => (
+            <option key={round} value={round}>
+              {round}
             </option>
           ))}
         </select>
@@ -297,7 +307,7 @@ function MatchEditorCard({
   onChange: (patch: Partial<Match>) => void;
   /** Le focus quitte la carte : c'est le moment de recalculer la suite du tableau. */
   onLeave: () => void;
-  /** Champs propres au format (format libre : semaine, points, suppression). */
+  /** Champs propres au format (format libre : journée, points, suppression). */
   children?: ReactNode;
 }) {
   const fed = isFed(format, match);
@@ -367,13 +377,11 @@ function MatchEditorCard({
  * restent modifiables un à un ensuite.
  */
 function RoundPlanner({
-  title,
   matches,
   bestOf,
   onBestOfChange,
   onApply,
 }: {
-  title: string;
   matches: Match[];
   /** Format global de la compétition, retenu d'une journée à l'autre ; vide : les formats des matchs ne changent pas. */
   bestOf: BestOf | "";
@@ -406,7 +414,7 @@ function RoundPlanner({
   };
   return (
     <details className="mb-3 border border-dashed border-border p-3 text-sm">
-      <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[.1em]">{title}</summary>
+      <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[.1em]">Planifier cette journée</summary>
       <p className="mt-2 text-xs text-muted-foreground">
         Donne l’heure du premier match : les suivants s’enchaînent avec l’écart choisi. Avec « matchs par jour », la
         journée passe au lendemain (même heure) après ce nombre de matchs. Le format s’applique à tous les matchs de la
@@ -536,22 +544,20 @@ export function StageEditor({
   };
 
   const free = stage.format === "free";
-  const weeks = Math.max(0, ...stage.matches.map((m) => m.round_no));
+  const rounds = Math.max(0, ...stage.matches.map((m) => m.round_no));
   const addMatch = (round: number, startsAt: string | null = null) =>
     onChange({ matches: [...stage.matches, newFreeMatch(stage.matches, round, plannedBestOf, startsAt)] });
-  /** Un match de plus dans la journée : une heure après le dernier (sans date si la journée n'en a pas). */
-  const addToDay = (round: number, day: Match[]) => {
-    const last = day.map((m) => m.starts_at).filter((at): at is string => at !== null).sort().pop();
-    addMatch(round, last ? shifted(last, { minutes: FREE_MATCH_GAP_MINUTES }) : null);
+  /** Un match de plus dans la journée : une heure après son dernier match (sans date si elle n'en a pas). */
+  const addToRound = (round: Match[], number: number) => {
+    const last = round.map((m) => m.starts_at).filter((at): at is string => at !== null).sort().pop();
+    addMatch(number, last ? shifted(last, { minutes: FREE_MATCH_GAP_MINUTES }) : null);
   };
-  /** Une journée de plus dans la semaine : le lendemain de la dernière journée, à l'heure de son premier match. */
-  const addDay = (round: number, week: Match[]) => {
-    const days = groupedByDay(week).filter((day) => day.key !== "");
-    const first = days[days.length - 1]?.matches[0]?.starts_at;
-    addMatch(round, first ? shifted(first, { days: 1 }) : null);
+  const splitByDay = () => {
+    if (window.confirm("Ranger les matchs en une journée par jour (samedi = journée 1, dimanche = journée 2…) ? Scores, horaires et points sont conservés."))
+      onChange({ matches: oneRoundPerDay(stage.matches) });
   };
   const removeMatch = (target: Match) => onChange({ matches: stage.matches.filter((m) => !sameMatch(m, target)) });
-  /** Change la semaine d'un match : il prend la dernière place de sa nouvelle semaine. */
+  /** Change la journée d'un match : il prend la dernière place de sa nouvelle journée. */
   const moveToRound = (target: Match, round: number) => {
     const others = stage.matches.filter((m) => !sameMatch(m, target));
     const placed = { ...target, round_no: round, match_no: newFreeMatch(others, round, "").match_no };
@@ -667,14 +673,26 @@ export function StageEditor({
             </select>
           </Field>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Button type="button" variant="outline" onClick={() => addMatch(weeks + 1)}>
+            <Button type="button" variant="outline" onClick={() => addMatch(rounds + 1)}>
               <Plus />
-              Ajouter la semaine {weeks + 1}
+              Ajouter la journée {rounds + 1}
             </Button>
             <p className="text-xs text-muted-foreground">
-              Chaque semaine s’affiche « {stage.name.trim() || "Phase"} · Semaine n » au planning ; ajoute ensuite ses matchs un par un.
+              Chaque journée s’affiche « {stage.name.trim() || "Phase"} · Journée n » au planning, comme en championnat ; ajoute
+              ensuite ses matchs un par un.
             </p>
           </div>
+          {spansSeveralDays(stage.matches) && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Button type="button" variant="ghost" size="sm" onClick={splitByDay}>
+                Une journée par jour
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Une journée contient des matchs de plusieurs jours : ce bouton les répartit en une journée par jour, d’après
+                leurs dates. Laisse tel quel si une journée s’étale volontairement sur plusieurs jours.
+              </p>
+            </div>
+          )}
           {error && (
             <p role="alert" className="mt-3 text-sm text-primary">
               {error}
@@ -777,21 +795,13 @@ export function StageEditor({
             <div key={group.title}>
               <h4 className="mb-2 text-xs font-semibold uppercase tracking-[.1em]">{group.title}</h4>
               <RoundPlanner
-                title={free ? "Planifier cette semaine" : "Planifier cette journée"}
                 matches={group.matches}
                 bestOf={plannedBestOf}
                 onBestOfChange={setPlannedBestOf}
                 onApply={(starts, bestOf) => planRound(group.matches, starts, bestOf)}
               />
-              {(free ? groupedByDay(group.matches) : [{ key: "", matches: group.matches }]).map((day) => (
-              <div key={day.key || "undated"} className={cn(free && "mb-3")}>
-              {free && (
-                <h5 className="mb-2 text-[11px] font-semibold text-muted-foreground first-letter:uppercase">
-                  {day.key ? formatDayTitle(new Date(`${day.key}T12:00`), "fr") : "Date à définir"}
-                </h5>
-              )}
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {day.matches.map((match) => (
+                {group.matches.map((match) => (
                   <MatchEditorCard
                     key={`${match.bracket}-${match.group_name}-${match.round_no}-${match.match_no}`}
                     format={stage.format}
@@ -803,7 +813,7 @@ export function StageEditor({
                     {free && (
                       <FreeMatchFields
                         match={match}
-                        weeks={weeks + 1}
+                        rounds={rounds + 1}
                         onChange={(patch) => patchMatch(match, patch)}
                         onMoveRound={(round) => moveToRound(match, round)}
                         onRemove={() => removeMatch(match)}
@@ -813,17 +823,9 @@ export function StageEditor({
                 ))}
               </div>
               {free && (
-                <Button type="button" variant="ghost" size="sm" className="mt-1" onClick={() => addToDay(group.round, day.matches)}>
+                <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => addToRound(group.matches, group.round)}>
                   <Plus />
-                  Ajouter un match {day.key ? "ce jour" : "sans date"}
-                </Button>
-              )}
-              </div>
-              ))}
-              {free && (
-                <Button type="button" variant="outline" size="sm" className="mt-1" onClick={() => addDay(group.round, group.matches)}>
-                  <Plus />
-                  Ajouter une journée à la semaine {group.round}
+                  Ajouter un match à la journée {group.round}
                 </Button>
               )}
             </div>

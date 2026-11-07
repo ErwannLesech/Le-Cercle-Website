@@ -4,7 +4,7 @@ import { TeamMark } from "@/components/teams/TeamMark";
 import { useI18n } from "@/contexts/AppProviders";
 import type { Dictionary } from "@/i18n/translations";
 import type { GroupStanding, Match, StageOut, TeamRef } from "@/data/events";
-import { formatDayTitle, isAnnouncedMatch } from "@/lib/schedule";
+import { isAnnouncedMatch } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 
 /*
@@ -214,20 +214,8 @@ function GroupTeam({ name, team, won, lost, side }: { name: string | null; team:
   );
 }
 
-/** Les rencontres d'une poule, ronde par ronde (« Journée n » en championnat, « Semaine n » en format libre). */
-function GroupMatches({
-  matches,
-  roundTitle,
-  teams,
-  byDay = false,
-}: {
-  matches: Match[];
-  roundTitle: string;
-  teams?: TeamRef[];
-  /** Format libre : les matchs d'une semaine sont rangés par journée (samedi, dimanche…). */
-  byDay?: boolean;
-}) {
-  const { locale } = useI18n();
+/** Les rencontres d'une poule, ronde par ronde (« Journée n » en championnat et en format libre). */
+function GroupMatches({ matches, roundTitle, teams }: { matches: Match[]; roundTitle: string; teams?: TeamRef[] }) {
   const refs = useMemo(() => new Map((teams ?? []).map((team) => [team.name.toLowerCase(), team])), [teams]);
   return (
     <div className="space-y-5 p-4 sm:p-5">
@@ -236,13 +224,8 @@ function GroupMatches({
           <h5 className="mb-2 text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">
             {roundTitle.replace("%s", String(round))}
           </h5>
-          {(byDay ? matchesByDay(items) : [{ key: "", date: null, matches: items }]).map((day) => (
-          <div key={day.key || "undated"} className={cn(byDay && "mb-3 last:mb-0")}>
-          {day.date && (
-            <h6 className="mb-2 text-[11px] text-muted-foreground first-letter:uppercase">{formatDayTitle(day.date, locale)}</h6>
-          )}
           <ul className="space-y-2">
-            {day.matches.map((match) => (
+            {items.map((match) => (
               <li key={match.match_no} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-base">
                 <span className="flex justify-end">
                   <GroupTeam
@@ -268,31 +251,10 @@ function GroupMatches({
               </li>
             ))}
           </ul>
-          </div>
-          ))}
         </div>
       ))}
     </div>
   );
-}
-
-/** Les matchs d'une semaine par journée (jour du visiteur), dans l'ordre ; ceux sans date en dernier, sans titre. */
-function matchesByDay(matches: Match[]): { key: string; date: Date | null; matches: Match[] }[] {
-  const sorted = [...matches].sort(
-    (a, b) =>
-      Number(a.starts_at === null) - Number(b.starts_at === null) ||
-      (a.starts_at ?? "").localeCompare(b.starts_at ?? "") ||
-      a.match_no - b.match_no,
-  );
-  const days: { key: string; date: Date | null; matches: Match[] }[] = [];
-  for (const match of sorted) {
-    const date = match.starts_at ? new Date(match.starts_at) : null;
-    const key = date ? `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}` : "";
-    const last = days[days.length - 1];
-    if (last?.key === key) last.matches.push(match);
-    else days.push({ key, date, matches: [match] });
-  }
-  return days;
 }
 
 /**
@@ -316,8 +278,7 @@ export function GroupStage({
 }) {
   const { t } = useI18n();
   const league = stage.format === "league" || stage.format === "free";
-  const roundTitle =
-    stage.format === "free" ? t.events.planning.freeRound : league ? t.events.planning.round : t.events.rounds.roundRobin;
+  const roundTitle = league ? t.events.planning.round : t.events.rounds.roundRobin;
   const groupTitle = (name: string) =>
     !league && <h4 className="px-4 pt-4 font-display text-2xl">{t.events.groupLabel.replace("%s", name)}</h4>;
   const rounds = stage.standings
@@ -347,7 +308,7 @@ export function GroupStage({
           {rounds.map((group) => (
             <section key={group.name} className="border border-border bg-surface">
               {groupTitle(group.name)}
-              <GroupMatches matches={group.matches} roundTitle={roundTitle} teams={teams} byDay={stage.format === "free"} />
+              <GroupMatches matches={group.matches} roundTitle={roundTitle} teams={teams} />
             </section>
           ))}
         </div>
