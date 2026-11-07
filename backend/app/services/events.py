@@ -230,9 +230,13 @@ def load_content(
     fed_by: dict[int, list[Match]] = {}
     for row in stage_rows:
         target = row["counts_toward"]
-        if row["format"] == FREE_FORMAT and target is not None and target < len(stage_rows):
-            if stage_rows[target]["format"] == "league":
-                fed_by.setdefault(target, []).extend(matches_by_stage.get(row["id"], []))
+        if (
+            row["format"] == FREE_FORMAT
+            and target is not None
+            and target < len(stage_rows)
+            and stage_rows[target]["format"] == "league"
+        ):
+            fed_by.setdefault(target, []).extend(matches_by_stage.get(row["id"], []))
 
     stages: list[StageOut] = []
     for index, row in enumerate(stage_rows):

@@ -12,9 +12,9 @@ from app.db.schema import (
     TABLES,
     backfill_statements,
     build_statements,
+    check_statements,
     is_valid_identifier,
     obsolete_columns,
-    check_statements,
     position_statements,
 )
 
