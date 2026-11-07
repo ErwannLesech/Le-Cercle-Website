@@ -106,10 +106,17 @@ matchs éliminatoires…) plutôt qu'un aller-retour où tout le monde se croise
 
 - **Saisie** : dans l'onglet « Bracket, poules & planning », une phase au format « Format libre »
   n'a pas de générateur. Le bouton **« Ajouter la semaine n »** crée une semaine avec un premier
-  match, **« Ajouter un match à la semaine n »** complète la semaine. Chaque match se règle comme
-  ailleurs (équipes, date et heure, BO, statut, score, trophée du forfait), avec en plus sa
-  **semaine** (pour le déplacer) et ses **points**, et une corbeille pour le supprimer. Le raccourci
-  « Planifier cette journée » marche aussi sur une semaine.
+  match. Dans une semaine, les matchs sont rangés **par journée** (jour de leur date : samedi,
+  dimanche…, les matchs sans date à part) : **« Ajouter un match ce jour »** ajoute un match une heure
+  après le dernier de la journée, **« Ajouter une journée à la semaine n »** ajoute un match le
+  lendemain de la dernière journée, à l'heure de son premier match (date modifiable ensuite pour un
+  autre jour). Chaque match se règle comme ailleurs (équipes, date et heure, BO, statut, score,
+  trophée du forfait), avec en plus sa **semaine** (pour le déplacer) et ses **points**, et une
+  corbeille pour le supprimer. Le raccourci « Planifier cette semaine » pose les horaires de toute la
+  semaine (avec « matchs par jour », elle passe au lendemain après ce nombre de matchs).
+- **Numéro de semaine** : c'est celui saisi (« Ajouter la semaine n » prend le suivant, le menu
+  « Semaine » d'un match le change), pas un calcul à partir des dates : un report ou une pause ne
+  décale pas la numérotation.
 - **Points par match** : par défaut le vainqueur gagne `POINTS_PER_WIN` (1) et le perdant 0. Les
   cases « Pts vainq. » et « Pts perd. » d'un match remplacent ces valeurs pour CE match (de -99 à
   99, `MAX_MATCH_POINTS`) : 2 points pour une victoire du dernier du classement, 1 point de
@@ -131,7 +138,7 @@ matchs éliminatoires…) plutôt qu'un aller-retour où tout le monde se croise
   **classement saisi à la main** sur le championnat le remplace entièrement, matchs du format libre
   compris : c'est un résumé figé.
 - **Affichage** : les matchs s'affichent comme ceux d'un championnat, seulement une fois annoncés
-  (date, report ou résultat). Au planning, chaque ligne porte « Phase retour · Semaine n » (nom de la
+  (date, report ou résultat), rangés par semaine puis par journée dans l'onglet Bracket. Au planning, chaque ligne porte « Phase retour · Semaine n » (nom de la
   phase et numéro de la semaine saisie, sans lien avec la semaine du calendrier). Les matchs datés
   alimentent aussi les « Prochains matchs » du bandeau et de l'accueil.
 
