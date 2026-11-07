@@ -1,4 +1,4 @@
-import { isTableFormat, type Match, type StageFormat, type StageOut } from "@/data/events";
+import { hasStandings, type Match, type StageFormat, type StageOut } from "@/data/events";
 import { intlLocale } from "@/lib/format";
 
 /*
@@ -126,5 +126,5 @@ export const formatTime = (iso: string, locale: "fr" | "en") =>
 export const formatKickoffDay = (iso: string, locale: "fr" | "en") =>
   new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short", day: "numeric", month: "short" }).format(new Date(iso));
 
-/** Libellé de la ronde : « Journée 3 » en championnat ou en poules, rien pour un arbre (la phase suffit). */
-export const isLeagueRound = (match: Pick<PlannedMatch, "stageFormat">) => isTableFormat(match.stageFormat);
+/** Libellé de la ronde : « Journée 3 » en championnat ou en poules, « Semaine 3 » en format libre, rien pour un arbre (la phase suffit). */
+export const isLeagueRound = (match: Pick<PlannedMatch, "stageFormat">) => hasStandings(match.stageFormat);

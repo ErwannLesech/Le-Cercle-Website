@@ -1,13 +1,14 @@
 import { inputClass } from "@/components/admin/Field";
 import type { ManualRow } from "@/components/admin/ManualStandings";
 import { Button } from "@/components/ui/button";
-import { POINTS_PER_WIN, type Match } from "@/data/events";
+import { matchPoints, POINTS_PER_WIN, type Match } from "@/data/events";
 import { cn } from "@/lib/utils";
 
 /** Points ajustés à la main pour une équipe (chaîne vide = points calculés), comme dans un formulaire. */
 export type PointsForm = { group_name: string; name: string; points: string };
 
-type Team = { group: string; name: string; wins: number };
+/** `points` : points calculés (ceux de chaque match gagné ou perdu), avant ajustement. */
+type Team = { group: string; name: string; wins: number; points: number };
 
 const keyOf = (group: string, name: string) => `${group}\u0000${name.toLowerCase()}`;
 
@@ -17,12 +18,15 @@ function winnerOf(match: Match): "a" | "b" | null {
   return match.winner;
 }
 
-/** Les équipes de la phase (matchs, puis classement saisi à la main) avec leurs victoires, dans l'ordre d'apparition. */
+/**
+ * Les équipes de la phase (matchs, puis classement saisi à la main) avec leurs victoires et leurs points calculés,
+ * dans l'ordre d'apparition. Chaque match rapporte ses points (format libre), sinon POINTS_PER_WIN au vainqueur.
+ */
 function teamsOf(matches: Match[], standings: ManualRow[]): Team[] {
   const teams = new Map<string, Team>();
   const add = (group: string, name: string | null | undefined) => {
     const clean = name?.trim();
-    if (clean && !teams.has(keyOf(group, clean))) teams.set(keyOf(group, clean), { group, name: clean, wins: 0 });
+    if (clean && !teams.has(keyOf(group, clean))) teams.set(keyOf(group, clean), { group, name: clean, wins: 0, points: 0 });
     return clean ? teams.get(keyOf(group, clean)) : undefined;
   };
   for (const match of matches) {
@@ -31,12 +35,19 @@ function teamsOf(matches: Match[], standings: ManualRow[]): Team[] {
     const a = add(group, match.a_name);
     const b = add(group, match.b_name);
     const winner = winnerOf(match);
-    if (winner === "a" && a) a.wins += 1;
-    if (winner === "b" && b) b.wins += 1;
+    if (!a || !b || !winner) continue;
+    const [won, lost] = winner === "a" ? [a, b] : [b, a];
+    const [winPoints, lossPoints] = matchPoints(match);
+    won.wins += 1;
+    won.points += winPoints;
+    lost.points += lossPoints;
   }
   for (const row of standings) {
     const team = add(row.group_name.trim() || "A", row.name);
-    if (team && matches.length === 0) team.wins = Math.max(0, Math.round(Number(row.wins)) || 0);
+    if (team && matches.length === 0) {
+      team.wins = Math.max(0, Math.round(Number(row.wins)) || 0);
+      team.points = team.wins * POINTS_PER_WIN;
+    }
   }
   return [...teams.values()];
 }
@@ -48,11 +59,15 @@ function teamsOf(matches: Match[], standings: ManualRow[]): Team[] {
  */
 export function PointsEditor({
   matches,
+  linked = false,
   standings,
   rows,
   onChange,
 }: {
+  /** Matchs qui comptent pour le classement (ceux de la phase et des phases en format libre rattachées). */
   matches: Match[];
+  /** Des phases en format libre comptent pour ce classement. */
+  linked?: boolean;
   standings: ManualRow[];
   rows: PointsForm[];
   onChange: (rows: PointsForm[]) => void;
@@ -74,6 +89,7 @@ export function PointsEditor({
         Par défaut, une victoire vaut {POINTS_PER_WIN} point. Quand les manches ne rapportent pas les mêmes points, saisis les
         points d’une équipe : la valeur saisie remplace celle calculée (case vide = calcul automatique) et le classement se
         réordonne (points, puis victoires, puis moins de défaites).
+        {linked && " Les matchs des phases en format libre rattachées à ce championnat comptent aussi, avec leurs propres points."}
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[360px] border-collapse text-sm">
@@ -112,7 +128,7 @@ export function PointsEditor({
                       max={9999}
                       step={1}
                       value={value}
-                      placeholder={String(team.wins * POINTS_PER_WIN)}
+                      placeholder={String(team.points)}
                       onChange={(e) => setValue(team, e.target.value)}
                       className={cn(inputClass, "ml-auto h-8 w-24 px-2 text-right tabular-nums", value !== "" && "border-primary/60")}
                     />
@@ -129,7 +145,7 @@ export function PointsEditor({
           variant="outline"
           size="sm"
           onClick={() =>
-            onChange(teams.map((team) => ({ group_name: team.group, name: team.name, points: valueOf(team) || String(team.wins * POINTS_PER_WIN) })))
+            onChange(teams.map((team) => ({ group_name: team.group, name: team.name, points: valueOf(team) || String(team.points) })))
           }
         >
           Reprendre les points calculés

@@ -152,6 +152,7 @@ const fromEvent = (event: EventAdmin): Form => ({
     matches: stage.matches,
     standings: manualRowsFromStandings(stage.manual_standings),
     points: stage.manual_points.map((p) => ({ group_name: p.group_name, name: p.name, points: String(p.points) })),
+    counts_toward: stage.counts_toward,
   })),
   results: event.results.map((r) => ({
     place: String(r.place),
@@ -198,6 +199,7 @@ function toInput(form: Form): EventInput {
       manual_points: s.points
         .filter((p) => p.points.trim() !== "" && Number.isFinite(Number(p.points)))
         .map((p) => ({ group_name: p.group_name, name: p.name, points: Math.round(Number(p.points)) })),
+      counts_toward: linkTarget(form.stages, s, form.stages.indexOf(s)),
     })),
     results: form.results.map((r) => ({
       place: Number(r.place),
@@ -318,6 +320,26 @@ const move = <T,>(list: T[], index: number, direction: -1 | 1): T[] => {
   return copy;
 };
 
+/** Championnat que la phase (format libre) alimente, s'il est toujours un championnat placé avant elle ; null sinon. */
+function linkTarget(stages: StageForm[], stage: StageForm, index: number): number | null {
+  const target = stage.counts_toward;
+  if (stage.format !== "free" || target === null || target >= index) return null;
+  return stages[target]?.format === "league" ? target : null;
+}
+
+/**
+ * Phases réordonnées (`order` : anciennes positions, dans le nouvel ordre ; une phase absente est supprimée) : un
+ * format libre suit son championnat à sa nouvelle place, et perd le lien si ce championnat n'est plus avant lui.
+ */
+function reorderStages(stages: StageForm[], order: number[]): StageForm[] {
+  const next = order.map((old) => {
+    const stage = stages[old];
+    const target = stage.counts_toward === null ? -1 : order.indexOf(stage.counts_toward);
+    return { ...stage, counts_toward: target === -1 ? null : target };
+  });
+  return next.map((stage, index) => ({ ...stage, counts_toward: linkTarget(next, stage, index) }));
+}
+
 export function AdminEventEditor() {
   const { id } = useParams();
   const isNew = id === undefined;
@@ -413,7 +435,9 @@ export function AdminEventEditor() {
     );
 
   // Dernière phase à élimination : c'est elle qui donne le classement final.
-  const placementSource = [...form.stages].reverse().find((stage) => !isTableFormat(stage.format) && stage.matches.length > 0);
+  const placementSource = [...form.stages]
+    .reverse()
+    .find((stage) => !isTableFormat(stage.format) && stage.format !== "free" && stage.matches.length > 0);
   const prefillResults = () => {
     if (!placementSource) return;
     const placements = placementsFromBracket(placementSource.format, placementSource.matches);
@@ -884,15 +908,34 @@ export function AdminEventEditor() {
               index={index}
               count={form.stages.length}
               roster={form.participants.map((p) => p.name.trim()).filter(Boolean)}
+              leagues={form.stages.flatMap((other, i) =>
+                i < index && other.format === "league" ? [{ index: i, label: other.name.trim() || `Phase ${i + 1}` }] : [],
+              )}
+              linkedMatches={
+                stage.format === "league"
+                  ? form.stages.flatMap((other, i) => (linkTarget(form.stages, other, i) === index ? other.matches : []))
+                  : []
+              }
               onChange={(patch) => {
                 setForm((current) => ({ ...current, stages: current.stages.map((s, i) => (i === index ? { ...s, ...patch } : s)) }));
                 clearError("stages");
               }}
               onRemove={() => {
                 if (window.confirm(`Supprimer la phase « ${stage.name || index + 1} » et ses matchs ?`))
-                  setForm((current) => ({ ...current, stages: current.stages.filter((_, i) => i !== index) }));
+                  setForm((current) => ({
+                    ...current,
+                    stages: reorderStages(
+                      current.stages,
+                      current.stages.map((_, i) => i).filter((i) => i !== index),
+                    ),
+                  }));
               }}
-              onMove={(direction) => setForm((current) => ({ ...current, stages: move(current.stages, index, direction) }))}
+              onMove={(direction) =>
+                setForm((current) => ({
+                  ...current,
+                  stages: reorderStages(current.stages, move(current.stages.map((_, i) => i), index, direction)),
+                }))
+              }
             />
           ))}
           {form.stages.length === 0 && <p className="border border-dashed border-border p-8 text-center text-muted-foreground">Aucune phase pour l’instant.</p>}
@@ -903,7 +946,7 @@ export function AdminEventEditor() {
             onClick={() =>
               setForm((current) => ({
                 ...current,
-                stages: [...current.stages, { name: current.stages.length === 0 ? "Playoffs" : "", name_en: "", format: "single_elimination", matches: [], standings: [], points: [] }],
+                stages: [...current.stages, { name: current.stages.length === 0 ? "Playoffs" : "", name_en: "", format: "single_elimination", matches: [], standings: [], points: [], counts_toward: null }],
               }))
             }
           >

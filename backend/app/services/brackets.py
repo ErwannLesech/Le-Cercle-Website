@@ -14,6 +14,8 @@ vers d'autres matchs : l'arbre se déduit du format. C'est ce qui permettra à u
 - poules : matchs « group » (poule, ronde, numéro), classement déduit des scores.
 - championnat : une poule unique (« A »), en aller simple ou aller-retour (les matchs retour
   suivent les matchs aller, côtés inversés).
+- format libre : une poule unique (« A ») dont les matchs sont saisis un par un, sans squelette
+  généré ; chaque match peut rapporter ses propres points (`win_points`, `loss_points`).
 
 Les emplacements alimentés par un match précédent sont toujours CALCULÉS (jamais saisis) : à
 chaque enregistrement, `propagate` les remplit depuis les vainqueurs et les perdants.
@@ -21,7 +23,7 @@ chaque enregistrement, `propagate` les remplit depuis les vainqueurs et les perd
 
 from typing import Literal
 
-from app.models.event import TABLE_FORMATS, GroupStanding, Match, StandingRow
+from app.models.event import NO_TREE_FORMATS, GroupStanding, Match, StandingRow
 
 Slot = Literal["a", "b"]
 Target = tuple[str, int, int, Slot]  # (tableau, ronde, numéro, côté)
@@ -99,7 +101,7 @@ def propagate(fmt: str, matches: list[Match]) -> list[Match]:
     result = [match.model_copy(deep=True) for match in matches]
     for match in result:
         match.winner = resolve_winner(match)
-    if fmt in TABLE_FORMATS:
+    if fmt in NO_TREE_FORMATS:
         return result
 
     by_key = {match.key: match for match in result}
@@ -151,9 +153,11 @@ def standings(
     """Classement de chaque poule : points, puis victoires, puis moins de défaites. Pas de nul
     (League of Legends n'en a pas) : un match sans vainqueur n'est pas encore joué.
 
-    Les points sont ceux de la victoire (POINTS_PER_WIN) tant qu'ils n'ont pas été ajustés à la
-    main : `points` associe (poule, nom en minuscules) aux points ajustés."""
+    Chaque match rapporte ses points (`match_points`) : POINTS_PER_WIN au vainqueur et rien au
+    perdant, sauf valeurs propres au match (format libre). Un total ajusté à la main remplace le
+    calcul : `points` associe (poule, nom en minuscules) aux points ajustés."""
     groups: dict[str, dict[str, StandingRow]] = {}
+    earned: dict[tuple[str, str], int] = {}
 
     def row(group: str, name: str) -> StandingRow:
         rows = groups.setdefault(group, {})
@@ -171,10 +175,14 @@ def standings(
         won, lost = (a, b) if winner == "a" else (b, a)
         won.wins += 1
         lost.losses += 1
+        win_points, loss_points = match_points(match)
+        earned[(group, won.name)] = earned.get((group, won.name), 0) + win_points
+        earned[(group, lost.name)] = earned.get((group, lost.name), 0) + loss_points
 
     for group, rows in groups.items():
         for line in rows.values():
-            line.points = apply_points(group, line, points)
+            adjusted = (points or {}).get((group, line.name.lower()))
+            line.points = adjusted if adjusted is not None else earned.get((group, line.name), 0)
 
     def order(r: StandingRow) -> tuple[int, int, int, str]:
         return (-r.points, -r.wins, r.losses, r.name.lower())
@@ -185,8 +193,15 @@ def standings(
     ]
 
 
+def match_points(match: Match) -> tuple[int, int]:
+    """Points du vainqueur et du perdant d'un match : les siens s'il en a, sinon POINTS_PER_WIN / 0."""
+    win = match.win_points if match.win_points is not None else POINTS_PER_WIN
+    return win, match.loss_points if match.loss_points is not None else 0
+
+
 def apply_points(group: str, row: StandingRow, points: dict[tuple[str, str], int] | None) -> int:
-    """Points d'une ligne : la valeur ajustée à la main si elle existe, sinon ceux des victoires."""
+    """Points d'une ligne d'un classement saisi à la main : la valeur ajustée si elle existe,
+    sinon ceux des victoires."""
     adjusted = (points or {}).get((group, row.name.lower()))
     return adjusted if adjusted is not None else row.wins * POINTS_PER_WIN
 
@@ -291,6 +306,8 @@ def generate(fmt: str, participants: list[str], groups: int = 1, legs: int = 1) 
         matches = _round_robin(participants, groups, legs)
     elif fmt == "league":
         matches = _round_robin(participants, 1, legs)
+    elif fmt == "free":
+        raise BracketError("Format libre : les matchs s'ajoutent un par un, sans tableau généré.")
     else:
         raise BracketError(f"Format inconnu : {fmt}")
     return propagate(fmt, matches)

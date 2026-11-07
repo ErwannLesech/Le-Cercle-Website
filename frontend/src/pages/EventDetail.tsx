@@ -13,7 +13,7 @@ import { Schedule } from "@/components/events/Schedule";
 import { RichText } from "@/components/news/RichText";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
-import { getEvent, isTableFormat, localizedEventDetail, localizedStageName, type EventDetail as EventDetailData } from "@/data/events";
+import { getEvent, hasStandings, localizedEventDetail, localizedStageName, type EventDetail as EventDetailData } from "@/data/events";
 import { ApiError } from "@/data/http";
 import { useNow } from "@/hooks/useEvents";
 import { usePageMeta, useNoIndex } from "@/hooks/usePageMeta";
@@ -219,7 +219,16 @@ function InfoBar({ event, prize }: { event: EventDetailData; prize: string | nul
  * Une phase à la fois (poules, bracket, playoffs…) derrière des onglets de gauche à droite,
  * dans l'ordre de la compétition, plutôt que toutes empilées. Une phase unique s'affiche seule.
  */
-function StageTabs({ stages, teams }: { stages: EventDetailData["stages"]; teams: EventDetailData["teams"] }) {
+function StageTabs({
+  stages,
+  allStages,
+  teams,
+}: {
+  stages: EventDetailData["stages"];
+  /** Toutes les phases de l'événement : un format libre y retrouve le championnat qu'il alimente (`counts_toward`). */
+  allStages: EventDetailData["stages"];
+  teams: EventDetailData["teams"];
+}) {
   const { locale } = useI18n();
   const [selected, setSelected] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -227,7 +236,16 @@ function StageTabs({ stages, teams }: { stages: EventDetailData["stages"]; teams
   const stage = stages[current];
   if (!stage) return null;
 
-  const content = isTableFormat(stage.format) ? <GroupStage stage={stage} teams={teams} /> : <EliminationStage stage={stage} />;
+  const linked = stage.format === "free" && stage.counts_toward !== null ? allStages[stage.counts_toward] : undefined;
+  const position = allStages.indexOf(stage);
+  const fedBy = allStages
+    .filter((other) => other.format === "free" && other.counts_toward === position)
+    .map((other) => localizedStageName(other, locale));
+  const content = hasStandings(stage.format) ? (
+    <GroupStage stage={stage} teams={teams} linkedName={linked ? localizedStageName(linked, locale) : null} fedBy={fedBy} />
+  ) : (
+    <EliminationStage stage={stage} />
+  );
   if (stages.length === 1) return content;
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -387,7 +405,11 @@ function EventPage({ event }: { event: EventDetailData }) {
             {current === "bracket" && (
               <>
                 {bracketLink && <div className="mb-6 flex justify-end">{bracketLink}</div>}
-                <StageTabs stages={event.stages.filter((stage) => stage.matches.length > 0 || stage.standings.length > 0)} teams={event.teams} />
+                <StageTabs
+                  stages={event.stages.filter((stage) => stage.matches.length > 0 || stage.standings.length > 0)}
+                  allStages={event.stages}
+                  teams={event.teams}
+                />
               </>
             )}
             {current === "results" && <ResultsBlock results={event.results} />}

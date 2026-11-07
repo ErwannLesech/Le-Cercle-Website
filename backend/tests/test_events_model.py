@@ -156,3 +156,35 @@ def test_classement_saisi_a_la_main() -> None:
         StageIn(
             name="Ligue", format="league", manual_standings=[{"group_name": "B", "rows": [row]}]
         )
+
+
+def _free(**overrides: object) -> dict[str, object]:
+    matches = [{"round_no": 1, "match_no": 1, "a_name": "Alpha", "b_name": "Bravo"}]
+    return {"name": "Phase retour", "format": "free", "matches": matches, **overrides}
+
+
+def test_format_libre_une_poule_unique_et_des_points_par_match() -> None:
+    stage = StageIn(**_free(matches=[{"round_no": 2, "match_no": 1, "win_points": 2}]))  # type: ignore[arg-type]
+    [match] = stage.matches
+    assert (match.bracket, match.group_name, match.win_points, match.loss_points) == (
+        "group",
+        "A",
+        2,
+        None,
+    )
+    with pytest.raises(ValidationError):
+        StageIn(**_free(matches=[{"round_no": 1, "match_no": 1, "win_points": 500}]))  # type: ignore[arg-type]
+
+
+def test_format_libre_compte_pour_un_championnat_place_avant_lui() -> None:
+    league = {"name": "Phase aller", "format": "league"}
+    e = event(stages=[league, _free(counts_toward=0)])
+    assert e.stages[1].counts_toward == 0
+    # Pas de championnat avant lui, ou cible qui n'est pas un championnat : refusé.
+    with pytest.raises(ValidationError):
+        event(stages=[_free(counts_toward=1), league])
+    with pytest.raises(ValidationError):
+        event(stages=[{"name": "Playoffs", "format": "single_elimination"}, _free(counts_toward=0)])
+    # Seul un format libre alimente un autre classement.
+    with pytest.raises(ValidationError):
+        StageIn(name="Ligue", format="league", counts_toward=0)

@@ -311,3 +311,24 @@ def test_points_egaux_departages_par_les_victoires() -> None:
     adjusted = {("A", "alpha"): 4, ("A", "bravo"): 4}
     [table] = standings(_two_wins_one_loss(), adjusted)
     assert [r.name for r in table.rows][:2] == ["Alpha", "Bravo"]  # 2 victoires contre 1
+
+
+# --- Format libre ---
+
+
+def test_un_match_peut_rapporter_ses_propres_points() -> None:
+    # Le dernier qui bat le premier gagne 2 points ; un perdant peut aussi en recevoir un.
+    matches = _two_wins_one_loss()
+    matches[1].win_points, matches[1].loss_points = 3, 1
+    [table] = standings(matches)
+    # Alpha : 1 + 3 ; Charlie : 0 + 1 (défaite à 1 point) ; Bravo : 1 (victoire normale).
+    assert [(r.name, r.points) for r in table.rows] == [("Alpha", 4), ("Bravo", 1), ("Charlie", 1)]
+
+
+def test_format_libre_sans_tableau_genere_ni_propagation() -> None:
+    with pytest.raises(BracketError):
+        generate("free", TEAMS[:4])
+    match = Match(bracket="group", group_name="A", round_no=1, match_no=1, a_name="A", b_name="B")
+    match.a_score, match.b_score = 1, 0
+    [result] = propagate("free", [match])
+    assert result.winner == "a"

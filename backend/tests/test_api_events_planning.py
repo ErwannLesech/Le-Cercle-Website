@@ -503,3 +503,57 @@ def test_points_ajustes_invalides_refuses(admin: TestClient) -> None:
         "manual_points": [row],
     }
     assert admin.post("/api/admin/events", json=payload(stages=[elimination])).status_code == 422
+
+
+def test_format_libre_alimente_le_classement_du_championnat(admin: TestClient) -> None:
+    aller = league(
+        [
+            match(1, 1, "Alpha", "Bravo", a_score=1, b_score=0),
+            match(1, 2, "Charlie", "Delta", a_score=1, b_score=0),
+        ]
+    )
+    retour = {
+        "name": "Phase retour",
+        "format": "free",
+        "counts_toward": 0,
+        "matches": [
+            # Semaine 1 : le dernier bat le premier, la victoire vaut 3 points.
+            match(
+                1, 1, "Delta", "Alpha", a_score=1, b_score=0, win_points=3, starts_at=when(days=1)
+            ),
+            # Semaine 2 : pas encore joué.
+            match(2, 1, "Bravo", "Charlie", starts_at=when(days=8)),
+        ],
+    }
+    created = create(admin, stages=[aller, retour], ends_at=when(days=30))
+    assert created["stages"][1]["counts_toward"] == 0
+    assert created["stages"][1]["matches"][0]["win_points"] == 3
+
+    event = detail(admin, created["slug"])
+    [table] = event["stages"][0]["standings"]
+    rows = {row["name"]: (row["wins"], row["losses"], row["points"]) for row in table["rows"]}
+    assert rows == {
+        "Delta": (1, 1, 3),
+        "Alpha": (1, 1, 1),
+        "Charlie": (1, 0, 1),
+        "Bravo": (0, 1, 0),
+    }
+    assert table["rows"][0]["name"] == "Delta"
+    # La phase retour affiche le même classement (celui du championnat).
+    assert event["stages"][1]["standings"] == event["stages"][0]["standings"]
+
+    # Les prochains matchs du bandeau reprennent les matchs datés du format libre (pas encore joués).
+    listed = admin.get("/api/events", params={"phase": "ongoing"}).json()["items"]
+    [summary] = [item for item in listed if item["slug"] == created["slug"]]
+    assert [(m["a_name"], m["b_name"]) for m in summary["next_matches"]] == [("Bravo", "Charlie")]
+
+
+def test_format_libre_seul_a_son_propre_classement(admin: TestClient) -> None:
+    libre = {
+        "name": "Tournoi",
+        "format": "free",
+        "matches": [match(1, 1, "Alpha", "Bravo", a_score=0, b_score=1, win_points=2)],
+    }
+    event = detail(admin, create(admin, stages=[libre])["slug"])
+    [table] = event["stages"][0]["standings"]
+    assert [(row["name"], row["points"]) for row in table["rows"]] == [("Bravo", 2), ("Alpha", 0)]

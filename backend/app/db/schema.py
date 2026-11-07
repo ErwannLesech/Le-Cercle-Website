@@ -514,9 +514,13 @@ TABLES: dict[str, tuple[Column, ...]] = {
             "format",
             (
                 "varchar(20) NOT NULL CHECK (format IN "
-                "('single_elimination', 'double_elimination', 'round_robin', 'league'))"
+                "('single_elimination', 'double_elimination', 'round_robin', 'league', 'free'))"
             ),
         ),
+        # Format libre : position (0 = première phase) du championnat dont cette phase alimente le
+        # classement ; NULL = classement propre. Les phases sont réécrites ensemble à chaque
+        # enregistrement, une position suffit (pas de clé étrangère).
+        ("counts_toward", "smallint"),
     ),
     # Matchs d'une phase, repérés par des COORDONNÉES (bracket, poule, ronde, numéro), pas par
     # des liens : l'arbre se déduit du format (cf. services/brackets.py). Saisis dans
@@ -547,6 +551,10 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("starts_at", "timestamptz"),
         ("best_of", "smallint CHECK (best_of IN (1, 3, 5))"),
         ("status", "varchar(10) CHECK (status IN ('postponed', 'forfeit'))"),
+        # Points rapportés au classement par ce match (format libre) ; NULL = POINTS_PER_WIN au
+        # vainqueur, 0 au perdant (cf. services/brackets.py).
+        ("win_points", "smallint"),
+        ("loss_points", "smallint"),
     ),
     # Participants d'une compétition qui ont besoin d'un visuel : une équipe EXTERNE (logo saisi
     # ici) ou une équipe du Cercle dont on veut un logo propre à l'événement. Les équipes
@@ -753,34 +761,42 @@ def build_statements(existing: Mapping[str, set[str]] | None = None) -> list[str
 POSITION_LENGTH = 20
 
 
-def position_statements(constraint: tuple[str, str] | None, max_length: int | None) -> list[str]:
+def check_statements(table: str, column: str, constraint: tuple[str, str] | None) -> list[str]:
     """
-    Met la colonne `players.position` en phase avec le schéma. Une colonne existante n'est jamais
-    modifiée par `build_statements`, or ajouter un poste change sa longueur (`community_manager`
-    dépasse l'ancienne limite de 12) et sa contrainte `CHECK` : l'une est élargie, l'autre
-    remplacée quand une valeur du schéma lui manque. Rien à faire sur une base à jour.
+    Remplace la contrainte `CHECK (column IN (...))` d'une colonne existante quand une valeur du
+    schéma lui manque (une colonne existante n'est jamais modifiée par `build_statements`). Rien
+    à faire sur une base à jour.
 
     `constraint` : (nom, définition `pg_get_constraintdef`) de la contrainte actuelle, ou None
-    (table absente ou sans contrainte : la table neuve a déjà la bonne). `max_length` : longueur
-    actuelle de la colonne, ou None si la table n'existe pas.
+    (table absente ou sans contrainte : la table neuve a déjà la bonne).
+    """
+    if constraint is None:
+        return []
+    name, current = constraint
+    wanted = re.search(rf"CHECK \(({column} IN \([^)]*\))\)", dict(TABLES[table])[column])
+    assert wanted is not None
+    if set(re.findall(r"'(\w+)'", wanted.group(1))) <= set(re.findall(r"'(\w+)'", current)):
+        return []
+    return [
+        f'ALTER TABLE {table} DROP CONSTRAINT "{name}"',
+        f"ALTER TABLE {table} ADD CONSTRAINT {table}_{column}_check CHECK ({wanted.group(1)})",
+    ]
+
+
+def position_statements(constraint: tuple[str, str] | None, max_length: int | None) -> list[str]:
+    """
+    Met la colonne `players.position` en phase avec le schéma. Ajouter un poste change sa longueur
+    (`community_manager` dépasse l'ancienne limite de 12) et sa contrainte `CHECK` : l'une est
+    élargie, l'autre remplacée (`check_statements`).
+
+    `max_length` : longueur actuelle de la colonne, ou None si la table n'existe pas.
     """
     statements: list[str] = []
     if max_length is not None and max_length < POSITION_LENGTH:
         statements.append(
             f"ALTER TABLE players ALTER COLUMN position TYPE varchar({POSITION_LENGTH})"
         )
-    if constraint is None:
-        return statements
-    name, current = constraint
-    wanted = re.search(r"CHECK \((position IN \([^)]*\))\)", dict(TABLES["players"])["position"])
-    assert wanted is not None
-    if set(re.findall(r"'(\w+)'", wanted.group(1))) <= set(re.findall(r"'(\w+)'", current)):
-        return statements
-    return [
-        *statements,
-        f'ALTER TABLE players DROP CONSTRAINT "{name}"',
-        f"ALTER TABLE players ADD CONSTRAINT players_position_check CHECK ({wanted.group(1)})",
-    ]
+    return [*statements, *check_statements("players", "position", constraint)]
 
 
 def backfill_statements(existing: Mapping[str, set[str]] | None = None) -> list[str]:
