@@ -119,6 +119,10 @@ class StandingRow(BaseModel):
     losses: int = Field(ge=0, le=999)
     # Calculés : POINTS_PER_WIN par victoire, ou la valeur ajustée à la main (`PointsRow`).
     points: int = Field(default=0, ge=-9999, le=9999)
+    # Points rapportés par les barèmes particuliers des matchs (format libre), au-delà de
+    # POINTS_PER_WIN par victoire : « Pts 7 (+2 bonus) ». 0 pour un total ajusté à la main, dont
+    # le détail n'est pas connu. Calculé, jamais saisi.
+    bonus: int = Field(default=0, ge=-9999, le=9999)
 
     @field_validator("name")
     @classmethod

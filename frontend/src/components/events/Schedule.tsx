@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { LiveBadge } from "@/components/creators/CreatorCards";
+import { StandingPoints } from "@/components/events/Bracket";
 import { TeamMark } from "@/components/teams/TeamMark";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/contexts/AppProviders";
@@ -226,7 +227,9 @@ function StandingsSummary({
                     </td>
                     <td className="px-2 py-2 text-right font-display text-xl tabular-nums">{row.wins}</td>
                     <td className="px-2 py-2 text-right font-display text-xl tabular-nums text-muted-foreground">{row.losses}</td>
-                    <td className="px-2 py-2 pr-4 text-right font-display text-2xl tabular-nums">{row.points ?? row.wins}</td>
+                    <td className="px-2 py-2 pr-4 text-right font-display text-2xl tabular-nums">
+                      <StandingPoints row={row} />
+                    </td>
                   </tr>
                 );
               })}

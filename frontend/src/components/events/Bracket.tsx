@@ -3,7 +3,16 @@ import { Link } from "react-router-dom";
 import { TeamMark } from "@/components/teams/TeamMark";
 import { useI18n } from "@/contexts/AppProviders";
 import type { Dictionary } from "@/i18n/translations";
-import type { GroupStanding, Match, StageOut, TeamRef } from "@/data/events";
+import {
+  hasCustomScoring,
+  matchPoints,
+  pointsLabel,
+  type GroupStanding,
+  type Match,
+  type StageOut,
+  type StandingRow,
+  type TeamRef,
+} from "@/data/events";
 import { isAnnouncedMatch } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 
@@ -191,7 +200,9 @@ function StandingsTable({ standing, teams }: { standing: GroupStanding; teams?: 
                 <td className="px-3 py-3 text-right font-display text-xl tabular-nums">{row.wins}</td>
                 <td className="px-3 py-3 text-right font-display text-xl tabular-nums text-muted-foreground">{row.losses}</td>
                 {/* Les points ne suivent pas toujours les victoires : ceux du serveur, ajustés à la main le cas échéant. */}
-                <td className="px-3 py-3 text-right font-display text-2xl tabular-nums">{row.points ?? row.wins}</td>
+                <td className="px-3 py-3 text-right font-display text-2xl tabular-nums">
+                  <StandingPoints row={row} />
+                </td>
               </tr>
             );
           })}
@@ -199,6 +210,35 @@ function StandingsTable({ standing, teams }: { standing: GroupStanding; teams?: 
       </table>
     </div>
   );
+}
+
+/**
+ * Points d'une ligne de classement, avec entre parenthèses ce qu'ont rapporté les barèmes particuliers des matchs (format
+ * libre : par exemple un point de plus pour une victoire du dernier) : « 7 (+2 bonus) ».
+ */
+export function StandingPoints({ row }: { row: StandingRow }) {
+  const { t } = useI18n();
+  const bonus = row.bonus ?? 0;
+  return (
+    <>
+      {row.points ?? row.wins}
+      {bonus !== 0 && (
+        <span className="ml-1.5 whitespace-nowrap align-middle font-sans text-xs font-normal text-muted-foreground">
+          ({(bonus > 0 ? t.events.standings.bonus : t.events.standings.malus).replace("%s", String(bonus))})
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Barème particulier d'un match, sous son score : « Victoire : 2 pts », et la défaite si elle rapporte quelque chose. */
+function MatchScoring({ match }: { match: Match }) {
+  const { t } = useI18n();
+  if (!hasCustomScoring(match)) return null;
+  const [win, loss] = matchPoints(match);
+  const parts = [t.events.scoring.win.replace("%s", pointsLabel(win))];
+  if (loss !== 0) parts.push(t.events.scoring.loss.replace("%s", pointsLabel(loss)));
+  return <span className="text-[11px] font-semibold uppercase tracking-[.08em] text-primary">{parts.join(" · ")}</span>;
 }
 
 /** Une équipe d'une rencontre de poule : médaillon du côté du score, nom vers l'extérieur. */
@@ -236,8 +276,11 @@ function GroupMatches({ matches, roundTitle, teams }: { matches: Match[]; roundT
                     side="a"
                   />
                 </span>
-                <span className="min-w-20 text-center font-display text-3xl tabular-nums">
-                  {match.a_score === null || match.b_score === null ? "–" : `${match.a_score} – ${match.b_score}`}
+                <span className="flex min-w-20 flex-col items-center text-center">
+                  <span className="font-display text-3xl tabular-nums">
+                    {match.a_score === null || match.b_score === null ? "–" : `${match.a_score} – ${match.b_score}`}
+                  </span>
+                  <MatchScoring match={match} />
                 </span>
                 <span className="flex justify-start">
                   <GroupTeam

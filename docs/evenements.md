@@ -124,6 +124,13 @@ matchs éliminatoires…) plutôt qu'un aller-retour où tout le monde se croise
   consolation au perdant d'un barrage… Case vide = valeur par défaut. Colonnes
   `event_matches.win_points` / `loss_points` (`services/brackets.match_points`, miroir `matchPoints`
   dans `data/events.ts`).
+- **Barème affiché** : un match au barème particulier l'annonce sous son score dans l'onglet Bracket
+  (« Victoire : 3 pts », et « Défaite : 1 pt » si le perdant marque), avant comme après avoir été
+  joué. Au classement (onglet Bracket et rappel à côté du planning), une équipe qui a gagné des
+  points grâce à ces barèmes a son total suivi de « (+2 bonus) » : `bonus` = points calculés moins
+  `POINTS_PER_WIN` par victoire (« (-1 malus) » s'il est négatif), calculé par le serveur
+  (`StandingRow.bonus`, `services/brackets.standings`). Pas de bonus affiché pour un total ajusté à
+  la main ni pour un classement saisi à la main : le détail n'y est pas connu.
 - **Classement** : le menu « Classement » de la phase choisit un **championnat placé avant elle**
   (`event_stages.counts_toward`, position du championnat dans l'événement, 0 = première phase). Les
   victoires, défaites et points de ses matchs **s'ajoutent alors au classement de ce championnat** :

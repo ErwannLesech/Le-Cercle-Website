@@ -154,8 +154,9 @@ def standings(
     (League of Legends n'en a pas) : un match sans vainqueur n'est pas encore joué.
 
     Chaque match rapporte ses points (`match_points`) : POINTS_PER_WIN au vainqueur et rien au
-    perdant, sauf valeurs propres au match (format libre). Un total ajusté à la main remplace le
-    calcul : `points` associe (poule, nom en minuscules) aux points ajustés."""
+    perdant, sauf valeurs propres au match (format libre) : l'écart est le `bonus` de la ligne. Un
+    total ajusté à la main remplace le calcul (sans bonus) : `points` associe (poule, nom en
+    minuscules) aux points ajustés."""
     groups: dict[str, dict[str, StandingRow]] = {}
     earned: dict[tuple[str, str], int] = {}
 
@@ -182,7 +183,12 @@ def standings(
     for group, rows in groups.items():
         for line in rows.values():
             adjusted = (points or {}).get((group, line.name.lower()))
-            line.points = adjusted if adjusted is not None else earned.get((group, line.name), 0)
+            if adjusted is not None:
+                line.points = adjusted
+                continue
+            line.points = earned.get((group, line.name), 0)
+            # Ce que les barèmes particuliers ont rapporté au-delà du point de chaque victoire.
+            line.bonus = line.points - line.wins * POINTS_PER_WIN
 
     def order(r: StandingRow) -> tuple[int, int, int, str]:
         return (-r.points, -r.wins, r.losses, r.name.lower())
