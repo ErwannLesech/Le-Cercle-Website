@@ -323,6 +323,19 @@ def test_un_match_peut_rapporter_ses_propres_points() -> None:
     [table] = standings(matches)
     # Alpha : 1 + 3 ; Charlie : 0 + 1 (défaite à 1 point) ; Bravo : 1 (victoire normale).
     assert [(r.name, r.points) for r in table.rows] == [("Alpha", 4), ("Bravo", 1), ("Charlie", 1)]
+    # Le bonus : ce qui dépasse le point de chaque victoire.
+    assert [(r.name, r.bonus) for r in table.rows] == [("Alpha", 2), ("Bravo", 0), ("Charlie", 1)]
+
+
+def test_pas_de_bonus_sans_bareme_particulier_ni_pour_un_total_ajuste() -> None:
+    matches = _two_wins_one_loss()
+    matches[1].win_points = 3
+    [table] = standings(matches, {("A", "alpha"): 10})
+    assert {r.name: (r.points, r.bonus) for r in table.rows} == {
+        "Alpha": (10, 0),
+        "Bravo": (1, 0),
+        "Charlie": (0, 0),
+    }
 
 
 def test_format_libre_sans_tableau_genere_ni_propagation() -> None:

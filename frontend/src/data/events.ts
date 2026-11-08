@@ -81,8 +81,18 @@ export const POINTS_PER_WIN = 1;
 export const MAX_MATCH_POINTS = 99;
 /** Points du vainqueur et du perdant d'un match : miroir de `match_points` (backend services/brackets.py). */
 export const matchPoints = (match: Match): [number, number] => [match.win_points ?? POINTS_PER_WIN, match.loss_points ?? 0];
-/** Ligne de classement ; `points` est calculé par le serveur (victoires, ou valeur ajustée à la main). */
-export type StandingRow = { name: string; wins: number; losses: number; points?: number };
+/** Un match a un barème particulier (format libre) : autre chose que POINTS_PER_WIN au vainqueur et 0 au perdant. */
+export const hasCustomScoring = (match: Match) => {
+  const [win, loss] = matchPoints(match);
+  return win !== POINTS_PER_WIN || loss !== 0;
+};
+/** « 3 pts », « 1 pt » (identique en français et en anglais). */
+export const pointsLabel = (points: number) => `${points} ${Math.abs(points) > 1 ? "pts" : "pt"}`;
+/**
+ * Ligne de classement ; `points` est calculé par le serveur (victoires, ou valeur ajustée à la main), `bonus` est la part
+ * des points venue des barèmes particuliers des matchs (format libre), au-delà du point de chaque victoire.
+ */
+export type StandingRow = { name: string; wins: number; losses: number; points?: number; bonus?: number };
 /** Points d'une équipe ajustés à la main : ils remplacent les points calculés. */
 export type PointsRow = { group_name: string; name: string; points: number };
 export type GroupStanding = { group_name: string; rows: StandingRow[] };
