@@ -23,9 +23,12 @@ Pour Claude Code :
   confirmation explicite » restent en vigueur.
 
 ## Périmètre
-Seul le Lot 1 existe. Ne pas développer le Lot 2 (Coaching) ni le Lot 3
-(Merchandising) sans demande explicite d'Erwann. Leurs entrées de menu sont
-masquées via `hidden: true` dans `frontend/src/nav/navItems.ts`.
+Lot 1 terminé. Lot 2 (Coaching payant) développé selon
+`docs/coaching-cahier-des-charges.md` (détail : `docs/coaching.md`), en bêta privée tant
+que `COACHING_PUBLIC=false` : son entrée de menu n'apparaît qu'aux visiteurs qui y ont
+accès (`feature: "coaching"` dans `frontend/src/nav/navItems.ts`). Ne pas développer le
+Lot 3 (Merchandising) sans demande explicite d'Erwann : son entrée reste masquée
+(`hidden: true`).
 
 ## Stack technique
 - Frontend : React + Vite + TypeScript (animations GSAP isolées dans
@@ -42,12 +45,13 @@ masquées via `hidden: true` dans `frontend/src/nav/navItems.ts`.
 ## Modules
 Accueil, Compte / Paramètres, Classement SoloQ, Équipes, Actualités (avec
 likes et contributions de la communauté), Events, Partenaires, Créateurs,
-Recrutement, Espace d'administration (rôles et permissions, journal d'audit),
-pages légales, bot Discord du classement, SEO. Chacun a son fichier dans
+Recrutement, Coaching payant (Lot 2), Espace d'administration (rôles et permissions,
+journal d'audit), pages légales, bot Discord du classement, SEO. Chacun a son fichier dans
 `docs/` : `joueurs-riot.md`, `equipes.md`, `evenements.md`,
 `createurs-twitch.md`, `organigramme.md`, `discord-classement.md`, `roles-administration.md`,
 `journal-audit.md`, `actualites-notes-contributions.md`,
-`notifications-recrutement.md`, `annonce-actualites-discord.md`, `legal.md`, `seo.md`, `refonte-da-saison-1.md`.
+`notifications-recrutement.md`, `annonce-actualites-discord.md`, `legal.md`, `seo.md`, `refonte-da-saison-1.md`,
+`coaching.md`.
 
 ## Contraintes d'architecture critiques
 
@@ -115,6 +119,15 @@ pages légales, bot Discord du classement, SEO. Chacun a son fichier dans
     retirer d'autres administrateurs. Les modifications de modération sont
     journalisées (`audit_logs`, purge à 12 mois). Détail :
     `docs/roles-administration.md`, `docs/journal-audit.md`.
+
+11. **Coaching payant (Stripe Connect)** : Stripe uniquement par l'API REST avec `httpx`
+    (`app/services/coaching_stripe_api.py`, en-tête `Stripe-Version` sur chaque appel),
+    jamais de SDK. Comptes connectés créés avec les propriétés `controller` (frais payés
+    par la plateforme), paiement direct sur le compte du coach, commission en
+    `application_fee_amount`. Montants en centimes copiés sur la séance. Webhook Connect
+    unique, signé et idempotent (`stripe_events`). Tâche périodique dans le `lifespan`.
+    Réponses publiques sans `discord_private`, `visio_url`, `siret`, `stripe_account_id`,
+    identité des réservants ni date de naissance. Détail : `docs/coaching.md`.
 
 ## Conventions de code
 - Commits : Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`,

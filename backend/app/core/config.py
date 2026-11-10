@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = False
     # Version des conditions acceptées à l'inscription (enregistrée dans
     # users.terms_version). À changer quand les CGU évoluent.
-    terms_version: str = "2026-10-10"
+    terms_version: str = "2026-11-10"
 
     # Crée les tables et colonnes manquantes à chaque démarrage du backend
     # (cf. app/db/init_db.py). Mettre DB_AUTO_INIT=false pour désactiver.

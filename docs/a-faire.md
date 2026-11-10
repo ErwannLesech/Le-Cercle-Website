@@ -69,3 +69,13 @@ Chacune est notée « à valider avec le client » dans `CLAUDE.md` ; les écart
   Émeraude I 90 LP = -410), cf. `team_points` : un total d'équipe peut donc être négatif.
 - Les textes d'accroche des pages (`i18n/da.ts`, `heroes`) viennent du kit d'Aton et restent volontairement
   dans sa voix, plus lyrique que le reste du site.
+
+## Coaching payant (Lot 2)
+
+Détail et procédure : `docs/coaching.md`.
+
+- Recette en mode test Stripe (jalon J9), en interface : liste, profil, calendrier, mobile 360 px, clavier.
+- Points légaux bloquants avant `COACHING_PUBLIC=true` : médiateur (L1), droit de rétractation (L2),
+  approbation Riot (L5) ; libellés définitifs des CGV et de la charte par un juriste.
+- Compte Stripe de production d'Antoine, endpoint webhook Connect de production, variables du VPS.
+- SMTP du Cercle et `SITE_URL` en production (e-mails aux représentants légaux).

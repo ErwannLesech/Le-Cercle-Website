@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/translations";
 import { LEGAL_ENTITY as E, RETENTION, TODO } from "./entity";
 import { RIOT_LEGAL_DISCLAIMER } from "./riotDisclaimer";
+import { coachingLegal, coachingPrivacySections } from "./coaching";
 
 /*
   Textes des pages légales, FR et EN. Ils décrivent ce que le site fait
@@ -11,7 +12,7 @@ import { RIOT_LEGAL_DISCLAIMER } from "./riotDisclaimer";
 
   Un paragraphe est une chaîne ; une liste est un tableau de chaînes.
 */
-export type LegalKind = "notice" | "terms" | "privacy" | "cookies";
+export type LegalKind = "notice" | "terms" | "privacy" | "cookies" | "coaching_terms" | "coach_charter";
 export type LegalBlock = string | string[];
 export type LegalSection = { id: string; title: string; body: LegalBlock[] };
 export type LegalDocument = { title: string; intro: string; sections: LegalSection[] };
@@ -21,10 +22,14 @@ export const LEGAL_PATHS: Record<LegalKind, string> = {
   terms: "/cgu",
   privacy: "/confidentialite",
   cookies: "/cookies",
+  coaching_terms: "/cgv-coaching",
+  coach_charter: "/charte-coach",
 };
 
 /** Ordre d'affichage dans le pied de page (et de `t.legalLinks`). */
 export const LEGAL_ORDER: LegalKind[] = ["notice", "terms", "privacy", "cookies"];
+/** Textes du coaching : listés seulement quand le coaching est visible pour le visiteur. */
+export const COACHING_LEGAL_ORDER: LegalKind[] = ["coaching_terms", "coach_charter"];
 
 /** Lignes facultatives de l'identité de l'éditeur : sautées tant que l'adresse ou le téléphone ne sont pas renseignés. */
 const addressLine = (label: string) => (E.address ? [`${label} : ${E.address}`] : []);
@@ -36,7 +41,7 @@ const hostLine = () =>
 
 /* ------------------------------------------------------------------ FR */
 
-const fr: Record<LegalKind, LegalDocument> = {
+const fr: Record<Exclude<LegalKind, "coaching_terms" | "coach_charter">, LegalDocument> = {
   notice: {
     title: "Mentions légales",
     intro:
@@ -408,7 +413,7 @@ const fr: Record<LegalKind, LegalDocument> = {
 
 /* ------------------------------------------------------------------ EN */
 
-const en: Record<LegalKind, LegalDocument> = {
+const en: Record<Exclude<LegalKind, "coaching_terms" | "coach_charter">, LegalDocument> = {
   notice: {
     title: "Legal notice",
     intro:
@@ -760,7 +765,18 @@ const en: Record<LegalKind, LegalDocument> = {
   },
 };
 
-export const legalDocuments: Record<Locale, Record<LegalKind, LegalDocument>> = { fr, en };
+/** Politique de confidentialité complétée par les traitements du coaching (après « Données collectées »). */
+function withCoaching(doc: LegalDocument, extra: LegalSection[]): LegalDocument {
+  const index = doc.sections.findIndex((section) => section.id === "donnees");
+  const sections = [...doc.sections];
+  sections.splice(index + 1, 0, ...extra);
+  return { ...doc, sections };
+}
+
+export const legalDocuments: Record<Locale, Record<LegalKind, LegalDocument>> = {
+  fr: { ...fr, privacy: withCoaching(fr.privacy, coachingPrivacySections.fr), ...coachingLegal.fr },
+  en: { ...en, privacy: withCoaching(en.privacy, coachingPrivacySections.en), ...coachingLegal.en },
+};
 
 /** Vrai tant qu'un champ d'identité reste à renseigner (avertit le développeur, jamais le visiteur). */
 export const legalIsIncomplete = JSON.stringify(E).includes(TODO);

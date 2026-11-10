@@ -106,6 +106,8 @@ function App() {
               <Route path="/cgu" element={<Legal kind="terms" />} />
               <Route path="/confidentialite" element={<Legal kind="privacy" />} />
               <Route path="/cookies" element={<Legal kind="cookies" />} />
+              <Route path="/cgv-coaching" element={<Legal kind="coaching_terms" />} />
+              <Route path="/charte-coach" element={<Legal kind="coach_charter" />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </SiteLayout>
