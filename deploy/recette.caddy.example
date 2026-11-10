@@ -1,0 +1,27 @@
+# Site de recette servi par le Caddy de la PRODUCTION, cf. docs/recette.md.
+# À copier dans deploy/sites/recette.caddy (dossier de la production, fichier non versionné),
+# avec le vrai hash du mot de passe, puis recharger Caddy. Supprimer ce fichier retire le site.
+#
+# Hash du mot de passe :
+#   docker compose -f docker-compose.prod.yml exec caddy caddy hash-password --plaintext 'mot-de-passe'
+
+recette.le-cercle-esport.fr {
+	encode gzip
+
+	# Jamais dans Google, même si l'adresse fuite.
+	header X-Robots-Tag "noindex, nofollow"
+
+	# Mot de passe des testeurs, sauf pour le webhook Stripe (appel de serveur à serveur,
+	# authentifié par sa signature).
+	@testeurs not path /api/coaching/stripe/webhook
+	basic_auth @testeurs {
+		testeur $2a$14$REMPLACER_PAR_LE_HASH
+	}
+
+	reverse_proxy recette-web:80
+
+	log {
+		output stdout
+		format console
+	}
+}

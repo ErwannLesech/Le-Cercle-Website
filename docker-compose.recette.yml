@@ -1,0 +1,69 @@
+# Docker Compose de RECETTE (sous-domaine de test sur le même VPS), cf. docs/recette.md.
+#
+# Copie indépendante du site : sa propre base, ses propres images, son propre `.env` (dans
+# un AUTRE dossier que la production). Aucun port publié : le Caddy de la production, seul à
+# écouter 80/443, aiguille le sous-domaine vers le service `web` par le réseau partagé
+# `cercle_edge` (créé par docker-compose.prod.yml, qui doit donc tourner avant).
+#
+#   docker compose -f docker-compose.recette.yml up -d --build
+name: le-cercle-recette
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "8000"
+    volumes:
+      - backend_uploads:/app/uploads
+
+  # Frontend statique + proxy /api vers le backend de recette, en HTTP simple : le HTTPS est
+  # fait par le Caddy de la production. Même image que la production (deploy/Dockerfile.caddy),
+  # avec un Caddyfile à elle.
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.caddy
+    restart: unless-stopped
+    depends_on:
+      - backend
+    volumes:
+      - ./deploy/Caddyfile.recette:/etc/caddy/Caddyfile:ro
+    networks:
+      default:
+      edge:
+        # Seul nom visible du Caddy de la production (jamais `backend` : il le confondrait
+        # avec le backend de la production).
+        aliases:
+          - recette-web
+
+networks:
+  edge:
+    name: cercle_edge
+    external: true
+
+volumes:
+  db_data:
+  backend_uploads:

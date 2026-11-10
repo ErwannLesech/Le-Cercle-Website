@@ -1,0 +1,39 @@
+# Caddy INTERNE de la recette (service `web` de docker-compose.recette.yml), cf. docs/recette.md.
+# HTTP seulement : le Caddy de la production fait le HTTPS, le mot de passe des testeurs et le
+# noindex (deploy/recette.caddy.example), puis transmet ici.
+{
+	auto_https off
+	admin off
+	# Le Caddy de la production est un proxy de confiance : on garde l'IP réelle du testeur
+	# (X-Forwarded-For) au lieu de la remplacer par la sienne (limiteurs de requêtes par IP).
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+	handle /media/* {
+		reverse_proxy backend:8000
+	}
+	handle /sitemap.xml {
+		reverse_proxy backend:8000
+	}
+
+	# Toute adresse sans fichier reçoit index.html : la recette n'est pas indexée, la distinction
+	# 404 / page de la SPA (cf. deploy/Caddyfile) n'y sert à rien.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
