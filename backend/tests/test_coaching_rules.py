@@ -223,3 +223,17 @@ def test_plages_fusionnees() -> None:
         (360, 480),
         (600, 700),
     ]
+
+
+def test_reservation_chez_soi_jamais_avec_une_cle_de_production() -> None:
+    from app.core.config import Settings
+
+    def allowed(flag: bool, key: str) -> bool:
+        return Settings(
+            coaching_allow_self_booking=flag, stripe_secret_key=key
+        ).coaching_self_booking_allowed
+
+    assert allowed(True, "sk_test_x")
+    assert not allowed(True, "sk_live_x")
+    assert not allowed(True, "")
+    assert not allowed(False, "sk_test_x")

@@ -201,6 +201,9 @@ class Settings(BaseSettings):
     discord_coaching_alerts_channel_id: str = ""
     # Fréquence de la tâche périodique du coaching (expirations, rappels, purges), en secondes.
     coaching_task_interval_seconds: int = 60
+    # Débogage : un coach peut réserver une séance chez lui. Sans effet avec une clé Stripe
+    # de production (`sk_live_…`) : la règle reste alors active quoi qu'il arrive.
+    coaching_allow_self_booking: bool = False
 
     class Config:
         # Un seul .env.example de référence, à la racine du dépôt : en Docker
@@ -249,6 +252,11 @@ class Settings(BaseSettings):
     def stripe_test_mode(self) -> bool:
         """Clé de test : les liens vers le tableau de bord Stripe passent par /test."""
         return self.stripe_secret_key.startswith(("sk_test_", "rk_test_"))
+
+    @property
+    def coaching_self_booking_allowed(self) -> bool:
+        """Réservation chez soi : seulement si demandée ET avec une clé Stripe de test."""
+        return self.coaching_allow_self_booking and self.stripe_test_mode
 
     @property
     def recruitment_email_recipients(self) -> list[str]:

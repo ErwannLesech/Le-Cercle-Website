@@ -163,7 +163,7 @@ def _check_request(
     cfg: Mapping[str, Any],
     now: datetime,
 ) -> Mapping[str, Any]:
-    if str(coach["user_id"]) == str(user["id"]):
+    if str(coach["user_id"]) == str(user["id"]) and not app_settings.coaching_self_booking_allowed:
         raise CoachingError(
             "Tu ne peux pas réserver une séance chez toi.", code="self_booking", status=403
         )

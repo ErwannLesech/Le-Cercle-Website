@@ -110,6 +110,7 @@ réglages, indicateurs (dont frais Stripe et marge estimés), export CSV DAC7, j
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | Secret de l'endpoint Connect | `whsec_…` de l'endpoint de production |
 | `DISCORD_COACHING_ALERTS_CHANNEL_ID` | Salon des alertes | salon privé de l'équipe |
 | `COACHING_TASK_INTERVAL_SECONDS` | Fréquence de la tâche périodique | `60` |
+| `COACHING_ALLOW_SELF_BOOKING` | Débogage : un coach réserve chez lui (ignoré avec une clé `sk_live_`) | `false` |
 | `SITE_URL` | Liens des e-mails, MP, retours Stripe | `https://www.le-cercle-esport.fr` |
 | `SMTP_HOST`, `SMTP_FROM`, … | E-mails au représentant légal | adresse du Cercle (cf. `mise-en-production-recrutement.md`) |
 | `DISCORD_LADDER_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | MP et alertes | déjà en place |
