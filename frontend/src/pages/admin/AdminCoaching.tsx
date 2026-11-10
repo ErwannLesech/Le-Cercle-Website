@@ -154,20 +154,11 @@ function Chip({ tone, children }: { tone?: string; children: React.ReactNode }) 
 function UserPicker({ onPick, exclude }: { onPick: (user: AdminUserHit) => void; exclude?: (user: AdminUserHit) => boolean }) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<AdminUserHit[]>([]);
-  const [searched, setSearched] = useState("");
-  const term = query.trim();
   useEffect(() => {
-    if (term.length < 2) return setHits([]);
-    const timer = setTimeout(
-      () =>
-        adminSearchUsers(term)
-          .then(setHits, () => setHits([]))
-          .finally(() => setSearched(term)),
-      250,
-    );
+    if (query.trim().length < 2) return setHits([]);
+    const timer = setTimeout(() => adminSearchUsers(query.trim()).then(setHits, () => setHits([])), 250);
     return () => clearTimeout(timer);
-  }, [term]);
-  const nothing = term.length >= 2 && searched === term && hits.length === 0;
+  }, [query]);
   return (
     <div className="relative">
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -197,11 +188,6 @@ function UserPicker({ onPick, exclude }: { onPick: (user: AdminUserHit) => void;
             );
           })}
         </ul>
-      )}
-      {nothing && (
-        <p role="status" className="mt-2 text-sm text-muted-foreground">
-          Aucun compte « {term} ». La recherche porte sur les comptes du site, pas sur les fiches joueurs : la personne doit d’abord se connecter une fois au site (Discord ou e-mail).
-        </p>
       )}
     </div>
   );
