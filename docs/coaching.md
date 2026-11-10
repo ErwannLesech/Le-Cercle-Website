@@ -118,8 +118,13 @@ réglages, indicateurs (dont frais Stripe et marge estimés), export CSV DAC7, j
 
 1. Tableau de bord Stripe en **mode test** : activer Connect, remplir le profil de plateforme, copier la clé
    secrète de test dans `STRIPE_SECRET_KEY`.
-2. `stripe listen --forward-connect-to localhost:8000/api/coaching/stripe/webhook` : copier le `whsec_…` affiché
-   dans `STRIPE_CONNECT_WEBHOOK_SECRET`, redémarrer le backend.
+2. Relayer les événements Connect vers le backend local (les versions récentes de la Stripe CLI exigent la
+   liste des événements avec `--events`) :
+   ```
+   stripe listen --forward-connect-to localhost:8000/api/coaching/stripe/webhook --events checkout.session.completed,checkout.session.expired,charge.refunded,charge.dispute.created,charge.dispute.updated,charge.dispute.closed,account.updated,payout.failed
+   ```
+   Copier le `whsec_…` affiché dans `STRIPE_CONNECT_WEBHOOK_SECRET`, redémarrer le backend et laisser la
+   commande tourner pendant les tests.
 3. Administration > Permissions : se donner le rôle « Responsable coaching » (ou être administrateur), puis
    Administration > Coaching > Nouveau coach.
 4. Cartes de test : `4242 4242 4242 4242` (succès), `4000 0000 0000 0002` (refusée), `4000 0000 0000 0259`
