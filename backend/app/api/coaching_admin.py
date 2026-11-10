@@ -1,6 +1,6 @@
 """
 Administration du coaching (`/api/admin/coaching`, permission `coaching`) : coachs, réglages,
-séances, paiements, remboursements, litiges, bêta-testeurs, export des revenus, journal et
+séances, paiements, remboursements, litiges, export des revenus, journal et
 indicateurs. Toute action est journalisée dans `coaching_audit_log`.
 """
 
@@ -23,10 +23,8 @@ from app.api.coaching_common import (
 )
 from app.api.deps import CoachingAdmin, Conn
 from app.core.config import settings
-from app.core.permissions import BETA_ROLE
 from app.models.coaching import (
     AdminCancelIn,
-    BetaIn,
     CoachBadgeIn,
     CoachCreateIn,
     CoachSlugIn,
@@ -60,7 +58,6 @@ def _stripe_error(error: stripe.StripeError) -> CoachingError:
 def get_settings(conn: Conn, _: CoachingAdmin) -> dict[str, Any]:
     return {
         **coaching.get_settings(conn),
-        "coaching_public": settings.coaching_public,
         "stripe_configured": settings.stripe_configured,
         "stripe_test_mode": settings.stripe_test_mode,
         "webhook_configured": bool(settings.stripe_connect_webhook_secret),
@@ -73,7 +70,7 @@ def put_settings(data: SettingsIn, conn: Conn, admin: CoachingAdmin) -> dict[str
     return get_settings(conn, admin)
 
 
-# --- Comptes du site (création d'un coach, bêta) ------------------------------------------
+# --- Comptes du site (création d'un coach) -------------------------------------------------
 
 
 @router.get("/users")
@@ -86,7 +83,6 @@ def search_users(
             "display_name": row["display_name"],
             "avatar_url": row["avatar_url"],
             "is_coach": row["is_coach"],
-            "is_beta": row["is_beta"],
         }
         for row in coaching.search_users(conn, q.strip())
     ]
@@ -399,66 +395,6 @@ def list_disputes(conn: Conn, _: CoachingAdmin) -> list[dict[str, Any]]:
         """
     ).fetchall()
     return [{**row, "stripe_url": stripe.dashboard_url(row["stripe_account_id"])} for row in rows]
-
-
-# --- Bêta-testeurs --------------------------------------------------------------------------
-
-
-@router.get("/beta")
-def list_beta(conn: Conn, _: CoachingAdmin) -> list[dict[str, Any]]:
-    return conn.execute(
-        """
-        SELECT u.id, u.display_name, u.avatar_url
-        FROM users u
-        WHERE EXISTS (SELECT 1 FROM players p WHERE p.discord_id = u.discord_id
-                      AND %s = ANY(p.admin_roles))
-        ORDER BY lower(u.display_name)
-        """,
-        (BETA_ROLE,),
-    ).fetchall()
-
-
-def _set_beta(conn: Conn, admin: dict[str, Any], user_id: UUID, enabled: bool) -> None:
-    from app.services import teams  # import local : évite un cycle au chargement
-
-    user = conn.execute(
-        "SELECT id, discord_id, display_name FROM users WHERE id = %s", (user_id,)
-    ).fetchone()
-    if user is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Compte introuvable")
-    teams.get_or_create_player_by_discord(
-        conn, user["discord_id"], default_handle=user["display_name"]
-    )
-    sheet = conn.execute(
-        "SELECT id, admin_roles FROM players WHERE discord_id = %s ORDER BY created_at LIMIT 1",
-        (user["discord_id"],),
-    ).fetchone()
-    assert sheet is not None
-    roles = [r for r in (sheet["admin_roles"] or []) if r != BETA_ROLE]
-    if enabled:
-        roles.append(BETA_ROLE)
-    conn.execute("UPDATE players SET admin_roles = %s WHERE id = %s", (roles, sheet["id"]))
-    coaching_audit.record(
-        conn,
-        admin,
-        "beta.add" if enabled else "beta.remove",
-        "user",
-        user_id,
-        after={"user": user["display_name"]},
-    )
-    conn.commit()
-
-
-@router.post("/beta", status_code=status.HTTP_201_CREATED)
-def add_beta(data: BetaIn, conn: Conn, admin: CoachingAdmin) -> list[dict[str, Any]]:
-    _set_beta(conn, admin, data.user_id, True)
-    return list_beta(conn, admin)
-
-
-@router.delete("/beta/{user_id}")
-def remove_beta(user_id: UUID, conn: Conn, admin: CoachingAdmin) -> list[dict[str, Any]]:
-    _set_beta(conn, admin, user_id, False)
-    return list_beta(conn, admin)
 
 
 # --- Journal, indicateurs, export -----------------------------------------------------------

@@ -4,11 +4,11 @@ import { Handshake, Mail, UserPlus } from "lucide-react";
 import { LOGO_WHITE } from "@/components/brand/Logo";
 import { DISCORD_URL, SOCIAL_LINKS, type SocialKey } from "@/data/socials";
 import { VALUES, pick } from "@/data/about";
-import { useFeatures, useI18n } from "@/contexts/AppProviders";
+import { useI18n } from "@/contexts/AppProviders";
 import { COACHING_LEGAL_ORDER, LEGAL_ORDER, LEGAL_PATHS, legalDocuments } from "@/legal/documents";
 import { LEGAL_ENTITY } from "@/legal/entity";
 import { RIOT_LEGAL_DISCLAIMER } from "@/legal/riotDisclaimer";
-import { navItemsFor } from "@/nav/navItems";
+import { visibleNavItems } from "@/nav/navItems";
 
 /* Discord a déjà sa ligne dans le bloc Contact : la rangée d'icônes ne reprend que les autres réseaux. */
 const SOCIAL_ICONS: Partial<Record<SocialKey, typeof FaXTwitter>> = {
@@ -30,9 +30,6 @@ const CONTACT_KEYS = ["partners", "recruitment"];
 */
 export function Footer() {
   const { t, locale } = useI18n();
-  const features = useFeatures();
-  const coachingVisible = features.coaching;
-  const visibleNavItems = navItemsFor(features);
   const f = t.da.footer;
   const showContact = (key: string) => visibleNavItems.some((item) => item.key === key && item.href);
   return (
@@ -126,13 +123,11 @@ export function Footer() {
                 <Link to={LEGAL_PATHS[kind]}>{t.legalLinks[index]}</Link>
               </li>
             ))}
-            {/* Textes du coaching : seulement pour les visiteurs qui voient le coaching. */}
-            {coachingVisible &&
-              COACHING_LEGAL_ORDER.map((kind) => (
-                <li key={kind}>
-                  <Link to={LEGAL_PATHS[kind]}>{legalDocuments[locale][kind].title}</Link>
-                </li>
-              ))}
+            {COACHING_LEGAL_ORDER.map((kind) => (
+              <li key={kind}>
+                <Link to={LEGAL_PATHS[kind]}>{legalDocuments[locale][kind].title}</Link>
+              </li>
+            ))}
           </ul>
         </nav>
       </div>

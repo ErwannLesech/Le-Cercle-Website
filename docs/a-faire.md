@@ -75,7 +75,7 @@ Chacune est notée « à valider avec le client » dans `CLAUDE.md` ; les écart
 Détail et procédure : `docs/coaching.md`.
 
 - Recette en mode test Stripe (jalon J9), en interface : liste, profil, calendrier, mobile 360 px, clavier.
-- Points légaux bloquants avant `COACHING_PUBLIC=true` : médiateur (L1), droit de rétractation (L2),
+- Points légaux bloquants avant la mise en production : médiateur (L1), droit de rétractation (L2),
   approbation Riot (L5) ; libellés définitifs des CGV et de la charte par un juriste.
 - Compte Stripe de production d'Antoine, endpoint webhook Connect de production, variables du VPS.
 - SMTP du Cercle et `SITE_URL` en production (e-mails aux représentants légaux).

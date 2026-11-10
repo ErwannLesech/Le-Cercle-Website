@@ -325,7 +325,3 @@ class ConsentAcceptIn(BaseModel):
     """Le représentant coche et clique : jamais d'accord à la simple ouverture du lien."""
 
     accept: Literal[True]
-
-
-class BetaIn(BaseModel):
-    user_id: UUID

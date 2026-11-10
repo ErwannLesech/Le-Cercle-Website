@@ -181,10 +181,6 @@ class Settings(BaseSettings):
     ladder_alert_percent: int = 80
 
     # --- Coaching payant (Lot 2, docs/coaching.md) ---------------------------------------
-    # Garde-fou d'ouverture : false = /coaching, les profils et les routes publiques du coaching
-    # répondent 404 sauf aux administrateurs du coaching et aux bêta-testeurs (`coaching_beta`) ;
-    # rien dans la navigation ni le plan du site. Les paiements sont réels dans les deux cas.
-    coaching_public: bool = False
     # Stripe Connect, appelé par l'API REST avec httpx (aucun SDK, cf. coaching_stripe_api.py).
     # Clé secrète de la PLATEFORME (sk_test_… en recette, sk_live_… en production).
     stripe_secret_key: str = ""

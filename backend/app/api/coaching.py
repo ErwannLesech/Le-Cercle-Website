@@ -1,9 +1,5 @@
 """
 Coaching : routes publiques, élève, représentant légal et webhook Stripe (docs/coaching.md).
-
-Garde-fou d'ouverture : tant que `COACHING_PUBLIC=false`, les routes publiques et élève répondent
-404 sauf aux administrateurs du coaching et aux bêta-testeurs (`CoachingVisitor`). Les liens du
-représentant légal (jeton personnel) et le webhook Stripe n'en dépendent pas.
 """
 
 import json
@@ -22,7 +18,7 @@ from app.api.coaching_common import (
     notify,
     public_coach,
 )
-from app.api.deps import CoachingMember, CoachingVisitor, Conn
+from app.api.deps import Conn, CurrentUser, MemberUser
 from app.core.config import settings
 from app.core.request_limit import SlidingWindowLimiter
 from app.models.coaching import BookingIn, ConsentAcceptIn
@@ -75,7 +71,7 @@ def _visible_coach(
 
 
 @router.get("/info")
-def coaching_info(conn: Conn, _: CoachingVisitor) -> dict[str, Any]:
+def coaching_info(conn: Conn, _: CurrentUser) -> dict[str, Any]:
     """Règles affichées aux élèves (commission, préavis, délai de remboursement, horizon)."""
     cfg = coaching.get_settings(conn)
     return {
@@ -90,7 +86,7 @@ def coaching_info(conn: Conn, _: CoachingVisitor) -> dict[str, Any]:
 
 
 @router.get("/coaches")
-def list_coaches(conn: Conn, _: CoachingVisitor) -> list[dict[str, Any]]:
+def list_coaches(conn: Conn, _: CurrentUser) -> list[dict[str, Any]]:
     """Coachs actifs et réservables, ordre alphabétique (aucune mise en avant)."""
     return [
         public_coach(
@@ -106,7 +102,7 @@ def list_coaches(conn: Conn, _: CoachingVisitor) -> list[dict[str, Any]]:
 
 
 @router.get("/coaches/{slug}")
-def get_coach(slug: str, conn: Conn, user: CoachingVisitor) -> dict[str, Any]:
+def get_coach(slug: str, conn: Conn, user: CurrentUser) -> dict[str, Any]:
     coach = _visible_coach(conn, slug, user)
     offers = coaching.list_offers(conn, coach["id"], active_only=True)
     bookable = coaching.is_bookable(coach) and bool(offers)
@@ -130,7 +126,7 @@ def get_coach(slug: str, conn: Conn, user: CoachingVisitor) -> dict[str, Any]:
 def coach_calendar(
     slug: str,
     conn: Conn,
-    user: CoachingVisitor,
+    user: CurrentUser,
     week: Annotated[date | None, Query()] = None,
     offer_id: Annotated[UUID | None, Query()] = None,
     tz: Annotated[str | None, Query(max_length=64)] = None,
@@ -158,7 +154,7 @@ def coach_calendar(
 
 
 @router.get("/me")
-def my_coaching(conn: Conn, user: CoachingMember) -> dict[str, Any]:
+def my_coaching(conn: Conn, user: MemberUser) -> dict[str, Any]:
     """
     Ce dont le récapitulatif a besoin : date de naissance déjà connue ? accord parental valable ?
     Rien qui permette de retrouver la date de naissance n'est renvoyé.
@@ -185,7 +181,7 @@ def create_booking(
     request: Request,
     background: BackgroundTasks,
     conn: Conn,
-    user: CoachingMember,
+    user: MemberUser,
 ) -> dict[str, Any]:
     _limit(_booking_limiter, str(user["id"]), BOOKINGS_PER_USER_PER_HOUR, ONE_HOUR)
     result = coaching_bookings.create_booking(
@@ -218,7 +214,7 @@ def create_booking(
 
 
 @router.get("/bookings")
-def my_bookings(conn: Conn, user: CoachingMember) -> list[dict[str, Any]]:
+def my_bookings(conn: Conn, user: MemberUser) -> list[dict[str, Any]]:
     rows = coaching_bookings.bookings_view(
         conn,
         where="b.student_id = %(student)s AND b.status <> 'expired'",
@@ -241,7 +237,7 @@ def get_booking(
     booking_id: UUID,
     background: BackgroundTasks,
     conn: Conn,
-    user: CoachingMember,
+    user: MemberUser,
     session_id: Annotated[str | None, Query(max_length=255)] = None,
 ) -> dict[str, Any]:
     """
@@ -260,7 +256,7 @@ def get_booking(
 
 @router.post("/bookings/{booking_id}/checkout")
 def resume_checkout(
-    booking_id: UUID, request: Request, conn: Conn, user: CoachingMember
+    booking_id: UUID, request: Request, conn: Conn, user: MemberUser
 ) -> dict[str, Any]:
     """Reprendre le paiement d'une réservation encore gardée (élève majeur)."""
     row = _own_booking(conn, booking_id, user)
@@ -285,7 +281,7 @@ def resume_checkout(
 
 @router.post("/bookings/{booking_id}/cancel")
 def cancel_booking(
-    booking_id: UUID, background: BackgroundTasks, conn: Conn, user: CoachingMember
+    booking_id: UUID, background: BackgroundTasks, conn: Conn, user: MemberUser
 ) -> dict[str, Any]:
     _, notices = coaching_bookings.cancel_by_student(conn, user, booking_id)
     notify(background, conn, notices)
@@ -294,7 +290,7 @@ def cancel_booking(
 
 @router.post("/bookings/{booking_id}/report-no-show")
 def report_no_show(
-    booking_id: UUID, background: BackgroundTasks, conn: Conn, user: CoachingMember
+    booking_id: UUID, background: BackgroundTasks, conn: Conn, user: MemberUser
 ) -> dict[str, Any]:
     _, notices = coaching_bookings.report_coach_no_show(conn, user, booking_id)
     notify(background, conn, notices)
@@ -302,7 +298,7 @@ def report_no_show(
 
 
 @router.get("/bookings/{booking_id}/ics")
-def booking_ics(booking_id: UUID, conn: Conn, user: CoachingMember) -> Response:
+def booking_ics(booking_id: UUID, conn: Conn, user: MemberUser) -> Response:
     row = _own_booking(conn, booking_id, user)
     if row["status"] not in ("confirmed", "completed"):
         raise HTTPException(status.HTTP_409_CONFLICT, "Séance non confirmée")

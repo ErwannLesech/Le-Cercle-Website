@@ -26,14 +26,10 @@ export type NavItem = {
   href?: EnabledPath;
   disabled?: boolean;
   hidden?: boolean;
-  /** Entrée affichée seulement si la fonctionnalité est ouverte à ce visiteur (cf. `Features`). */
-  feature?: "coaching";
 };
 
 /*
-  Entrées de menu. La Boutique (Lot 3) reste masquée (`hidden: true`). Le Coaching (Lot 2) n'apparaît
-  que si le backend l'ouvre à ce visiteur : `COACHING_PUBLIC=true`, ou bêta privée (administrateur du
-  coaching, bêta-testeur), cf. `/api/auth/features`.
+  Entrées de menu. La Boutique (Lot 3) reste masquée (`hidden: true`).
 */
 export const navItems: NavItem[] = [
   { key: "home", href: "/" },
@@ -45,12 +41,7 @@ export const navItems: NavItem[] = [
   { key: "partners", href: "/partenaires" },
   { key: "recruitment", href: "/recrutement" },
   { key: "merch", disabled: true, hidden: true },
-  { key: "coaching", href: "/coaching", feature: "coaching" },
+  { key: "coaching", href: "/coaching" },
 ];
 
-export const visibleNavItems = navItems.filter((item) => !item.hidden && !item.feature);
-
-/** Entrées visibles pour ce visiteur (les fonctionnalités en bêta n'apparaissent qu'à ceux qui y ont accès). */
-export function navItemsFor(features: { coaching: boolean }): NavItem[] {
-  return navItems.filter((item) => !item.hidden && (!item.feature || features[item.feature]));
-}
+export const visibleNavItems = navItems.filter((item) => !item.hidden);

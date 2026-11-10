@@ -280,7 +280,6 @@ def make_coach(
 
 @pytest.fixture
 def coach(client: TestClient, monkeypatch: pytest.MonkeyPatch, fake: FakeStripe) -> dict[str, Any]:
-    monkeypatch.setattr(settings, "coaching_public", True)
     return make_coach(client, monkeypatch)
 
 
@@ -369,46 +368,20 @@ def run_tasks(isolated_db_url: str) -> None:
         coaching_tasks.run_once(conn)
 
 
-# --- Visibilité (COACHING_PUBLIC) ----------------------------------------------------------
+# --- Visibilité ------------------------------------------------------------------------------
 
 
-def test_coaching_ferme_404_et_rien_dans_la_navigation(
+def test_coaching_ouvert_a_tous_et_dans_le_plan_du_site(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, fake: FakeStripe
 ) -> None:
     make_coach(client, monkeypatch)
-    monkeypatch.setattr(settings, "coaching_public", False)
     client.post("/api/auth/logout")
     client.cookies.clear()
-    assert client.get("/api/coaching/coaches").status_code == 404
-    assert client.get("/api/coaching/coaches/kairo").status_code == 404
-    assert client.get("/api/auth/features").json() == {"coaching": False}
-    sign_in(client, monkeypatch, STUDENT_ID, "Élève")
-    assert client.get("/api/coaching/coaches").status_code == 404
-    assert client.get("/api/auth/me").json()["user"]["coaching_access"] is False
-    assert "/coaching" not in client.get("/sitemap.xml").text
-
-
-def test_beta_testeur_et_admin_voient_le_coaching(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch, fake: FakeStripe
-) -> None:
-    make_coach(client, monkeypatch)
-    sign_in(client, monkeypatch, STUDENT_ID, "Élève")
-    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
-    assert client.get("/api/coaching/coaches").status_code == 200  # administrateur
-    [student] = client.get("/api/admin/coaching/users", params={"q": "Élève"}).json()
-    assert (
-        client.post("/api/admin/coaching/beta", json={"user_id": student["id"]}).status_code == 201
-    )
-    sign_in(client, monkeypatch, STUDENT_ID, "Élève")
-    assert [c["slug"] for c in client.get("/api/coaching/coaches").json()] == ["kairo"]
-    me = client.get("/api/auth/me").json()["user"]
-    assert me["coaching_access"] is True and me["permissions"] == []  # aucun droit d'administration
-    sign_in(client, monkeypatch, ADMIN_ID, "Aton")
-    assert client.delete(f"/api/admin/coaching/beta/{student['id']}").status_code == 200
-    sign_in(client, monkeypatch, STUDENT_ID, "Élève")
-    assert client.get("/api/coaching/coaches").status_code == 404
-    actions = [e["action"] for e in _admin_audit(client, monkeypatch)]
-    assert "beta.add" in actions and "beta.remove" in actions
+    assert client.get("/api/coaching/info").status_code == 200
+    assert client.get("/api/coaching/coaches").status_code == 200
+    assert "/coaching" in client.get("/sitemap.xml").text
+    # Réserver demande un compte.
+    assert client.get("/api/coaching/me").status_code == 401
 
 
 def _admin_audit(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
@@ -439,7 +412,6 @@ def test_plan_du_site_seulement_si_public_et_coachs_actifs(
 def test_creation_du_coach_compte_stripe_et_inscription(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, fake: FakeStripe
 ) -> None:
-    monkeypatch.setattr(settings, "coaching_public", True)
     sign_in(client, monkeypatch, COACH_ID, "Kairo")
     sign_in(client, monkeypatch, ADMIN_ID, "Aton")
     [user] = client.get("/api/admin/coaching/users", params={"q": "Kairo"}).json()
@@ -470,7 +442,6 @@ def test_creation_du_coach_compte_stripe_et_inscription(
 def test_coach_non_pret_non_reservable(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, fake: FakeStripe
 ) -> None:
-    monkeypatch.setattr(settings, "coaching_public", True)
     coach = make_coach(client, monkeypatch)
     sign_in(client, monkeypatch, ADMIN_ID, "Aton")
     send_event(

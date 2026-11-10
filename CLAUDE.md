@@ -24,9 +24,9 @@ Pour Claude Code :
 
 ## Périmètre
 Lot 1 terminé. Lot 2 (Coaching payant) développé selon
-`docs/coaching-cahier-des-charges.md` (détail : `docs/coaching.md`), en bêta privée tant
-que `COACHING_PUBLIC=false` : son entrée de menu n'apparaît qu'aux visiteurs qui y ont
-accès (`feature: "coaching"` dans `frontend/src/nav/navItems.ts`). Ne pas développer le
+`docs/coaching-cahier-des-charges.md` (détail : `docs/coaching.md`), ouvert à tous (pas de
+bêta privée : les essais se font sur l'environnement de recette, cf.
+`docs/deploiement-vps.md`). Ne pas développer le
 Lot 3 (Merchandising) sans demande explicite d'Erwann : son entrée reste masquée
 (`hidden: true`).
 

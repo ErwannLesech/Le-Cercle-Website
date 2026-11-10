@@ -38,7 +38,7 @@ from fastapi.responses import RedirectResponse
 
 from app.api.deps import Conn, CurrentUser
 from app.core.config import settings
-from app.core.permissions import has_coaching_access, permissions_of
+from app.core.permissions import permissions_of
 from app.core.security import (
     OAUTH_STATE_COOKIE,
     OAUTH_STATE_MAX_AGE_SECONDS,
@@ -232,15 +232,8 @@ def me(user: CurrentUser, conn: Conn) -> MeOut:
     if user is None:
         return MeOut(user=None)
     out = UserOut.from_row(user)
-    out.coaching_access = has_coaching_access(user, public=settings.coaching_public)
     out.is_coach = coaching.get_by_user(conn, user["id"]) is not None
     return MeOut(user=out)
-
-
-@router.get("/features")
-def features(user: CurrentUser) -> dict[str, bool]:
-    """Fonctionnalités visibles pour ce visiteur (connecté ou non) : menu et pied de page."""
-    return {"coaching": has_coaching_access(user, public=settings.coaching_public)}
 
 
 @router.post("/logout", status_code=204)

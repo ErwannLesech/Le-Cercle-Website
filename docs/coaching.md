@@ -9,7 +9,7 @@ prélève 10 % et paie tous les frais Stripe. Base de développement : `docs/coa
 
 | Jalon | Contenu | État |
 | --- | --- | --- |
-| J1 | Schéma, réglages, `COACHING_PUBLIC`, rôles | livré |
+| J1 | Schéma, réglages, rôles | livré |
 | J2 | Client Stripe `httpx`, comptes connectés, webhook Connect | livré (testé avec un faux Stripe) |
 | J3 | Agenda, calendrier, réservation, verrou | livré |
 | J4 | Checkout, confirmation, expiration, annulations, remboursements | livré |
@@ -38,13 +38,11 @@ appel), la tâche périodique tourne dans le `lifespan` FastAPI.
 ## Rôles et visibilité
 
 - **Responsable coaching** (rôle `coaching`, page Permissions ou administrateur) : toute l'administration du coaching.
-- **Bêta-testeur coaching** (rôle `coaching_beta`) : voit le coaching pendant la bêta privée, sans aucun droit
-  d'administration. Attribué depuis Administration > Coaching > Bêta (ou la page Permissions).
-- `COACHING_PUBLIC=false` (défaut) : `/coaching`, les profils et les routes publiques répondent 404 à tous les
-  autres ; rien dans le menu, le pied de page ni le plan du site. **Les paiements sont réels.** Le lien du
-  représentant légal et le webhook ne dépendent pas de ce réglage. L'espace coach reste ouvert aux coachs.
-- Pendant la bêta, ajouter chaque coach comme bêta-testeur pour qu'il voie sa fiche publique (l'espace coach
-  a de toute façon un aperçu « vue élève » de son calendrier).
+- Le coaching est ouvert à tous : entrée de menu, pied de page (CGV et charte) et plan du site. Il n'y a pas
+  de bêta privée : les essais se font sur l'environnement de recette (`docs/deploiement-vps.md`), avec des
+  clés Stripe de test.
+- Un profil n'est visible du public qu'une fois « Actif » ; en brouillon, seul le coach le voit. L'espace
+  coach a un aperçu « vue élève » de son calendrier.
 
 ## Parcours
 
@@ -70,7 +68,7 @@ Il est réservable quand il est actif, que Stripe accepte les paiements et que s
 
 **Administration.** Coachs (statut avec motif, badge, adresse, références à vérifier, compte Stripe),
 séances (filtres, annulation avec motif et remboursement total ou partiel, absence du coach, clôture,
-export de preuves JSON), paiements (remboursement, relance d'un remboursement refusé), litiges, bêta,
+export de preuves JSON), paiements (remboursement, relance d'un remboursement refusé), litiges,
 réglages, indicateurs (dont frais Stripe et marge estimés), export CSV DAC7, journal.
 
 ## Argent et Stripe
@@ -104,7 +102,6 @@ réglages, indicateurs (dont frais Stripe et marge estimés), export CSV DAC7, j
 
 | Variable | Rôle | Production |
 | --- | --- | --- |
-| `COACHING_PUBLIC` | Ouverture au public | `false` pendant la bêta, `true` sur décision d'Antoine |
 | `STRIPE_SECRET_KEY` | Clé secrète de la plateforme | `sk_live_…` du compte d'Antoine |
 | `STRIPE_API_VERSION` | Version d'API figée | `2025-09-30.clover` (ou la version du tableau de bord) |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | Secret de l'endpoint Connect | `whsec_…` de l'endpoint de production |
@@ -151,8 +148,8 @@ incomplet), c'est un point d'arrêt du cahier (2.3) : vérifier la configuration
    SMTP, salon d'alertes ; puis `docker compose -f docker-compose.prod.yml up -d backend`.
 6. Les comptes connectés de test n'existent pas en production : chaque coach refait « Configurer mes
    paiements » (l'administration peut recréer le compte depuis la fiche du coach).
-7. Recette rapide en production pendant la bêta privée (paiement réel puis remboursement), puis
-   `COACHING_PUBLIC=true` une fois les points L1, L2 et L5 réglés.
+7. Les points L1, L2 et L5 réglés avant la mise en production (le merge rend le coaching public) ; puis un
+   paiement réel de faible montant suivi d'un remboursement pour valider la chaîne de production.
 
 Changement d'entité (EI vers une autre structure) : nouveau compte Stripe, nouvelles clés, et réinscription
 de tous les coachs (les comptes connectés sont rattachés à la plateforme).
@@ -207,7 +204,7 @@ Stripe de test : CA-01 à 05, 08 (carte refusée), 12, 15 (redirection Stripe r�
 
 ## Points légaux (section 15 du cahier)
 
-Bloquent `COACHING_PUBLIC=true` : **L1** (médiateur de la consommation), **L2** (qualification du droit de
+Bloquent la mise en production : **L1** (médiateur de la consommation), **L2** (qualification du droit de
 rétractation), **L5** (coaching payant déclaré dans la demande de clé Riot de production). À traiter avant ou
 peu après l'ouverture : L3 (informations de la plateforme), L4 (TVA, facturation de la commission), L6 (DAC7,
 avec l'export CSV), L7 (parcours des mineurs), L8 (RC pro), L9 (compte Stripe de production).

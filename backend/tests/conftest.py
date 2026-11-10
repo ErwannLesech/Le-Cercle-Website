@@ -48,7 +48,6 @@ def no_real_outbound_services(monkeypatch: pytest.MonkeyPatch) -> None:
         "discord_coaching_alerts_channel_id",
     ):
         monkeypatch.setattr(settings, name, "")
-    monkeypatch.setattr(settings, "coaching_public", False)
     monkeypatch.setattr(settings, "coaching_allow_self_booking", False)
 
     # Aucun appel réel à Stripe : un test qui en a besoin installe son faux transport.

@@ -380,7 +380,6 @@ export type CoachingSettings = {
   parent_hold_hours: number;
   max_upcoming_per_student: number;
   updated_at: string;
-  coaching_public: boolean;
   stripe_configured: boolean;
   stripe_test_mode: boolean;
   webhook_configured: boolean;
@@ -478,7 +477,7 @@ export type AdminDispute = {
   stripe_url: string;
 };
 
-export type AdminUserHit = { id: string; display_name: string; avatar_url: string | null; is_coach: boolean; is_beta: boolean };
+export type AdminUserHit = { id: string; display_name: string; avatar_url: string | null; is_coach: boolean };
 export type AuditEntry = {
   id: string;
   actor_label: string;
@@ -505,7 +504,7 @@ export type Indicators = {
 
 const A = "/api/admin/coaching";
 export const adminFetchSettings = () => api<CoachingSettings>(`${A}/settings`);
-export const adminSaveSettings = (input: Omit<CoachingSettings, "updated_at" | "coaching_public" | "stripe_configured" | "stripe_test_mode" | "webhook_configured">) =>
+export const adminSaveSettings = (input: Omit<CoachingSettings, "updated_at" | "stripe_configured" | "stripe_test_mode" | "webhook_configured">) =>
   api<CoachingSettings>(`${A}/settings`, { method: "PUT", json: input });
 export const adminSearchUsers = (q: string) => api<AdminUserHit[]>(`${A}/users?q=${encodeURIComponent(q)}`);
 export const adminFetchCoaches = () => api<AdminCoachRow[]>(`${A}/coaches`);
@@ -540,11 +539,6 @@ export const adminRefund = (paymentId: string, reason: string, amount_cents: num
   api<AdminRefund>(`${A}/payments/${paymentId}/refund`, { method: "POST", json: { reason, amount_cents } });
 export const adminRetryRefund = (refundId: string) => api<AdminRefund>(`${A}/refunds/${refundId}/retry`, { method: "POST" });
 export const adminFetchDisputes = () => api<AdminDispute[]>(`${A}/disputes`);
-export const adminFetchBeta = () => api<{ id: string; display_name: string; avatar_url: string | null }[]>(`${A}/beta`);
-export const adminAddBeta = (user_id: string) =>
-  api<{ id: string; display_name: string; avatar_url: string | null }[]>(`${A}/beta`, { method: "POST", json: { user_id } });
-export const adminRemoveBeta = (userId: string) =>
-  api<{ id: string; display_name: string; avatar_url: string | null }[]>(`${A}/beta/${userId}`, { method: "DELETE" });
 export const adminFetchAudit = (q: string, page: number) =>
   api<{ items: AuditEntry[]; total: number; page: number; page_size: number }>(
     `${A}/audit?page=${page}${q ? `&q=${encodeURIComponent(q)}` : ""}`,
@@ -561,7 +555,3 @@ export function adminExportUrl(since?: string, until?: string) {
   if (until) query.set("until", until);
   return `${A}/export.csv?${query}`;
 }
-
-// --- Fonctionnalités visibles ----------------------------------------------------------------
-
-export const fetchFeatures = () => api<{ coaching: boolean }>("/api/auth/features");

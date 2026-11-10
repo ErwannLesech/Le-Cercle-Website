@@ -7,8 +7,7 @@ from uuid import UUID
 import psycopg
 from fastapi import Depends, HTTPException, Request, status
 
-from app.core.config import settings
-from app.core.permissions import has_any, has_coaching_access
+from app.core.permissions import has_any
 from app.core.security import SESSION_COOKIE, read_session_token
 from app.db.session import get_conn
 from app.services import users
@@ -98,29 +97,6 @@ def require_member(user: CurrentUser) -> dict[str, Any]:
 
 MemberUser = Annotated[dict[str, Any], Depends(require_member)]
 
-
-def require_coaching_visible(user: CurrentUser) -> dict[str, Any] | None:
-    """
-    Garde-fou d'ouverture du coaching (`COACHING_PUBLIC`) : tant qu'il est fermé, les routes
-    publiques répondent 404 (et non 403 : rien ne doit laisser deviner que la page existe), sauf
-    aux administrateurs du coaching et aux bêta-testeurs.
-    """
-    if not has_coaching_access(user, public=settings.coaching_public):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
-    return user
-
-
-CoachingVisitor = Annotated[dict[str, Any] | None, Depends(require_coaching_visible)]
-
-
-def require_coaching_member(user: CoachingVisitor) -> dict[str, Any]:
-    """Coaching visible ET compte connecté (réserver, payer, annuler)."""
-    if user is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Connexion requise")
-    return user
-
-
-CoachingMember = Annotated[dict[str, Any], Depends(require_coaching_member)]
 
 # Une dépendance par rubrique de l'administration. Les partenaires, la page
 # Permissions et la synchronisation Riot restent sur `AdminUser`.

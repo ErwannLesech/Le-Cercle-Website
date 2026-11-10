@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from "react";
 import { fetchMe, logoutRequest, type SessionUser } from "@/data/auth";
-import { fetchFeatures } from "@/data/coaching";
 import { initialsOf } from "@/lib/format";
 import { dictionaries, type Dictionary, type Locale } from "@/i18n/translations";
 import { initMotion } from "@/lib/motion";
@@ -30,13 +29,9 @@ type User = {
   canContribute: boolean;
   avatarUrl: string | null;
   bannerUrl: string | null;
-  /** Coaching visible pour ce compte (public ou bêta privée). */
-  coachingAccess: boolean;
   /** Profil de coach : ouvre l'espace coach. */
   isCoach: boolean;
 };
-/** Fonctionnalités visibles pour le visiteur, connecté ou non (menu, pied de page). */
-export type Features = { coaching: boolean };
 type AppContextValue = {
   locale: Locale;
   t: Dictionary;
@@ -51,7 +46,6 @@ type AppContextValue = {
   /** false tant que la session n'a pas été lue auprès du backend (évite de rediriger trop tôt). */
   authReady: boolean;
   logout: () => Promise<void>;
-  features: Features;
 };
 const AppContext = createContext<AppContextValue | null>(null);
 
@@ -71,7 +65,6 @@ const toUser = (session: SessionUser): User => ({
   canContribute: session.can_contribute,
   avatarUrl: session.avatar_url,
   bannerUrl: session.banner_url,
-  coachingAccess: Boolean(session.coaching_access),
   isCoach: Boolean(session.is_coach),
 });
 
@@ -83,7 +76,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [systemDark, setSystemDark] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [features, setFeatures] = useState<Features>({ coaching: false });
 
   useEffect(() => {
     const savedLocale = localStorage.getItem(LOCALE_KEY);
@@ -109,9 +101,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     const load = (initial: boolean) => {
-      fetchFeatures()
-        .then((next) => active && setFeatures((current) => (current.coaching === next.coaching ? current : next)))
-        .catch(() => undefined); // API injoignable : on garde l'état connu
       return fetchMe()
         .then((session) => active && setUser(session ? toUser(session) : null))
         .catch(() => initial && active && setUser(null)) // API injoignable : on garde l'état connu
@@ -157,7 +146,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
       await logoutRequest();
     } finally {
       setUser(null); // même si l'appel échoue : on ne garde pas un état « connecté » affiché
-      fetchFeatures().then(setFeatures, () => undefined);
     }
   }, []);
   const value = useMemo(
@@ -172,9 +160,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
       user,
       authReady,
       logout,
-      features,
     }),
-    [locale, setLocale, theme, themePreference, setThemePreference, cycleTheme, user, authReady, logout, features],
+    [locale, setLocale, theme, themePreference, setThemePreference, cycleTheme, user, authReady, logout],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
@@ -192,7 +179,6 @@ export const useTheme = () => {
   const { theme, themePreference, setThemePreference, cycleTheme } = useApp();
   return { theme, themePreference, setThemePreference, cycleTheme };
 };
-export const useFeatures = () => useApp().features;
 export const useAuth = () => {
   const { user, authReady, logout } = useApp();
   return { user, authReady, logout };

@@ -215,16 +215,12 @@ def readiness(conn: psycopg.Connection, coach: Mapping[str, Any]) -> list[str]:
 
 
 def search_users(conn: psycopg.Connection, query: str) -> list[dict[str, Any]]:
-    """Comptes du site par pseudo (création d'un coach, bêta-testeurs)."""
+    """Comptes du site par pseudo (création d'un coach)."""
     escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return conn.execute(
         """
         SELECT u.id, u.display_name, u.avatar_url, u.discord_id,
-               EXISTS (SELECT 1 FROM coaches c WHERE c.user_id = u.id) AS is_coach,
-               EXISTS (
-                   SELECT 1 FROM players p
-                   WHERE p.discord_id = u.discord_id AND 'coaching_beta' = ANY(p.admin_roles)
-               ) AS is_beta
+               EXISTS (SELECT 1 FROM coaches c WHERE c.user_id = u.id) AS is_coach
         FROM users u
         WHERE u.display_name ILIKE %s
         ORDER BY lower(u.display_name) LIMIT 20

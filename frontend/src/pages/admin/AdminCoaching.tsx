@@ -1,20 +1,18 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, Download, ExternalLink, FileJson, Plus, RotateCw, Search, UserMinus, UserPlus } from "lucide-react";
+import { AlertTriangle, Download, ExternalLink, FileJson, Plus, RotateCw, Search } from "lucide-react";
 import { Field, inputClass } from "@/components/admin/Field";
 import { useToast } from "@/components/feedback/Toast";
 import { BrushUnderline } from "@/components/ink/Ink";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  adminAddBeta,
   adminCancelBooking,
   adminCloseBooking,
   adminCreateCoach,
   adminEvidence,
   adminExportUrl,
   adminFetchAudit,
-  adminFetchBeta,
   adminFetchBookings,
   adminFetchCoaches,
   adminFetchDisputes,
@@ -22,7 +20,6 @@ import {
   adminFetchPayments,
   adminFetchSettings,
   adminRefund,
-  adminRemoveBeta,
   adminRetryRefund,
   adminSaveSettings,
   adminSearchUsers,
@@ -39,18 +36,17 @@ import { cn } from "@/lib/utils";
 
 /*
   Administration du coaching (cahier des charges, section 8.4), permission `coaching` : coachs,
-  séances, paiements et litiges, bêta-testeurs, réglages, indicateurs et export des revenus
+  séances, paiements et litiges, réglages, indicateurs et export des revenus
   (base DAC7), journal. Toute action est journalisée côté serveur (`coaching_audit_log`).
   L'onglet est dans l'adresse (`?onglet=…`).
 */
 
-type Tab = "coachs" | "seances" | "paiements" | "litiges" | "beta" | "reglages" | "indicateurs" | "journal";
+type Tab = "coachs" | "seances" | "paiements" | "litiges" | "reglages" | "indicateurs" | "journal";
 const TABS: [Tab, string][] = [
   ["coachs", "Coachs"],
   ["seances", "Séances"],
   ["paiements", "Paiements"],
   ["litiges", "Litiges"],
-  ["beta", "Bêta"],
   ["reglages", "Réglages"],
   ["indicateurs", "Indicateurs et export"],
   ["journal", "Journal"],
@@ -118,7 +114,6 @@ export function AdminCoaching() {
         {tab === "seances" && <BookingsTab />}
         {tab === "paiements" && <PaymentsTab />}
         {tab === "litiges" && <DisputesTab />}
-        {tab === "beta" && <BetaTab />}
         {tab === "reglages" && <SettingsTab />}
         {tab === "indicateurs" && <IndicatorsTab />}
         {tab === "journal" && <AuditTab />}
@@ -150,7 +145,7 @@ function Chip({ tone, children }: { tone?: string; children: React.ReactNode }) 
   return <span className={cn("status-chip", (tone === "ok" || tone === "warn") && "status-open")}>{children}</span>;
 }
 
-/** Recherche d'un compte du site par pseudo (création d'un coach, bêta-testeurs). */
+/** Recherche d'un compte du site par pseudo (création d'un coach). */
 function UserPicker({ onPick, exclude }: { onPick: (user: AdminUserHit) => void; exclude?: (user: AdminUserHit) => boolean }) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<AdminUserHit[]>([]);
@@ -182,7 +177,6 @@ function UserPicker({ onPick, exclude }: { onPick: (user: AdminUserHit) => void;
                   {user.avatar_url ? <img src={user.avatar_url} alt="" className="size-7 rounded-full object-cover" /> : <span className="size-7 rounded-full bg-muted" />}
                   <span className="flex-1">{user.display_name}</span>
                   {user.is_coach && <Chip>coach</Chip>}
-                  {user.is_beta && <Chip>bêta</Chip>}
                 </button>
               </li>
             );
@@ -716,62 +710,6 @@ function DisputesTab() {
   );
 }
 
-// --- Bêta ------------------------------------------------------------------------------------
-
-function BetaTab() {
-  const { data, error, loading, reload } = useAsync(adminFetchBeta, []);
-  const { notify } = useToast();
-  const ids = useMemo(() => new Set((data ?? []).map((u) => u.id)), [data]);
-  return (
-    <div className="max-w-2xl space-y-5">
-      <p className="text-sm text-muted-foreground">
-        Tant que <code>COACHING_PUBLIC=false</code>, seuls les bêta-testeurs (et les responsables du coaching) voient le coaching. Les paiements sont réels.
-      </p>
-      <UserPicker
-        exclude={(hit) => ids.has(hit.id)}
-        onPick={async (hit) => {
-          try {
-            await adminAddBeta(hit.id);
-            notify(`${hit.display_name} est bêta-testeur.`);
-            reload();
-          } catch (failure) {
-            notify(failure instanceof Error ? failure.message : "Ajout impossible.", "error");
-          }
-        }}
-      />
-      {loading && <Loading />}
-      {error && <Failure error={error} onRetry={reload} />}
-      {data && data.length === 0 && <p className="py-6 text-center text-muted-foreground">Aucun bêta-testeur.</p>}
-      <ul className="divide-y divide-border">
-        {(data ?? []).map((u) => (
-          <li key={u.id} className="flex items-center justify-between gap-3 py-3">
-            <span className="flex items-center gap-3">
-              {u.avatar_url ? <img src={u.avatar_url} alt="" className="size-8 rounded-full object-cover" /> : <UserPlus className="size-5" aria-hidden="true" />}
-              {u.display_name}
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={async () => {
-                try {
-                  await adminRemoveBeta(u.id);
-                  notify("Accès bêta retiré.");
-                  reload();
-                } catch (failure) {
-                  notify(failure instanceof Error ? failure.message : "Retrait impossible.", "error");
-                }
-              }}
-            >
-              <UserMinus />
-              Retirer
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 // --- Réglages --------------------------------------------------------------------------------
 
 function SettingsTab() {
@@ -829,9 +767,6 @@ function SettingsForm({ initial, onSaved }: { initial: CoachingSettings; onSaved
   return (
     <form onSubmit={submit} className="max-w-3xl space-y-6">
       <div className="grid gap-3 border border-border p-4 text-sm sm:grid-cols-2">
-        <span>
-          Coaching public : <strong>{initial.coaching_public ? "oui" : "non (bêta privée)"}</strong>
-        </span>
         <span>
           Stripe : <strong>{initial.stripe_configured ? (initial.stripe_test_mode ? "configuré (mode test)" : "configuré (production)") : "non configuré"}</strong>
         </span>
@@ -950,8 +885,6 @@ const ACTION_LABEL: Record<string, string> = {
   "refund.create": "Remboursement",
   "refund.retry": "Remboursement relancé",
   "refund.external": "Remboursement fait dans Stripe",
-  "beta.add": "Bêta ajouté",
-  "beta.remove": "Bêta retiré",
   "stripe_account.create": "Compte Stripe créé",
   "export.revenue": "Export des revenus",
 };

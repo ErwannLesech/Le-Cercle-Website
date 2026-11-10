@@ -42,7 +42,6 @@ export function MySessions() {
 
   if (!authReady) return <main id="main-content" className="wrap co-page-pad" role="status" />;
   if (!user) return <Navigate to={`/connexion?next=${encodeURIComponent(location.pathname)}`} replace />;
-  if (!user.coachingAccess) return <NotFound />;
 
   return (
     <main id="main-content" ref={root}>

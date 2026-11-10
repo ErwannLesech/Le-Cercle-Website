@@ -1,7 +1,7 @@
 """
 Espace coach (`/api/coaching/coach`) : profil, offres, agenda, paiements Stripe, séances et
 statistiques. Réservé au compte qui a un profil de coach (créé par l'administration), même en
-brouillon, et indépendant de `COACHING_PUBLIC` : un coach prépare son profil avant l'ouverture.
+brouillon : un coach prépare son profil avant de l'ouvrir aux réservations.
 """
 
 from datetime import date, timedelta

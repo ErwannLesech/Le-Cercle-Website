@@ -20,8 +20,7 @@ class UserOut(BaseModel):
     can_contribute: bool
     locale: str
     theme: str
-    # Coaching : visible pour ce compte (public, ou bêta privée), et profil de coach existant.
-    coaching_access: bool = False
+    # Coaching : profil de coach existant (lien « Espace coach » du menu du compte).
     is_coach: bool = False
 
     @classmethod
