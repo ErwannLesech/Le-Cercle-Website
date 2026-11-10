@@ -74,6 +74,21 @@ def _visible_coach(
 # --- Public ---------------------------------------------------------------------------------
 
 
+@router.get("/info")
+def coaching_info(conn: Conn, _: CoachingVisitor) -> dict[str, Any]:
+    """Règles affichées aux élèves (commission, préavis, délai de remboursement, horizon)."""
+    cfg = coaching.get_settings(conn)
+    return {
+        "commission_bps": cfg["commission_bps"],
+        "min_notice_hours": cfg["min_notice_hours"],
+        "refund_deadline_hours": cfg["refund_deadline_hours"],
+        "booking_horizon_days": cfg["booking_horizon_days"],
+        "hold_minutes": cfg["hold_minutes"],
+        "parent_hold_hours": cfg["parent_hold_hours"],
+        "terms_version": settings.terms_version,
+    }
+
+
 @router.get("/coaches")
 def list_coaches(conn: Conn, _: CoachingVisitor) -> list[dict[str, Any]]:
     """Coachs actifs et réservables, ordre alphabétique (aucune mise en avant)."""

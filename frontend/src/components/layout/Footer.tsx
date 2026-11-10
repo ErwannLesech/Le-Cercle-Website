@@ -4,11 +4,11 @@ import { Handshake, Mail, UserPlus } from "lucide-react";
 import { LOGO_WHITE } from "@/components/brand/Logo";
 import { DISCORD_URL, SOCIAL_LINKS, type SocialKey } from "@/data/socials";
 import { VALUES, pick } from "@/data/about";
-import { useI18n } from "@/contexts/AppProviders";
+import { useFeatures, useI18n } from "@/contexts/AppProviders";
 import { LEGAL_ORDER, LEGAL_PATHS } from "@/legal/documents";
 import { LEGAL_ENTITY } from "@/legal/entity";
 import { RIOT_LEGAL_DISCLAIMER } from "@/legal/riotDisclaimer";
-import { visibleNavItems } from "@/nav/navItems";
+import { navItemsFor } from "@/nav/navItems";
 
 /* Discord a déjà sa ligne dans le bloc Contact : la rangée d'icônes ne reprend que les autres réseaux. */
 const SOCIAL_ICONS: Partial<Record<SocialKey, typeof FaXTwitter>> = {
@@ -30,6 +30,7 @@ const CONTACT_KEYS = ["partners", "recruitment"];
 */
 export function Footer() {
   const { t, locale } = useI18n();
+  const visibleNavItems = navItemsFor(useFeatures());
   const f = t.da.footer;
   const showContact = (key: string) => visibleNavItems.some((item) => item.key === key && item.href);
   return (

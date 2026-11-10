@@ -18,15 +18,22 @@ export type EnabledPath =
   | "/classement"
   | "/createurs"
   | "/partenaires"
-  | "/recrutement";
+  | "/recrutement"
+  | "/coaching";
 
-export type NavItem = { key: NavKey; href?: EnabledPath; disabled?: boolean; hidden?: boolean };
+export type NavItem = {
+  key: NavKey;
+  href?: EnabledPath;
+  disabled?: boolean;
+  hidden?: boolean;
+  /** Entrée affichée seulement si la fonctionnalité est ouverte à ce visiteur (cf. `Features`). */
+  feature?: "coaching";
+};
 
 /*
-  Entrées de menu du Lot 1, + Coaching/Boutique (Lot 2 / Lot 3, hors périmètre
-  actuel). Décision du 2026-09-19 : masquées entièrement plutôt que
-  visibles-désactivées (cf. CLAUDE.md "Périmètre actuel") - `hidden: true`
-  isole ce choix, facilement réversible en repassant à `false`.
+  Entrées de menu. La Boutique (Lot 3) reste masquée (`hidden: true`). Le Coaching (Lot 2) n'apparaît
+  que si le backend l'ouvre à ce visiteur : `COACHING_PUBLIC=true`, ou bêta privée (administrateur du
+  coaching, bêta-testeur), cf. `/api/auth/features`.
 */
 export const navItems: NavItem[] = [
   { key: "home", href: "/" },
@@ -38,7 +45,12 @@ export const navItems: NavItem[] = [
   { key: "partners", href: "/partenaires" },
   { key: "recruitment", href: "/recrutement" },
   { key: "merch", disabled: true, hidden: true },
-  { key: "coaching", disabled: true, hidden: true },
+  { key: "coaching", href: "/coaching", feature: "coaching" },
 ];
 
-export const visibleNavItems = navItems.filter((item) => !item.hidden);
+export const visibleNavItems = navItems.filter((item) => !item.hidden && !item.feature);
+
+/** Entrées visibles pour ce visiteur (les fonctionnalités en bêta n'apparaissent qu'à ceux qui y ont accès). */
+export function navItemsFor(features: { coaching: boolean }): NavItem[] {
+  return navItems.filter((item) => !item.hidden && (!item.feature || features[item.feature]));
+}

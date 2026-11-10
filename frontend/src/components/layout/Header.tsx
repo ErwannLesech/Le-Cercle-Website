@@ -3,9 +3,9 @@ import { Link, useLocation } from "react-router-dom";
 import { Logo } from "@/components/brand/Logo";
 import { AuthControl, LanguageToggle, ThemeToggle } from "./Controls";
 import { MobileNav } from "./MobileNav";
-import { useI18n } from "@/contexts/AppProviders";
+import { useFeatures, useI18n } from "@/contexts/AppProviders";
 import { onScrollY } from "@/lib/motion";
-import { visibleNavItems } from "@/nav/navItems";
+import { navItemsFor } from "@/nav/navItems";
 
 /** La page courante, ou une de ses sous-pages (/equipes/omega est « Équipes »). */
 const isActive = (href: string, pathname: string) =>
@@ -20,6 +20,7 @@ const isActive = (href: string, pathname: string) =>
 */
 export function Header() {
   const { t } = useI18n();
+  const visibleNavItems = navItemsFor(useFeatures());
   const { pathname } = useLocation();
   const header = useRef<HTMLElement>(null);
 

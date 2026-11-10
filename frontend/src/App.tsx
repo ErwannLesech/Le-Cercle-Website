@@ -20,6 +20,12 @@ import { Login } from "@/pages/Login";
 import { Account } from "@/pages/Account";
 import { Legal } from "@/pages/Legal";
 import { Recruitment } from "@/pages/Recruitment";
+import { Coaching } from "@/pages/Coaching";
+import { CoachProfile } from "@/pages/CoachProfile";
+import { CoachingBooking } from "@/pages/CoachingBooking";
+import { MySessions } from "@/pages/MySessions";
+import { ParentConsent } from "@/pages/ParentConsent";
+import { CoachSpace } from "@/pages/CoachSpace";
 import { AdminLayout } from "@/pages/admin/AdminLayout";
 import { AdminPosts } from "@/pages/admin/AdminPosts";
 import { AdminPostEditor } from "@/pages/admin/AdminPostEditor";
@@ -37,6 +43,8 @@ import { AdminEventEditor } from "@/pages/admin/AdminEventEditor";
 import { AdminHome } from "@/pages/admin/AdminHome";
 import { AdminPermissions } from "@/pages/admin/AdminPermissions";
 import { AdminAudit } from "@/pages/admin/AdminAudit";
+import { AdminCoaching } from "@/pages/admin/AdminCoaching";
+import { AdminCoachDetail } from "@/pages/admin/AdminCoachDetail";
 
 function App() {
   return (
@@ -77,6 +85,8 @@ function App() {
                 <Route path="createurs" element={<AdminCreators />} />
                 <Route path="createurs/nouveau" element={<AdminCreatorEditor />} />
                 <Route path="createurs/:id" element={<AdminCreatorEditor />} />
+                <Route path="coaching" element={<AdminCoaching />} />
+                <Route path="coaching/coachs/:id" element={<AdminCoachDetail />} />
               </Route>
               <Route path="/equipes" element={<Teams />} />
               <Route path="/equipes/:slug" element={<TeamDetail />} />
@@ -86,6 +96,12 @@ function App() {
               <Route path="/createurs" element={<Creators />} />
               <Route path="/partenaires" element={<Partners />} />
               <Route path="/recrutement" element={<Recruitment />} />
+              <Route path="/coaching" element={<Coaching />} />
+              <Route path="/coaching/mes-seances" element={<MySessions />} />
+              <Route path="/coaching/espace" element={<CoachSpace />} />
+              <Route path="/coaching/reservation/:id" element={<CoachingBooking />} />
+              <Route path="/coaching/accord/:token" element={<ParentConsent />} />
+              <Route path="/coaching/:slug" element={<CoachProfile />} />
               <Route path="/mentions-legales" element={<Legal kind="notice" />} />
               <Route path="/cgu" element={<Legal kind="terms" />} />
               <Route path="/confidentialite" element={<Legal kind="privacy" />} />

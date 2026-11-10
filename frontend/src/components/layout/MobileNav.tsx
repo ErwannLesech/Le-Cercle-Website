@@ -7,8 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useI18n } from "@/contexts/AppProviders";
-import { visibleNavItems } from "@/nav/navItems";
+import { useFeatures, useI18n } from "@/contexts/AppProviders";
+import { navItemsFor } from "@/nav/navItems";
 
 /** La page courante, ou une de ses sous-pages (/equipes/omega est « Équipes »). */
 const isActive = (href: string, pathname: string) =>
@@ -21,6 +21,7 @@ const isActive = (href: string, pathname: string) =>
 */
 export function MobileNav() {
   const { t } = useI18n();
+  const visibleNavItems = navItemsFor(useFeatures());
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const Icon = open ? X : Menu;

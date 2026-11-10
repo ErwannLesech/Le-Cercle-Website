@@ -117,6 +117,16 @@ export function AuthControl() {
         <DropdownMenuItem asChild className="acct-item">
           <Link to="/compte">{t.account}</Link>
         </DropdownMenuItem>
+        {user.coachingAccess && (
+          <DropdownMenuItem asChild className="acct-item">
+            <Link to="/coaching/mes-seances">{t.coaching.mySessions}</Link>
+          </DropdownMenuItem>
+        )}
+        {user.isCoach && (
+          <DropdownMenuItem asChild className="acct-item">
+            <Link to="/coaching/espace">{t.coaching.coachSpace}</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild className="acct-item">
           <a href={DISCORD_URL} target="_blank" rel="noreferrer">
             <FaDiscord aria-hidden="true" />

@@ -11,6 +11,10 @@ export class ApiError extends Error {
     message: string,
     /** Erreurs de validation par champ (réponse 422), ex. { title: "…" }. */
     readonly fields: Record<string, string> = {},
+    /** Code d'un refus métier (coaching : « slot_taken », « parent_email_required »…). */
+    readonly code: string | null = null,
+    /** Détail joint au refus (ex. séances en conflit). */
+    readonly details: unknown = null,
   ) {
     super(message);
   }
@@ -29,7 +33,14 @@ function describeError(status: number, body: unknown): ApiError {
     }
     return new ApiError(status, Object.values(fields)[0] ?? "Requête invalide", fields);
   }
-  return new ApiError(status, typeof detail === "string" ? detail : `Erreur ${status}`);
+  const extra = body as { code?: unknown; details?: unknown } | null;
+  return new ApiError(
+    status,
+    typeof detail === "string" ? detail : `Erreur ${status}`,
+    {},
+    typeof extra?.code === "string" ? extra.code : null,
+    extra?.details ?? null,
+  );
 }
 
 export async function api<T>(path: string, options: { method?: string; json?: unknown } = {}): Promise<T> {

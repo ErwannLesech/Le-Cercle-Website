@@ -58,6 +58,7 @@
   --color-fg-light: #a9a9a9;
   --color-wash: #dbd5d1; /* gris de lavis */
   --color-on-ink: #ffffff; /* texte posé sur un aplat d'encre */
+  --color-on-accent: #ffffff; /* texte posé sur l'accent de saison (identique dans les deux thèmes) */
   --paper-rgb: 238, 234, 231; /* pour les brumes : rgba(var(--paper-rgb), a) */
   --shadow-ink: 0 30px 60px -40px rgba(0, 0, 0, 0.45);
 
