@@ -180,6 +180,28 @@ class Settings(BaseSettings):
     # (`discord_moderation_channel_id`), en mentionnant les administrateurs principaux.
     ladder_alert_percent: int = 80
 
+    # --- Coaching payant (Lot 2, docs/coaching.md) ---------------------------------------
+    # Garde-fou d'ouverture : false = /coaching, les profils et les routes publiques du coaching
+    # répondent 404 sauf aux administrateurs du coaching et aux bêta-testeurs (`coaching_beta`) ;
+    # rien dans la navigation ni le plan du site. Les paiements sont réels dans les deux cas.
+    coaching_public: bool = False
+    # Stripe Connect, appelé par l'API REST avec httpx (aucun SDK, cf. coaching_stripe_api.py).
+    # Clé secrète de la PLATEFORME (sk_test_… en recette, sk_live_… en production).
+    stripe_secret_key: str = ""
+    # Version d'API envoyée dans l'en-tête `Stripe-Version` de chaque appel : figée ici pour que
+    # le format des réponses ne change pas le jour où Stripe publie une nouvelle version.
+    stripe_api_version: str = "2025-09-30.clover"
+    # Secret de signature de l'endpoint webhook CONNECT (événements des comptes connectés) :
+    # https://<domaine>/api/coaching/stripe/webhook. En local : `stripe listen
+    # --forward-connect-to localhost:8000/api/coaching/stripe/webhook` le donne (whsec_…).
+    stripe_connect_webhook_secret: str = ""
+    # Salon Discord des alertes du coaching (litige, versement échoué, compte coach bloqué,
+    # remboursement automatique, annulations répétées), publié par le bot de modération
+    # (`discord_bot_token`). Vide = alertes seulement dans les logs.
+    discord_coaching_alerts_channel_id: str = ""
+    # Fréquence de la tâche périodique du coaching (expirations, rappels, purges), en secondes.
+    coaching_task_interval_seconds: int = 60
+
     class Config:
         # Un seul .env.example de référence, à la racine du dépôt : en Docker
         # (usage documenté), les variables réelles injectées par
@@ -218,6 +240,15 @@ class Settings(BaseSettings):
     def public_site_url(self) -> str:
         url = self.site_url.strip().rstrip("/")
         return url if url.startswith(("https://", "http://")) else ""
+
+    @property
+    def stripe_configured(self) -> bool:
+        return bool(self.stripe_secret_key.strip() and self.stripe_api_version.strip())
+
+    @property
+    def stripe_test_mode(self) -> bool:
+        """Clé de test : les liens vers le tableau de bord Stripe passent par /test."""
+        return self.stripe_secret_key.startswith(("sk_test_", "rk_test_"))
 
     @property
     def recruitment_email_recipients(self) -> list[str]:
