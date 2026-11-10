@@ -79,3 +79,6 @@ Détail et procédure : `docs/coaching.md`.
   approbation Riot (L5) ; libellés définitifs des CGV et de la charte par un juriste.
 - Compte Stripe de production d'Antoine, endpoint webhook Connect de production, variables du VPS.
 - SMTP du Cercle et `SITE_URL` en production (e-mails aux représentants légaux).
+- Comptes connectés créés par l'API Accounts v1 (`POST /v1/accounts`), qui exige le réglage « Accounts v1
+  support » sur les plateformes récentes. Migration vers Accounts v2 (`/v2/core/accounts`) à prévoir si
+  Stripe retire ce réglage.

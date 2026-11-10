@@ -117,7 +117,9 @@ réglages, indicateurs (dont frais Stripe et marge estimés), export CSV DAC7, j
 ## En local (mode test)
 
 1. Tableau de bord Stripe en **mode test** : activer Connect, remplir le profil de plateforme, copier la clé
-   secrète de test dans `STRIPE_SECRET_KEY`.
+   secrète de test dans `STRIPE_SECRET_KEY`. Activer aussi **« Accounts v1 support »** dans Paramètres >
+   Développeurs > Politiques d'API (https://dashboard.stripe.com/settings/developers/api-policies) : les
+   plateformes récentes refusent sinon `POST /v1/accounts` (« Stripe no longer recommends Accounts v1… »).
 2. Relayer les événements Connect vers le backend local (les versions récentes de la Stripe CLI exigent la
    liste des événements avec `--events`) :
    ```
@@ -137,7 +139,8 @@ incomplet), c'est un point d'arrêt du cahier (2.3) : vérifier la configuration
 
 1. Compte Stripe de production au nom de l'EI : activité déclarée, identité et IBAN d'Antoine (point L9).
 2. Activer Connect en production, remplir le profil de plateforme (secteur, site, description du service de
-   mise en relation), choisir les comptes Express et accepter que la plateforme paie les frais.
+   mise en relation), choisir les comptes Express et accepter que la plateforme paie les frais. Activer
+   « Accounts v1 support » dans les politiques d'API (même réglage qu'en test, propre à chaque mode).
 3. Moyens de paiement activés pour les comptes connectés : cartes, Apple Pay, Google Pay.
 4. Développeurs > Webhooks > ajouter un endpoint **« Événements des comptes connectés »** :
    `https://<domaine>/api/coaching/stripe/webhook`, événements `checkout.session.completed`,

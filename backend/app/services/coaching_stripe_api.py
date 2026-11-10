@@ -16,6 +16,7 @@ Vérification des webhooks : `verify_signature` (HMAC SHA-256 de "{t}.{corps bru
 
 import hashlib
 import hmac
+import logging
 import time
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -28,6 +29,8 @@ from app.core.config import settings
 API_BASE = "https://api.stripe.com"
 TIMEOUT_SECONDS = 20.0
 SIGNATURE_TOLERANCE_SECONDS = 300
+
+logger = logging.getLogger("uvicorn.error")
 
 # Remplacé par un faux transport dans les tests (httpx.MockTransport).
 _transport: httpx.BaseTransport | None = None
@@ -124,6 +127,15 @@ def request(
         raise StripeError(f"Réponse Stripe illisible (HTTP {response.status_code})") from error
     if not response.is_success:
         detail = body.get("error", {}) if isinstance(body, dict) else {}
+        # Le message de Stripe ne contient jamais la clé ; la requête n'est pas journalisée.
+        logger.warning(
+            "Stripe a refusé %s %s (HTTP %s, %s) : %s",
+            method,
+            path,
+            response.status_code,
+            detail.get("code") or detail.get("type"),
+            detail.get("message"),
+        )
         raise StripeError(
             str(detail.get("message") or f"HTTP {response.status_code}"),
             status=response.status_code,
