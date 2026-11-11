@@ -63,6 +63,17 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+      # Sites en plus propres au VPS (recette, docs/recette.md) ; vide par défaut.
+      - ./deploy/sites:/etc/caddy/sites:ro
+    networks:
+      default:
+      # Réseau partagé avec la recette (docker-compose.recette.yml) : Caddy y joint le service
+      # `recette-web`. Créé ici, sous un nom fixe ; sans recette, il reste simplement vide.
+      edge:
+
+networks:
+  edge:
+    name: cercle_edge
 
 volumes:
   db_data:

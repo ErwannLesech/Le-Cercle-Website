@@ -21,6 +21,8 @@
   périmètre, RGPD et conservation
 - `deploiement-vps.md` - mise en production sur un VPS : Docker Compose,
   PostgreSQL en conteneur, reverse proxy Caddy (HTTPS), sauvegardes
+- `recette.md` - environnement de recette sur un sous-domaine du même VPS (copie indépendante
+  pour les testeurs, Stripe en mode test, Riot et Twitch coupés)
 - `legal.md` - pages légales (mentions, CGU, confidentialité, cookies), pied de
   page, données collectées, points à traiter avant la production, et pistes
   tracking / boutique / monétisation
