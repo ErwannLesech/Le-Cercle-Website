@@ -151,6 +151,7 @@ section Sauvegardes plus bas, désormais critique.
    - Discord OAuth (connexion) : `https://<domaine>/api/auth/discord/callback`
    - Discord Interactions Endpoint (bot classement) : `https://<domaine>/api/discord/interactions`
    - Twitch EventSub : `https://<domaine>/api/twitch/eventsub`
+5. Environnement de recette sur un sous-domaine (`recette.<domaine>`) : `docs/recette.md`.
 
 ---
 

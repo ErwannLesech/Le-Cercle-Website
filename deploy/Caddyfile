@@ -55,3 +55,8 @@ le-cercle-esport.fr {
 		format console
 	}
 }
+
+# Sites en plus, propres à ce VPS (recette : docs/recette.md) : fichiers *.caddy du dossier
+# deploy/sites/, monté par docker-compose.prod.yml et non versionné. Aucun fichier = aucun site
+# en plus (un motif sans correspondance n'est pas une erreur pour Caddy).
+import /etc/caddy/sites/*.caddy

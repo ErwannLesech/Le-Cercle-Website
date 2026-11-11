@@ -40,7 +40,9 @@ Lot 3 (Merchandising) sans demande explicite d'Erwann : son entrée reste masqu�
   Vercel/Render. PostgreSQL tourne en conteneur sur le VPS (sauvegardes et copie
   hors du VPS à la charge de l'équipe, cf. `deploy/backup-postgres.sh`), Caddy
   fait office de reverse proxy avec HTTPS automatique. Guide :
-  `docs/deploiement-vps.md`.
+  `docs/deploiement-vps.md`. Environnement de recette sur un sous-domaine du même
+  VPS (copie indépendante, Stripe en mode test, Riot et Twitch coupés) :
+  `docs/recette.md`.
 
 ## Modules
 Accueil, Compte / Paramètres, Classement SoloQ, Équipes, Actualités (avec
