@@ -123,11 +123,15 @@ pages légales, bot Discord du classement, SEO. Chacun a son fichier dans
   `refactor:`, `test:`)
 - Branches : `feature/<nom>`, `fix/<nom>`
 - Workflow par développement : chaque développement demandé se fait sur une
-  nouvelle branche créée depuis `main` (à jour), puis une pull request vers
-  `main` est ouverte quand le développement est terminé. Les correctifs et
+  nouvelle branche créée depuis `dev` (à jour), puis une pull request vers
+  `dev` est ouverte quand le développement est terminé. Les correctifs et
   ajustements demandés ensuite, jusqu'à la version souhaitée, sont poussés sur
   la même branche pour alimenter et mettre à jour la même PR (pas de nouvelle
   branche ni de nouvelle PR), jusqu'au merge par Erwann. Ne jamais merger soi-même.
+- Branches longues : `dev` est déployée automatiquement sur la recette
+  (`.github/workflows/deploy-recette.yml`), `main` sur la production
+  (`.github/workflows/deploy.yml`). Erwann fait passer `dev` dans `main` une
+  fois la recette validée.
 - Backend : formaté avec `ruff`, type hints obligatoires sur les fonctions
   publiques
 - Frontend : `eslint` + TypeScript strict

@@ -75,7 +75,7 @@ une IPv6). Attendre la propagation (`nslookup recette.le-cercle-esport.fr`) avan
 ```bash
 git clone <url-du-dépôt> /home/deploy/Le-Cercle-Recette
 cd /home/deploy/Le-Cercle-Recette
-git checkout <branche-à-tester>      # ex. feat/coaching_v2
+git checkout dev                     # la recette suit la branche dev
 cp .env.example .env
 nano .env                            # régler les valeurs de deploy/recette.env.example
 ```
@@ -113,19 +113,43 @@ l'ancienne configuration reste active : corriger le fichier et relancer la comma
   « Webhook Connect : configuré ».
 - Un paiement avec la carte `4242 4242 4242 4242` passe la séance en « confirmée » (le webhook arrive).
 
+## Déploiement automatique depuis `dev`
+
+Circuit : branche `feature/...` ou `fix/...` créée depuis `dev`, pull request vers `dev`, merge :
+la recette se met à jour toute seule. Une fois la recette validée, `dev` passe dans `main` (pull
+request `dev` vers `main`) et la production se met à jour à son tour (`deploy.yml`).
+
+`.github/workflows/deploy-recette.yml` se connecte en SSH au VPS à chaque push sur `dev` (ou à la
+demande : onglet Actions > « Déploiement recette » > Run workflow), place le dossier de la recette sur
+`origin/dev`, reconstruit et redémarre les conteneurs modifiés. Il partage le groupe `concurrency` de
+la production : deux constructions ne tournent jamais en même temps sur le VPS.
+
+**Mise en place (une fois) :**
+
+1. GitHub > Settings > Environments > **Recette** (déploiement limité à la branche `dev`) : ajouter les
+   secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_PRIVATE_KEY` (et `VPS_SSH_PORT` si le port n'est pas 22),
+   avec les mêmes valeurs que l'environnement Production. Les secrets d'un environnement ne sont pas
+   lisibles par un autre : il faut les recopier.
+2. Sur le VPS, le dossier de la recette appartient à l'utilisateur de déploiement (`VPS_USER`), qui doit
+   aussi pouvoir lancer `docker` :
+   ```bash
+   sudo chown -R <VPS_USER>:<VPS_USER> /home/deploy/Le-Cercle-Recette
+   ```
+
 ## Au quotidien
 
-**Mettre à jour la recette** (nouveaux commits de la branche testée) :
+**Mise à jour manuelle** (secours, runner GitHub en panne) :
 
 ```bash
 cd /home/deploy/Le-Cercle-Recette
-git pull
+git fetch origin dev && git checkout -B dev origin/dev
 docker compose -f docker-compose.recette.yml up -d --build
 docker image prune -f
 ```
 
-**Tester une autre branche :** `git checkout <branche>` puis la même commande. La base de recette est
-conservée ; pour repartir de zéro : `docker compose -f docker-compose.recette.yml down -v` (efface la
+**Tester une autre branche ponctuellement :** `git checkout <branche>` puis
+`docker compose -f docker-compose.recette.yml up -d --build`. Le prochain push sur `dev` remet la
+recette sur `dev`. La base de recette est conservée ; pour repartir de zéro : `docker compose -f docker-compose.recette.yml down -v` (efface la
 base et les images importées de la recette, rien d'autre).
 
 **Donner l'accès à un testeur :** l'adresse, l'identifiant et le mot de passe. Pour en changer, refaire
@@ -141,10 +165,10 @@ cd /home/deploy/Le-Cercle-Recette && docker compose -f docker-compose.recette.ym
 
 ## Points d'attention
 
-- **La branche testée doit contenir** `docker-compose.recette.yml` et `deploy/Caddyfile.recette`
-  (toute branche partie de `main` après leur ajout).
+- **La branche déployée doit contenir** `docker-compose.recette.yml` et `deploy/Caddyfile.recette`
+  (c'est le cas de `dev` et de toute branche partie de `dev`).
 - **Ne jamais lancer `app.cli.riot_sync`** dans la recette, et laisser `RIOT_API_KEY` vide.
 - **Sauvegardes :** la base de recette n'est pas sauvegardée (`deploy/backup-postgres.sh` ne vise que la
   production) ; elle ne contient que des données de test.
-- **Déploiement automatique :** le workflow GitHub ne déploie que la production (`main`) ; la recette
-  se met à jour à la main.
+- **Déploiement automatique :** `deploy.yml` déploie `main` en production, `deploy-recette.yml` déploie
+  `dev` en recette. Le `.env` de chaque dossier n'est jamais touché par les déploiements.
