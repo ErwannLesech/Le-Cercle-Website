@@ -13,16 +13,18 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import psycopg
 
 from app.services import coaching_audit
 from app.services.coaching_rules import (
     CELL_MINUTES,
+    DAY_MINUTES,
     PAID_STATUSES,
     PENDING_STATUSES,
-    WEEKLY_MAX_MINUTE,
-    WEEKLY_MIN_MINUTE,
+    SLOT_MAX_MINUTE,
+    SLOT_MIN_MINUTE,
     Availability,
     BusyBooking,
     Window,
@@ -46,6 +48,11 @@ MAX_REFERENCES = 12
 MAX_METHOD_STEPS = 8
 # Recherche du prochain créneau : par tranches, jusqu'à l'horizon de réservation.
 NEXT_SLOT_CHUNK_DAYS = 14
+# Copie d'une semaine : 12 semaines cibles au plus par copie, jamais au-delà d'un an.
+MAX_COPY_WEEKS = 12
+MAX_PLANNING_DAYS = 366
+# Résumé des semaines préparées affiché au coach (navigation).
+PLANNED_WEEKS_SHOWN = 26
 
 COACH_COLUMNS = (
     "id, user_id, slug, status, display_name, tagline, bio, roles, languages, specialties, "
@@ -207,7 +214,8 @@ def readiness(conn: psycopg.Connection, coach: Mapping[str, Any]) -> list[str]:
     if not offers or offers["n"] == 0:
         missing.append("offers")
     slots = conn.execute(
-        "SELECT count(*) AS n FROM coach_weekly_slots WHERE coach_id = %s", (coach["id"],)
+        "SELECT count(*) AS n FROM coach_slots WHERE coach_id = %s AND date_local >= %s",
+        (coach["id"], local_today(coach)),
     ).fetchone()
     if not slots or slots["n"] == 0:
         missing.append("availability")
@@ -659,35 +667,42 @@ def delete_offer(conn: psycopg.Connection, coach_id: UUID, offer_id: UUID) -> bo
 # --- Agenda --------------------------------------------------------------------------------
 
 
-def list_weekly(conn: psycopg.Connection, coach_id: UUID) -> list[dict[str, Any]]:
-    return conn.execute(
-        "SELECT weekday, start_local, end_local FROM coach_weekly_slots WHERE coach_id = %s "
-        "ORDER BY weekday, start_local",
-        (coach_id,),
-    ).fetchall()
+def local_today(coach: Mapping[str, Any], now: datetime | None = None) -> date:
+    """Date du jour dans le fuseau du coach."""
+    return (now or utcnow()).astimezone(zone(coach["timezone"])).date()
 
 
-def list_exceptions(
-    conn: psycopg.Connection, coach_id: UUID, *, since: date | None = None
+def list_slots(
+    conn: psycopg.Connection, coach_id: UUID, since: date, until: date | None = None
 ) -> list[dict[str, Any]]:
+    """Plages datées du coach, de `since` (compris) à `until` (exclu, sans limite si None)."""
     return conn.execute(
-        "SELECT id, date_local, start_local, end_local, kind FROM coach_exceptions "
-        "WHERE coach_id = %s AND date_local >= %s ORDER BY date_local, start_local, id",
-        (coach_id, since or date.min),
+        "SELECT date_local, start_local, end_local FROM coach_slots "
+        "WHERE coach_id = %s AND date_local >= %s AND date_local < %s "
+        "ORDER BY date_local, start_local",
+        (coach_id, since, until or date.max),
     ).fetchall()
 
 
 def load_availability(
     conn: psycopg.Connection, coach: Mapping[str, Any], now: datetime | None = None
 ) -> Availability:
-    """Agenda du coach (exceptions passées ignorées : elles ne servent plus)."""
-    now = now or utcnow()
-    since = now.astimezone(zone(coach["timezone"])).date() - timedelta(days=2)
-    return Availability.from_rows(
-        coach["timezone"],
-        list_weekly(conn, coach["id"]),
-        list_exceptions(conn, coach["id"], since=since),
-    )
+    """Agenda du coach (plages passées ignorées : elles ne servent plus)."""
+    since = local_today(coach, now) - timedelta(days=2)
+    return Availability.from_rows(coach["timezone"], list_slots(conn, coach["id"], since))
+
+
+def planned_weeks(
+    conn: psycopg.Connection, coach: Mapping[str, Any], now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Semaines à venir déjà préparées : lundi et minutes ouvertes (navigation du coach)."""
+    today = local_today(coach, now)
+    return conn.execute(
+        "SELECT date_trunc('week', date_local)::date AS week, "
+        "sum(end_local - start_local)::int AS minutes FROM coach_slots "
+        "WHERE coach_id = %s AND date_local >= %s GROUP BY 1 ORDER BY 1 LIMIT %s",
+        (coach["id"], monday_of(today), PLANNED_WEEKS_SHOWN),
+    ).fetchall()
 
 
 def future_confirmed(
@@ -720,117 +735,167 @@ def _raise_conflicts(conflicts: list[dict[str, Any]]) -> None:
         )
 
 
-def _validate_weekly(slots: Iterable[Mapping[str, Any]]) -> dict[int, list[tuple[int, int]]]:
-    by_day: dict[int, list[tuple[int, int]]] = {}
+def _local_range(booking: Mapping[str, Any], tz: ZoneInfo) -> tuple[date, int, int]:
+    """(date locale, début, fin) d'une séance dans le fuseau du coach, coupée à minuit."""
+    day, start = utc_to_local(booking["starts_at"], tz)
+    end_day, end = utc_to_local(booking["ends_at"], tz)
+    if end_day != day:
+        end = DAY_MINUTES
+    return day, start, end
+
+
+def _validate_week(
+    monday: date, slots: Iterable[Mapping[str, Any]]
+) -> dict[date, list[tuple[int, int]]]:
+    by_day: dict[date, list[tuple[int, int]]] = {}
     for slot in slots:
-        start, end, weekday = slot["start_local"], slot["end_local"], slot["weekday"]
-        if not 0 <= weekday <= 6:
-            raise CoachingError("Jour invalide.")
+        day, start, end = slot["date_local"], slot["start_local"], slot["end_local"]
+        if not monday <= day < monday + timedelta(days=7):
+            raise CoachingError("Une plage sort de la semaine choisie.")
         if start % CELL_MINUTES or end % CELL_MINUTES:
             raise CoachingError("Les plages se calent sur des demi-heures.")
-        if not (WEEKLY_MIN_MINUTE <= start < end <= WEEKLY_MAX_MINUTE):
+        if not (SLOT_MIN_MINUTE <= start < end <= SLOT_MAX_MINUTE):
             raise CoachingError("Les plages vont de 06:00 à 24:00.")
-        by_day.setdefault(weekday, []).append((start, end))
+        by_day.setdefault(day, []).append((start, end))
     return {day: normalize_ranges(ranges) for day, ranges in by_day.items()}
 
 
-def replace_weekly(
-    conn: psycopg.Connection, coach: Mapping[str, Any], slots: Sequence[Mapping[str, Any]]
-) -> list[dict[str, Any]]:
-    """Enregistre la semaine type ; refusé si une séance confirmée n'y tiendrait plus."""
-    by_day = _validate_weekly(slots)
-    rows = [(day, start, end) for day, ranges in sorted(by_day.items()) for start, end in ranges]
+def _write_weeks(
+    conn: psycopg.Connection,
+    coach: Mapping[str, Any],
+    weeks: Mapping[date, Mapping[date, list[tuple[int, int]]]],
+    now: datetime,
+) -> None:
+    """
+    Remplace les jours à venir (aujourd'hui compris) de chaque semaine `weeks[lundi]`. Les jours
+    passés ne bougent jamais. Refusé si une séance confirmée ne tiendrait plus dans l'agenda.
+    """
+    today = local_today(coach, now)
     conn.execute("SELECT id FROM coaches WHERE id = %s FOR UPDATE", (coach["id"],))
-    current = load_availability(conn, coach)
-    candidate = Availability(tz=current.tz, weekly=tuple(rows), exceptions=current.exceptions)
-    _raise_conflicts(_conflicts(candidate, future_confirmed(conn, coach["id"])))
-    conn.execute("DELETE FROM coach_weekly_slots WHERE coach_id = %s", (coach["id"],))
+    current = load_availability(conn, coach, now)
+    replaced = [(max(monday, today), monday + timedelta(days=7)) for monday in weeks]
+    replaced = [(first, end) for first, end in replaced if first < end]
+    kept = [
+        slot for slot in current.slots if not any(first <= slot[0] < end for first, end in replaced)
+    ]
+    rows = [
+        (day, start, end)
+        for days in weeks.values()
+        for day, ranges in sorted(days.items())
+        if day >= today
+        for start, end in ranges
+    ]
+    candidate = Availability(tz=current.tz, slots=(*kept, *rows))
+    _raise_conflicts(_conflicts(candidate, future_confirmed(conn, coach["id"], now)))
+    for first, end in replaced:
+        conn.execute(
+            "DELETE FROM coach_slots WHERE coach_id = %s AND date_local >= %s AND date_local < %s",
+            (coach["id"], first, end),
+        )
     for day, start, end in rows:
         conn.execute(
-            "INSERT INTO coach_weekly_slots (coach_id, weekday, start_local, end_local) "
+            "INSERT INTO coach_slots (coach_id, date_local, start_local, end_local) "
             "VALUES (%s, %s, %s, %s)",
             (coach["id"], day, start, end),
         )
     conn.commit()
-    return list_weekly(conn, coach["id"])
 
 
-def add_exceptions(
+def replace_week(
     conn: psycopg.Connection,
     coach: Mapping[str, Any],
-    kind: str,
-    days: Sequence[tuple[date, int, int]],
-) -> list[dict[str, Any]]:
-    """Ajoute des exceptions (une par jour) ; une fermeture sous une séance confirmée est refusée."""
-    if not days:
-        raise CoachingError("Aucune date.")
-    if len(days) > 120:
-        raise CoachingError("Une période de 120 jours au plus.")
-    for _, start, end in days:
-        if start % CELL_MINUTES or end % CELL_MINUTES or not (0 <= start < end <= 1440):
-            raise CoachingError("Horaires invalides (demi-heures, de 00:00 à 24:00).")
-    conn.execute("SELECT id FROM coaches WHERE id = %s FOR UPDATE", (coach["id"],))
-    current = load_availability(conn, coach)
-    if kind == "closed":
-        candidate = Availability(
-            tz=current.tz,
-            weekly=current.weekly,
-            exceptions=(*current.exceptions, *((d, s, e, "closed") for d, s, e in days)),
-        )
-        _raise_conflicts(_conflicts(candidate, future_confirmed(conn, coach["id"])))
-    for day, start, end in days:
-        conn.execute(
-            "INSERT INTO coach_exceptions (coach_id, date_local, start_local, end_local, kind) "
-            "VALUES (%s, %s, %s, %s, %s)",
-            (coach["id"], day, start, end, kind),
-        )
-    conn.commit()
-    return list_exceptions(conn, coach["id"], since=utcnow().date() - timedelta(days=1))
-
-
-def delete_exception(
-    conn: psycopg.Connection, coach: Mapping[str, Any], exception_id: UUID
+    monday: date,
+    slots: Sequence[Mapping[str, Any]],
+    now: datetime | None = None,
 ) -> None:
-    row = conn.execute(
-        "SELECT id, kind FROM coach_exceptions WHERE id = %s AND coach_id = %s",
-        (exception_id, coach["id"]),
-    ).fetchone()
-    if row is None:
-        raise CoachingError("Exception introuvable.", status=404)
-    if row["kind"] == "open":  # retirer un créneau ouvert revient à fermer : même vérification
-        conn.execute("SELECT id FROM coaches WHERE id = %s FOR UPDATE", (coach["id"],))
-        current = load_availability(conn, coach)
-        remaining = [x for x in list_exceptions(conn, coach["id"]) if x["id"] != exception_id]
-        candidate = Availability.from_rows(coach["timezone"], [], remaining)
-        candidate = Availability(
-            tz=current.tz, weekly=current.weekly, exceptions=candidate.exceptions
+    """Enregistre les plages d'une semaine (les jours passés restent tels quels)."""
+    now = now or utcnow()
+    monday = monday_of(monday)
+    if monday > local_today(coach, now) + timedelta(days=MAX_PLANNING_DAYS):
+        raise CoachingError("Une semaine dans l'année à venir au plus.")
+    _write_weeks(conn, coach, {monday: _validate_week(monday, slots)}, now)
+
+
+def copy_week(
+    conn: psycopg.Connection,
+    coach: Mapping[str, Any],
+    source: date,
+    targets: Sequence[date],
+    now: datetime | None = None,
+) -> int:
+    """
+    Copie les plages de la semaine `source` (jour par jour) vers chaque semaine cible, qu'elles
+    remplacent. Les séances confirmées d'une semaine cible restent ouvertes : la copie ne les
+    met jamais en conflit. Renvoie le nombre de semaines copiées.
+    """
+    now = now or utcnow()
+    source = monday_of(source)
+    today = local_today(coach, now)
+    weeks = sorted({monday_of(target) for target in targets} - {source})
+    if not weeks:
+        raise CoachingError("Choisis au moins une autre semaine.")
+    if len(weeks) > MAX_COPY_WEEKS:
+        raise CoachingError(f"{MAX_COPY_WEEKS} semaines au plus par copie.")
+    if weeks[0] < monday_of(today):
+        raise CoachingError("Une semaine passée ne se modifie plus.")
+    if weeks[-1] > today + timedelta(days=MAX_PLANNING_DAYS):
+        raise CoachingError("Une semaine dans l'année à venir au plus.")
+    pattern: dict[int, list[tuple[int, int]]] = {}
+    for row in list_slots(conn, coach["id"], source, source + timedelta(days=7)):
+        pattern.setdefault(row["date_local"].weekday(), []).append(
+            (row["start_local"], row["end_local"])
         )
-        _raise_conflicts(_conflicts(candidate, future_confirmed(conn, coach["id"])))
-    conn.execute("DELETE FROM coach_exceptions WHERE id = %s", (exception_id,))
-    conn.commit()
-
-
-def locked_cells(
-    conn: psycopg.Connection, coach: Mapping[str, Any], now: datetime | None = None
-) -> list[dict[str, Any]]:
-    """Séances confirmées à venir, en heure locale du coach (verrous de la grille d'édition)."""
     tz = zone(coach["timezone"])
-    locks = []
-    for booking in future_confirmed(conn, coach["id"], now):
-        day, start = utc_to_local(booking["starts_at"], tz)
-        end_day, end = utc_to_local(booking["ends_at"], tz)
-        if end_day != day:
-            end = 1440
-        locks.append(
+    confirmed = [_local_range(b, tz) for b in future_confirmed(conn, coach["id"], now)]
+    planned: dict[date, dict[date, list[tuple[int, int]]]] = {}
+    for monday in weeks:
+        days: dict[date, list[tuple[int, int]]] = {}
+        for offset in range(7):
+            day = monday + timedelta(days=offset)
+            ranges = list(pattern.get(offset, ()))
+            ranges += [
+                (max(start, SLOT_MIN_MINUTE), end)
+                for when, start, end in confirmed
+                if when == day and end > SLOT_MIN_MINUTE
+            ]
+            if ranges:
+                days[day] = normalize_ranges(ranges)
+        planned[monday] = days
+    _write_weeks(conn, coach, planned, now)
+    return len(weeks)
+
+
+def week_sessions(
+    conn: psycopg.Connection, coach: Mapping[str, Any], monday: date, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """
+    Séances qui bloquent l'agenda pendant la semaine, en heure locale du coach (grille
+    d'édition). `locked` : séance confirmée à venir, sa plage ne peut pas être fermée.
+    Jamais l'identité de l'élève.
+    """
+    now = now or utcnow()
+    tz = zone(coach["timezone"])
+    start, end = week_bounds(monday_of(monday), tz)
+    rows = conn.execute(
+        f"SELECT b.id, b.starts_at, b.ends_at, b.status FROM bookings b "
+        f"WHERE b.coach_id = %(coach)s AND {BLOCKING_SQL} "
+        f"AND b.starts_at < %(end)s AND b.ends_at > %(start)s ORDER BY b.starts_at",
+        {"coach": coach["id"], "now": now, "start": start, "end": end},
+    ).fetchall()
+    sessions = []
+    for row in rows:
+        day, start_local, end_local = _local_range(row, tz)
+        sessions.append(
             {
-                "booking_id": booking["id"],
+                "booking_id": row["id"],
                 "date_local": day,
-                "weekday": day.weekday(),
-                "start_local": start,
-                "end_local": end,
+                "start_local": start_local,
+                "end_local": end_local,
+                "state": "booked" if row["status"] in PAID_STATUSES else "holding",
+                "locked": row["status"] == "confirmed" and row["ends_at"] > now,
             }
         )
-    return locks
+    return sessions
 
 
 # --- Calendrier et créneaux ----------------------------------------------------------------
@@ -933,7 +998,7 @@ def next_slot(
     settings = get_settings(conn)
     window = booking_window(settings, now)
     availability = load_availability(conn, coach, now)
-    if not availability.weekly and not any(e[3] == "open" for e in availability.exceptions):
+    if not availability.slots:
         return None
     cursor = window.earliest
     while cursor <= window.latest:

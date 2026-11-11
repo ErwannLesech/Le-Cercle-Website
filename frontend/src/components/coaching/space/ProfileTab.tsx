@@ -170,7 +170,7 @@ export function ProfileTab({ space, onChange }: { space: CoachSpaceData; onChang
                 </option>
               ))}
             </select>
-            <small>Ta semaine type est lue dans ce fuseau.</small>
+            <small>Ton agenda est saisi dans ce fuseau.</small>
           </label>
           <label className="co-field">
             Pause après chaque séance
@@ -213,7 +213,7 @@ export function ProfileTab({ space, onChange }: { space: CoachSpaceData; onChang
           <header>
             <div>
               <h2>Demander la validation</h2>
-              <p className="lead">Quand ta fiche, tes offres et ta semaine type sont prêtes, l’équipe du Cercle relit ton profil et l’active.</p>
+              <p className="lead">Quand ta fiche, tes offres et tes premières disponibilités sont prêtes, l’équipe du Cercle relit ton profil et l’active.</p>
             </div>
             <button
               type="button"

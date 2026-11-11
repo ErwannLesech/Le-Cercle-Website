@@ -33,7 +33,7 @@ const MISSING_LABEL: Record<string, string> = {
   stripe_review: "vérification Stripe en cours",
   contact: "Discord ou lien de visio",
   offers: "offre active",
-  availability: "semaine type",
+  availability: "disponibilités à venir",
 };
 
 export function AdminCoachDetail() {

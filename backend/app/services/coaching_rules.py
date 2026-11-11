@@ -2,16 +2,17 @@
 Règles du coaching sans base ni réseau : montants, âge, disponibilités et créneaux.
 
 Tout est en fonctions pures (testables seules, cf. tests/test_coaching_rules.py). Les heures
-d'agenda d'un coach sont saisies en heure LOCALE de son fuseau, en minutes depuis minuit
-(`coach_weekly_slots`, `coach_exceptions`) ; tout le reste (séances, calendrier public) est en UTC.
+d'agenda d'un coach sont saisies semaine par semaine, en heure LOCALE de son fuseau, en minutes
+depuis minuit (`coach_slots` : une date, un début, une fin) ; tout le reste (séances, calendrier
+public) est en UTC.
 
 Calcul des créneaux (cahier des charges, section 7.2) :
-- l'agenda est découpé en cellules de 30 min d'heure locale : semaine type + exceptions `open`,
-  moins les exceptions `closed` ;
-- chaque cellule est convertie en UTC sur SA date (`zoneinfo`) : la semaine type reste à la même
-  heure locale lors des changements d'heure. Une heure locale inexistante (passage à l'heure
-  d'été) n'existe pas en UTC et n'est donc jamais proposée ; une heure ambiguë (passage à l'heure
-  d'hiver) prend la première occurrence (`fold=0`), la seconde n'est pas proposée ;
+- l'agenda est découpé en cellules de 30 min d'heure locale : les plages datées ouvertes par le
+  coach ;
+- chaque cellule est convertie en UTC sur SA date (`zoneinfo`). Une heure locale inexistante
+  (passage à l'heure d'été) n'existe pas en UTC et n'est donc jamais proposée ; une heure ambiguë
+  (passage à l'heure d'hiver) prend la première occurrence (`fold=0`), la seconde n'est pas
+  proposée ;
 - un départ est proposé si toute la durée de l'offre plus la pause du coach tient dans des
   cellules ouvertes consécutives et ne chevauche aucune séance bloquante.
 """
@@ -25,9 +26,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 CELL = timedelta(minutes=30)
 CELL_MINUTES = 30
 DAY_MINUTES = 24 * 60
-# Plages de la semaine type : entre 06:00 et 24:00 (cahier des charges, section 6).
-WEEKLY_MIN_MINUTE = 6 * 60
-WEEKLY_MAX_MINUTE = DAY_MINUTES
+# Plages de l'agenda : entre 06:00 et 24:00 (cahier des charges, section 6).
+SLOT_MIN_MINUTE = 6 * 60
+SLOT_MAX_MINUTE = DAY_MINUTES
 
 MIN_AGE = 13
 ADULT_AGE = 18
@@ -132,50 +133,31 @@ def monday_of(day: date) -> date:
 
 @dataclass(frozen=True)
 class Availability:
-    """Agenda d'un coach : semaine type et exceptions, en heure locale de `tz`."""
+    """Agenda d'un coach : plages datées, en heure locale de `tz`."""
 
     tz: ZoneInfo
-    # (jour 0 = lundi, début, fin) en minutes depuis minuit.
-    weekly: Sequence[tuple[int, int, int]] = ()
-    # (date locale, début, fin, "open" | "closed").
-    exceptions: Sequence[tuple[date, int, int, str]] = ()
-    _by_day: dict[date, list[tuple[int, int, str]]] = field(
+    # (date locale, début, fin) en minutes depuis minuit.
+    slots: Sequence[tuple[date, int, int]] = ()
+    _by_day: dict[date, set[int]] = field(
         default_factory=dict, init=False, repr=False, compare=False
     )
 
     def __post_init__(self) -> None:
-        for day, start, end, kind in self.exceptions:
-            self._by_day.setdefault(day, []).append((start, end, kind))
+        for day, start, end in self.slots:
+            self._by_day.setdefault(day, set()).update(
+                range(start // CELL_MINUTES, end // CELL_MINUTES)
+            )
 
     @classmethod
-    def from_rows(
-        cls,
-        timezone: str | None,
-        weekly: Iterable[Mapping[str, Any]],
-        exceptions: Iterable[Mapping[str, Any]],
-    ) -> "Availability":
+    def from_rows(cls, timezone: str | None, slots: Iterable[Mapping[str, Any]]) -> "Availability":
         return cls(
             tz=zone(timezone),
-            weekly=tuple((r["weekday"], r["start_local"], r["end_local"]) for r in weekly),
-            exceptions=tuple(
-                (r["date_local"], r["start_local"], r["end_local"], r["kind"]) for r in exceptions
-            ),
+            slots=tuple((r["date_local"], r["start_local"], r["end_local"]) for r in slots),
         )
 
     def open_indexes(self, day: date) -> set[int]:
         """Cellules de 30 min ouvertes ce jour-là (index 0 à 47, heure locale)."""
-        cells: set[int] = set()
-        weekday = day.weekday()
-        for wd, start, end in self.weekly:
-            if wd == weekday:
-                cells.update(range(start // CELL_MINUTES, end // CELL_MINUTES))
-        for start, end, kind in self._by_day.get(day, ()):
-            if kind == "open":
-                cells.update(range(start // CELL_MINUTES, end // CELL_MINUTES))
-        for start, end, kind in self._by_day.get(day, ()):
-            if kind == "closed":
-                cells.difference_update(range(start // CELL_MINUTES, end // CELL_MINUTES))
-        return cells
+        return set(self._by_day.get(day, ()))
 
     def open_cells(self, start: datetime, end: datetime) -> set[datetime]:
         """Débuts (UTC) des cellules ouvertes dans [start, end)."""
@@ -315,7 +297,7 @@ def calendar_cells(
     return result
 
 
-# --- Édition de la semaine type ------------------------------------------------------------
+# --- Édition de l'agenda -------------------------------------------------------------------
 
 
 def normalize_ranges(ranges: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:

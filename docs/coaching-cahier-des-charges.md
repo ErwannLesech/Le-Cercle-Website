@@ -226,8 +226,7 @@ dépôt.
 | `coach_references` | `coach_id`, `team_or_org`, `role`, `period`, `result`, `url`, `verified_by`, `verified_at` | Modifier une référence remet `verified_*` à null |
 | `coach_method_steps` | `coach_id`, `position`, `title`, `body` | |
 | `coach_offers` | `coach_id`, `title`, `description`, `duration_minutes` (multiple de 30, 30 à 480), `price_cents`, `session_type` (`individual`, `duo`, `team`, `coach_training`), `max_participants`, `active`, `position` | Plus de séries |
-| `coach_weekly_slots` | `coach_id`, `weekday` (0 = lundi), `start_local` (time), `end_local` (time) | Heures locales du coach, multiples de 30 min, entre 06:00 et 24:00 |
-| `coach_exceptions` | `coach_id`, `date_local`, `start_local`, `end_local`, `kind` (`closed`, `open`) | `closed` sur une journée entière : `00:00` à `24:00` |
+| `coach_slots` | `coach_id`, `date_local`, `start_local`, `end_local` | Plages datées, préparées semaine par semaine (remplace la semaine type et ses exceptions, cf. `docs/coaching.md`). Heures locales du coach, multiples de 30 min, entre 06:00 et 24:00 |
 | `bookings` | `coach_id`, `offer_id`, `student_id`, `payer_kind` (`student`, `parent`), `starts_at`, `ends_at`, `blocked_until` (fin + pause), `status`, `hold_expires_at`, `price_cents`, `commission_bps`, `commission_cents`, `coach_net_cents`, `student_note`, `refundable_until`, `checkout_session_id`, `accepted_terms_version`, `accepted_at`, `lol_account_declared`, `no_account_sharing_ack`, `cancelled_by`, `cancel_reason`, `coach_report`, timestamps | Voir 7.1 pour les statuts |
 | `booking_participants` | `booking_id`, `user_id` (null), `display_name` | Duo et équipe : un payeur, autres par pseudo |
 | `student_profiles` | `user_id`, `birth_date` | Jamais exposée hors du calcul d'âge |
@@ -260,13 +259,13 @@ Pour un mineur, la garde totale est de 48 h depuis la demande ; chaque session C
 30 min et peut être relancée depuis le même lien tant que les 48 h ne sont pas écoulées.
 
 ### 7.2 Calcul des créneaux
-- Créneaux de départ toutes les 30 min, en heure locale du coach, dans ses plages hebdomadaires plus les
-  exceptions `open`, moins les exceptions `closed`.
+- Créneaux de départ toutes les 30 min, en heure locale du coach, dans les plages datées qu'il a ouvertes
+  pour la semaine concernée.
 - Un départ est proposé pour l'offre choisie si toute la durée de l'offre plus `buffer_minutes` tient dans une
   plage ouverte et ne chevauche aucune séance bloquante (`starts_at` à `blocked_until`).
 - Fenêtre : de `maintenant + min_notice_hours` à `maintenant + booking_horizon_days`.
-- Conversion locale vers UTC avec `zoneinfo` sur la date concernée : la semaine type reste à la même heure
-  locale lors des changements d'heure. Une heure locale inexistante (passage à l'heure d'été) n'est pas
+- Conversion locale vers UTC avec `zoneinfo` sur la date concernée : une plage reste à la même heure locale
+  lors des changements d'heure. Une heure locale inexistante (passage à l'heure d'été) n'est pas
   proposée ; une heure ambiguë (passage à l'heure d'hiver) prend la première occurrence.
 - API publique : `GET /api/coaching/coaches/{slug}/calendar?week=YYYY-MM-DD&offer_id=...` renvoie, pour chaque
   cellule de 30 min (en UTC, le front affiche dans le fuseau du navigateur), un état parmi `free`, `booked`,
@@ -308,7 +307,7 @@ Pour un mineur, la garde totale est de 48 h depuis la demande ; chaque session C
 | Coach absent (signalé par l'élève, validé par l'admin) | Total | `no_show_coach` |
 
 `refundable_until = starts_at - refund_deadline_hours`, figé à la réservation. Le coach ne peut pas supprimer une
-plage hebdomadaire ni fermer une période qui couvre une séance `confirmed` : il doit annuler la séance d'abord.
+plage qui couvre une séance `confirmed` : il doit annuler la séance d'abord.
 
 ---
 
@@ -340,11 +339,11 @@ récapitulatif ; bouton « Réserver » accroché en bas. Pas de défilement hor
 Onglets : Séances, Calendrier, Offres, Profil, Paiements, Statistiques. Bandeau d'état (brouillon, en attente,
 actif, suspendu) avec ce qui manque (SIRET, Stripe, profil).
 
-**Grille d'édition (priorité ergonomie)** : semaine lundi à dimanche, 06:00 à 24:00, cellules de 30 min.
-Cliquer-glisser pour ouvrir, cliquer-glisser sur une zone ouverte pour fermer ; « copier ce jour vers... » ;
-« tout effacer » ; enregistrement explicite avec résumé des changements ; les séances confirmées apparaissent
-verrouillées sur la grille. Onglet Exceptions : fermer une période (du ... au ...) ou ouvrir un créneau à une date.
-Aperçu « vue élève » de la semaine.
+**Grille d'édition (priorité ergonomie)** : chaque semaine se prépare à part (lundi à dimanche, 06:00 à
+24:00, demi-heures), sur toute la hauteur de l'écran. Cliquer-glisser pour ouvrir, cliquer-glisser sur une zone
+ouverte pour fermer ; « reprendre la semaine précédente » ; « copier vers... » d'autres semaines ; « vider » ;
+enregistrement explicite avec résumé des changements ; les séances apparaissent sur la grille (confirmées
+verrouillées). Aperçu « vue élève » de la semaine. Détail : `docs/coaching.md`, « Agenda du coach ».
 
 **Offres** : en saisissant le prix, affichage immédiat « L'élève paie 25,00 € · commission du Cercle 2,50 € ·
 tu reçois 22,50 € (frais Stripe pris en charge par le Cercle) ».
@@ -400,7 +399,7 @@ le signaler) ; espace coach et admin en français. Tutoiement ; vocabulaire « c
 
 Faux transport `httpx.MockTransport` pour Stripe ; aucun appel réseau réel dans les tests.
 - Montants : `compute_amounts` (arrondis, plancher, taux modifié après réservation).
-- Créneaux : semaine type, exceptions, pause, horizon, préavis, changement d'heure (mars et octobre), heure
+- Créneaux : plages datées, pause, horizon, préavis, changement d'heure (mars et octobre), heure
   inexistante.
 - Concurrence : deux réservations simultanées du même créneau, une seule réussit.
 - Règles élève : chevauchement, maximum à venir, auto-réservation du coach, moins de 13 ans.

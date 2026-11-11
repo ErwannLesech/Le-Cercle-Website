@@ -1,6 +1,6 @@
 /*
   Dates et montants du coaching. L'API parle en UTC ; l'élève voit tout dans le fuseau de son
-  navigateur (les méthodes locales de `Date` suffisent), le coach édite sa semaine type en minutes
+  navigateur (les méthodes locales de `Date` suffisent), le coach édite son agenda semaine par semaine, en minutes
   depuis minuit dans SON fuseau.
 */
 

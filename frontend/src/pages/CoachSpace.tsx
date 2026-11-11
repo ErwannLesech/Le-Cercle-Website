@@ -58,7 +58,7 @@ const MISSING: Record<string, [string, Tab]> = {
   stripe: ["Inscription Stripe", "paiements"],
   stripe_review: ["Vérification Stripe en cours", "paiements"],
   offers: ["Une offre active", "offres"],
-  availability: ["Ta semaine type", "calendrier"],
+  availability: ["Tes disponibilités à venir", "calendrier"],
 };
 
 export function CoachSpace() {
@@ -572,7 +572,7 @@ function StatsTab() {
                 <b>{euros(m.net_cents)}</b>
               </div>
             ))}
-            <ul className="we-legend">
+            <ul className="ag-legend">
               <li>
                 <span className="sw" style={{ background: "var(--accent)" }} /> Net
               </li>

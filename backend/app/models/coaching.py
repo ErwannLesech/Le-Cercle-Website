@@ -237,35 +237,26 @@ class OfferIn(BaseModel):
         return self
 
 
-class WeeklySlotIn(BaseModel):
-    weekday: int = Field(ge=0, le=6)
-    start_local: int = Field(ge=0, le=1440)
-    end_local: int = Field(ge=0, le=1440)
+class SlotIn(BaseModel):
+    """Une plage de l'agenda, en heure locale du coach (minutes depuis minuit)."""
 
-
-class WeeklyIn(BaseModel):
-    slots: list[WeeklySlotIn] = Field(max_length=7 * 48)
-
-
-class ClosePeriodIn(BaseModel):
-    """Fermer du … au … ; heures facultatives (journées entières par défaut)."""
-
-    from_date: date
-    to_date: date
-    start_local: int | None = Field(default=None, ge=0, le=1440)
-    end_local: int | None = Field(default=None, ge=0, le=1440)
-
-    @model_validator(mode="after")
-    def _order(self) -> "ClosePeriodIn":
-        if self.to_date < self.from_date:
-            raise ValueError("la fin précède le début")
-        return self
-
-
-class OpenSlotIn(BaseModel):
     date_local: date
     start_local: int = Field(ge=0, le=1440)
     end_local: int = Field(ge=0, le=1440)
+
+
+class WeekIn(BaseModel):
+    """Toutes les plages d'une semaine (`week` : n'importe quel jour de la semaine)."""
+
+    week: date
+    slots: list[SlotIn] = Field(max_length=7 * 48)
+
+
+class CopyWeekIn(BaseModel):
+    """Copier la semaine `from_week` vers chacune des semaines `to_weeks`."""
+
+    from_week: date
+    to_weeks: list[date] = Field(min_length=1, max_length=12)
 
 
 class BookingIn(BaseModel):

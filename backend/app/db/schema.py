@@ -799,12 +799,14 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
         ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
-    # Semaine type, en heure LOCALE du coach. `start_local` / `end_local` : minutes depuis
-    # minuit (0 à 1440, multiples de 30, entre 06:00 et 24:00) - un entier plutôt qu'un `time`,
-    # qui ne sait pas représenter 24:00 côté Python.
-    "coach_weekly_slots": (
+    # Agenda du coach, semaine par semaine : plages datées en heure LOCALE du coach.
+    # `start_local` / `end_local` : minutes depuis minuit (multiples de 30, entre 06:00 et 24:00) -
+    # un entier plutôt qu'un `time`, qui ne sait pas représenter 24:00 côté Python.
+    # Remplace l'ancienne semaine type (`coach_weekly_slots`) et ses exceptions
+    # (`coach_exceptions`), tables laissées en base et à supprimer à la main (docs/coaching.md).
+    "coach_slots": (
         ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE CASCADE"),
-        ("weekday", "smallint NOT NULL CHECK (weekday BETWEEN 0 AND 6)"),
+        ("date_local", "date NOT NULL"),
         (
             "start_local",
             "smallint NOT NULL CHECK (start_local BETWEEN 360 AND 1410 AND start_local % 30 = 0)",
@@ -813,21 +815,6 @@ TABLES: dict[str, tuple[Column, ...]] = {
             "end_local",
             "smallint NOT NULL CHECK (end_local BETWEEN 390 AND 1440 AND end_local % 30 = 0)",
         ),
-    ),
-    # Exceptions datées (heure locale du coach, minutes depuis minuit) : `closed` retire une plage
-    # (une journée entière = 0 à 1440), `open` ajoute un créneau ponctuel.
-    "coach_exceptions": (
-        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE CASCADE"),
-        ("date_local", "date NOT NULL"),
-        (
-            "start_local",
-            "smallint NOT NULL CHECK (start_local BETWEEN 0 AND 1410 AND start_local % 30 = 0)",
-        ),
-        (
-            "end_local",
-            "smallint NOT NULL CHECK (end_local BETWEEN 30 AND 1440 AND end_local % 30 = 0)",
-        ),
-        ("kind", "varchar(6) NOT NULL CHECK (kind IN ('closed', 'open'))"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
     # Séances. Montants et taux COPIÉS à la réservation : un changement de prix ou de commission
@@ -1030,8 +1017,7 @@ INDEXES: tuple[str, ...] = (
     # Coaching.
     "CREATE UNIQUE INDEX IF NOT EXISTS ux_coaching_settings_singleton ON coaching_settings ((true))",
     "CREATE INDEX IF NOT EXISTS ix_coach_offers_coach ON coach_offers (coach_id)",
-    "CREATE INDEX IF NOT EXISTS ix_coach_weekly_slots_coach ON coach_weekly_slots (coach_id)",
-    "CREATE INDEX IF NOT EXISTS ix_coach_exceptions_coach ON coach_exceptions (coach_id, date_local)",
+    "CREATE INDEX IF NOT EXISTS ix_coach_slots_coach_date ON coach_slots (coach_id, date_local)",
     "CREATE INDEX IF NOT EXISTS ix_coach_references_coach ON coach_references (coach_id)",
     "CREATE INDEX IF NOT EXISTS ix_coach_method_steps_coach ON coach_method_steps (coach_id)",
     "CREATE INDEX IF NOT EXISTS ix_bookings_coach_starts ON bookings (coach_id, starts_at)",
