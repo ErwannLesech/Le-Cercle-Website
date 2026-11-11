@@ -146,3 +146,16 @@ export function AccountScene() {
     </>
   );
 }
+
+/** Coaching : la lune au-dessus des crêtes, deux plans de montagnes et une brume (même vocabulaire que le compte). */
+export function CoachingScene() {
+  return (
+    <>
+      <img className="sun" src={img("sun")} alt="" data-speed="-10" style={{ right: "12%", top: "8%" }} />
+      <img className="ly" src={img("h_mid")} alt="" data-speed="5" style={{ bottom: 0 }} />
+      <div className="mist" style={{ bottom: "14vh" }} />
+      <img className="ly" src={img("h_low")} alt="" data-speed="12" style={{ bottom: "-2vw" }} />
+      <div className="mist b" style={{ bottom: 0, height: "12vh" }} />
+    </>
+  );
+}

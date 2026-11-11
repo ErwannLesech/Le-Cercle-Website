@@ -87,12 +87,24 @@ def require_contributor(user: CurrentUser) -> dict[str, Any]:
 
 ContributorUser = Annotated[dict[str, Any], Depends(require_contributor)]
 
+
+def require_member(user: CurrentUser) -> dict[str, Any]:
+    """Compte connecté, quel qu'il soit (réservation de coaching, « Mes séances »)."""
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Connexion requise")
+    return user
+
+
+MemberUser = Annotated[dict[str, Any], Depends(require_member)]
+
+
 # Une dépendance par rubrique de l'administration. Les partenaires, la page
 # Permissions et la synchronisation Riot restent sur `AdminUser`.
 PostsUser = Annotated[dict[str, Any], Depends(require_permission("posts"))]
 EventsUser = Annotated[dict[str, Any], Depends(require_permission("events"))]
 CreatorsUser = Annotated[dict[str, Any], Depends(require_permission("creators"))]
 TeamsUser = Annotated[dict[str, Any], Depends(require_permission("teams"))]
+CoachingAdmin = Annotated[dict[str, Any], Depends(require_permission("coaching"))]
 # Joueurs : la rubrique entière ou seulement sa propre équipe (cf. `player_scope`).
 PlayersUser = Annotated[dict[str, Any], Depends(require_permission("players", "own_team_players"))]
 # Lecture des équipes (liste déroulante de la fiche joueur) : toute personne qui gère
@@ -105,7 +117,14 @@ StaffUser = Annotated[
     dict[str, Any],
     Depends(
         require_permission(
-            "posts", "events", "creators", "partners", "teams", "players", "own_team_players"
+            "posts",
+            "events",
+            "creators",
+            "partners",
+            "teams",
+            "players",
+            "own_team_players",
+            "coaching",
         )
     ),
 ]

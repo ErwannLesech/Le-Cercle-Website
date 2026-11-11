@@ -13,6 +13,8 @@ export type SessionUser = {
   can_contribute: boolean;
   locale: "fr" | "en";
   theme: "light" | "dark";
+  /** Profil de coach existant (ouvre l'espace coach). */
+  is_coach?: boolean;
 };
 
 /** Compte connecté, ou null pour un visiteur. */

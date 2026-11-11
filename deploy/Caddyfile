@@ -36,7 +36,7 @@ le-cercle-esport.fr {
 	# À mettre à jour si une route de premier niveau est ajoutée au frontend.
 	handle {
 		root * /srv
-		@spa path_regexp spa ^/((actualites|events|equipes|classement|createurs|partenaires|recrutement|connexion|compte|admin|mentions-legales|cgu|confidentialite|cookies)(/.*)?)?$
+		@spa path_regexp spa ^/((actualites|events|equipes|classement|createurs|partenaires|recrutement|connexion|compte|contribuer|coaching|admin|mentions-legales|cgu|confidentialite|cookies|cgv-coaching|charte-coach)(/.*)?)?$
 		rewrite @spa /index.html
 		file_server
 	}

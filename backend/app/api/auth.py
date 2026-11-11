@@ -53,7 +53,7 @@ from app.core.security import (
     safe_next_path,
 )
 from app.models.user import MeOut, PendingSignupOut, UserOut
-from app.services import discord, teams, users
+from app.services import coaching, discord, teams, users
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -228,8 +228,12 @@ def complete_signup(request: Request, conn: Conn) -> RedirectResponse:
 
 
 @router.get("/me")
-def me(user: CurrentUser) -> MeOut:
-    return MeOut(user=UserOut.from_row(user) if user else None)
+def me(user: CurrentUser, conn: Conn) -> MeOut:
+    if user is None:
+        return MeOut(user=None)
+    out = UserOut.from_row(user)
+    out.is_coach = coaching.get_by_user(conn, user["id"]) is not None
+    return MeOut(user=out)
 
 
 @router.post("/logout", status_code=204)

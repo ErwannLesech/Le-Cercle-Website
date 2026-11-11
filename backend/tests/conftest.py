@@ -3,6 +3,7 @@ import uuid
 from collections.abc import Iterator
 from urllib.parse import parse_qs, urlparse
 
+import httpx
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
@@ -13,7 +14,7 @@ from app.core.config import settings
 from app.db.init_db import init_db
 from app.db.session import get_conn
 from app.main import app
-from app.services import discord
+from app.services import coaching_stripe_api, discord
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 
@@ -42,8 +43,18 @@ def no_real_outbound_services(monkeypatch: pytest.MonkeyPatch) -> None:
         "riot_api_key",
         "twitch_client_id",
         "twitch_client_secret",
+        "stripe_secret_key",
+        "stripe_connect_webhook_secret",
+        "discord_coaching_alerts_channel_id",
     ):
         monkeypatch.setattr(settings, name, "")
+    monkeypatch.setattr(settings, "coaching_allow_self_booking", False)
+
+    # Aucun appel réel à Stripe : un test qui en a besoin installe son faux transport.
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise AssertionError(f"appel Stripe non simulé : {request.method} {request.url}")
+
+    monkeypatch.setattr(coaching_stripe_api, "_transport", httpx.MockTransport(refuse))
 
 
 @pytest.fixture

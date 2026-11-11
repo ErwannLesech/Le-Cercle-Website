@@ -29,6 +29,8 @@ type User = {
   canContribute: boolean;
   avatarUrl: string | null;
   bannerUrl: string | null;
+  /** Profil de coach : ouvre l'espace coach. */
+  isCoach: boolean;
 };
 type AppContextValue = {
   locale: Locale;
@@ -63,6 +65,7 @@ const toUser = (session: SessionUser): User => ({
   canContribute: session.can_contribute,
   avatarUrl: session.avatar_url,
   bannerUrl: session.banner_url,
+  isCoach: Boolean(session.is_coach),
 });
 
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -97,11 +100,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
   // accordé depuis la page Permissions apparaît sans se déconnecter ni recharger.
   useEffect(() => {
     let active = true;
-    const load = (initial: boolean) =>
-      fetchMe()
+    const load = (initial: boolean) => {
+      return fetchMe()
         .then((session) => active && setUser(session ? toUser(session) : null))
         .catch(() => initial && active && setUser(null)) // API injoignable : on garde l'état connu
         .finally(() => initial && active && setAuthReady(true));
+    };
     void load(true);
     const refresh = () => {
       if (document.visibilityState === "visible") void load(false);

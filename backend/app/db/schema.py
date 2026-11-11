@@ -680,6 +680,316 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("changes", "jsonb NOT NULL DEFAULT '{}'::jsonb"),
         ("created_at", "timestamptz NOT NULL DEFAULT now()"),
     ),
+    # ------------------------------------------------------------------------------------------
+    # Coaching payant (Lot 2, docs/coaching-cahier-des-charges.md section 6, docs/coaching.md).
+    # Heures en timestamptz (UTC), montants en centimes entiers.
+    # ------------------------------------------------------------------------------------------
+    # Réglages : une seule ligne (index unique `ux_coaching_settings_singleton`), chaque
+    # modification est journalisée dans `coaching_audit_log`.
+    "coaching_settings": (
+        # 1000 = 10 % de commission.
+        (
+            "commission_bps",
+            "integer NOT NULL DEFAULT 1000 CHECK (commission_bps BETWEEN 0 AND 5000)",
+        ),
+        ("min_price_cents", "integer NOT NULL DEFAULT 1000 CHECK (min_price_cents >= 100)"),
+        # NULL = pas de plafond.
+        ("max_price_cents", "integer CHECK (max_price_cents IS NULL OR max_price_cents >= 100)"),
+        ("booking_horizon_days", "integer NOT NULL DEFAULT 60 CHECK (booking_horizon_days >= 1)"),
+        ("min_notice_hours", "integer NOT NULL DEFAULT 12 CHECK (min_notice_hours >= 0)"),
+        ("refund_deadline_hours", "integer NOT NULL DEFAULT 24 CHECK (refund_deadline_hours >= 0)"),
+        # Garde d'une réservation en attente de paiement (30 min = minimum de Stripe Checkout).
+        ("hold_minutes", "integer NOT NULL DEFAULT 30 CHECK (hold_minutes >= 30)"),
+        # Garde totale d'une réservation de mineur (accord et paiement du représentant légal).
+        ("parent_hold_hours", "integer NOT NULL DEFAULT 48 CHECK (parent_hold_hours >= 1)"),
+        (
+            "max_upcoming_per_student",
+            "integer NOT NULL DEFAULT 5 CHECK (max_upcoming_per_student >= 1)",
+        ),
+        ("updated_by", "uuid REFERENCES users (id) ON DELETE SET NULL"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Coachs : un compte du site au plus par coach. `discord_private`, `visio_url`, `siret` et
+    # `stripe_account_id` ne sortent JAMAIS dans une réponse publique (cf. app/models/coaching.py).
+    "coaches": (
+        # RESTRICT : les séances (conservées 10 ans) gardent leur coach.
+        ("user_id", "uuid NOT NULL UNIQUE REFERENCES users (id) ON DELETE RESTRICT"),
+        ("slug", "varchar(80) NOT NULL UNIQUE"),
+        (
+            "status",
+            (
+                "varchar(10) NOT NULL DEFAULT 'draft' "
+                "CHECK (status IN ('draft', 'pending', 'active', 'suspended'))"
+            ),
+        ),
+        ("display_name", "varchar(64) NOT NULL"),
+        ("tagline", "varchar(160)"),
+        ("bio", "text"),
+        # Postes (top, jungle, mid, adc, support), langues (codes ISO 639-1), spécialités libres.
+        ("roles", "text[] NOT NULL DEFAULT '{}'"),
+        ("languages", "text[] NOT NULL DEFAULT '{}'"),
+        ("specialties", "text[] NOT NULL DEFAULT '{}'"),
+        ("location", "varchar(80)"),
+        # Fuseau IANA : la semaine type est lue dans ce fuseau (même heure locale toute l'année).
+        ("timezone", "varchar(64) NOT NULL DEFAULT 'Europe/Paris'"),
+        # Pause après chaque séance (minutes), bloquée avec elle (`bookings.blocked_until`).
+        ("buffer_minutes", "integer NOT NULL DEFAULT 0 CHECK (buffer_minutes BETWEEN 0 AND 120)"),
+        ("photo_url", "varchar(500)"),
+        ("banner_url", "varchar(500)"),
+        ("siret", "varchar(14)"),
+        # Coordonnées données à l'élève APRÈS paiement seulement.
+        ("discord_private", "varchar(64)"),
+        ("visio_url", "varchar(500)"),
+        # Badge « Membre du Cercle », posé par l'administration.
+        ("member_badge", "boolean NOT NULL DEFAULT false"),
+        # Compte connecté Stripe (Express, propriétés `controller`, cf. coaching_stripe.py).
+        ("stripe_account_id", "varchar(64) UNIQUE"),
+        ("charges_enabled", "boolean NOT NULL DEFAULT false"),
+        ("payouts_enabled", "boolean NOT NULL DEFAULT false"),
+        ("details_submitted", "boolean NOT NULL DEFAULT false"),
+        # `requirements.currently_due` de Stripe : ce qu'il manque encore, affiché au coach.
+        ("requirements_due", "jsonb NOT NULL DEFAULT '[]'::jsonb"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Parcours et références : modifier une référence remet sa vérification à zéro.
+    "coach_references": (
+        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE CASCADE"),
+        ("team_or_org", "varchar(120) NOT NULL"),
+        ("role", "varchar(80)"),
+        ("period", "varchar(60)"),
+        ("result", "varchar(160)"),
+        ("url", "varchar(500)"),
+        ("verified_by", "uuid REFERENCES users (id) ON DELETE SET NULL"),
+        ("verified_at", "timestamptz"),
+        ("position", "integer NOT NULL DEFAULT 0"),
+    ),
+    "coach_method_steps": (
+        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE CASCADE"),
+        ("position", "integer NOT NULL DEFAULT 0"),
+        ("title", "varchar(80) NOT NULL"),
+        ("body", "varchar(600)"),
+    ),
+    # Offres (plus de séries). Une offre réservée n'est jamais supprimée : elle est désactivée.
+    "coach_offers": (
+        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE CASCADE"),
+        ("title", "varchar(80) NOT NULL"),
+        ("description", "varchar(600)"),
+        (
+            "duration_minutes",
+            (
+                "integer NOT NULL CHECK (duration_minutes BETWEEN 30 AND 480 "
+                "AND duration_minutes % 30 = 0)"
+            ),
+        ),
+        ("price_cents", "integer NOT NULL CHECK (price_cents > 0)"),
+        (
+            "session_type",
+            (
+                "varchar(16) NOT NULL DEFAULT 'individual' "
+                "CHECK (session_type IN ('individual', 'duo', 'team', 'coach_training'))"
+            ),
+        ),
+        (
+            "max_participants",
+            "integer NOT NULL DEFAULT 1 CHECK (max_participants BETWEEN 1 AND 10)",
+        ),
+        ("active", "boolean NOT NULL DEFAULT true"),
+        ("position", "integer NOT NULL DEFAULT 0"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Semaine type, en heure LOCALE du coach. `start_local` / `end_local` : minutes depuis
+    # minuit (0 à 1440, multiples de 30, entre 06:00 et 24:00) - un entier plutôt qu'un `time`,
+    # qui ne sait pas représenter 24:00 côté Python.
+    "coach_weekly_slots": (
+        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE CASCADE"),
+        ("weekday", "smallint NOT NULL CHECK (weekday BETWEEN 0 AND 6)"),
+        (
+            "start_local",
+            "smallint NOT NULL CHECK (start_local BETWEEN 360 AND 1410 AND start_local % 30 = 0)",
+        ),
+        (
+            "end_local",
+            "smallint NOT NULL CHECK (end_local BETWEEN 390 AND 1440 AND end_local % 30 = 0)",
+        ),
+    ),
+    # Exceptions datées (heure locale du coach, minutes depuis minuit) : `closed` retire une plage
+    # (une journée entière = 0 à 1440), `open` ajoute un créneau ponctuel.
+    "coach_exceptions": (
+        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE CASCADE"),
+        ("date_local", "date NOT NULL"),
+        (
+            "start_local",
+            "smallint NOT NULL CHECK (start_local BETWEEN 0 AND 1410 AND start_local % 30 = 0)",
+        ),
+        (
+            "end_local",
+            "smallint NOT NULL CHECK (end_local BETWEEN 30 AND 1440 AND end_local % 30 = 0)",
+        ),
+        ("kind", "varchar(6) NOT NULL CHECK (kind IN ('closed', 'open'))"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Séances. Montants et taux COPIÉS à la réservation : un changement de prix ou de commission
+    # ne touche jamais une séance existante. Conservation : 10 ans.
+    "bookings": (
+        ("coach_id", "uuid NOT NULL REFERENCES coaches (id) ON DELETE RESTRICT"),
+        ("offer_id", "uuid NOT NULL REFERENCES coach_offers (id) ON DELETE RESTRICT"),
+        ("student_id", "uuid NOT NULL REFERENCES users (id) ON DELETE RESTRICT"),
+        (
+            "payer_kind",
+            "varchar(7) NOT NULL DEFAULT 'student' CHECK (payer_kind IN ('student', 'parent'))",
+        ),
+        ("starts_at", "timestamptz NOT NULL"),
+        ("ends_at", "timestamptz NOT NULL"),
+        # Fin de la séance + pause du coach : le créneau est bloqué jusque-là.
+        ("blocked_until", "timestamptz NOT NULL"),
+        (
+            "status",
+            (
+                "varchar(20) NOT NULL DEFAULT 'pending_payment' CHECK (status IN ("
+                "'pending_payment', 'pending_parent', 'confirmed', 'completed', 'no_show_student', "
+                "'no_show_coach', 'cancelled_student', 'cancelled_coach', 'cancelled_admin', "
+                "'expired'))"
+            ),
+        ),
+        ("hold_expires_at", "timestamptz"),
+        ("price_cents", "integer NOT NULL CHECK (price_cents > 0)"),
+        ("commission_bps", "integer NOT NULL"),
+        ("commission_cents", "integer NOT NULL"),
+        ("coach_net_cents", "integer NOT NULL"),
+        ("student_note", "varchar(1000)"),
+        # Début - délai de remboursement, figé à la réservation.
+        ("refundable_until", "timestamptz NOT NULL"),
+        ("checkout_session_id", "varchar(255)"),
+        # Numéro de la session Checkout en cours (clé d'idempotence `booking-<id>-checkout-<n>`).
+        ("checkout_attempts", "integer NOT NULL DEFAULT 0"),
+        # Cases cochées : version des textes et horodatage (preuves en cas de litige).
+        ("accepted_terms_version", "varchar(20) NOT NULL"),
+        ("accepted_at", "timestamptz NOT NULL"),
+        ("lol_account_declared", "boolean NOT NULL DEFAULT false"),
+        ("no_account_sharing_ack", "boolean NOT NULL DEFAULT false"),
+        ("withdrawal_ack", "boolean NOT NULL DEFAULT false"),
+        ("non_refundable_ack", "boolean NOT NULL DEFAULT false"),
+        (
+            "cancelled_by",
+            "varchar(7) CHECK (cancelled_by IN ('student', 'coach', 'admin', 'system'))",
+        ),
+        ("cancel_reason", "varchar(500)"),
+        ("cancelled_at", "timestamptz"),
+        ("confirmed_at", "timestamptz"),
+        # Clôture par le coach (ou l'administration) et compte rendu lisible par l'élève.
+        ("closed_at", "timestamptz"),
+        ("coach_report", "text"),
+        # L'élève signale l'absence du coach ; l'administration valide (`no_show_coach`).
+        ("no_show_reported_at", "timestamptz"),
+        # Rappels Discord déjà envoyés (jamais deux fois).
+        ("reminder_24h_sent_at", "timestamptz"),
+        ("reminder_1h_sent_at", "timestamptz"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Duo et équipe : un payeur (l'élève de la séance), les autres par pseudo.
+    "booking_participants": (
+        ("booking_id", "uuid NOT NULL REFERENCES bookings (id) ON DELETE CASCADE"),
+        ("user_id", "uuid REFERENCES users (id) ON DELETE SET NULL"),
+        ("display_name", "varchar(64) NOT NULL"),
+    ),
+    # Date de naissance : sert UNIQUEMENT au calcul de l'âge, jamais exposée (ni au coach).
+    "student_profiles": (
+        ("user_id", "uuid NOT NULL UNIQUE REFERENCES users (id) ON DELETE CASCADE"),
+        ("birth_date", "date NOT NULL"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Demandes au représentant légal d'un mineur (une par séance). Seul le hachage SHA-256 du
+    # jeton (32 octets aléatoires) est stocké. Accord donné : valable 12 mois pour le compte.
+    "parental_consents": (
+        ("student_id", "uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE"),
+        ("booking_id", "uuid REFERENCES bookings (id) ON DELETE SET NULL"),
+        ("parent_email", "varchar(254) NOT NULL"),
+        ("token_hash", "char(64) NOT NULL UNIQUE"),
+        ("expires_at", "timestamptz NOT NULL"),
+        ("accepted_at", "timestamptz"),
+        ("accepted_ip_hash", "char(64)"),
+        ("terms_version", "varchar(20)"),
+        ("valid_until", "timestamptz"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Paiements Stripe (un par séance payée), sur le compte connecté du coach.
+    "payments": (
+        ("booking_id", "uuid NOT NULL UNIQUE REFERENCES bookings (id) ON DELETE RESTRICT"),
+        ("stripe_account_id", "varchar(64) NOT NULL"),
+        ("checkout_session_id", "varchar(255)"),
+        ("payment_intent_id", "varchar(255) UNIQUE"),
+        ("charge_id", "varchar(255)"),
+        ("application_fee_id", "varchar(255)"),
+        ("amount_cents", "integer NOT NULL"),
+        ("commission_cents", "integer NOT NULL"),
+        ("amount_refunded_cents", "integer NOT NULL DEFAULT 0"),
+        (
+            "status",
+            (
+                "varchar(20) NOT NULL DEFAULT 'succeeded' CHECK (status IN ('succeeded', "
+                "'partially_refunded', 'refunded', 'disputed'))"
+            ),
+        ),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    "refunds": (
+        ("payment_id", "uuid NOT NULL REFERENCES payments (id) ON DELETE RESTRICT"),
+        ("stripe_refund_id", "varchar(255) UNIQUE"),
+        ("amount_cents", "integer NOT NULL CHECK (amount_cents > 0)"),
+        ("commission_refunded_cents", "integer NOT NULL DEFAULT 0"),
+        ("reason", "varchar(500) NOT NULL"),
+        (
+            "initiated_by",
+            "varchar(7) NOT NULL CHECK (initiated_by IN ('student', 'coach', 'admin', 'system'))",
+        ),
+        (
+            "status",
+            (
+                "varchar(10) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'succeeded', "
+                "'failed', 'canceled'))"
+            ),
+        ),
+        ("failure_message", "varchar(300)"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    "disputes": (
+        ("payment_id", "uuid REFERENCES payments (id) ON DELETE RESTRICT"),
+        ("stripe_account_id", "varchar(64)"),
+        ("stripe_dispute_id", "varchar(255) NOT NULL UNIQUE"),
+        ("charge_id", "varchar(255)"),
+        ("amount_cents", "integer NOT NULL DEFAULT 0"),
+        ("reason", "varchar(60)"),
+        ("status", "varchar(40) NOT NULL"),
+        ("evidence_due_by", "timestamptz"),
+        ("created_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("updated_at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
+    # Événements Stripe déjà reçus (idempotence du webhook). Purge après 12 mois.
+    "stripe_events": (
+        ("stripe_event_id", "varchar(255) NOT NULL UNIQUE"),
+        ("type", "varchar(80) NOT NULL"),
+        ("account", "varchar(64)"),
+        ("received_at", "timestamptz NOT NULL DEFAULT now()"),
+        ("processed_at", "timestamptz"),
+    ),
+    # Journal du coaching : toute action d'administration et tout remboursement. Conservé avec
+    # les paiements (aucune purge automatique), distinct de `audit_logs` (modération, 12 mois).
+    "coaching_audit_log": (
+        ("actor_id", "uuid REFERENCES users (id) ON DELETE SET NULL"),
+        ("actor_label", "varchar(64) NOT NULL"),
+        ("action", "varchar(40) NOT NULL"),
+        ("entity", "varchar(30) NOT NULL"),
+        ("entity_id", "varchar(64)"),
+        ("before", "jsonb"),
+        ("after", "jsonb"),
+        ("at", "timestamptz NOT NULL DEFAULT now()"),
+    ),
 }
 
 # Index en plus des contraintes UNIQUE déjà créées avec les colonnes.
@@ -717,6 +1027,22 @@ INDEXES: tuple[str, ...] = (
     ),
     "CREATE INDEX IF NOT EXISTS ix_riot_match_players_account ON riot_match_players (account_id)",
     "CREATE INDEX IF NOT EXISTS ix_audit_logs_created_at ON audit_logs (created_at DESC)",
+    # Coaching.
+    "CREATE UNIQUE INDEX IF NOT EXISTS ux_coaching_settings_singleton ON coaching_settings ((true))",
+    "CREATE INDEX IF NOT EXISTS ix_coach_offers_coach ON coach_offers (coach_id)",
+    "CREATE INDEX IF NOT EXISTS ix_coach_weekly_slots_coach ON coach_weekly_slots (coach_id)",
+    "CREATE INDEX IF NOT EXISTS ix_coach_exceptions_coach ON coach_exceptions (coach_id, date_local)",
+    "CREATE INDEX IF NOT EXISTS ix_coach_references_coach ON coach_references (coach_id)",
+    "CREATE INDEX IF NOT EXISTS ix_coach_method_steps_coach ON coach_method_steps (coach_id)",
+    "CREATE INDEX IF NOT EXISTS ix_bookings_coach_starts ON bookings (coach_id, starts_at)",
+    "CREATE INDEX IF NOT EXISTS ix_bookings_student_starts ON bookings (student_id, starts_at)",
+    "CREATE INDEX IF NOT EXISTS ix_bookings_status ON bookings (status)",
+    "CREATE INDEX IF NOT EXISTS ix_booking_participants_booking ON booking_participants (booking_id)",
+    "CREATE INDEX IF NOT EXISTS ix_parental_consents_student ON parental_consents (student_id)",
+    "CREATE INDEX IF NOT EXISTS ix_refunds_payment ON refunds (payment_id)",
+    "CREATE INDEX IF NOT EXISTS ix_disputes_payment ON disputes (payment_id)",
+    "CREATE INDEX IF NOT EXISTS ix_stripe_events_received ON stripe_events (received_at)",
+    "CREATE INDEX IF NOT EXISTS ix_coaching_audit_log_at ON coaching_audit_log (at DESC)",
 )
 
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*")

@@ -5,7 +5,7 @@ import { LOGO_WHITE } from "@/components/brand/Logo";
 import { DISCORD_URL, SOCIAL_LINKS, type SocialKey } from "@/data/socials";
 import { VALUES, pick } from "@/data/about";
 import { useI18n } from "@/contexts/AppProviders";
-import { LEGAL_ORDER, LEGAL_PATHS } from "@/legal/documents";
+import { COACHING_LEGAL_ORDER, LEGAL_ORDER, LEGAL_PATHS, legalDocuments } from "@/legal/documents";
 import { LEGAL_ENTITY } from "@/legal/entity";
 import { RIOT_LEGAL_DISCLAIMER } from "@/legal/riotDisclaimer";
 import { visibleNavItems } from "@/nav/navItems";
@@ -121,6 +121,11 @@ export function Footer() {
             {LEGAL_ORDER.map((kind, index) => (
               <li key={kind}>
                 <Link to={LEGAL_PATHS[kind]}>{t.legalLinks[index]}</Link>
+              </li>
+            ))}
+            {COACHING_LEGAL_ORDER.map((kind) => (
+              <li key={kind}>
+                <Link to={LEGAL_PATHS[kind]}>{legalDocuments[locale][kind].title}</Link>
               </li>
             ))}
           </ul>
