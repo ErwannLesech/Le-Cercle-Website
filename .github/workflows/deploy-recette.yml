@@ -1,0 +1,44 @@
+name: Déploiement recette
+
+# À chaque push sur dev, met à jour l'environnement de recette du VPS
+# (docs/recette.md, « Au quotidien ») : même principe que deploy.yml pour la
+# production. La recette suit toujours la branche dev.
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+# Même groupe que la production : deux constructions ne tournent jamais en
+# même temps sur le VPS (mémoire), un déploiement en cours n'est jamais
+# interrompu, le suivant attend son tour.
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: Recette
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_PRIVATE_KEY }}" | tr -d '\r' > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "${{ secrets.VPS_SSH_PORT || '22' }}" -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Branche dev + rebuild + redémarrage des conteneurs modifiés
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -p "${{ secrets.VPS_SSH_PORT || '22' }}" \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            cd /home/deploy/Le-Cercle-Recette
+            git fetch origin dev
+            # -B : bascule sur dev même si la recette était sur une autre branche,
+            # et suit dev même après un push forcé. Le .env (non versionné) est conservé.
+            git checkout -B dev origin/dev
+            docker compose -f docker-compose.recette.yml build
+            docker compose -f docker-compose.recette.yml up -d
+            docker image prune -f
+          '
