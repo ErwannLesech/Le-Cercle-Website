@@ -211,7 +211,7 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
 
   if (!coach.bookable)
     return (
-      <aside className="co-panel" aria-labelledby="co-book-title">
+      <aside className="co-panel" aria-labelledby="co-book-title" data-lenis-prevent>
         <header>
           <h2 id="co-book-title">{b.title}</h2>
         </header>
@@ -227,7 +227,7 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
 
   if (parentSent)
     return (
-      <aside className="co-panel" aria-labelledby="co-book-title">
+      <aside className="co-panel" aria-labelledby="co-book-title" data-lenis-prevent>
         <header>
           <h2 id="co-book-title">{b.title}</h2>
         </header>
@@ -250,7 +250,7 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
 
   return (
     <>
-      <aside className="co-panel" aria-labelledby="co-book-title">
+      <aside className="co-panel" aria-labelledby="co-book-title" data-lenis-prevent>
         <header>
           <h2 id="co-book-title">{b.title}</h2>
           {offer && <span className="co-badge">{price}</span>}
