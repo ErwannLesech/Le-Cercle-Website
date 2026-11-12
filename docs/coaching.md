@@ -66,7 +66,8 @@ offres (décomposition du prix en direct), ses disponibilités semaine par semai
 inscription Stripe (« Configurer mes paiements »), puis demande la validation. L'administration l'active.
 Il est réservable quand il est actif, que Stripe accepte les paiements et que son SIRET est renseigné.
 
-**Profil public du coach.** Présentation, photo, bannière, postes, langues, spécialités, localisation, plus :
+**Profil public du coach.** Photo (par défaut celle du compte du site, c'est-à-dire la photo Discord ; le coach
+peut en importer une autre, comme sa bannière), présentation, bannière, postes, langues, spécialités, localisation, plus :
 « Pour qui » (public visé : ranked, tournois amateurs, semi-pro…), « Joueurs accompagnés » (cités avec leur
 accord, cf. charte du coach), « Avant ta séance » (prérequis et préparation, rappelés au moment de réserver) et
 des liens publics (site, Instagram, X, YouTube, Twitch, TikTok ; http(s) uniquement). Le Discord et le lien de

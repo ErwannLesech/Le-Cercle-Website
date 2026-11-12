@@ -175,20 +175,20 @@ export function ProfileTab({ space, onChange }: { space: CoachSpaceData; onChang
         </div>
         <div className="cs-two">
           <div>
-            <ImageField id="coach-photo" label="Photo" hint="Carré, visage bien visible" value={form.photo_url ?? ""} onChange={(v) => set("photo_url", v || null)} previewAlt="Aperçu de la photo" previewClassName="aspect-square w-28 rounded-full object-cover" uploader={uploadCoachMedia} guide={false} error={errors.photo_url} />
+            <ImageField id="coach-photo" label="Photo (facultatif)" hint="Carré, visage bien visible" value={form.photo_url ?? ""} onChange={(v) => set("photo_url", v || null)} previewAlt="Aperçu de la photo" previewClassName="aspect-square w-28 rounded-full object-cover" uploader={uploadCoachMedia} guide={false} error={errors.photo_url} />
             {coach.account_avatar && !form.photo_url && (
               <div className="cs-default-photo">
                 <img src={coach.account_avatar} alt="" referrerPolicy="no-referrer" />
-                <small>Ta photo Discord est affichée tant que tu n’en importes pas une autre.</small>
+                <small>Par défaut, c’est la photo de ton compte du site. Importe une photo seulement si tu en veux une autre.</small>
               </div>
             )}
             {coach.account_avatar && form.photo_url && (
               <button type="button" className="co-btn-sm" style={{ marginTop: 8 }} onClick={() => set("photo_url", null)}>
-                Revenir à ma photo Discord
+                Revenir à la photo de mon compte
               </button>
             )}
           </div>
-          <ImageField id="coach-banner" label="Bannière" hint="Format large, 1600 x 600 conseillé" value={form.banner_url ?? ""} onChange={(v) => set("banner_url", v || null)} previewAlt="Aperçu de la bannière" previewClassName="aspect-[16/6] w-full object-cover" uploader={uploadCoachMedia} guide={false} error={errors.banner_url} />
+          <ImageField id="coach-banner" label="Bannière (facultatif)" hint="Format large, 1600 x 600 conseillé" value={form.banner_url ?? ""} onChange={(v) => set("banner_url", v || null)} previewAlt="Aperçu de la bannière" previewClassName="aspect-[16/6] w-full object-cover" uploader={uploadCoachMedia} guide={false} error={errors.banner_url} />
         </div>
         <label className="co-field">
           Présentation
