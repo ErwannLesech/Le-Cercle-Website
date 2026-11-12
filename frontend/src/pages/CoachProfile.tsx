@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, Globe2, Languages, MapPin, Sparkles, Swords, Target } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ClipboardCheck, ExternalLink, Globe2, Languages, MapPin, Sparkles, Swords, Target, Users } from "lucide-react";
 import { BookingPanel } from "@/components/coaching/BookingPanel";
 import { CoachingScene } from "@/components/da/scenes";
 import { useI18n } from "@/contexts/AppProviders";
@@ -12,6 +12,7 @@ import { usePageMotion } from "@/hooks/usePageMotion";
 import { durationLabel, euros } from "@/lib/coachingTime";
 import { initialsOf } from "@/lib/format";
 import { NotFound } from "@/pages/NotFound";
+import { SafeImage } from "@/components/coaching/SafeImage";
 
 /*
   Profil d'un coach (cahier des charges, section 8.1) : en-tête (photo, nom, badges), puis deux
@@ -67,11 +68,11 @@ function Profile({ coach, info }: { coach: PublicCoach; info: CoachingInfo | nul
   return (
     <>
       <header className="co-head">
-        {coach.banner_url ? <img className="banner" src={coach.banner_url} alt="" /> : <div className="scene">{<CoachingScene />}</div>}
+        <SafeImage className="banner" src={coach.banner_url} fallback={<div className="scene">{<CoachingScene />}</div>} />
         <div className="veil" />
         <div className="wrap in">
           <span className="photo">
-            {coach.photo_url ? <img src={coach.photo_url} alt="" /> : initialsOf(coach.display_name)}
+            <SafeImage src={coach.photo_url} fallback={initialsOf(coach.display_name)} />
           </span>
           <div className="id">
             <Link to="/coaching" className="co-back">
@@ -94,6 +95,18 @@ function Profile({ coach, info }: { coach: PublicCoach; info: CoachingInfo | nul
                 </span>
               )}
             </div>
+            {coach.links.length > 0 && (
+              <ul className="co-links" aria-label={p.links}>
+                {coach.links.map((link) => (
+                  <li key={`${link.kind}-${link.url}`}>
+                    <a href={link.url} target="_blank" rel="noreferrer noopener">
+                      <ExternalLink aria-hidden="true" />
+                      {p.linkKinds[link.kind] ?? link.kind}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </header>
@@ -150,6 +163,23 @@ function Profile({ coach, info }: { coach: PublicCoach; info: CoachingInfo | nul
                 </dt>
                 <dd>{coach.location || none}</dd>
               </div>
+              {coach.audience.length > 0 && (
+                <div className="wide">
+                  <dt>
+                    <Users aria-hidden="true" />
+                    {p.audience}
+                  </dt>
+                  <dd>
+                    <span className="co-tags">
+                      {coach.audience.map((item) => (
+                        <span key={item} className="co-tag">
+                          {item}
+                        </span>
+                      ))}
+                    </span>
+                  </dd>
+                </div>
+              )}
             </dl>
           </section>
 
@@ -175,6 +205,17 @@ function Profile({ coach, info }: { coach: PublicCoach; info: CoachingInfo | nul
             </section>
           )}
 
+          {coach.players_coached.length > 0 && (
+            <section aria-labelledby="co-players">
+              <h2 id="co-players">{p.players}</h2>
+              <ul className="co-players">
+                {coach.players_coached.map((player) => (
+                  <li key={player}>{player}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {coach.method_steps.length > 0 && (
             <section aria-labelledby="co-method">
               <h2 id="co-method">{p.method}</h2>
@@ -188,6 +229,16 @@ function Profile({ coach, info }: { coach: PublicCoach; info: CoachingInfo | nul
                   </li>
                 ))}
               </ol>
+            </section>
+          )}
+
+          {coach.prerequisites && (
+            <section aria-labelledby="co-prereq">
+              <h2 id="co-prereq">{p.prerequisites}</h2>
+              <div className="co-prereq">
+                <ClipboardCheck aria-hidden="true" />
+                <p>{coach.prerequisites}</p>
+              </div>
             </section>
           )}
 

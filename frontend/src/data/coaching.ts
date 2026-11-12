@@ -57,6 +57,10 @@ export type CoachReference = {
 
 export type MethodStep = { id?: string; title: string; body: string | null };
 
+export const COACH_LINK_KINDS = ["website", "instagram", "x", "youtube", "twitch", "tiktok"] as const;
+export type CoachLinkKind = (typeof COACH_LINK_KINDS)[number];
+export type CoachLink = { kind: CoachLinkKind; url: string };
+
 export type PublicCoach = {
   slug: string;
   status: CoachStatus;
@@ -66,6 +70,10 @@ export type PublicCoach = {
   roles: CoachRole[];
   languages: string[];
   specialties: string[];
+  audience: string[];
+  players_coached: string[];
+  prerequisites: string | null;
+  links: CoachLink[];
   location: string | null;
   timezone: string;
   photo_url: string | null;
@@ -245,6 +253,10 @@ export type CoachPrivate = {
   roles: CoachRole[];
   languages: string[];
   specialties: string[];
+  audience: string[];
+  players_coached: string[];
+  prerequisites: string | null;
+  links: CoachLink[];
   location: string | null;
   timezone: string;
   buffer_minutes: number;
@@ -291,6 +303,10 @@ export type ProfileInput = Pick<
   | "roles"
   | "languages"
   | "specialties"
+  | "audience"
+  | "players_coached"
+  | "prerequisites"
+  | "links"
   | "location"
   | "timezone"
   | "buffer_minutes"

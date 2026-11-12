@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarCheck, CircleAlert, Lock, MailCheck } from "lucide-react";
+import { CalendarCheck, CircleAlert, ClipboardCheck, Lock, MailCheck } from "lucide-react";
 import { BookingCalendar } from "@/components/coaching/BookingCalendar";
 import { useToast } from "@/components/feedback/Toast";
 import { useAuth, useI18n } from "@/contexts/AppProviders";
@@ -330,6 +330,15 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
             <i>3</i>
             {b.stepRecap}
           </h3>
+          {coach.prerequisites && offer && start && (
+            <div className="co-prereq small">
+              <ClipboardCheck aria-hidden="true" />
+              <p>
+                <b>{t.coaching.profile.prerequisites}</b>
+                {coach.prerequisites}
+              </p>
+            </div>
+          )}
           {error && (
             <div className="co-alert" role="alert">
               <CircleAlert aria-hidden="true" />

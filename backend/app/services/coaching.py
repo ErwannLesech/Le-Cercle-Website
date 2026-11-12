@@ -16,6 +16,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from app.services import coaching_audit
 from app.services.coaching_rules import (
@@ -56,7 +57,7 @@ PLANNED_WEEKS_SHOWN = 26
 
 COACH_COLUMNS = (
     "id, user_id, slug, status, display_name, tagline, bio, roles, languages, specialties, "
-    "location, timezone, buffer_minutes, photo_url, banner_url, siret, discord_private, "
+    "audience, players_coached, prerequisites, links, location, timezone, buffer_minutes, photo_url, banner_url, siret, discord_private, "
     "visio_url, member_badge, stripe_account_id, charges_enabled, payouts_enabled, "
     "details_submitted, requirements_due, created_at, updated_at"
 )
@@ -78,6 +79,10 @@ PROFILE_FIELDS = (
     "roles",
     "languages",
     "specialties",
+    "audience",
+    "players_coached",
+    "prerequisites",
+    "links",
     "location",
     "timezone",
     "buffer_minutes",
@@ -87,6 +92,8 @@ PROFILE_FIELDS = (
     "discord_private",
     "visio_url",
 )
+
+JSON_FIELDS = ("links",)
 
 # Une séance « bloquante » : payée, ou en attente avec une garde encore valable (une garde
 # dépassée que la tâche périodique n'a pas encore expirée ne bloque plus rien).
@@ -286,7 +293,13 @@ def update_profile(
     row = conn.execute(
         f"UPDATE coaches SET {assignments}, updated_at = now() WHERE id = %(id)s "
         f"RETURNING {COACH_COLUMNS}",
-        {**{field: values[field] for field in fields}, "id": coach_id},
+        {
+            **{
+                field: Jsonb(values[field]) if field in JSON_FIELDS else values[field]
+                for field in fields
+            },
+            "id": coach_id,
+        },
     ).fetchone()
     assert row is not None
     conn.commit()

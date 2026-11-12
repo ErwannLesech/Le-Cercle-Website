@@ -484,6 +484,47 @@ def test_coach_non_pret_non_reservable(
     assert response.status_code == 409 and response.json()["code"] == "coach_not_ready"
 
 
+def test_profil_public_pour_qui_joueurs_prerequis_et_liens(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, coach: dict[str, Any]
+) -> None:
+    sign_in(client, monkeypatch, COACH_ID, "Kairo")
+    current = client.get("/api/coaching/coach/me").json()["coach"]
+    keep = {
+        k: current[k]
+        for k in (
+            "display_name",
+            "bio",
+            "photo_url",
+            "siret",
+            "discord_private",
+            "visio_url",
+            "roles",
+            "languages",
+        )
+    }
+    saved = client.put(
+        "/api/coaching/coach/me",
+        json={
+            **keep,
+            "audience": ["Ranked", "ranked", " Tournois amateurs "],
+            "players_coached": ["Kamiloo (KC Blue)"],
+            "prerequisites": "  Un compte League of Legends actif.  ",
+            "links": [{"kind": "instagram", "url": "https://www.instagram.com/kairo"}],
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    public = client.get("/api/coaching/coaches/kairo").json()
+    assert public["audience"] == ["Ranked", "Tournois amateurs"]
+    assert public["players_coached"] == ["Kamiloo (KC Blue)"]
+    assert public["prerequisites"] == "Un compte League of Legends actif."
+    assert public["links"] == [{"kind": "instagram", "url": "https://www.instagram.com/kairo"}]
+    refused = client.put(
+        "/api/coaching/coach/me",
+        json={**keep, "links": [{"kind": "website", "url": "javascript:alert(1)"}]},
+    )
+    assert refused.status_code == 422
+
+
 # --- Réservation et paiement ----------------------------------------------------------------
 
 

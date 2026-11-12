@@ -25,6 +25,7 @@ import { initialsOf } from "@/lib/format";
 import { statusTone } from "@/lib/coachingTime";
 import { cn } from "@/lib/utils";
 import { NotFound } from "@/pages/NotFound";
+import { SafeImage } from "@/components/coaching/SafeImage";
 
 /* « Mes séances » (cahier des charges, section 3) : à venir, passées, annulation, compte rendu. */
 
@@ -154,7 +155,7 @@ function SessionCard({ booking, onCancel, onChange }: { booking: StudentBooking;
       <div className="main">
         <h3>{booking.offer_title}</h3>
         <Link to={`/coaching/${booking.coach.slug}`} className="who">
-          {booking.coach.photo_url ? <img src={booking.coach.photo_url} alt="" /> : <span className="ini">{initialsOf(booking.coach.display_name)}</span>}
+          <SafeImage src={booking.coach.photo_url} fallback={<span className="ini">{initialsOf(booking.coach.display_name)}</span>} />
           {booking.coach.display_name} · {durationLabel(booking.duration_minutes, locale)}
         </Link>
         {booking.status === "pending_parent" && booking.hold_expires_at && (

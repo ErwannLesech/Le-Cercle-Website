@@ -104,6 +104,27 @@ class StripeAccountIn(BaseModel):
     _email = field_validator("email")(lambda cls, v: email_address(v))
 
 
+LinkKind = Literal["website", "instagram", "x", "youtube", "twitch", "tiktok"]
+
+
+class CoachLinkIn(BaseModel):
+    """Lien public du coach (site, réseaux) : adresse http(s) uniquement."""
+
+    kind: LinkKind
+    url: str = Field(max_length=500)
+    _url = field_validator("url")(lambda cls, v: http_url(v))
+
+
+def _tags(values: list[str], length: int) -> list[str]:
+    """Étiquettes nettoyées, coupées à `length`, sans doublon (casse ignorée)."""
+    result: list[str] = []
+    for item in values:
+        text = item.strip()[:length]
+        if text and text.lower() not in (r.lower() for r in result):
+            result.append(text)
+    return result
+
+
 class ProfileIn(BaseModel):
     display_name: str = Field(min_length=1, max_length=64)
     tagline: str | None = Field(default=None, max_length=160)
@@ -111,6 +132,10 @@ class ProfileIn(BaseModel):
     roles: list[CoachRole] = Field(default_factory=list, max_length=5)
     languages: list[str] = Field(default_factory=list, max_length=8)
     specialties: list[str] = Field(default_factory=list, max_length=8)
+    audience: list[str] = Field(default_factory=list, max_length=6)
+    players_coached: list[str] = Field(default_factory=list, max_length=12)
+    prerequisites: str | None = Field(default=None, max_length=600)
+    links: list[CoachLinkIn] = Field(default_factory=list, max_length=6)
     location: str | None = Field(default=None, max_length=80)
     timezone: str = Field(default="Europe/Paris", max_length=64)
     buffer_minutes: int = Field(default=0, ge=0, le=120)
@@ -128,7 +153,7 @@ class ProfileIn(BaseModel):
             raise ValueError("obligatoire")
         return value
 
-    @field_validator("tagline", "bio", "location", "discord_private")
+    @field_validator("tagline", "bio", "location", "discord_private", "prerequisites")
     @classmethod
     def _text(cls, value: str | None) -> str | None:
         return clean(value)
@@ -151,15 +176,15 @@ class ProfileIn(BaseModel):
                 result.append(code)
         return result
 
-    @field_validator("specialties")
+    @field_validator("specialties", "audience")
     @classmethod
     def _specialties(cls, value: list[str]) -> list[str]:
-        result = []
-        for item in value:
-            text = item.strip()[:40]
-            if text and text.lower() not in (r.lower() for r in result):
-                result.append(text)
-        return result
+        return _tags(value, 40)
+
+    @field_validator("players_coached")
+    @classmethod
+    def _players(cls, value: list[str]) -> list[str]:
+        return _tags(value, 60)
 
     @field_validator("timezone")
     @classmethod

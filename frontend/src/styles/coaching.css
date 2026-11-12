@@ -87,6 +87,18 @@
 .co-facts dt { font: 700 11px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--mid); display: flex; align-items: center; gap: 8px; }
 .co-facts dt svg { width: 15px; height: 15px; color: var(--accent); }
 .co-facts dd { margin: 0; font-size: 16px; }
+.co-facts > div.wide { grid-column: 1 / -1; border-right: 0; border-top: 1px solid var(--line); }
+.co-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.co-links a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); font: 700 12px var(--sans); text-decoration: none; transition: border-color .2s, color .2s; }
+.co-links a:hover { border-color: var(--ink); color: var(--ink); }
+.co-links svg { width: 13px; height: 13px; }
+.co-players { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.co-players li { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); border-left: 3px solid var(--gold); background: var(--card); font: 700 14px var(--sans); }
+.co-prereq { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 6px; background: var(--paper-2); }
+.co-prereq svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--gold); }
+.co-prereq p { margin: 0; white-space: pre-line; }
+.co-prereq.small { font-size: 14px; padding: 10px 12px; }
+.co-prereq.small b { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mid); }
 .co-career { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 22px; }
 .co-career li { position: relative; }
 .co-career li::before { content: ""; position: absolute; left: -29px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); }
@@ -405,6 +417,7 @@
   .co-facts { grid-template-columns: 1fr; }
   .co-facts > div:nth-child(odd) { border-right: 0; }
   .co-facts > div:not(:last-child) { border-bottom: 1px solid var(--line); }
+  .co-facts > div.wide { border-top: 0; }
   .co-head .in { gap: 16px; }
   .co-panel > header, .co-step { padding-inline: 16px; }
   .co-offer-line { grid-template-columns: 1fr; }

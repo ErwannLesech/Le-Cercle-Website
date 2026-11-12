@@ -110,7 +110,8 @@ thème « système », hébergeur OVH. Nouvelles sections « Signaler un contenu
 Sous-traitant ajouté par le coaching : **Stripe Payments Europe, Ltd.** (Irlande), paiements et comptes connectés
 des coachs (identité et coordonnées bancaires des coachs collectées par Stripe, pas par le site). Les textes
 du coaching sont dans `frontend/src/legal/coaching.ts` ; `LEGAL_VERSION` et `TERMS_VERSION` sont passés au
-2026-11-10. Points juridiques bloquants avant la mise en production du coaching : cf. `docs/coaching.md`.
+2026-11-12 (profil public des coachs : public visé, joueurs accompagnés avec leur accord, liens publics).
+Points juridiques bloquants avant la mise en production du coaching : cf. `docs/coaching.md`.
 
 ## Points à traiter avant la mise en production
 

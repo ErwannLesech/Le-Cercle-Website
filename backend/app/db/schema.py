@@ -729,6 +729,13 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("roles", "text[] NOT NULL DEFAULT '{}'"),
         ("languages", "text[] NOT NULL DEFAULT '{}'"),
         ("specialties", "text[] NOT NULL DEFAULT '{}'"),
+        # Public visé (« Pour qui » : ranked, tournois amateurs…) et joueurs déjà accompagnés.
+        ("audience", "text[] NOT NULL DEFAULT '{}'"),
+        ("players_coached", "text[] NOT NULL DEFAULT '{}'"),
+        # « Avant ta séance » : prérequis et préparation, affichés sur le profil et à la réservation.
+        ("prerequisites", "varchar(600)"),
+        # Liens publics : [{"kind": "website" | "instagram" | …, "url": "https://…"}].
+        ("links", "jsonb NOT NULL DEFAULT '[]'::jsonb"),
         ("location", "varchar(80)"),
         # Fuseau IANA : la semaine type est lue dans ce fuseau (même heure locale toute l'année).
         ("timezone", "varchar(64) NOT NULL DEFAULT 'Europe/Paris'"),
