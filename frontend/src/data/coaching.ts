@@ -260,9 +260,8 @@ export type CoachPrivate = {
   location: string | null;
   timezone: string;
   buffer_minutes: number;
+  /** Photo du compte du site (lecture seule). */
   photo_url: string | null;
-  /** Photo Discord du compte, affichée tant que `photo_url` est vide. */
-  account_avatar: string | null;
   banner_url: string | null;
   siret: string | null;
   discord_private: string | null;
@@ -312,7 +311,6 @@ export type ProfileInput = Pick<
   | "location"
   | "timezone"
   | "buffer_minutes"
-  | "photo_url"
   | "banner_url"
   | "siret"
   | "discord_private"

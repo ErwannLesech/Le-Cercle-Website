@@ -139,7 +139,6 @@ class ProfileIn(BaseModel):
     location: str | None = Field(default=None, max_length=80)
     timezone: str = Field(default="Europe/Paris", max_length=64)
     buffer_minutes: int = Field(default=0, ge=0, le=120)
-    photo_url: str | None = Field(default=None, max_length=500)
     banner_url: str | None = Field(default=None, max_length=500)
     siret: str | None = Field(default=None, max_length=20)
     discord_private: str | None = Field(default=None, max_length=64)
@@ -200,7 +199,7 @@ class ProfileIn(BaseModel):
             raise ValueError("par tranches de 5 minutes")
         return value
 
-    _images = field_validator("photo_url", "banner_url")(lambda cls, v: image_url(v))
+    _images = field_validator("banner_url")(lambda cls, v: image_url(v))
     _visio = field_validator("visio_url")(lambda cls, v: http_url(v))
     _siret = field_validator("siret")(lambda cls, v: siret_number(v))
 

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, BadgeCheck, Lock, Plus, Send, Trash2 } from "lucide-react";
 import { ImageField } from "@/components/admin/ImageField";
+import { SafeImage } from "@/components/coaching/SafeImage";
 import { useToast } from "@/components/feedback/Toast";
 import { ApiError } from "@/data/http";
 import {
@@ -18,6 +19,7 @@ import {
   type ReferenceInput,
 } from "@/data/coaching";
 import { browserTimeZone } from "@/lib/coachingTime";
+import { initialsOf } from "@/lib/format";
 
 const ROLE_LABELS: Record<string, string> = { top: "Top", jungle: "Jungle", mid: "Mid", adc: "ADC", support: "Support" };
 const LANGUAGES: [string, string][] = [
@@ -118,7 +120,6 @@ export function ProfileTab({ space, onChange }: { space: CoachSpaceData; onChang
     location: coach.location,
     timezone: coach.timezone,
     buffer_minutes: coach.buffer_minutes,
-    photo_url: coach.photo_url,
     banner_url: coach.banner_url,
     siret: coach.siret,
     discord_private: coach.discord_private,
@@ -174,19 +175,12 @@ export function ProfileTab({ space, onChange }: { space: CoachSpaceData; onChang
           </label>
         </div>
         <div className="cs-two">
-          <div>
-            <ImageField id="coach-photo" label="Photo" hint="Carré, visage bien visible" value={form.photo_url ?? ""} onChange={(v) => set("photo_url", v || null)} previewAlt="Aperçu de la photo" previewClassName="aspect-square w-28 rounded-full object-cover" uploader={uploadCoachMedia} guide={false} error={errors.photo_url} />
-            {coach.account_avatar && !form.photo_url && (
-              <div className="cs-default-photo">
-                <img src={coach.account_avatar} alt="" referrerPolicy="no-referrer" />
-                <small>Ta photo Discord est affichée tant que tu n’en importes pas une autre.</small>
-              </div>
-            )}
-            {coach.account_avatar && form.photo_url && (
-              <button type="button" className="co-btn-sm" style={{ marginTop: 8 }} onClick={() => set("photo_url", null)}>
-                Revenir à ma photo Discord
-              </button>
-            )}
+          <div className="co-field">
+            Photo
+            <div className="cs-default-photo">
+              <SafeImage src={coach.photo_url} fallback={<span className="ini">{initialsOf(coach.display_name)}</span>} />
+              <small>C’est la photo de ton compte du site (ta photo Discord, mise à jour à chaque connexion). Pour la changer, change-la sur Discord.</small>
+            </div>
           </div>
           <ImageField id="coach-banner" label="Bannière" hint="Format large, 1600 x 600 conseillé" value={form.banner_url ?? ""} onChange={(v) => set("banner_url", v || null)} previewAlt="Aperçu de la bannière" previewClassName="aspect-[16/6] w-full object-cover" uploader={uploadCoachMedia} guide={false} error={errors.banner_url} />
         </div>

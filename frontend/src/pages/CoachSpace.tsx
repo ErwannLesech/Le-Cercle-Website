@@ -52,7 +52,7 @@ const STATUS_TEXT = {
   suspended: "Ton profil est suspendu : il n’accepte plus de réservation. Contacte l’équipe du Cercle.",
 } as const;
 const MISSING: Record<string, [string, Tab]> = {
-  profile: ["Présentation et photo", "profil"],
+  profile: ["Présentation", "profil"],
   siret: ["SIRET", "profil"],
   contact: ["Discord ou lien de visio", "profil"],
   stripe: ["Inscription Stripe", "paiements"],

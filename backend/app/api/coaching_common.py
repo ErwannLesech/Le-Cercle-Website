@@ -111,7 +111,7 @@ def public_coach(
         "links": list(coach["links"] or []),
         "location": coach["location"],
         "timezone": coach["timezone"],
-        "photo_url": coach["photo_url"] or coach.get("account_avatar"),
+        "photo_url": coach["photo_url"],
         "banner_url": coach["banner_url"],
         "member_badge": coach["member_badge"],
         "verified_references": (
@@ -147,8 +147,6 @@ def private_coach(coach: Mapping[str, Any], *, missing: Sequence[str]) -> dict[s
         "timezone": coach["timezone"],
         "buffer_minutes": coach["buffer_minutes"],
         "photo_url": coach["photo_url"],
-        # Photo Discord du compte : affichée tant que `photo_url` est vide.
-        "account_avatar": coach.get("account_avatar"),
         "banner_url": coach["banner_url"],
         "siret": coach["siret"],
         "discord_private": coach["discord_private"],
@@ -173,7 +171,7 @@ def admin_coach_row(row: Mapping[str, Any]) -> dict[str, Any]:
         "slug": row["slug"],
         "status": row["status"],
         "display_name": row["display_name"],
-        "photo_url": row["photo_url"] or row["user_avatar"],
+        "photo_url": row["photo_url"],
         "user_name": row["user_name"],
         "user_avatar": row["user_avatar"],
         "member_badge": row["member_badge"],

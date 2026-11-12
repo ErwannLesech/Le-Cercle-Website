@@ -58,14 +58,12 @@ PLANNED_WEEKS_SHOWN = 26
 COACH_FIELDS = (
     "id, user_id, slug, status, display_name, tagline, bio, roles, languages, specialties, "
     "audience, players_coached, prerequisites, links, location, timezone, buffer_minutes, "
-    "photo_url, banner_url, siret, discord_private, visio_url, member_badge, stripe_account_id, "
+    "banner_url, siret, discord_private, visio_url, member_badge, stripe_account_id, "
     "charges_enabled, payouts_enabled, details_submitted, requirements_due, created_at, updated_at"
 )
-# Photo Discord du compte du coach (resynchronisée à chaque connexion) : photo par défaut tant
-# que le coach n'en a pas choisi une (`photo_url`).
+# Photo du coach : celle de son compte du site (photo Discord, resynchronisée à chaque connexion).
 COACH_COLUMNS = (
-    f"{COACH_FIELDS}, "
-    "(SELECT u.avatar_url FROM users u WHERE u.id = coaches.user_id) AS account_avatar"
+    f"{COACH_FIELDS}, (SELECT u.avatar_url FROM users u WHERE u.id = coaches.user_id) AS photo_url"
 )
 SETTINGS_FIELDS = (
     "commission_bps",
@@ -92,7 +90,6 @@ PROFILE_FIELDS = (
     "location",
     "timezone",
     "buffer_minutes",
-    "photo_url",
     "banner_url",
     "siret",
     "discord_private",
@@ -208,15 +205,10 @@ def is_bookable(coach: Mapping[str, Any]) -> bool:
     return bool(coach["status"] == "active" and coach["charges_enabled"] and coach["siret"])
 
 
-def photo_of(coach: Mapping[str, Any]) -> str | None:
-    """Photo affichée : celle choisie par le coach, sinon sa photo Discord."""
-    return coach["photo_url"] or coach.get("account_avatar")
-
-
 def readiness(conn: psycopg.Connection, coach: Mapping[str, Any]) -> list[str]:
     """Ce qu'il manque au coach pour être réservable (bandeau de son espace)."""
     missing: list[str] = []
-    if not coach["display_name"] or not coach["bio"] or not photo_of(coach):
+    if not coach["display_name"] or not coach["bio"]:
         missing.append("profile")
     if not coach["siret"]:
         missing.append("siret")
@@ -422,7 +414,7 @@ def list_coaches_admin(conn: psycopg.Connection) -> list[dict[str, Any]]:
     return conn.execute(
         f"""
         SELECT {", ".join("c." + col.strip() for col in COACH_FIELDS.split(","))},
-               u.avatar_url AS account_avatar,
+               u.avatar_url AS photo_url,
                u.display_name AS user_name, u.avatar_url AS user_avatar,
                (SELECT count(*) FROM bookings b WHERE b.coach_id = c.id
                   AND b.status = 'confirmed' AND b.starts_at > now()) AS upcoming_count,

@@ -88,7 +88,7 @@ function Detail({ detail, onChange }: { detail: AdminCoachDetail; onChange: (d: 
     <>
       <header className="flex flex-wrap items-center gap-5">
         <SafeImage
-          src={coach.photo_url ?? coach.account_avatar}
+          src={coach.photo_url}
           className="size-20 rounded-full object-cover"
           fallback={<span className="grid size-20 place-items-center rounded-full bg-foreground font-display text-2xl text-background">{coach.display_name.slice(0, 2).toUpperCase()}</span>}
         />
