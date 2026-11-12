@@ -27,12 +27,7 @@ export function CoachCard({ coach }: { coach: PublicCoach }) {
   return (
     <Link className="co-card reveal" to={`/coaching/${coach.slug}`}>
       <div className="cover">
-        {/* Sans bannière : la photo du coach, floutée, sert de fond. */}
-        <SafeImage
-          src={coach.banner_url}
-          loading="lazy"
-          fallback={<SafeImage className="blur" src={coach.photo_url} loading="lazy" fallback={null} />}
-        />
+        <SafeImage src={coach.banner_url} loading="lazy" fallback={null} />
         <div className="badges-on-cover co-badges">
           {coach.member_badge && (
             <span className="co-badge accent">

@@ -39,12 +39,10 @@
 .co-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .co-card .cover { position: relative; aspect-ratio: 16/8; background: var(--paper-2); overflow: hidden; }
 .co-card .cover img { width: 100%; height: 100%; object-fit: cover; }
-.co-card .cover img.blur { filter: blur(22px) saturate(1.15); transform: scale(1.25); opacity: .6; }
 .co-card .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--paper-rgb), 0) 40%, rgba(var(--paper-rgb), .85)); }
-.co-card .avatar { position: absolute; left: 22px; bottom: -52px; z-index: 2; width: 116px; height: 116px; border-radius: 50%; overflow: hidden; border: 4px solid var(--card); background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font: 400 44px var(--display); box-shadow: 0 0 0 1.5px var(--ink), var(--shadow-card); transition: box-shadow .4s var(--ease), transform .5s var(--ease); }
-.co-card:hover .avatar { box-shadow: 0 0 0 2px var(--accent), var(--shadow-card); transform: scale(1.04); }
+.co-card .avatar { position: absolute; left: 22px; bottom: -34px; z-index: 2; width: 76px; height: 76px; border-radius: 50%; overflow: hidden; border: 3px solid var(--card); background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font: 400 30px var(--display); box-shadow: 0 0 0 1.5px var(--ink); }
 .co-card .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.co-card .body { padding: 64px 22px 22px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.co-card .body { padding: 44px 22px 22px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
 .co-card h3 { font: 400 32px/1 var(--display); text-transform: uppercase; margin: 0; }
 .co-card .tagline { color: var(--ink-2); font-size: 15px; line-height: 1.45; }
 .co-card .meta { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; }
@@ -430,6 +428,6 @@
   .co-offer-line .price { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .co-card, .co-card:hover, .co-card:hover .avatar { transform: none; }
+  .co-card, .co-card:hover { transform: none; }
   .co-result .seal.wait svg { animation: none; }
 }
