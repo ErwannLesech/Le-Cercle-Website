@@ -92,7 +92,6 @@ class CoachSlugIn(BaseModel):
 
 class CoachStatusIn(BaseModel):
     status: Literal["draft", "pending", "active", "suspended"]
-    reason: str | None = Field(default=None, max_length=500)
 
 
 class CoachBadgeIn(BaseModel):
@@ -104,6 +103,27 @@ class StripeAccountIn(BaseModel):
     _email = field_validator("email")(lambda cls, v: email_address(v))
 
 
+LinkKind = Literal["website", "instagram", "x", "youtube", "twitch", "tiktok"]
+
+
+class CoachLinkIn(BaseModel):
+    """Lien public du coach (site, réseaux) : adresse http(s) uniquement."""
+
+    kind: LinkKind
+    url: str = Field(max_length=500)
+    _url = field_validator("url")(lambda cls, v: http_url(v))
+
+
+def _tags(values: list[str], length: int) -> list[str]:
+    """Étiquettes nettoyées, coupées à `length`, sans doublon (casse ignorée)."""
+    result: list[str] = []
+    for item in values:
+        text = item.strip()[:length]
+        if text and text.lower() not in (r.lower() for r in result):
+            result.append(text)
+    return result
+
+
 class ProfileIn(BaseModel):
     display_name: str = Field(min_length=1, max_length=64)
     tagline: str | None = Field(default=None, max_length=160)
@@ -111,6 +131,10 @@ class ProfileIn(BaseModel):
     roles: list[CoachRole] = Field(default_factory=list, max_length=5)
     languages: list[str] = Field(default_factory=list, max_length=8)
     specialties: list[str] = Field(default_factory=list, max_length=8)
+    audience: list[str] = Field(default_factory=list, max_length=6)
+    players_coached: list[str] = Field(default_factory=list, max_length=12)
+    prerequisites: str | None = Field(default=None, max_length=600)
+    links: list[CoachLinkIn] = Field(default_factory=list, max_length=6)
     location: str | None = Field(default=None, max_length=80)
     timezone: str = Field(default="Europe/Paris", max_length=64)
     buffer_minutes: int = Field(default=0, ge=0, le=120)
@@ -128,7 +152,7 @@ class ProfileIn(BaseModel):
             raise ValueError("obligatoire")
         return value
 
-    @field_validator("tagline", "bio", "location", "discord_private")
+    @field_validator("tagline", "bio", "location", "discord_private", "prerequisites")
     @classmethod
     def _text(cls, value: str | None) -> str | None:
         return clean(value)
@@ -151,15 +175,15 @@ class ProfileIn(BaseModel):
                 result.append(code)
         return result
 
-    @field_validator("specialties")
+    @field_validator("specialties", "audience")
     @classmethod
     def _specialties(cls, value: list[str]) -> list[str]:
-        result = []
-        for item in value:
-            text = item.strip()[:40]
-            if text and text.lower() not in (r.lower() for r in result):
-                result.append(text)
-        return result
+        return _tags(value, 40)
+
+    @field_validator("players_coached")
+    @classmethod
+    def _players(cls, value: list[str]) -> list[str]:
+        return _tags(value, 60)
 
     @field_validator("timezone")
     @classmethod
@@ -237,35 +261,26 @@ class OfferIn(BaseModel):
         return self
 
 
-class WeeklySlotIn(BaseModel):
-    weekday: int = Field(ge=0, le=6)
-    start_local: int = Field(ge=0, le=1440)
-    end_local: int = Field(ge=0, le=1440)
+class SlotIn(BaseModel):
+    """Une plage de l'agenda, en heure locale du coach (minutes depuis minuit)."""
 
-
-class WeeklyIn(BaseModel):
-    slots: list[WeeklySlotIn] = Field(max_length=7 * 48)
-
-
-class ClosePeriodIn(BaseModel):
-    """Fermer du … au … ; heures facultatives (journées entières par défaut)."""
-
-    from_date: date
-    to_date: date
-    start_local: int | None = Field(default=None, ge=0, le=1440)
-    end_local: int | None = Field(default=None, ge=0, le=1440)
-
-    @model_validator(mode="after")
-    def _order(self) -> "ClosePeriodIn":
-        if self.to_date < self.from_date:
-            raise ValueError("la fin précède le début")
-        return self
-
-
-class OpenSlotIn(BaseModel):
     date_local: date
     start_local: int = Field(ge=0, le=1440)
     end_local: int = Field(ge=0, le=1440)
+
+
+class WeekIn(BaseModel):
+    """Toutes les plages d'une semaine (`week` : n'importe quel jour de la semaine)."""
+
+    week: date
+    slots: list[SlotIn] = Field(max_length=7 * 48)
+
+
+class CopyWeekIn(BaseModel):
+    """Copier la semaine `from_week` vers chacune des semaines `to_weeks`."""
+
+    from_week: date
+    to_weeks: list[date] = Field(min_length=1, max_length=12)
 
 
 class BookingIn(BaseModel):

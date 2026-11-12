@@ -36,19 +36,18 @@ from app.core.request_limit import SlidingWindowLimiter
 from app.models.coaching import (
     CancelIn,
     CloseIn,
-    ClosePeriodIn,
+    CopyWeekIn,
     MethodStepsIn,
     OfferIn,
-    OpenSlotIn,
     ProfileIn,
     ReferencesIn,
     ReportIn,
-    WeeklyIn,
+    WeekIn,
 )
 from app.services import coaching, coaching_bookings, coaching_stripe, media
 from app.services import coaching_stripe_api as stripe
 from app.services.coaching import CoachingError
-from app.services.coaching_rules import PAID_STATUSES, monday_of, zone
+from app.services.coaching_rules import PAID_STATUSES, monday_of
 
 router = APIRouter(prefix="/api/coaching/coach", tags=["coaching : espace coach"])
 
@@ -167,60 +166,39 @@ def delete_offer(offer_id: UUID, conn: Conn, coach: CoachProfile) -> dict[str, b
 # --- Agenda ---------------------------------------------------------------------------------
 
 
-def _availability(conn: Conn, coach: dict[str, Any]) -> dict[str, Any]:
-    today = coaching.utcnow().astimezone(zone(coach["timezone"])).date()
+def _availability(conn: Conn, coach: dict[str, Any], week: date | None) -> dict[str, Any]:
+    """Agenda d'une semaine pour la grille d'édition (heure locale du coach)."""
+    today = coaching.local_today(coach)
+    monday = monday_of(week or today)
     return {
         "timezone": coach["timezone"],
-        "weekly": coaching.list_weekly(conn, coach["id"]),
-        "exceptions": coaching.list_exceptions(conn, coach["id"], since=today),
-        "locked": coaching.locked_cells(conn, coach),
+        "today": today,
+        "week": monday,
+        "slots": coaching.list_slots(conn, coach["id"], monday, monday + timedelta(days=7)),
+        "sessions": coaching.week_sessions(conn, coach, monday),
+        "planned_weeks": coaching.planned_weeks(conn, coach),
     }
 
 
 @router.get("/availability")
-def get_availability(conn: Conn, coach: CoachProfile) -> dict[str, Any]:
-    return _availability(conn, coach)
+def get_availability(
+    conn: Conn, coach: CoachProfile, week: Annotated[date | None, Query()] = None
+) -> dict[str, Any]:
+    return _availability(conn, coach, week)
 
 
-@router.put("/availability/weekly")
-def put_weekly(data: WeeklyIn, conn: Conn, coach: CoachProfile) -> dict[str, Any]:
-    coaching.replace_weekly(conn, coach, [slot.model_dump() for slot in data.slots])
-    return _availability(conn, coach)
+@router.put("/availability/week")
+def put_week(data: WeekIn, conn: Conn, coach: CoachProfile) -> dict[str, Any]:
+    """Enregistre les plages d'une semaine ; refusé si une séance confirmée n'y tiendrait plus."""
+    coaching.replace_week(conn, coach, data.week, [slot.model_dump() for slot in data.slots])
+    return _availability(conn, coach, data.week)
 
 
-@router.post("/availability/close")
-def close_period(data: ClosePeriodIn, conn: Conn, coach: CoachProfile) -> dict[str, Any]:
-    start = data.start_local if data.start_local is not None else 0
-    end = data.end_local if data.end_local is not None else 1440
-    days = []
-    day = data.from_date
-    while day <= data.to_date:
-        # Heures précisées : elles valent pour le premier et le dernier jour, les jours entre
-        # les deux sont fermés en entier (« du lundi 14 h au mercredi 10 h »).
-        first, last = day == data.from_date, day == data.to_date
-        day_start = start if first else 0
-        day_end = end if last else 1440
-        if day_start < day_end:
-            days.append((day, day_start, day_end))
-        day += timedelta(days=1)
-    coaching.add_exceptions(conn, coach, "closed", days)
-    return _availability(conn, coach)
-
-
-@router.post("/availability/open")
-def open_slot(data: OpenSlotIn, conn: Conn, coach: CoachProfile) -> dict[str, Any]:
-    if data.start_local >= data.end_local:
-        raise CoachingError("La fin doit suivre le début.")
-    coaching.add_exceptions(
-        conn, coach, "open", [(data.date_local, data.start_local, data.end_local)]
-    )
-    return _availability(conn, coach)
-
-
-@router.delete("/availability/exceptions/{exception_id}")
-def remove_exception(exception_id: UUID, conn: Conn, coach: CoachProfile) -> dict[str, Any]:
-    coaching.delete_exception(conn, coach, exception_id)
-    return _availability(conn, coach)
+@router.post("/availability/copy")
+def copy_week(data: CopyWeekIn, conn: Conn, coach: CoachProfile) -> dict[str, Any]:
+    """Copie une semaine vers d'autres (elles sont remplacées, leurs séances confirmées gardées)."""
+    copied = coaching.copy_week(conn, coach, data.from_week, data.to_weeks)
+    return {"copied": copied, **_availability(conn, coach, data.from_week)}
 
 
 @router.get("/calendar")

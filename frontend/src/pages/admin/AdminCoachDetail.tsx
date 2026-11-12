@@ -20,9 +20,10 @@ import {
 import { useAsync } from "@/hooks/useAsync";
 import { durationLabel, euros } from "@/lib/coachingTime";
 import { cn } from "@/lib/utils";
+import { SafeImage } from "@/components/coaching/SafeImage";
 
 /*
-  Fiche d'un coach dans l'administration : statut (avec motif), badge « Membre du Cercle »,
+  Fiche d'un coach dans l'administration : statut, badge « Membre du Cercle »,
   adresse, vérification des références, compte Stripe (création, relecture, tableau de bord),
   offres et compteurs de séances. Le coach complète lui-même sa fiche depuis son espace.
 */
@@ -33,7 +34,7 @@ const MISSING_LABEL: Record<string, string> = {
   stripe_review: "vérification Stripe en cours",
   contact: "Discord ou lien de visio",
   offers: "offre active",
-  availability: "semaine type",
+  availability: "disponibilités à venir",
 };
 
 export function AdminCoachDetail() {
@@ -66,7 +67,6 @@ function Detail({ detail, onChange }: { detail: AdminCoachDetail; onChange: (d: 
   const { notify } = useToast();
   const { coach } = detail;
   const [status, setStatus] = useState<CoachStatus>(coach.status);
-  const [reason, setReason] = useState("");
   const [slug, setSlug] = useState(coach.slug);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -86,7 +86,11 @@ function Detail({ detail, onChange }: { detail: AdminCoachDetail; onChange: (d: 
   return (
     <>
       <header className="flex flex-wrap items-center gap-5">
-        {coach.photo_url ? <img src={coach.photo_url} alt="" className="size-20 rounded-full object-cover" /> : <span className="grid size-20 place-items-center rounded-full bg-foreground font-display text-2xl text-background">{coach.display_name.slice(0, 2).toUpperCase()}</span>}
+        <SafeImage
+          src={coach.photo_url ?? coach.account_avatar}
+          className="size-20 rounded-full object-cover"
+          fallback={<span className="grid size-20 place-items-center rounded-full bg-foreground font-display text-2xl text-background">{coach.display_name.slice(0, 2).toUpperCase()}</span>}
+        />
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-4xl">{coach.display_name}</h1>
           <BrushUnderline className="mt-1 h-2 w-24 text-primary" />
@@ -123,10 +127,7 @@ function Detail({ detail, onChange }: { detail: AdminCoachDetail; onChange: (d: 
               </button>
             ))}
           </div>
-          <Field id="status-reason" label="Motif (journalisé)">
-            <input id="status-reason" className={cn(inputClass, "h-10")} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
-          </Field>
-          <Button className="text-primary-foreground!" disabled={busy || status === coach.status} onClick={() => void run(() => adminSetCoachStatus(coach.id, status, reason || undefined), "Statut mis à jour.")}>
+          <Button className="text-primary-foreground!" disabled={busy || status === coach.status} onClick={() => void run(() => adminSetCoachStatus(coach.id, status), "Statut mis à jour.")}>
             Appliquer
           </Button>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">

@@ -46,6 +46,8 @@ export function ImageField({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
+  // Lien dont l'aperçu a échoué (page web, lien expiré…) : message à la place de l'image cassée.
+  const [broken, setBroken] = useState<string | null>(null);
 
   const upload = async (file: File) => {
     setUploadError(null);
@@ -115,10 +117,19 @@ export function ImageField({
           src={value.trim()}
           alt={previewAlt}
           referrerPolicy="no-referrer"
-          onLoad={(e) => spec && setWarnings(checkImage(spec, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight))}
-          onError={(e) => (e.currentTarget.style.display = "none")}
-          className={cn("mt-3 w-full border border-border", previewClassName ?? "aspect-[16/9] object-cover")}
+          onLoad={(e) => {
+            setBroken(null);
+            if (spec) setWarnings(checkImage(spec, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight));
+          }}
+          onError={() => setBroken(value)}
+          className={cn("mt-3 w-full border border-border", previewClassName ?? "aspect-[16/9] object-cover", broken === value && "hidden")}
         />
+      )}
+      {isImageUrl(value) && broken === value && (
+        <p role="alert" className="mt-2 text-sm text-primary">
+          Ce lien n’affiche pas d’image : c’est sans doute l’adresse d’une page, ou un lien expiré. Importe le fichier, ou colle l’adresse directe de
+          l’image (clic droit sur l’image, « Copier l’adresse de l’image »).
+        </p>
       )}
       {spec && (
         <div className="mt-3 space-y-1 border border-border bg-[var(--color-bg-2)] p-3 text-xs text-muted-foreground">

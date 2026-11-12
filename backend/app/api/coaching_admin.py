@@ -153,7 +153,7 @@ def get_coach(coach_id: UUID, conn: Conn, _: CoachingAdmin) -> dict[str, Any]:
 def set_status(
     coach_id: UUID, data: CoachStatusIn, conn: Conn, admin: CoachingAdmin
 ) -> dict[str, Any]:
-    coaching.set_status(conn, admin, coach_id, data.status, data.reason)
+    coaching.set_status(conn, admin, coach_id, data.status)
     return _coach_detail(conn, coach_id)
 
 

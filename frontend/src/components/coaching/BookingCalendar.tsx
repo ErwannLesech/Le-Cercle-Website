@@ -1,29 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useI18n } from "@/contexts/AppProviders";
 import type { Calendar, CellState } from "@/data/coaching";
 import { cn } from "@/lib/utils";
-import {
-  HALF_HOUR_MS,
-  addDays,
-  formatDay,
-  formatTime,
-  hhmm,
-  isoDay,
-  mondayOf,
-  sameDay,
-  timeZoneLabel,
-} from "@/lib/coachingTime";
+import { addDays, formatDay, formatTime, hhmm, isoDay, mondayOf, sameDay, timeZoneLabel } from "@/lib/coachingTime";
 
 /*
   Calendrier de réservation (cahier des charges, sections 7.2 et 8.1/8.2).
-  - Ordinateur : semaine du lundi au dimanche, cellules de 30 min dans le fuseau du navigateur ;
-    survol d'un départ possible = toute la durée de l'offre en surbrillance.
+  - Ordinateur : semaine du lundi au dimanche dans le fuseau du navigateur, sur toute la hauteur
+    disponible (aucun défilement) ; les plages sont des blocs de couleur (disponible, réservé, en
+    cours de réservation, ma séance), le survol d'un départ montre toute la durée de l'offre.
   - Mobile (< 720 px) : vue jour, défilement horizontal des jours, créneaux en boutons.
   - Clavier : un seul arrêt de tabulation dans la grille, flèches haut/bas (même jour), gauche/droite
     (jour voisin), Début/Fin ; Entrée choisit.
-  - États jamais portés par la couleur seule : croix (réservé), hachures (en cours de réservation),
-    aplat rouge (ma séance), libellés accessibles, légende toujours visible.
+  - États jamais portés par la couleur seule : libellé dans chaque bloc, motif (hachures pour une
+    réservation en cours), libellés accessibles, légende toujours visible.
 */
 
 type Props = {
@@ -43,14 +34,15 @@ type Props = {
   readOnly?: boolean;
 };
 
-const STATES: CellState[] = ["free", "booked", "holding", "mine", "closed"];
+type LegendState = CellState | "picked";
+const LEGEND: LegendState[] = ["free", "booked", "holding", "mine", "picked"];
 
-export function CalendarLegend() {
+export function CalendarLegend({ withPick = true }: { withPick?: boolean }) {
   const { t } = useI18n();
   const c = t.coaching.calendar;
   return (
-    <ul className="co-legend" aria-label={c.legend}>
-      {STATES.map((state) => (
+    <ul className="ag-legend" aria-label={c.legend}>
+      {LEGEND.filter((state) => withPick || state !== "picked").map((state) => (
         <li key={state}>
           <span className={cn("sw", state)} aria-hidden="true" />
           {c.states[state]}
@@ -74,9 +66,7 @@ export function BookingCalendar({
   const { t, locale } = useI18n();
   const c = t.coaching.calendar;
   const today = useMemo(() => new Date(), []);
-  const [monday, setMonday] = useState<Date>(() =>
-    mondayOf(initialWeek ?? (selected ? new Date(selected) : new Date())),
-  );
+  const [monday, setMonday] = useState<Date>(() => mondayOf(initialWeek ?? (selected ? new Date(selected) : new Date())));
   const [data, setData] = useState<Calendar | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true);
@@ -119,7 +109,8 @@ export function BookingCalendar({
   const starts = useMemo(() => (data?.starts ?? []).map((iso) => new Date(iso).getTime()).sort((a, b) => a - b), [data]);
   const startSet = useMemo(() => new Set(starts), [starts]);
 
-  // Lignes affichées : de la première à la dernière heure utile de la semaine (08:00-23:00 sinon).
+  // Heures affichées : de la première à la dernière heure utile de la semaine (08:00-23:00 sinon),
+  // toujours en heures pleines.
   const [firstRow, lastRow] = useMemo(() => {
     const minutes: number[] = [];
     for (const key of [...cellMap.keys(), ...starts]) {
@@ -139,11 +130,6 @@ export function BookingCalendar({
 
   const spanCount = durationMinutes ? Math.max(1, Math.round(durationMinutes / 30)) : 1;
   const selectedKey = selected ? new Date(selected).getTime() : null;
-  const spanFrom = hovered ?? selectedKey;
-  const spanKeys = useMemo(() => {
-    if (spanFrom === null) return new Set<number>();
-    return new Set(Array.from({ length: spanCount }, (_, i) => spanFrom + i * HALF_HOUR_MS));
-  }, [spanFrom, spanCount]);
 
   const latest = data ? new Date(data.latest) : null;
   const prevDisabled = monday <= mondayOf(today);
@@ -151,29 +137,24 @@ export function BookingCalendar({
   const startsThisWeek = starts.filter((key) => key >= monday.getTime() && key < addDays(monday, 7).getTime());
 
   // Jour affiché sur mobile : le jour du créneau choisi, sinon le premier jour qui a un départ.
-  const startsByDay = useMemo(
-    () => days.map((day) => starts.filter((key) => sameDay(new Date(key), day))),
-    [days, starts],
-  );
+  const startsByDay = useMemo(() => days.map((day) => starts.filter((key) => sameDay(new Date(key), day))), [days, starts]);
   useEffect(() => {
     const selectedDay = selectedKey !== null ? days.findIndex((day) => sameDay(day, new Date(selectedKey))) : -1;
     if (selectedDay >= 0) return setDayIndex(selectedDay);
     const first = startsByDay.findIndex((list) => list.length > 0);
-    setDayIndex(first >= 0 ? first : days.findIndex((day) => sameDay(day, today)) >= 0 ? days.findIndex((day) => sameDay(day, today)) : 0);
+    const todayIndex = days.findIndex((day) => sameDay(day, today));
+    setDayIndex(first >= 0 ? first : todayIndex >= 0 ? todayIndex : 0);
     // Seulement au changement de semaine ou de données.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [week, data]);
 
-  const tabStop = focusKey !== null && startSet.has(focusKey) ? focusKey : (selectedKey !== null && startSet.has(selectedKey) ? selectedKey : startsThisWeek[0] ?? null);
+  const tabStop = focusKey !== null && startSet.has(focusKey) ? focusKey : selectedKey !== null && startSet.has(selectedKey) ? selectedKey : (startsThisWeek[0] ?? null);
 
-  const moveFocus = useCallback(
-    (key: number | undefined) => {
-      if (key === undefined) return;
-      setFocusKey(key);
-      buttons.current.get(key)?.focus();
-    },
-    [],
-  );
+  const moveFocus = useCallback((key: number | undefined) => {
+    if (key === undefined) return;
+    setFocusKey(key);
+    buttons.current.get(key)?.focus();
+  }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, key: number) => {
     const date = new Date(key);
@@ -222,7 +203,6 @@ export function BookingCalendar({
   };
   const jumpTo = (iso: string) => setMonday(mondayOf(new Date(iso)));
 
-  const stateLabel = (state: CellState) => c.states[state];
   const rangeLabel = `${formatDay(days[0], locale, { day: "numeric", month: "short" })} - ${formatDay(days[6], locale, { day: "numeric", month: "short", year: "numeric" })}`;
 
   const header = (
@@ -252,12 +232,13 @@ export function BookingCalendar({
             {t.coaching.list.retry}
           </button>
         </div>
-        <CalendarLegend />
+        <CalendarLegend withPick={!readOnly} />
       </div>
     );
 
   const showEmpty = !loading && data && durationMinutes !== null && startsThisWeek.length === 0;
   const pickedDay = dayIndex ?? 0;
+  const hours = rows.filter((minute) => minute % 60 === 0);
 
   return (
     <div className="co-cal" aria-busy={loading}>
@@ -267,33 +248,39 @@ export function BookingCalendar({
       ) : (
         <>
           {/* Vue semaine (ordinateur) */}
-          <div className="co-week" role="group" aria-label={c.label}>
-            <div className="co-week-grid">
-              <div className="dh corner" aria-hidden="true" />
-              {days.map((day) => (
+          <div className="co-week ag ag-book" role="group" aria-label={c.label}>
+            <div className="ag-head">
+              <div className="corner" aria-hidden="true" />
+              {days.map((day, index) => (
                 <div key={day.toISOString()} className={cn("dh", sameDay(day, today) && "today")}>
-                  {formatDay(day, locale, { weekday: "short" }).replace(".", "")}
+                  <span>{formatDay(day, locale, { weekday: "short" }).replace(".", "")}</span>
                   <b>{day.getDate()}</b>
+                  <small>{durationMinutes !== null ? c.freeCount(startsByDay[index].length) : ""}</small>
                 </div>
               ))}
-              {rows.map((minute) => (
-                <RowCells
-                  key={minute}
-                  minute={minute}
-                  days={days}
+            </div>
+            <div className="ag-body" style={{ "--ag-hours": hours.length } as CSSProperties}>
+              <div className="ag-times" aria-hidden="true">
+                {hours.map((minute) => (
+                  <span key={minute} style={{ top: `${((minute - firstRow) / (lastRow - firstRow)) * 100}%` }}>
+                    {hhmm(minute)}
+                  </span>
+                ))}
+              </div>
+              {days.map((day) => (
+                <BookingDay
+                  key={day.toISOString()}
+                  day={day}
+                  rows={rows}
                   cellMap={cellMap}
                   startSet={startSet}
-                  spanKeys={spanKeys}
-                  spanFrom={spanFrom}
-                  spanCount={spanCount}
+                  hovered={hovered}
                   selectedKey={selectedKey}
+                  spanCount={spanCount}
                   tabStop={tabStop}
                   readOnly={readOnly}
                   durationKnown={durationMinutes !== null}
                   locale={locale}
-                  stateLabel={stateLabel}
-                  tooShort={c.tooShort}
-                  startsAt={c.startsAt}
                   onHover={setHovered}
                   onPick={(key) => {
                     setFocusKey(key);
@@ -334,7 +321,6 @@ export function BookingCalendar({
               selectedKey={selectedKey}
               readOnly={readOnly}
               locale={locale}
-              stateLabel={stateLabel}
               onPick={(key) => onSelect(new Date(key).toISOString())}
             />
           </div>
@@ -359,104 +345,151 @@ export function BookingCalendar({
           )}
         </>
       )}
-      <CalendarLegend />
+      <CalendarLegend withPick={!readOnly} />
       <p className="co-tz">{t.coaching.booking.timezone(timeZoneLabel(locale))}</p>
     </div>
   );
 }
 
-function RowCells({
-  minute,
-  days,
+type Item = { key: number; date: Date; state: CellState; start: boolean };
+
+/** Position verticale d'un bloc de la ligne `from` (comprise) à `to` (exclue). */
+const rowStyle = (from: number, to: number, total: number): CSSProperties => ({
+  top: `${(from / total) * 100}%`,
+  height: `${((to - from) / total) * 100}%`,
+});
+
+function BookingDay({
+  day,
+  rows,
   cellMap,
   startSet,
-  spanKeys,
-  spanFrom,
-  spanCount,
+  hovered,
   selectedKey,
+  spanCount,
   tabStop,
   readOnly,
   durationKnown,
   locale,
-  stateLabel,
-  tooShort,
-  startsAt,
   onHover,
   onPick,
   onKeyDown,
   register,
 }: {
-  minute: number;
-  days: Date[];
+  day: Date;
+  rows: number[];
   cellMap: Map<number, CellState>;
   startSet: Set<number>;
-  spanKeys: Set<number>;
-  spanFrom: number | null;
-  spanCount: number;
+  hovered: number | null;
   selectedKey: number | null;
+  spanCount: number;
   tabStop: number | null;
   readOnly: boolean;
   durationKnown: boolean;
   locale: string;
-  stateLabel: (state: CellState) => string;
-  tooShort: string;
-  startsAt: (time: string) => string;
   onHover: (key: number | null) => void;
   onPick: (key: number) => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, key: number) => void;
   register: (key: number, el: HTMLButtonElement | null) => void;
 }) {
-  const hour = minute % 60 === 0;
+  const { t } = useI18n();
+  const c = t.coaching.calendar;
+  const total = rows.length;
+  const items: Item[] = rows.map((minute) => {
+    const date = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(minute / 60), minute % 60);
+    // Heure inexistante (passage à l'heure d'été) : la cellule reste fermée.
+    const exists = date.getHours() * 60 + date.getMinutes() === minute;
+    const key = date.getTime();
+    return { key, date, state: exists ? (cellMap.get(key) ?? "closed") : "closed", start: exists && startSet.has(key) };
+  });
+
+  // Plages : suites de demi-heures dans le même état.
+  const blocks: { state: CellState; from: number; to: number; hasStart: boolean }[] = [];
+  items.forEach((item, index) => {
+    const last = blocks[blocks.length - 1];
+    if (item.state === "closed") return;
+    if (last && last.state === item.state && last.to === index) {
+      last.to = index + 1;
+      last.hasStart ||= item.start;
+    } else blocks.push({ state: item.state, from: index, to: index + 1, hasStart: item.start });
+  });
+
+  const dayName = formatDay(day, locale, { weekday: "long", day: "numeric", month: "long" });
+  const timeOf = (index: number) => (index < items.length ? formatTime(items[index].date, locale) : hhmm(rows[0] + index * 30));
+  const indexOf = (key: number | null) => (key === null ? -1 : items.findIndex((item) => item.key === key));
+  const pickIndex = indexOf(selectedKey);
+  const hoverIndex = hovered !== selectedKey ? indexOf(hovered) : -1;
+  const spanEnd = (index: number) => Math.min(total, index + spanCount);
+
   return (
-    <>
-      <div className="th" aria-hidden="true">
-        {hour ? hhmm(minute) : ""}
-      </div>
-      {days.map((day) => {
-        const date = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(minute / 60), minute % 60);
-        const exists = date.getHours() * 60 + date.getMinutes() === minute;
-        const key = date.getTime();
-        const state: CellState = exists ? cellMap.get(key) ?? "closed" : "closed";
-        const isStart = exists && startSet.has(key) && !readOnly;
-        const inSpan = spanKeys.has(key) && (state === "free" || state === "mine" || startSet.has(key));
-        const first = spanFrom === key;
-        const last = spanFrom !== null && key === spanFrom + (spanCount - 1) * HALF_HOUR_MS;
-        const className = cn(
-          "co-cell",
-          hour && "hour",
-          state,
-          (isStart || (readOnly && startSet.has(key))) && "start",
-          inSpan && "span",
-          inSpan && first && "first",
-          inSpan && last && "last",
-          selectedKey === key && "picked",
-        );
-        const label = `${formatDay(date, locale, { weekday: "long", day: "numeric", month: "long" })}, ${formatTime(date, locale)}`;
-        if (isStart)
-          return (
-            <button
-              key={key}
-              ref={(el) => register(key, el)}
-              type="button"
-              className={className}
-              tabIndex={tabStop === key ? 0 : -1}
-              aria-pressed={selectedKey === key}
-              aria-label={`${label} : ${startsAt(formatTime(date, locale))}`}
-              onMouseEnter={() => onHover(key)}
-              onMouseLeave={() => onHover(null)}
-              onFocus={() => onHover(key)}
-              onBlur={() => onHover(null)}
-              onClick={() => onPick(key)}
-              onKeyDown={(event) => onKeyDown(event, key)}
-            />
-          );
-        if (state === "closed") return <div key={key} className={className} aria-hidden="true" />;
-        const extra = state === "free" && durationKnown && !startSet.has(key) ? ` (${tooShort})` : "";
+    <div className="ag-col">
+      {blocks.map((block) => {
+        const label = block.state === "free" ? c.states.free : c.states[block.state];
+        const noStart = block.state === "free" && durationKnown && !block.hasStart;
         return (
-          <div key={key} className={className} role="img" aria-label={`${label} : ${stateLabel(state)}${extra}`} title={`${formatTime(date, locale)} · ${stateLabel(state)}${extra}`} />
+          <div
+            key={`${block.state}-${block.from}`}
+            className={cn("ag-block", block.state, noStart && "nostart", block.to - block.from < 2 && "short")}
+            style={rowStyle(block.from, block.to, total)}
+            role="img"
+            aria-label={`${dayName}, ${timeOf(block.from)} - ${timeOf(block.to)} : ${label}${noStart ? ` (${c.tooShort})` : ""}`}
+            title={`${timeOf(block.from)} - ${timeOf(block.to)} · ${label}${noStart ? ` (${c.tooShort})` : ""}`}
+          >
+            <b>{label}</b>
+            <small>
+              {timeOf(block.from)} - {timeOf(block.to)}
+            </small>
+          </div>
         );
       })}
-    </>
+      {items.map((item, index) => {
+        if (!item.start) return null;
+        if (readOnly)
+          return (
+            <span
+              key={item.key}
+              className="ag-start readonly"
+              style={rowStyle(index, index + 1, total)}
+              aria-hidden="true"
+              onMouseEnter={() => onHover(item.key)}
+              onMouseLeave={() => onHover(null)}
+            />
+          );
+        return (
+          <button
+            key={item.key}
+            ref={(el) => register(item.key, el)}
+            type="button"
+            className="ag-start"
+            style={rowStyle(index, index + 1, total)}
+            tabIndex={tabStop === item.key ? 0 : -1}
+            aria-pressed={selectedKey === item.key}
+            aria-label={`${dayName}, ${formatTime(item.date, locale)} : ${c.startsAt(formatTime(item.date, locale))}`}
+            onMouseEnter={() => onHover(item.key)}
+            onMouseLeave={() => onHover(null)}
+            onFocus={() => onHover(item.key)}
+            onBlur={() => onHover(null)}
+            onClick={() => onPick(item.key)}
+            onKeyDown={(event) => onKeyDown(event, item.key)}
+          />
+        );
+      })}
+      {hoverIndex >= 0 && (
+        <div className="ag-pick preview" style={rowStyle(hoverIndex, spanEnd(hoverIndex), total)} aria-hidden="true">
+          <b>
+            {timeOf(hoverIndex)} - {timeOf(spanEnd(hoverIndex))}
+          </b>
+        </div>
+      )}
+      {pickIndex >= 0 && !readOnly && (
+        <div className="ag-pick picked" style={rowStyle(pickIndex, spanEnd(pickIndex), total)} aria-hidden="true">
+          <b>{c.states.picked}</b>
+          <small>
+            {timeOf(pickIndex)} - {timeOf(spanEnd(pickIndex))}
+          </small>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -468,7 +501,6 @@ function DaySlots({
   selectedKey,
   readOnly,
   locale,
-  stateLabel,
   onPick,
 }: {
   day: Date | undefined;
@@ -478,10 +510,10 @@ function DaySlots({
   selectedKey: number | null;
   readOnly: boolean;
   locale: string;
-  stateLabel: (state: CellState) => string;
   onPick: (key: number) => void;
 }) {
   const { t } = useI18n();
+  const c = t.coaching.calendar;
   if (!day) return null;
   const items = rows
     .map((minute) => {
@@ -490,26 +522,19 @@ function DaySlots({
       return { key, date, state: cellMap.get(key) ?? "closed", start: startSet.has(key) };
     })
     .filter((item) => item.start || item.state === "booked" || item.state === "holding" || item.state === "mine");
-  if (!items.length) return <p className="co-cal-empty">{t.coaching.calendar.empty}</p>;
+  if (!items.length) return <p className="co-cal-empty">{c.empty}</p>;
   return (
     <div className="co-slots">
       {items.map((item) =>
         item.start ? (
-          <button
-            key={item.key}
-            type="button"
-            className="co-slot"
-            aria-pressed={selectedKey === item.key}
-            disabled={readOnly}
-            onClick={() => onPick(item.key)}
-          >
+          <button key={item.key} type="button" className="co-slot" aria-pressed={selectedKey === item.key} disabled={readOnly} onClick={() => onPick(item.key)}>
             {formatTime(item.date, locale)}
-            <small>{stateLabel("free")}</small>
+            <small>{c.states.free}</small>
           </button>
         ) : (
-          <div key={item.key} className={cn("co-slot", `state-${item.state}`)} role="img" aria-label={`${formatTime(item.date, locale)} : ${stateLabel(item.state)}`}>
+          <div key={item.key} className={cn("co-slot", `state-${item.state}`)} role="img" aria-label={`${formatTime(item.date, locale)} : ${c.states[item.state]}`}>
             {formatTime(item.date, locale)}
-            <small>{stateLabel(item.state)}</small>
+            <small>{c.states[item.state]}</small>
           </div>
         ),
       )}

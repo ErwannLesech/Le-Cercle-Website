@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarCheck, CircleAlert, Lock, MailCheck } from "lucide-react";
+import { CalendarCheck, CircleAlert, ClipboardCheck, Lock, MailCheck } from "lucide-react";
 import { BookingCalendar } from "@/components/coaching/BookingCalendar";
 import { useToast } from "@/components/feedback/Toast";
 import { useAuth, useI18n } from "@/contexts/AppProviders";
@@ -45,6 +45,9 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
     return offers.find((o) => o.id === wanted)?.id ?? (offers.length === 1 ? offers[0].id : null);
   });
   const [selected, setSelected] = useState<string | null>(() => params.get("creneau"));
+  // Liste des offres dépliée tant qu'aucune n'est choisie ; repliée ensuite pour laisser la place
+  // au calendrier et au récapitulatif (panneau à hauteur d'écran).
+  const [offerOpen, setOfferOpen] = useState(offerId === null);
   const [note, setNote] = useState("");
   const [participants, setParticipants] = useState<string[]>([]);
   const [birthDate, setBirthDate] = useState("");
@@ -208,7 +211,7 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
 
   if (!coach.bookable)
     return (
-      <aside className="co-panel" aria-labelledby="co-book-title">
+      <aside className="co-panel" aria-labelledby="co-book-title" data-lenis-prevent>
         <header>
           <h2 id="co-book-title">{b.title}</h2>
         </header>
@@ -224,7 +227,7 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
 
   if (parentSent)
     return (
-      <aside className="co-panel" aria-labelledby="co-book-title">
+      <aside className="co-panel" aria-labelledby="co-book-title" data-lenis-prevent>
         <header>
           <h2 id="co-book-title">{b.title}</h2>
         </header>
@@ -247,7 +250,7 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
 
   return (
     <>
-      <aside className="co-panel" aria-labelledby="co-book-title">
+      <aside className="co-panel" aria-labelledby="co-book-title" data-lenis-prevent>
         <header>
           <h2 id="co-book-title">{b.title}</h2>
           {offer && <span className="co-badge">{price}</span>}
@@ -279,7 +282,7 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
             {b.stepOffer}
           </h3>
           <div className="co-offer-choice" role="radiogroup" aria-labelledby="co-step-offer">
-            {offers.map((item) => (
+            {(offerOpen || !offer ? offers : [offer]).map((item) => (
               <label key={item.id}>
                 <input
                   type="radio"
@@ -290,6 +293,7 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
                     setOfferId(item.id);
                     setSelected(null);
                     setError(null);
+                    setOfferOpen(false);
                   }}
                 />
                 <span>
@@ -303,6 +307,11 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
               </label>
             ))}
           </div>
+          {offer && !offerOpen && offers.length > 1 && (
+            <button type="button" className="co-btn-sm co-change-offer" onClick={() => setOfferOpen(true)}>
+              {b.changeOffer(offers.length)}
+            </button>
+          )}
         </section>
 
         <section ref={calendarRef} className={cn("co-step", start && "done")} aria-labelledby="co-step-slot" id="co-calendar">
@@ -330,6 +339,15 @@ export function BookingPanel({ coach, info }: { coach: PublicCoach; info: Coachi
             <i>3</i>
             {b.stepRecap}
           </h3>
+          {coach.prerequisites && offer && (
+            <div className="co-prereq small">
+              <ClipboardCheck aria-hidden="true" />
+              <p>
+                <b>{t.coaching.profile.prerequisites}</b>
+                {coach.prerequisites}
+              </p>
+            </div>
+          )}
           {error && (
             <div className="co-alert" role="alert">
               <CircleAlert aria-hidden="true" />

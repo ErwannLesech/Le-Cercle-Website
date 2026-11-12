@@ -57,6 +57,10 @@ export type CoachReference = {
 
 export type MethodStep = { id?: string; title: string; body: string | null };
 
+export const COACH_LINK_KINDS = ["website", "instagram", "x", "youtube", "twitch", "tiktok"] as const;
+export type CoachLinkKind = (typeof COACH_LINK_KINDS)[number];
+export type CoachLink = { kind: CoachLinkKind; url: string };
+
 export type PublicCoach = {
   slug: string;
   status: CoachStatus;
@@ -66,6 +70,10 @@ export type PublicCoach = {
   roles: CoachRole[];
   languages: string[];
   specialties: string[];
+  audience: string[];
+  players_coached: string[];
+  prerequisites: string | null;
+  links: CoachLink[];
   location: string | null;
   timezone: string;
   photo_url: string | null;
@@ -245,10 +253,16 @@ export type CoachPrivate = {
   roles: CoachRole[];
   languages: string[];
   specialties: string[];
+  audience: string[];
+  players_coached: string[];
+  prerequisites: string | null;
+  links: CoachLink[];
   location: string | null;
   timezone: string;
   buffer_minutes: number;
   photo_url: string | null;
+  /** Photo Discord du compte, affichée tant que `photo_url` est vide. */
+  account_avatar: string | null;
   banner_url: string | null;
   siret: string | null;
   discord_private: string | null;
@@ -291,6 +305,10 @@ export type ProfileInput = Pick<
   | "roles"
   | "languages"
   | "specialties"
+  | "audience"
+  | "players_coached"
+  | "prerequisites"
+  | "links"
   | "location"
   | "timezone"
   | "buffer_minutes"
@@ -302,14 +320,19 @@ export type ProfileInput = Pick<
 >;
 
 export type OfferInput = Omit<Offer, "id">;
-export type WeeklySlot = { weekday: number; start_local: number; end_local: number };
-export type CoachException = { id: string; date_local: string; start_local: number; end_local: number; kind: "open" | "closed" };
-export type LockedCell = { booking_id: string; date_local: string; weekday: number; start_local: number; end_local: number };
+/** Plage de l'agenda du coach : une date et des minutes depuis minuit, dans SON fuseau. */
+export type AgendaSlot = { date_local: string; start_local: number; end_local: number };
+/** Séance qui occupe l'agenda (jamais l'identité de l'élève). `locked` : confirmée à venir. */
+export type AgendaSession = AgendaSlot & { booking_id: string; state: "booked" | "holding"; locked: boolean };
 export type AvailabilityData = {
   timezone: string;
-  weekly: WeeklySlot[];
-  exceptions: CoachException[];
-  locked: LockedCell[];
+  /** Aujourd'hui et lundi de la semaine affichée, dans le fuseau du coach (AAAA-MM-JJ). */
+  today: string;
+  week: string;
+  slots: AgendaSlot[];
+  sessions: AgendaSession[];
+  /** Semaines à venir déjà préparées (lundi, minutes ouvertes). */
+  planned_weeks: { week: string; minutes: number }[];
 };
 
 export type CoachStats = {
@@ -328,15 +351,15 @@ export const submitForReview = () => api<CoachSpaceData>(`${C}/me/submit`, { met
 export const createOffer = (input: OfferInput) => api<Offer>(`${C}/offers`, { method: "POST", json: input });
 export const updateOffer = (id: string, input: OfferInput) => api<Offer>(`${C}/offers/${id}`, { method: "PUT", json: input });
 export const deleteOffer = (id: string) => api<{ deleted: boolean }>(`${C}/offers/${id}`, { method: "DELETE" });
-export const fetchAvailability = () => api<AvailabilityData>(`${C}/availability`);
-export const saveWeekly = (slots: WeeklySlot[]) =>
-  api<AvailabilityData>(`${C}/availability/weekly`, { method: "PUT", json: { slots } });
-export const closePeriod = (input: { from_date: string; to_date: string; start_local?: number | null; end_local?: number | null }) =>
-  api<AvailabilityData>(`${C}/availability/close`, { method: "POST", json: input });
-export const openSlot = (input: { date_local: string; start_local: number; end_local: number }) =>
-  api<AvailabilityData>(`${C}/availability/open`, { method: "POST", json: input });
-export const deleteException = (id: string) =>
-  api<AvailabilityData>(`${C}/availability/exceptions/${id}`, { method: "DELETE" });
+export const fetchAvailability = (week?: string) =>
+  api<AvailabilityData>(`${C}/availability${week ? `?week=${week}` : ""}`);
+export const saveWeek = (week: string, slots: AgendaSlot[]) =>
+  api<AvailabilityData>(`${C}/availability/week`, { method: "PUT", json: { week, slots } });
+export const copyWeek = (fromWeek: string, toWeeks: string[]) =>
+  api<AvailabilityData & { copied: number }>(`${C}/availability/copy`, {
+    method: "POST",
+    json: { from_week: fromWeek, to_weeks: toWeeks },
+  });
 export function fetchPreviewCalendar(params: { week: string; offerId?: string | null; tz: string }) {
   const query = new URLSearchParams({ week: params.week, tz: params.tz });
   if (params.offerId) query.set("offer_id", params.offerId);
@@ -511,8 +534,8 @@ export const adminFetchCoaches = () => api<AdminCoachRow[]>(`${A}/coaches`);
 export const adminFetchCoach = (id: string) => api<AdminCoachDetail>(`${A}/coaches/${id}`);
 export const adminCreateCoach = (input: { user_id: string; slug: string; display_name?: string; email?: string }) =>
   api<AdminCoachDetail>(`${A}/coaches`, { method: "POST", json: input });
-export const adminSetCoachStatus = (id: string, status: CoachStatus, reason?: string) =>
-  api<AdminCoachDetail>(`${A}/coaches/${id}/status`, { method: "PUT", json: { status, reason } });
+export const adminSetCoachStatus = (id: string, status: CoachStatus) =>
+  api<AdminCoachDetail>(`${A}/coaches/${id}/status`, { method: "PUT", json: { status } });
 export const adminSetCoachBadge = (id: string, member_badge: boolean) =>
   api<AdminCoachDetail>(`${A}/coaches/${id}/badge`, { method: "PUT", json: { member_badge } });
 export const adminSetCoachSlug = (id: string, slug: string) =>

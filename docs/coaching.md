@@ -62,11 +62,24 @@ accord » (jamais à l'ouverture du lien), puis paie ; il peut rouvrir une sessi
 paiement par le représentant (nouvel e-mail). Moins de 13 ans : refus, rien n'est conservé.
 
 **Coach.** Créé en brouillon par l'administration (compte du site existant). Il complète son profil, ses
-offres (décomposition du prix en direct), sa semaine type (grille cliquer-glisser), ses exceptions, son
+offres (décomposition du prix en direct), ses disponibilités semaine par semaine (agenda ci-dessous), son
 inscription Stripe (« Configurer mes paiements »), puis demande la validation. L'administration l'active.
 Il est réservable quand il est actif, que Stripe accepte les paiements et que son SIRET est renseigné.
 
-**Administration.** Coachs (statut avec motif, badge, adresse, références à vérifier, compte Stripe),
+**Profil public du coach.** Photo (par défaut celle du compte du site, c'est-à-dire la photo Discord ; le coach
+peut en importer une autre, comme sa bannière), présentation, bannière, postes, langues, spécialités, localisation, plus :
+« Pour qui » (public visé : ranked, tournois amateurs, semi-pro…), « Joueurs accompagnés » (cités avec leur
+accord, cf. charte du coach), « Avant ta séance » (prérequis et préparation, affichés seulement au moment de réserver) et
+des liens publics (site, Instagram, X, YouTube, Twitch, TikTok ; http(s) uniquement). Le Discord et le lien de
+visio restent privés (donnés après paiement). Une photo ou une bannière dont le lien ne mène pas à une image
+(page web, lien expiré) retombe sur les initiales ou le décor par défaut, et le champ d'import le signale.
+
+**Page d'un coach.** Profil à gauche, panneau de réservation ancré à droite. Le panneau ne dépasse jamais la
+hauteur de l'écran et défile à l'intérieur (en-tête fixe) ; une fois l'offre choisie, la liste des offres se replie
+sur l'offre retenue (« Changer d'offre ») pour laisser la place au calendrier et au récapitulatif. Parcours et
+joueurs accompagnés sont côte à côte. Sur mobile, le panneau suit le profil, sans ancrage.
+
+**Administration.** Coachs (statut, badge, adresse, références à vérifier, compte Stripe),
 séances (filtres, annulation avec motif et remboursement total ou partiel, absence du coach, clôture,
 export de preuves JSON), paiements (remboursement, relance d'un remboursement refusé), litiges,
 réglages, indicateurs (dont frais Stripe et marge estimés), export CSV DAC7, journal.
@@ -160,8 +173,35 @@ de tous les coachs (les comptes connectés sont rattachés à la plateforme).
   expirée (la confirmation l'emporte si elle a été payée entre-temps) ; rappels ; purges quotidiennes
   (`stripe_events` 12 mois, demande parentale non acceptée 30 jours après expiration, preuve d'accord 12 mois
   après la fin de validité).
-- Une séance confirmée à venir verrouille l'agenda : impossible de supprimer la plage ou de fermer la période
-  sans l'annuler d'abord.
+- Une séance confirmée à venir verrouille l'agenda : impossible de fermer sa plage sans l'annuler d'abord.
+
+## Agenda du coach, semaine par semaine
+
+Pas de semaine type ni d'exceptions : chaque semaine se prépare à part, et seules les plages datées ouvertes
+par le coach sont proposées aux élèves (`coach_slots` : date, début et fin en heure locale du coach, en minutes,
+demi-heures entre 06:00 et 24:00).
+
+- **Grille** (onglet Calendrier > Mes disponibilités) : lundi à dimanche sur toute la hauteur de l'écran, sans
+  défilement, plages en blocs. Cliquer-glisser ouvre (ou ferme, si l'on part d'une plage ouverte), sur plusieurs
+  jours d'un coup. Les jours passés ne se modifient plus. Enregistrement explicite, résumé des changements.
+- **Navigation** : flèches et bandeau des 8 semaines à venir (heures déjà prévues, « à préparer » sinon),
+  jusqu'à un an.
+- **Semaine type à la demande** : « Reprendre la semaine précédente » (dans la grille, à enregistrer) et
+  « Copier vers... » (jusqu'à 12 semaines, qui sont remplacées jour par jour ; les séances confirmées d'une
+  semaine cible restent ouvertes).
+- **Séances** : réservées (aplat noir, cadenas si confirmée à venir) et en cours de paiement (hachures),
+  affichées dans la grille, sans identité.
+- **Couleurs, communes au coach et à l'élève** : disponible (lavis doré), réservé (noir), en cours de
+  réservation (hachures), ma séance (rouge clair), créneau choisi (rouge). Chaque bloc porte aussi son libellé
+  (jamais la couleur seule) et la légende reste affichée.
+
+API (`/api/coaching/coach`) : `GET /availability?week=AAAA-MM-JJ` (plages, séances et semaines préparées),
+`PUT /availability/week` (`week`, `slots` ; refusé en 409 si une séance confirmée n'y tiendrait plus),
+`POST /availability/copy` (`from_week`, `to_weeks`).
+
+Les anciennes tables `coach_weekly_slots` et `coach_exceptions` ne sont plus lues ni écrites, et leurs données
+ne sont pas reprises (le coaching n'était pas encore en production). Une fois le déploiement validé :
+`DROP TABLE IF EXISTS coach_weekly_slots, coach_exceptions;`
 - Litige : Stripe envoie l'alerte, l'administration télécharge l'export de preuves de la séance et répond dans
   le tableau de bord Stripe. Le site n'envoie pas de preuves.
 
@@ -169,9 +209,9 @@ de tous les coachs (les comptes connectés sont rattachés à la plateforme).
 
 Le cahier a été suivi ; ces points l'interprètent ou le complètent :
 
-1. **Heures de l'agenda en minutes.** `coach_weekly_slots` et `coach_exceptions` gardent les noms
-   `start_local` / `end_local` mais en minutes depuis minuit (`smallint`, 0 à 1440) plutôt qu'en `time` :
-   Python ne sait pas représenter 24:00.
+1. **Heures de l'agenda en minutes.** `coach_slots` garde les noms `start_local` / `end_local` mais en
+   minutes depuis minuit (`smallint`, 0 à 1440) plutôt qu'en `time` : Python ne sait pas représenter 24:00.
+   L'agenda se prépare semaine par semaine (plages datées) au lieu d'une semaine type avec exceptions.
 2. **`stripe_events.stripe_event_id`** porte l'identifiant Stripe (unique), la clé primaire restant l'`id uuid`
    de la convention du dépôt.
 3. **`PUBLIC_BASE_URL` = `SITE_URL`** (variable existante) ; à défaut, l'hôte de la requête.

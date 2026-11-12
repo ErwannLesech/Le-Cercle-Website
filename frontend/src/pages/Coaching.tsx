@@ -13,6 +13,7 @@ import { usePageMotion } from "@/hooks/usePageMotion";
 import { euros, formatShortDateTime } from "@/lib/coachingTime";
 import { initialsOf } from "@/lib/format";
 import { NotFound } from "@/pages/NotFound";
+import { SafeImage } from "@/components/coaching/SafeImage";
 
 /*
   Liste des coachs (cahier des charges, section 3 et CA-01) : coachs actifs et réservables, par ordre
@@ -26,7 +27,7 @@ export function CoachCard({ coach }: { coach: PublicCoach }) {
   return (
     <Link className="co-card reveal" to={`/coaching/${coach.slug}`}>
       <div className="cover">
-        {coach.banner_url ? <img src={coach.banner_url} alt="" loading="lazy" /> : null}
+        <SafeImage src={coach.banner_url} loading="lazy" fallback={null} />
         <div className="badges-on-cover co-badges">
           {coach.member_badge && (
             <span className="co-badge accent">
@@ -36,7 +37,7 @@ export function CoachCard({ coach }: { coach: PublicCoach }) {
           )}
         </div>
         <span className="avatar">
-          {coach.photo_url ? <img src={coach.photo_url} alt="" loading="lazy" /> : initialsOf(coach.display_name)}
+          <SafeImage src={coach.photo_url} loading="lazy" fallback={initialsOf(coach.display_name)} />
         </span>
       </div>
       <div className="body">

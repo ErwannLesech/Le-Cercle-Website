@@ -196,6 +196,18 @@ def local_start(days: int, hour: int, minute: int = 0) -> datetime:
     return datetime.combine(day, dtime(hour, minute), tzinfo=PARIS).astimezone(UTC)
 
 
+def whole_week(monday: date) -> list[dict[str, Any]]:
+    """Les sept jours de la semaine, de 06:00 à 24:00."""
+    return [
+        {
+            "date_local": (monday + timedelta(days=d)).isoformat(),
+            "start_local": 360,
+            "end_local": 1440,
+        }
+        for d in range(7)
+    ]
+
+
 def make_coach(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
@@ -255,11 +267,23 @@ def make_coach(
         json={"title": "Analyse de replay", "duration_minutes": 60, "price_cents": 2500},
     )
     assert offer.status_code == 201, offer.text
-    weekly = client.put(
-        "/api/coaching/coach/availability/weekly",
-        json={"slots": [{"weekday": d, "start_local": 360, "end_local": 1440} for d in range(7)]},
+    # Semaine en cours (les jours passés ne sont pas enregistrés) et semaine prochaine, recopiée
+    # sur les deux suivantes.
+    monday = datetime.now(PARIS).date() - timedelta(days=datetime.now(PARIS).weekday())
+    for week_start in (monday, monday + timedelta(weeks=1)):
+        week = client.put(
+            "/api/coaching/coach/availability/week",
+            json={"week": week_start.isoformat(), "slots": whole_week(week_start)},
+        )
+        assert week.status_code == 200, week.text
+    copied = client.post(
+        "/api/coaching/coach/availability/copy",
+        json={
+            "from_week": (monday + timedelta(weeks=1)).isoformat(),
+            "to_weeks": [(monday + timedelta(weeks=n)).isoformat() for n in (2, 3)],
+        },
     )
-    assert weekly.status_code == 200, weekly.text
+    assert copied.status_code == 200 and copied.json()["copied"] == 2, copied.text
     if activate:
         sign_in(client, monkeypatch, ADMIN_ID, "Aton")
         assert (
@@ -458,6 +482,62 @@ def test_coach_non_pret_non_reservable(
     assert client.get("/api/coaching/coaches").json() == []  # liste : réservables seulement
     response = book(client, monkeypatch, coach, local_start(3, 10))
     assert response.status_code == 409 and response.json()["code"] == "coach_not_ready"
+
+
+def test_profil_public_pour_qui_joueurs_prerequis_et_liens(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    coach: dict[str, Any],
+    db_conn: psycopg.Connection,
+) -> None:
+    sign_in(client, monkeypatch, COACH_ID, "Kairo")
+    current = client.get("/api/coaching/coach/me").json()["coach"]
+    keep = {
+        k: current[k]
+        for k in (
+            "display_name",
+            "bio",
+            "photo_url",
+            "siret",
+            "discord_private",
+            "visio_url",
+            "roles",
+            "languages",
+        )
+    }
+    saved = client.put(
+        "/api/coaching/coach/me",
+        json={
+            **keep,
+            "audience": ["Ranked", "ranked", " Tournois amateurs "],
+            "players_coached": ["Kamiloo (KC Blue)"],
+            "prerequisites": "  Un compte League of Legends actif.  ",
+            "links": [{"kind": "instagram", "url": "https://www.instagram.com/kairo"}],
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    public = client.get("/api/coaching/coaches/kairo").json()
+    assert public["audience"] == ["Ranked", "Tournois amateurs"]
+    assert public["players_coached"] == ["Kamiloo (KC Blue)"]
+    assert public["prerequisites"] == "Un compte League of Legends actif."
+    assert public["links"] == [{"kind": "instagram", "url": "https://www.instagram.com/kairo"}]
+    refused = client.put(
+        "/api/coaching/coach/me",
+        json={**keep, "links": [{"kind": "website", "url": "javascript:alert(1)"}]},
+    )
+    assert refused.status_code == 422
+    # Sans photo choisie : la photo Discord du compte.
+    db_conn.execute(
+        "UPDATE users SET avatar_url = 'https://cdn.discordapp.com/avatars/1/a.png' "
+        "WHERE id = (SELECT user_id FROM coaches WHERE slug = 'kairo')"
+    )
+    db_conn.commit()
+    assert client.put("/api/coaching/coach/me", json={**keep, "photo_url": None}).status_code == 200
+    me = client.get("/api/coaching/coach/me").json()["coach"]
+    assert me["photo_url"] is None and me["account_avatar"].endswith("/a.png")
+    assert "profile" not in me["missing"]
+    public = client.get("/api/coaching/coaches/kairo").json()
+    assert public["photo_url"] == "https://cdn.discordapp.com/avatars/1/a.png"
 
 
 # --- Réservation et paiement ----------------------------------------------------------------
@@ -777,11 +857,12 @@ def test_case_non_remboursable_obligatoire_a_moins_de_24h(
     fake: FakeStripe,
     db_conn: psycopg.Connection,
 ) -> None:
-    start = (datetime.now(UTC) + timedelta(hours=20)).replace(minute=0, second=0, microsecond=0)
-    local = start.astimezone(PARIS)
-    db_conn.execute(
-        "INSERT INTO coach_exceptions (coach_id, date_local, start_local, end_local, kind) VALUES (%s, %s, 0, 1440, 'open')",
-        (coach["id"], local.date()),
+    # Entre 13 h et 23 h d'ici, dans l'agenda du coach (06:00-24:00, heure de Paris).
+    now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    start = next(
+        now + timedelta(hours=h)
+        for h in range(13, 24)
+        if 6 <= (now + timedelta(hours=h)).astimezone(PARIS).hour <= 22
     )
     refused = book(client, monkeypatch, coach, start)
     assert refused.status_code == 422 and refused.json()["code"] == "non_refundable_ack_required"
@@ -1214,29 +1295,98 @@ def test_agenda_verrouille_par_les_seances_confirmees(
     start = local_start(4, 19)
     confirmed_booking(client, monkeypatch, coach, fake, start)
     sign_in(client, monkeypatch, COACH_ID, "Kairo")
-    locked = client.get("/api/coaching/coach/availability").json()["locked"]
-    assert locked and locked[0]["start_local"] == 19 * 60
-    removed = client.put("/api/coaching/coach/availability/weekly", json={"slots": []})
-    assert removed.status_code == 409 and removed.json()["code"] == "confirmed_booking_conflict"
     day = start.astimezone(PARIS).date()
-    closing = client.post(
-        "/api/coaching/coach/availability/close",
-        json={"from_date": day.isoformat(), "to_date": day.isoformat()},
+    monday = day - timedelta(days=day.weekday())
+    agenda = client.get("/api/coaching/coach/availability", params={"week": day.isoformat()}).json()
+    assert agenda["week"] == monday.isoformat()
+    [session] = [s for s in agenda["sessions"] if s["date_local"] == day.isoformat()]
+    assert session["start_local"] == 19 * 60 and session["locked"] and session["state"] == "booked"
+    assert "student_id" not in session and "display_name" not in session
+    # Vider la semaine fermerait la séance : refusé.
+    removed = client.put(
+        "/api/coaching/coach/availability/week", json={"week": monday.isoformat(), "slots": []}
     )
-    assert closing.status_code == 409
-    other_day = day + timedelta(days=1)
-    assert (
-        client.post(
-            "/api/coaching/coach/availability/close",
-            json={"from_date": other_day.isoformat(), "to_date": other_day.isoformat()},
-        ).status_code
-        == 200
+    assert removed.status_code == 409 and removed.json()["code"] == "confirmed_booking_conflict"
+    # Garder seulement la séance, fermer le reste : accepté.
+    kept = client.put(
+        "/api/coaching/coach/availability/week",
+        json={
+            "week": monday.isoformat(),
+            "slots": [
+                {"date_local": day.isoformat(), "start_local": 19 * 60, "end_local": 20 * 60}
+            ],
+        },
     )
+    assert kept.status_code == 200, kept.text
+    other_day = day + timedelta(days=1) if day.weekday() < 6 else day - timedelta(days=1)
     sign_in(client, monkeypatch, STUDENT2_ID, "Autre")
     calendar = calendar_of(client, coach, datetime.combine(other_day, dtime(12), tzinfo=PARIS))
     assert not any(
         datetime.fromisoformat(s).astimezone(PARIS).date() == other_day for s in calendar["starts"]
     )
+
+
+def test_copie_de_semaine_garde_les_seances_confirmees(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    coach: dict[str, Any],
+    fake: FakeStripe,
+    db_conn: psycopg.Connection,
+) -> None:
+    start = local_start(4, 19)
+    confirmed_booking(client, monkeypatch, coach, fake, start)
+    sign_in(client, monkeypatch, COACH_ID, "Kairo")
+    day = start.astimezone(PARIS).date()
+    target = day - timedelta(days=day.weekday())
+    source = target + timedelta(weeks=3)
+    # Semaine source : le mardi 10:00-12:00 seulement.
+    tuesday = source + timedelta(days=1)
+    assert (
+        client.put(
+            "/api/coaching/coach/availability/week",
+            json={
+                "week": source.isoformat(),
+                "slots": [
+                    {"date_local": tuesday.isoformat(), "start_local": 600, "end_local": 720}
+                ],
+            },
+        ).status_code
+        == 200
+    )
+    copied = client.post(
+        "/api/coaching/coach/availability/copy",
+        json={"from_week": source.isoformat(), "to_weeks": [target.isoformat()]},
+    )
+    assert copied.status_code == 200 and copied.json()["copied"] == 1, copied.text
+    rows = db_conn.execute(
+        "SELECT date_local, start_local, end_local FROM coach_slots "
+        "WHERE coach_id = %s AND date_local >= %s AND date_local < %s ORDER BY date_local",
+        (coach["id"], max(target, datetime.now(PARIS).date()), target + timedelta(days=7)),
+    ).fetchall()
+    ranges = {(r["date_local"], r["start_local"], r["end_local"]) for r in rows}
+    # La séance confirmée reste ouverte, le reste suit la semaine copiée.
+    assert (day, 19 * 60, 20 * 60) in ranges
+    expected_tuesday = target + timedelta(days=1)
+    if expected_tuesday >= datetime.now(PARIS).date() and expected_tuesday != day:
+        assert (expected_tuesday, 600, 720) in ranges
+    assert all(r[0] in (day, expected_tuesday) for r in ranges)
+    # Une semaine passée ou trop de semaines : refusé.
+    past = client.post(
+        "/api/coaching/coach/availability/copy",
+        json={
+            "from_week": source.isoformat(),
+            "to_weeks": [(target - timedelta(weeks=2)).isoformat()],
+        },
+    )
+    assert past.status_code == 422
+    too_many = client.post(
+        "/api/coaching/coach/availability/copy",
+        json={
+            "from_week": source.isoformat(),
+            "to_weeks": [(source + timedelta(weeks=n)).isoformat() for n in range(1, 14)],
+        },
+    )
+    assert too_many.status_code == 422
 
 
 def test_rappels_sans_doublon(

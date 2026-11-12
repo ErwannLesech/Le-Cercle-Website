@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, Globe2, Languages, MapPin, Sparkles, Swords, Target } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ExternalLink, Globe2, Languages, MapPin, Sparkles, Swords, Target, Users } from "lucide-react";
 import { BookingPanel } from "@/components/coaching/BookingPanel";
 import { CoachingScene } from "@/components/da/scenes";
 import { useI18n } from "@/contexts/AppProviders";
@@ -12,6 +12,8 @@ import { usePageMotion } from "@/hooks/usePageMotion";
 import { durationLabel, euros } from "@/lib/coachingTime";
 import { initialsOf } from "@/lib/format";
 import { NotFound } from "@/pages/NotFound";
+import { SafeImage } from "@/components/coaching/SafeImage";
+import { cn } from "@/lib/utils";
 
 /*
   Profil d'un coach (cahier des charges, section 8.1) : en-tête (photo, nom, badges), puis deux
@@ -67,11 +69,11 @@ function Profile({ coach, info }: { coach: PublicCoach; info: CoachingInfo | nul
   return (
     <>
       <header className="co-head">
-        {coach.banner_url ? <img className="banner" src={coach.banner_url} alt="" /> : <div className="scene">{<CoachingScene />}</div>}
+        <SafeImage className="banner" src={coach.banner_url} fallback={<div className="scene">{<CoachingScene />}</div>} />
         <div className="veil" />
         <div className="wrap in">
           <span className="photo">
-            {coach.photo_url ? <img src={coach.photo_url} alt="" /> : initialsOf(coach.display_name)}
+            <SafeImage src={coach.photo_url} fallback={initialsOf(coach.display_name)} />
           </span>
           <div className="id">
             <Link to="/coaching" className="co-back">
@@ -94,6 +96,18 @@ function Profile({ coach, info }: { coach: PublicCoach; info: CoachingInfo | nul
                 </span>
               )}
             </div>
+            {coach.links.length > 0 && (
+              <ul className="co-links" aria-label={p.links}>
+                {coach.links.map((link) => (
+                  <li key={`${link.kind}-${link.url}`}>
+                    <a href={link.url} target="_blank" rel="noreferrer noopener">
+                      <ExternalLink aria-hidden="true" />
+                      {p.linkKinds[link.kind] ?? link.kind}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </header>
@@ -150,29 +164,60 @@ function Profile({ coach, info }: { coach: PublicCoach; info: CoachingInfo | nul
                 </dt>
                 <dd>{coach.location || none}</dd>
               </div>
+              {coach.audience.length > 0 && (
+                <div className="wide">
+                  <dt>
+                    <Users aria-hidden="true" />
+                    {p.audience}
+                  </dt>
+                  <dd>
+                    <span className="co-tags">
+                      {coach.audience.map((item) => (
+                        <span key={item} className="co-tag">
+                          {item}
+                        </span>
+                      ))}
+                    </span>
+                  </dd>
+                </div>
+              )}
             </dl>
           </section>
 
-          {coach.references.length > 0 && (
-            <section aria-labelledby="co-career">
-              <h2 id="co-career">
-                {p.career} <small>{p.careerHint}</small>
-              </h2>
-              <ol className="co-career">
-                {coach.references.map((ref) => (
-                  <li key={ref.id}>
-                    <b>{ref.team_or_org}</b>
-                    <div className="sub">{[ref.role, ref.period].filter(Boolean).join(" · ")}</div>
-                    {ref.result && <div className="res">{ref.result}</div>}
-                    {ref.url && (
-                      <a href={ref.url} target="_blank" rel="noreferrer noopener">
-                        {new URL(ref.url).hostname}
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </section>
+          {(coach.references.length > 0 || coach.players_coached.length > 0) && (
+            <div className={cn("co-career-grid", coach.references.length > 0 && coach.players_coached.length > 0 && "two")}>
+              {coach.references.length > 0 && (
+                <section aria-labelledby="co-career">
+                  <h2 id="co-career">
+                    {p.career} <small>{p.careerHint}</small>
+                  </h2>
+                  <ol className="co-career">
+                    {coach.references.map((ref) => (
+                      <li key={ref.id}>
+                        <b>{ref.team_or_org}</b>
+                        <div className="sub">{[ref.role, ref.period].filter(Boolean).join(" · ")}</div>
+                        {ref.result && <div className="res">{ref.result}</div>}
+                        {ref.url && (
+                          <a href={ref.url} target="_blank" rel="noreferrer noopener">
+                            {new URL(ref.url).hostname}
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+              {coach.players_coached.length > 0 && (
+                <section aria-labelledby="co-players">
+                  <h2 id="co-players">{p.players}</h2>
+                  <ul className="co-players">
+                    {coach.players_coached.map((player) => (
+                      <li key={player}>{player}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
           )}
 
           {coach.method_steps.length > 0 && (

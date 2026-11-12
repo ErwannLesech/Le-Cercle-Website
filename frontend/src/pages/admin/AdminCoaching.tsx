@@ -33,6 +33,7 @@ import {
 import { useAsync } from "@/hooks/useAsync";
 import { euros, formatDateTime, formatShortDateTime, statusTone } from "@/lib/coachingTime";
 import { cn } from "@/lib/utils";
+import { SafeImage } from "@/components/coaching/SafeImage";
 
 /*
   Administration du coaching (cahier des charges, section 8.4), permission `coaching` : coachs,
@@ -212,7 +213,11 @@ function CoachesTab() {
         {(data ?? []).map((coach) => (
           <li key={coach.id} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <div className="flex min-w-0 items-center gap-4">
-              {coach.photo_url ? <img src={coach.photo_url} alt="" className="size-12 shrink-0 rounded-full object-cover" /> : <span className="grid size-12 shrink-0 place-items-center rounded-full bg-foreground font-display text-background">{coach.display_name.slice(0, 2).toUpperCase()}</span>}
+              <SafeImage
+                src={coach.photo_url}
+                className="size-12 shrink-0 rounded-full object-cover"
+                fallback={<span className="grid size-12 shrink-0 place-items-center rounded-full bg-foreground font-display text-background">{coach.display_name.slice(0, 2).toUpperCase()}</span>}
+              />
               <div className="min-w-0">
                 <Link to={`/admin/coaching/coachs/${coach.id}`} className="block truncate font-display text-xl hover:text-primary">
                   {coach.display_name}

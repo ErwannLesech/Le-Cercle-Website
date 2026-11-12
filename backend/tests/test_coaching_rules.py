@@ -81,19 +81,20 @@ def test_heure_ambigue_prend_la_premiere_occurrence() -> None:
     assert local_to_utc(date(2026, 10, 25), 2 * 60 + 30, PARIS) == utc(2026, 10, 25, 0, 30)
 
 
-def test_semaine_type_a_la_meme_heure_locale_toute_l_annee() -> None:
-    weekly = Availability(tz=PARIS, weekly=((0, 18 * 60, 19 * 60),))  # lundi 18:00-19:00
-    winter = valid_starts(weekly, utc(2026, 1, 5), utc(2026, 1, 6), 60, 0, [], OPEN_WINDOW)
-    summer = valid_starts(weekly, utc(2026, 7, 6), utc(2026, 7, 7), 60, 0, [], OPEN_WINDOW)
+def test_plage_en_heure_locale_ete_comme_hiver() -> None:
+    # Lundi 18:00-19:00, en hiver et en été.
+    agenda = Availability(
+        tz=PARIS, slots=((date(2026, 1, 5), 18 * 60, 19 * 60), (date(2026, 7, 6), 18 * 60, 19 * 60))
+    )
+    winter = valid_starts(agenda, utc(2026, 1, 5), utc(2026, 1, 6), 60, 0, [], OPEN_WINDOW)
+    summer = valid_starts(agenda, utc(2026, 7, 6), utc(2026, 7, 7), 60, 0, [], OPEN_WINDOW)
     assert winter == [utc(2026, 1, 5, 17, 0)]  # UTC+1
     assert summer == [utc(2026, 7, 6, 16, 0)]  # UTC+2
 
 
 def test_changement_d_heure_de_mars() -> None:
     # Dimanche 29 mars 2026, plage 01:00-05:00 : 02:00 et 02:30 n'existent pas.
-    availability = Availability(
-        tz=PARIS, weekly=(), exceptions=((date(2026, 3, 29), 60, 300, "open"),)
-    )
+    availability = Availability(tz=PARIS, slots=((date(2026, 3, 29), 60, 300),))
     starts = valid_starts(availability, utc(2026, 3, 28), utc(2026, 3, 30), 30, 0, [], OPEN_WINDOW)
     locals_ = [s.astimezone(PARIS).strftime("%H:%M") for s in starts]
     assert locals_ == ["01:00", "01:30", "03:00", "03:30", "04:00", "04:30"]
@@ -102,9 +103,7 @@ def test_changement_d_heure_de_mars() -> None:
 def test_changement_d_heure_d_octobre() -> None:
     # Dimanche 25 octobre 2026, plage 01:00-04:00 : 02:00-03:00 est vécue deux fois, seule la
     # première occurrence est proposée.
-    availability = Availability(
-        tz=PARIS, weekly=(), exceptions=((date(2026, 10, 25), 60, 240, "open"),)
-    )
+    availability = Availability(tz=PARIS, slots=((date(2026, 10, 25), 60, 240),))
     starts = valid_starts(
         availability, utc(2026, 10, 24), utc(2026, 10, 26), 30, 0, [], OPEN_WINDOW
     )
@@ -121,8 +120,9 @@ def test_changement_d_heure_d_octobre() -> None:
 # --- Créneaux ------------------------------------------------------------------------------
 
 
-def monday_availability(start_h: int, end_h: int, **kwargs: object) -> Availability:
-    return Availability(tz=PARIS, weekly=((0, start_h * 60, end_h * 60),), **kwargs)  # type: ignore[arg-type]
+def monday_availability(start_h: int, end_h: int) -> Availability:
+    """Lundi 5 janvier 2026, de `start_h` à `end_h` (heure de Paris)."""
+    return Availability(tz=PARIS, slots=((date(2026, 1, 5), start_h * 60, end_h * 60),))
 
 
 def test_duree_de_l_offre_doit_tenir_dans_la_plage() -> None:
@@ -142,29 +142,25 @@ def test_pause_du_coach_comptee_dans_la_plage_et_contre_les_seances() -> None:
     ) == [utc(2026, 1, 5, 17, 0)]
 
 
-def test_exceptions_fermee_et_ouverte() -> None:
-    availability = monday_availability(
-        18,
-        20,
-        exceptions=(
-            (date(2026, 1, 5), 0, 1440, "closed"),
-            (date(2026, 1, 6), 10 * 60, 11 * 60, "open"),
-        ),
+def test_chaque_semaine_a_ses_propres_plages() -> None:
+    # Ouvert le lundi 5 janvier seulement : le lundi suivant reste fermé.
+    availability = monday_availability(18, 20)
+    starts = valid_starts(availability, utc(2026, 1, 5), utc(2026, 1, 20), 120, 0, [], OPEN_WINDOW)
+    assert starts == [utc(2026, 1, 5, 17, 0)]
+
+
+def test_plages_du_meme_jour_qui_se_touchent() -> None:
+    availability = Availability(
+        tz=PARIS,
+        slots=((date(2026, 1, 6), 10 * 60, 11 * 60), (date(2026, 1, 6), 11 * 60, 12 * 60)),
     )
-    starts = valid_starts(availability, utc(2026, 1, 5), utc(2026, 1, 8), 60, 0, [], OPEN_WINDOW)
+    starts = valid_starts(availability, utc(2026, 1, 6), utc(2026, 1, 7), 120, 0, [], OPEN_WINDOW)
     assert starts == [utc(2026, 1, 6, 9, 0)]
 
 
-def test_fermeture_partielle_retire_seulement_ses_cellules() -> None:
-    availability = monday_availability(
-        18, 21, exceptions=((date(2026, 1, 5), 19 * 60, 20 * 60, "closed"),)
-    )
-    starts = valid_starts(availability, utc(2026, 1, 5), utc(2026, 1, 6), 60, 0, [], OPEN_WINDOW)
-    assert starts == [utc(2026, 1, 5, 17, 0), utc(2026, 1, 5, 19, 0)]
-
-
 def test_preavis_et_horizon() -> None:
-    availability = Availability(tz=PARIS, weekly=tuple((d, 6 * 60, 24 * 60) for d in range(7)))
+    days = (date(2026, 1, 5) + timedelta(days=d) for d in range(7))
+    availability = Availability(tz=PARIS, slots=tuple((day, 6 * 60, 24 * 60) for day in days))
     now = utc(2026, 1, 5, 8, 0)
     window = Window.build(now, 12, 2)
     starts = valid_starts(availability, now, now + timedelta(days=5), 60, 0, [], window)
