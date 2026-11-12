@@ -173,15 +173,28 @@ export function ProfileTab({ space, onChange }: { space: CoachSpaceData; onChang
             <input maxLength={160} value={form.tagline ?? ""} placeholder="Ex. : Ex-joueur LFL, spécialiste du macro-jeu" onChange={(e) => set("tagline", e.target.value)} />
           </label>
         </div>
+        <div className="cs-two">
+          <div>
+            <ImageField id="coach-photo" label="Photo" hint="Carré, visage bien visible" value={form.photo_url ?? ""} onChange={(v) => set("photo_url", v || null)} previewAlt="Aperçu de la photo" previewClassName="aspect-square w-28 rounded-full object-cover" uploader={uploadCoachMedia} guide={false} error={errors.photo_url} />
+            {coach.account_avatar && !form.photo_url && (
+              <div className="cs-default-photo">
+                <img src={coach.account_avatar} alt="" referrerPolicy="no-referrer" />
+                <small>Ta photo Discord est affichée tant que tu n’en importes pas une autre.</small>
+              </div>
+            )}
+            {coach.account_avatar && form.photo_url && (
+              <button type="button" className="co-btn-sm" style={{ marginTop: 8 }} onClick={() => set("photo_url", null)}>
+                Revenir à ma photo Discord
+              </button>
+            )}
+          </div>
+          <ImageField id="coach-banner" label="Bannière" hint="Format large, 1600 x 600 conseillé" value={form.banner_url ?? ""} onChange={(v) => set("banner_url", v || null)} previewAlt="Aperçu de la bannière" previewClassName="aspect-[16/6] w-full object-cover" uploader={uploadCoachMedia} guide={false} error={errors.banner_url} />
+        </div>
         <label className="co-field">
           Présentation
           <textarea rows={6} maxLength={4000} value={form.bio ?? ""} onChange={(e) => set("bio", e.target.value)} />
           <small>{(form.bio ?? "").length} / 4000</small>
         </label>
-        <div className="cs-two">
-          <ImageField id="coach-photo" label="Photo" hint="Carré, visage bien visible" value={form.photo_url ?? ""} onChange={(v) => set("photo_url", v || null)} previewAlt="Aperçu de la photo" previewClassName="aspect-square w-28 rounded-full object-cover" uploader={uploadCoachMedia} guide={false} error={errors.photo_url} />
-          <ImageField id="coach-banner" label="Bannière" hint="Format large, 1600 x 600 conseillé" value={form.banner_url ?? ""} onChange={(v) => set("banner_url", v || null)} previewAlt="Aperçu de la bannière" previewClassName="aspect-[16/6] w-full object-cover" uploader={uploadCoachMedia} guide={false} error={errors.banner_url} />
-        </div>
         <fieldset className="co-checks">
           <legend className="co-legend-title">Postes</legend>
           <div className="cs-chips">

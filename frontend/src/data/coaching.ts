@@ -261,6 +261,8 @@ export type CoachPrivate = {
   timezone: string;
   buffer_minutes: number;
   photo_url: string | null;
+  /** Photo Discord du compte, affichée tant que `photo_url` est vide. */
+  account_avatar: string | null;
   banner_url: string | null;
   siret: string | null;
   discord_private: string | null;

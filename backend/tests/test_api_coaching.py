@@ -485,7 +485,10 @@ def test_coach_non_pret_non_reservable(
 
 
 def test_profil_public_pour_qui_joueurs_prerequis_et_liens(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch, coach: dict[str, Any]
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    coach: dict[str, Any],
+    db_conn: psycopg.Connection,
 ) -> None:
     sign_in(client, monkeypatch, COACH_ID, "Kairo")
     current = client.get("/api/coaching/coach/me").json()["coach"]
@@ -523,6 +526,18 @@ def test_profil_public_pour_qui_joueurs_prerequis_et_liens(
         json={**keep, "links": [{"kind": "website", "url": "javascript:alert(1)"}]},
     )
     assert refused.status_code == 422
+    # Sans photo choisie : la photo Discord du compte.
+    db_conn.execute(
+        "UPDATE users SET avatar_url = 'https://cdn.discordapp.com/avatars/1/a.png' "
+        "WHERE id = (SELECT user_id FROM coaches WHERE slug = 'kairo')"
+    )
+    db_conn.commit()
+    assert client.put("/api/coaching/coach/me", json={**keep, "photo_url": None}).status_code == 200
+    me = client.get("/api/coaching/coach/me").json()["coach"]
+    assert me["photo_url"] is None and me["account_avatar"].endswith("/a.png")
+    assert "profile" not in me["missing"]
+    public = client.get("/api/coaching/coaches/kairo").json()
+    assert public["photo_url"] == "https://cdn.discordapp.com/avatars/1/a.png"
 
 
 # --- Réservation et paiement ----------------------------------------------------------------
