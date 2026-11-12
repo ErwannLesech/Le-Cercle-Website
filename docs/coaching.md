@@ -74,7 +74,7 @@ des liens publics (site, Instagram, X, YouTube, Twitch, TikTok ; http(s) uniquem
 visio restent privés (donnés après paiement). Une photo ou une bannière dont le lien ne mène pas à une image
 (page web, lien expiré) retombe sur les initiales ou le décor par défaut, et le champ d'import le signale.
 
-**Administration.** Coachs (statut avec motif, badge, adresse, références à vérifier, compte Stripe),
+**Administration.** Coachs (statut, badge, adresse, références à vérifier, compte Stripe),
 séances (filtres, annulation avec motif et remboursement total ou partiel, absence du coach, clôture,
 export de preuves JSON), paiements (remboursement, relance d'un remboursement refusé), litiges,
 réglages, indicateurs (dont frais Stripe et marge estimés), export CSV DAC7, journal.

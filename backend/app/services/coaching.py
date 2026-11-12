@@ -341,7 +341,6 @@ def set_status(
     actor: Mapping[str, Any],
     coach_id: UUID,
     status: str,
-    reason: str | None,
 ) -> dict[str, Any]:
     coach = get_coach(conn, coach_id)
     if coach is None:
@@ -360,7 +359,7 @@ def set_status(
         "coach",
         coach_id,
         before={"status": coach["status"]},
-        after={"status": status, "motif": reason},
+        after={"status": status},
     )
     conn.commit()
     return row

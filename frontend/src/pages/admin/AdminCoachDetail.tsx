@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { SafeImage } from "@/components/coaching/SafeImage";
 
 /*
-  Fiche d'un coach dans l'administration : statut (avec motif), badge « Membre du Cercle »,
+  Fiche d'un coach dans l'administration : statut, badge « Membre du Cercle »,
   adresse, vérification des références, compte Stripe (création, relecture, tableau de bord),
   offres et compteurs de séances. Le coach complète lui-même sa fiche depuis son espace.
 */
@@ -67,7 +67,6 @@ function Detail({ detail, onChange }: { detail: AdminCoachDetail; onChange: (d: 
   const { notify } = useToast();
   const { coach } = detail;
   const [status, setStatus] = useState<CoachStatus>(coach.status);
-  const [reason, setReason] = useState("");
   const [slug, setSlug] = useState(coach.slug);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -128,10 +127,7 @@ function Detail({ detail, onChange }: { detail: AdminCoachDetail; onChange: (d: 
               </button>
             ))}
           </div>
-          <Field id="status-reason" label="Motif (journalisé)">
-            <input id="status-reason" className={cn(inputClass, "h-10")} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
-          </Field>
-          <Button className="text-primary-foreground!" disabled={busy || status === coach.status} onClick={() => void run(() => adminSetCoachStatus(coach.id, status, reason || undefined), "Statut mis à jour.")}>
+          <Button className="text-primary-foreground!" disabled={busy || status === coach.status} onClick={() => void run(() => adminSetCoachStatus(coach.id, status), "Statut mis à jour.")}>
             Appliquer
           </Button>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">

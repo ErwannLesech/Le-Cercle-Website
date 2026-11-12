@@ -92,7 +92,6 @@ class CoachSlugIn(BaseModel):
 
 class CoachStatusIn(BaseModel):
     status: Literal["draft", "pending", "active", "suspended"]
-    reason: str | None = Field(default=None, max_length=500)
 
 
 class CoachBadgeIn(BaseModel):

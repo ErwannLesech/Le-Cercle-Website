@@ -534,8 +534,8 @@ export const adminFetchCoaches = () => api<AdminCoachRow[]>(`${A}/coaches`);
 export const adminFetchCoach = (id: string) => api<AdminCoachDetail>(`${A}/coaches/${id}`);
 export const adminCreateCoach = (input: { user_id: string; slug: string; display_name?: string; email?: string }) =>
   api<AdminCoachDetail>(`${A}/coaches`, { method: "POST", json: input });
-export const adminSetCoachStatus = (id: string, status: CoachStatus, reason?: string) =>
-  api<AdminCoachDetail>(`${A}/coaches/${id}/status`, { method: "PUT", json: { status, reason } });
+export const adminSetCoachStatus = (id: string, status: CoachStatus) =>
+  api<AdminCoachDetail>(`${A}/coaches/${id}/status`, { method: "PUT", json: { status } });
 export const adminSetCoachBadge = (id: string, member_badge: boolean) =>
   api<AdminCoachDetail>(`${A}/coaches/${id}/badge`, { method: "PUT", json: { member_badge } });
 export const adminSetCoachSlug = (id: string, slug: string) =>
