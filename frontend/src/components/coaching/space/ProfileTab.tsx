@@ -244,7 +244,7 @@ export function ProfileTab({ space, onChange }: { space: CoachSpaceData; onChang
             placeholder="Ex. : avoir un compte League of Legends actif ; préparer deux replays récents et tes objectifs."
             onChange={(e) => set("prerequisites", e.target.value)}
           />
-          <small>Affiché sur ton profil et au moment de réserver. {(form.prerequisites ?? "").length} / 600</small>
+          <small>Affiché à l’élève au moment de réserver, une fois l’offre choisie. {(form.prerequisites ?? "").length} / 600</small>
         </label>
         <div className="co-field">
           Liens publics

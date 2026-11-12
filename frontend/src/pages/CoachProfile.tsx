@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, ClipboardCheck, ExternalLink, Globe2, Languages, MapPin, Sparkles, Swords, Target, Users } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ExternalLink, Globe2, Languages, MapPin, Sparkles, Swords, Target, Users } from "lucide-react";
 import { BookingPanel } from "@/components/coaching/BookingPanel";
 import { CoachingScene } from "@/components/da/scenes";
 import { useI18n } from "@/contexts/AppProviders";
@@ -13,6 +13,7 @@ import { durationLabel, euros } from "@/lib/coachingTime";
 import { initialsOf } from "@/lib/format";
 import { NotFound } from "@/pages/NotFound";
 import { SafeImage } from "@/components/coaching/SafeImage";
+import { cn } from "@/lib/utils";
 
 /*
   Profil d'un coach (cahier des charges, section 8.1) : en-tête (photo, nom, badges), puis deux
@@ -183,37 +184,40 @@ function Profile({ coach, info }: { coach: PublicCoach; info: CoachingInfo | nul
             </dl>
           </section>
 
-          {coach.references.length > 0 && (
-            <section aria-labelledby="co-career">
-              <h2 id="co-career">
-                {p.career} <small>{p.careerHint}</small>
-              </h2>
-              <ol className="co-career">
-                {coach.references.map((ref) => (
-                  <li key={ref.id}>
-                    <b>{ref.team_or_org}</b>
-                    <div className="sub">{[ref.role, ref.period].filter(Boolean).join(" · ")}</div>
-                    {ref.result && <div className="res">{ref.result}</div>}
-                    {ref.url && (
-                      <a href={ref.url} target="_blank" rel="noreferrer noopener">
-                        {new URL(ref.url).hostname}
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-
-          {coach.players_coached.length > 0 && (
-            <section aria-labelledby="co-players">
-              <h2 id="co-players">{p.players}</h2>
-              <ul className="co-players">
-                {coach.players_coached.map((player) => (
-                  <li key={player}>{player}</li>
-                ))}
-              </ul>
-            </section>
+          {(coach.references.length > 0 || coach.players_coached.length > 0) && (
+            <div className={cn("co-career-grid", coach.references.length > 0 && coach.players_coached.length > 0 && "two")}>
+              {coach.references.length > 0 && (
+                <section aria-labelledby="co-career">
+                  <h2 id="co-career">
+                    {p.career} <small>{p.careerHint}</small>
+                  </h2>
+                  <ol className="co-career">
+                    {coach.references.map((ref) => (
+                      <li key={ref.id}>
+                        <b>{ref.team_or_org}</b>
+                        <div className="sub">{[ref.role, ref.period].filter(Boolean).join(" · ")}</div>
+                        {ref.result && <div className="res">{ref.result}</div>}
+                        {ref.url && (
+                          <a href={ref.url} target="_blank" rel="noreferrer noopener">
+                            {new URL(ref.url).hostname}
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+              {coach.players_coached.length > 0 && (
+                <section aria-labelledby="co-players">
+                  <h2 id="co-players">{p.players}</h2>
+                  <ul className="co-players">
+                    {coach.players_coached.map((player) => (
+                      <li key={player}>{player}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
           )}
 
           {coach.method_steps.length > 0 && (
@@ -229,16 +233,6 @@ function Profile({ coach, info }: { coach: PublicCoach; info: CoachingInfo | nul
                   </li>
                 ))}
               </ol>
-            </section>
-          )}
-
-          {coach.prerequisites && (
-            <section aria-labelledby="co-prereq">
-              <h2 id="co-prereq">{p.prerequisites}</h2>
-              <div className="co-prereq">
-                <ClipboardCheck aria-hidden="true" />
-                <p>{coach.prerequisites}</p>
-              </div>
             </section>
           )}
 

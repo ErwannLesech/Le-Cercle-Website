@@ -69,10 +69,15 @@ Il est réservable quand il est actif, que Stripe accepte les paiements et que s
 **Profil public du coach.** Photo (par défaut celle du compte du site, c'est-à-dire la photo Discord ; le coach
 peut en importer une autre, comme sa bannière), présentation, bannière, postes, langues, spécialités, localisation, plus :
 « Pour qui » (public visé : ranked, tournois amateurs, semi-pro…), « Joueurs accompagnés » (cités avec leur
-accord, cf. charte du coach), « Avant ta séance » (prérequis et préparation, rappelés au moment de réserver) et
+accord, cf. charte du coach), « Avant ta séance » (prérequis et préparation, affichés seulement au moment de réserver) et
 des liens publics (site, Instagram, X, YouTube, Twitch, TikTok ; http(s) uniquement). Le Discord et le lien de
 visio restent privés (donnés après paiement). Une photo ou une bannière dont le lien ne mène pas à une image
 (page web, lien expiré) retombe sur les initiales ou le décor par défaut, et le champ d'import le signale.
+
+**Page d'un coach.** Profil à gauche, panneau de réservation ancré à droite. Le panneau ne dépasse jamais la
+hauteur de l'écran et défile à l'intérieur (en-tête fixe) ; une fois l'offre choisie, la liste des offres se replie
+sur l'offre retenue (« Changer d'offre ») pour laisser la place au calendrier et au récapitulatif. Parcours et
+joueurs accompagnés sont côte à côte. Sur mobile, le panneau suit le profil, sans ancrage.
 
 **Administration.** Coachs (statut, badge, adresse, références à vérifier, compte Stripe),
 séances (filtres, annulation avec motif et remboursement total ou partiel, absence du coach, clôture,

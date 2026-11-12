@@ -101,6 +101,8 @@
 .co-prereq p { margin: 0; white-space: pre-line; }
 .co-prereq.small { font-size: 14px; padding: 10px 12px; }
 .co-prereq.small b { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mid); }
+.co-career-grid { display: grid; gap: 40px; }
+.co-career-grid.two { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
 .co-career { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 22px; }
 .co-career li { position: relative; }
 .co-career li::before { content: ""; position: absolute; left: -29px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); }
@@ -121,8 +123,10 @@
 .co-offer-line .price small { display: block; font: 600 12px var(--sans); color: var(--mid); margin-top: 4px; }
 
 /* --- Panneau de réservation ----------------------------------------------------------- */
-.co-panel { position: sticky; top: var(--co-sticky-top); display: flex; flex-direction: column; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--card); box-shadow: var(--shadow-ink); min-width: 0; }
-.co-panel > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+/* Panneau ancré : jamais plus haut que l'écran, il défile à l'intérieur (en-tête toujours visible). */
+.co-panel { position: sticky; top: var(--co-sticky-top); display: flex; flex-direction: column; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--card); box-shadow: var(--shadow-ink); min-width: 0; max-height: calc(100dvh - var(--co-sticky-top) - 16px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.co-panel > header { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); background: var(--card); }
+.co-change-offer { align-self: flex-start; }
 .co-panel > header h2 { font: 400 32px/1 var(--display); text-transform: uppercase; margin: 0; }
 .co-step { padding: 20px 22px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .co-step:last-child { border-bottom: 0; }
@@ -402,7 +406,8 @@
 }
 @media (max-width: 900px) {
   .co-split { grid-template-columns: minmax(0, 1fr); padding-bottom: 140px; }
-  .co-panel { position: static; box-shadow: none; }
+  .co-panel { position: static; box-shadow: none; max-height: none; overflow: visible; }
+  .co-panel > header { position: static; }
   .co-mobile-cta { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 12px var(--gut) calc(12px + env(safe-area-inset-bottom)); background: rgba(var(--paper-rgb), .94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-top: 1px solid var(--line); gap: 12px; align-items: center; }
   .co-mobile-cta .what { flex: 1; min-width: 0; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .co-mobile-cta .btn { padding: 13px 18px; }
