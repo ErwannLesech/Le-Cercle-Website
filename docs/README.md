@@ -21,6 +21,8 @@
   périmètre, RGPD et conservation
 - `deploiement-vps.md` - mise en production sur un VPS : Docker Compose,
   PostgreSQL en conteneur, reverse proxy Caddy (HTTPS), sauvegardes
+- `sauvegardes.md` - sauvegardes des bases (production et recette) : cron du VPS, rapatriement
+  quotidien sur le poste d'Erwann, conservation alignée sur la politique de confidentialité, restauration
 - `recette.md` - environnement de recette sur un sous-domaine du même VPS (copie indépendante
   pour les testeurs, Stripe en mode test, Riot et Twitch coupés)
 - `legal.md` - pages légales (mentions, CGU, confidentialité, cookies), pied de

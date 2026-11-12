@@ -168,7 +168,8 @@ cd /home/deploy/Le-Cercle-Recette && docker compose -f docker-compose.recette.ym
 - **La branche déployée doit contenir** `docker-compose.recette.yml` et `deploy/Caddyfile.recette`
   (c'est le cas de `dev` et de toute branche partie de `dev`).
 - **Ne jamais lancer `app.cli.riot_sync`** dans la recette, et laisser `RIOT_API_KEY` vide.
-- **Sauvegardes :** la base de recette n'est pas sauvegardée (`deploy/backup-postgres.sh` ne vise que la
-  production) ; elle ne contient que des données de test.
+- **Sauvegardes :** la base de recette est sauvegardée comme la production (`deploy/backup-postgres.sh recette`,
+  7 jours de rotation) et rapatriée sur le poste d'Erwann, cf. `docs/sauvegardes.md`. Une sauvegarde de recette
+  absente n'est qu'un avertissement : elle ne contient que des données de test.
 - **Déploiement automatique :** `deploy.yml` déploie `main` en production, `deploy-recette.yml` déploie
   `dev` en recette. Le `.env` de chaque dossier n'est jamais touché par les déploiements.
