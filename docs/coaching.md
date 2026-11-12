@@ -66,15 +66,12 @@ offres (décomposition du prix en direct), ses disponibilités semaine par semai
 inscription Stripe (« Configurer mes paiements »), puis demande la validation. L'administration l'active.
 Il est réservable quand il est actif, que Stripe accepte les paiements et que son SIRET est renseigné.
 
-**Profil public du coach.** Photo du compte du site (photo Discord, resynchronisée à chaque connexion : pas
-de champ photo propre au coach), présentation, bannière, postes, langues, spécialités, localisation, plus :
+**Profil public du coach.** Présentation, photo, bannière, postes, langues, spécialités, localisation, plus :
 « Pour qui » (public visé : ranked, tournois amateurs, semi-pro…), « Joueurs accompagnés » (cités avec leur
 accord, cf. charte du coach), « Avant ta séance » (prérequis et préparation, rappelés au moment de réserver) et
 des liens publics (site, Instagram, X, YouTube, Twitch, TikTok ; http(s) uniquement). Le Discord et le lien de
-visio restent privés (donnés après paiement). Sans photo de compte, ou si elle ne charge pas, les initiales
-s'affichent ; une bannière dont le lien ne mène pas à une image retombe sur le décor par défaut, et le champ
-d'import le signale. L'ancienne colonne `coaches.photo_url` n'est plus lue (`ALTER TABLE coaches DROP COLUMN
-photo_url` une fois la production validée).
+visio restent privés (donnés après paiement). Une photo ou une bannière dont le lien ne mène pas à une image
+(page web, lien expiré) retombe sur les initiales ou le décor par défaut, et le champ d'import le signale.
 
 **Administration.** Coachs (statut avec motif, badge, adresse, références à vérifier, compte Stripe),
 séances (filtres, annulation avec motif et remboursement total ou partiel, absence du coach, clôture,

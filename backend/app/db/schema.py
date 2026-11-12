@@ -741,7 +741,7 @@ TABLES: dict[str, tuple[Column, ...]] = {
         ("timezone", "varchar(64) NOT NULL DEFAULT 'Europe/Paris'"),
         # Pause après chaque séance (minutes), bloquée avec elle (`bookings.blocked_until`).
         ("buffer_minutes", "integer NOT NULL DEFAULT 0 CHECK (buffer_minutes BETWEEN 0 AND 120)"),
-        # Photo : celle du compte du site (`users.avatar_url`), pas de colonne propre.
+        ("photo_url", "varchar(500)"),
         ("banner_url", "varchar(500)"),
         ("siret", "varchar(14)"),
         # Coordonnées données à l'élève APRÈS paiement seulement.
@@ -1152,9 +1152,6 @@ def backfill_statements(existing: Mapping[str, set[str]] | None = None) -> list[
 RETIRED_COLUMNS: dict[str, frozenset[str]] = {
     "players": frozenset({"team_id"}),
     "event_standings": frozenset({"played", "draws", "score_for", "score_against", "points"}),
-    # Photo du coach : désormais celle de son compte du site (ALTER TABLE coaches DROP COLUMN
-    # photo_url une fois la mise en production validée).
-    "coaches": frozenset({"photo_url"}),
 }
 
 

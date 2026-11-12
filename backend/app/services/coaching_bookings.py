@@ -1489,7 +1489,8 @@ def bookings_view(
                b.lol_account_declared, b.no_account_sharing_ack, b.withdrawal_ack,
                b.non_refundable_ack, b.coach_id, b.student_id, b.offer_id,
                o.title AS offer_title, o.duration_minutes, o.session_type,
-               c.slug AS coach_slug, c.display_name AS coach_name, (SELECT cu.avatar_url FROM users cu WHERE cu.id = c.user_id) AS coach_photo,
+               c.slug AS coach_slug, c.display_name AS coach_name, COALESCE(c.photo_url, (SELECT cu.avatar_url FROM users cu WHERE cu.id = c.user_id))
+                   AS coach_photo,
                c.timezone AS coach_timezone, c.discord_private, c.visio_url,
                c.stripe_account_id,
                u.display_name AS student_name, u.avatar_url AS student_avatar,

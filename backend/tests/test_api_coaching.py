@@ -253,6 +253,7 @@ def make_coach(
         json={
             "display_name": name,
             "bio": "Ancien joueur pro.",
+            "photo_url": "https://img.example/p.png",
             "siret": VALID_SIRET,
             "discord_private": f"{slug}#0001",
             "visio_url": "https://meet.example/x",
@@ -496,6 +497,7 @@ def test_profil_public_pour_qui_joueurs_prerequis_et_liens(
         for k in (
             "display_name",
             "bio",
+            "photo_url",
             "siret",
             "discord_private",
             "visio_url",
@@ -524,14 +526,16 @@ def test_profil_public_pour_qui_joueurs_prerequis_et_liens(
         json={**keep, "links": [{"kind": "website", "url": "javascript:alert(1)"}]},
     )
     assert refused.status_code == 422
-    # La photo est celle du compte du site.
+    # Sans photo choisie : la photo Discord du compte.
     db_conn.execute(
         "UPDATE users SET avatar_url = 'https://cdn.discordapp.com/avatars/1/a.png' "
         "WHERE id = (SELECT user_id FROM coaches WHERE slug = 'kairo')"
     )
     db_conn.commit()
+    assert client.put("/api/coaching/coach/me", json={**keep, "photo_url": None}).status_code == 200
     me = client.get("/api/coaching/coach/me").json()["coach"]
-    assert me["photo_url"].endswith("/a.png") and "profile" not in me["missing"]
+    assert me["photo_url"] is None and me["account_avatar"].endswith("/a.png")
+    assert "profile" not in me["missing"]
     public = client.get("/api/coaching/coaches/kairo").json()
     assert public["photo_url"] == "https://cdn.discordapp.com/avatars/1/a.png"
 
