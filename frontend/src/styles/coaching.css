@@ -318,13 +318,11 @@
 .ag-block.unsaved { box-shadow: inset 3px 0 0 var(--co-free-bar), inset 0 0 0 1.5px var(--co-free-bar); background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--co-free-bar) 18%, transparent) 6px 8px); }
 .ag-block.removed { background: var(--co-hatch); box-shadow: inset 0 0 0 1.5px var(--line); opacity: .8; }
 
-/* Départs (élève) : une zone cliquable par demi-heure, au-dessus des blocs. */
+/* Départs (élève) : une zone cliquable invisible par demi-heure, au-dessus des blocs ; le survol
+   montre la séance entière (`.ag-pick.preview`), sans repère permanent qui surchargerait la grille. */
 .ag-start { position: absolute; left: 3px; right: 3px; z-index: 3; padding: 0; margin: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
-.ag-start::before { content: ""; position: absolute; left: 10px; right: 10px; top: 0; height: 2px; border-radius: 2px; background: var(--co-free-bar); opacity: .45; }
-.ag-start:hover::before, .ag-start:focus-visible::before { opacity: 0; }
 .ag-start:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.ag-start-mark { position: absolute; left: 10px; right: 10px; z-index: 2; pointer-events: none; }
-.ag-start-mark::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; border-radius: 2px; background: var(--co-free-bar); opacity: .6; }
+.ag-start.readonly { cursor: default; }
 .ag-pick { position: absolute; left: 3px; right: 3px; z-index: 4; display: flex; flex-direction: column; gap: 1px; padding: 4px 7px; border-radius: 6px; pointer-events: none; overflow: hidden; font: 700 11px/1.2 var(--sans); }
 .ag-pick small { font: 600 10px var(--sans); white-space: nowrap; }
 .ag-pick.preview { background: color-mix(in srgb, var(--accent) 16%, var(--card)); box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent); }

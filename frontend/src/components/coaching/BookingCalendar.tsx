@@ -444,7 +444,17 @@ function BookingDay({
       })}
       {items.map((item, index) => {
         if (!item.start) return null;
-        if (readOnly) return <span key={item.key} className="ag-start-mark" style={rowStyle(index, index + 1, total)} aria-hidden="true" />;
+        if (readOnly)
+          return (
+            <span
+              key={item.key}
+              className="ag-start readonly"
+              style={rowStyle(index, index + 1, total)}
+              aria-hidden="true"
+              onMouseEnter={() => onHover(item.key)}
+              onMouseLeave={() => onHover(null)}
+            />
+          );
         return (
           <button
             key={item.key}

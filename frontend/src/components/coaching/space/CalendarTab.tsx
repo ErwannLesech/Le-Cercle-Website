@@ -52,7 +52,7 @@ function Preview({ offers }: { offers: Offer[] }) {
       <header>
         <div>
           <h2 id="pv-title">Aperçu vue élève</h2>
-          <p className="lead">Ce que voit un élève qui choisit cette offre (préavis et horizon de réservation appliqués). Les traits marquent les départs possibles.</p>
+          <p className="lead">Ce que voit un élève qui choisit cette offre (préavis et horizon de réservation appliqués). Survole une plage pour voir la séance qu’un élève peut y caler.</p>
         </div>
         {active.length > 0 && (
           <label className="co-field" style={{ minWidth: 220 }}>
