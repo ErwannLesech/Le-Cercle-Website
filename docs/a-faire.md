@@ -50,8 +50,8 @@ Chacune est notée « à valider avec le client » dans `CLAUDE.md` ; les écart
 - actualités de la communauté (likes, contributions de membres certifiés, modération) ;
 - événements (modèle dédié, formats de phase), partenaires (niveaux), créateurs (réseaux, spécialité) ;
 - 9 rôles de candidature au lieu de 4 ;
-- PostgreSQL en conteneur sur le VPS (pas d'offre managée) : sauvegardes hors VPS à organiser
-  (`deploy/backup-postgres.sh`) ;
+- PostgreSQL en conteneur sur le VPS (pas d'offre managée) : sauvegardes rapatriées sur le poste
+  d'Erwann (`docs/sauvegardes.md`, mise en place du cron et de la tâche planifiée à faire) ;
 - dépendances ajoutées sur demande : `gsap`, `Pillow`.
 
 ## Fonctionnel non construit

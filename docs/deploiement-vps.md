@@ -226,64 +226,14 @@ docker compose -f docker-compose.prod.yml exec backend python -m app.cli.registe
 
 Avec une base en conteneur sur le VPS, il n'y a **plus de filet de sécurité
 côté hébergeur** : contrairement à une offre managée, rien n'est sauvegardé
-tant que ce qui suit n'est pas en place. Sur ce projet, `deploy/backup-postgres.sh`
-**est** la sauvegarde, pas un complément.
+tant que ce qui suit n'est pas en place.
 
-### 1. Sauvegarde locale automatisée
-
-Le script fait un `pg_dump` de la base, via le conteneur `db` lui-même
-(format `custom`, compressé, restaurable en tout ou en partie), vers
-`/var/backups/le-cercle` sur le VPS, et purge les sauvegardes de plus de 14
-jours (réglable, `BACKUP_KEEP_DAYS`). Rien de plus à installer sur l'hôte.
-
-Mise en place :
-
-```bash
-chmod +x deploy/backup-postgres.sh   # déjà fait dans le dépôt, à vérifier après clonage
-sudo mkdir -p /var/backups/le-cercle
-crontab -e
-```
-
-Ajouter, par exemple pour une sauvegarde quotidienne à 3h du matin :
-
-```cron
-0 3 * * * /home/deploy/Le-Cercle-Website/deploy/backup-postgres.sh >> /var/log/le-cercle-backup.log 2>&1
-```
-
-### 2. Copie hors du VPS - à ne pas repousser
-
-Tant que les sauvegardes ne vivent que dans `/var/backups/le-cercle`, **une
-panne ou une perte du VPS emporte la base et ses sauvegardes en même temps.**
-Ce n'est pas une amélioration facultative avec cette architecture : c'est ce
-qui rend les sauvegardes ci-dessus utiles en cas de vrai incident. Deux
-options simples, sans nouvelle dépendance de code (outils VPS, pas des
-paquets du projet) :
-
-- **`rsync`/`scp`** vers une autre machine (poste personnel, autre VPS),
-  déclenché par cron juste après le script de sauvegarde.
-- **Stockage objet** (OVH Object Storage ou équivalent, S3-compatible,
-  facturé au Go stocké - nettement moins cher qu'une base managée pour ce
-  seul usage) synchronisé avec `rclone`.
-
-Choisir une des deux options et la mettre en place avant l'ouverture au
-public, pas après.
-
-### Tester une restauration
-
-Une sauvegarde qui n'a jamais été restaurée n'est qu'une hypothèse. À faire
-au moins une fois après la mise en place, puis périodiquement - sur une base
-de test, **jamais** sur celle de production :
-
-```bash
-docker run --rm -i --network <réseau-du-projet> postgres:16-alpine \
-  pg_restore --no-owner --clean --if-exists \
-  --dbname="postgresql://<utilisateur>:<mdp>@<hôte-test>:5432/<base-test>" \
-  < /var/backups/le-cercle/le-cercle-<horodatage>.dump
-```
-
-Le plus simple pour un test local : lancer un second conteneur PostgreSQL
-jetable (`docker run --rm -e POSTGRES_PASSWORD=test -p 5433:5432 postgres:16-alpine`)
-et y restaurer, plutôt que de risquer la base réelle.
+Le dispositif complet (cron du VPS pour la production et la recette, rapatriement
+quotidien sur le poste d'Erwann par SFTP en lecture seule, vérification des
+empreintes, alertes, restauration) est décrit dans `docs/sauvegardes.md` :
+`deploy/backup-postgres.sh` côté VPS, `deploy/pull-backups.ps1` côté poste.
+Les deux moitiés sont indispensables : sans le rapatriement, une panne ou une
+perte du VPS emporte la base et ses sauvegardes en même temps.
 
 ---
 
@@ -397,8 +347,9 @@ Cette checklist complète celle de `mise-en-production-recrutement.md`
       `changeme`).
 - [ ] Script de sauvegarde installé (cron) et **testé** (restauration
       comprise, pas seulement l'exécution du `pg_dump`).
-- [ ] Copie des sauvegardes descendue hors du VPS (`rsync` ou stockage
-      objet), pas seulement dans `/var/backups/le-cercle`.
+- [ ] Sauvegardes rapatriées hors du VPS (`deploy/pull-backups.ps1`, tâche
+      planifiée installée, cf. `docs/sauvegardes.md`), pas seulement dans
+      `/var/backups/le-cercle`.
 - [ ] Checklist de `mise-en-production-recrutement.md` passée en revue.
 - [ ] CI/CD : clé SSH dédiée générée sur le VPS, secrets `VPS_HOST` /
       `VPS_USER` / `VPS_SSH_PRIVATE_KEY` renseignés dans GitHub Actions,
