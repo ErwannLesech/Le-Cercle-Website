@@ -194,9 +194,17 @@ def build_email(application: Mapping[str, Any]) -> EmailMessage:
     return message
 
 
-def send_application(application: Mapping[str, Any]) -> None:
-    """Envoie l'email aux destinataires ; lève `MailError` en cas d'échec."""
-    message = build_email(application)
+def is_sender_configured() -> bool:
+    """Un serveur SMTP et un expéditeur suffisent pour écrire à une personne (hors recrutement)."""
+    return bool(settings.smtp_host and _sender())
+
+
+def sender_address() -> str:
+    return _sender()
+
+
+def deliver(message: EmailMessage) -> None:
+    """Remet le message au serveur SMTP ; lève `MailError` en cas d'échec."""
     try:
         if settings.smtp_security == "ssl":
             server: smtplib.SMTP = smtplib.SMTP_SSL(
@@ -215,3 +223,8 @@ def send_application(application: Mapping[str, Any]) -> None:
             server.send_message(message)
     except (smtplib.SMTPException, OSError) as error:
         raise MailError(f"envoi impossible ({type(error).__name__}: {error})") from error
+
+
+def send_application(application: Mapping[str, Any]) -> None:
+    """Envoie l'email aux destinataires ; lève `MailError` en cas d'échec."""
+    deliver(build_email(application))

@@ -20,6 +20,8 @@ class UserOut(BaseModel):
     can_contribute: bool
     locale: str
     theme: str
+    # Coaching : profil de coach existant (lien « Espace coach » du menu du compte).
+    is_coach: bool = False
 
     @classmethod
     def from_row(cls, row: dict[str, Any]) -> "UserOut":

@@ -392,3 +392,63 @@ def send_news(post: Mapping[str, Any], client: httpx.Client | None = None) -> No
         client,
         token=settings.discord_ladder_bot_token,
     )
+
+
+# --- Coaching : messages privés et alertes ------------------------------------------------
+
+
+def is_direct_message_configured() -> bool:
+    """Messages privés du coaching : envoyés par le bot du classement (serveur de la communauté)."""
+    return bool(settings.discord_ladder_bot_token)
+
+
+def send_direct_message(
+    discord_id: str, payload: dict[str, Any], client: httpx.Client | None = None
+) -> None:
+    """
+    Message privé du bot du classement à un membre. Discord refuse quand la personne n'accepte
+    pas les messages privés des membres du serveur, ou ne partage aucun serveur avec le bot :
+    c'est une erreur normale (`DiscordBotError`), jamais un motif pour faire échouer l'action
+    que le message décrit.
+    """
+    if not discord_id.isdigit():
+        raise DiscordBotError("identifiant Discord invalide")
+    headers = {
+        "Authorization": f"Bot {settings.discord_ladder_bot_token}",
+        "User-Agent": USER_AGENT,
+    }
+    owns_client = client is None
+    client = client or httpx.Client(timeout=TIMEOUT_SECONDS)
+    try:
+        channel = client.post(
+            f"{DISCORD_API}/users/@me/channels", json={"recipient_id": discord_id}, headers=headers
+        )
+        if not channel.is_success:
+            raise DiscordBotError(_describe(channel))
+        channel_id = str(channel.json()["id"])
+    except (httpx.HTTPError, ValueError, KeyError) as error:
+        raise DiscordBotError("Discord injoignable") from error
+    finally:
+        if owns_client:
+            client.close()
+    _post(
+        channel_id,
+        {**payload, "allowed_mentions": {"parse": []}},
+        None,
+        token=settings.discord_ladder_bot_token,
+    )
+
+
+def is_coaching_alerts_configured() -> bool:
+    return bool(
+        settings.discord_bot_token and settings.discord_coaching_alerts_channel_id.isdigit()
+    )
+
+
+def send_coaching_alert(payload: dict[str, Any], client: httpx.Client | None = None) -> None:
+    """Alerte du coaching dans le salon privé de l'équipe (bot de modération)."""
+    _post(
+        settings.discord_coaching_alerts_channel_id,
+        {**payload, "allowed_mentions": {"parse": []}},
+        client,
+    )

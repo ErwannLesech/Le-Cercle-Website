@@ -14,6 +14,8 @@
 | CGU | `/cgu` | idem |
 | Politique de confidentialité | `/confidentialite` | idem |
 | Cookies et stockage local | `/cookies` | idem |
+| CGV du coaching (premier jet, à valider par un juriste) | `/cgv-coaching` | `frontend/src/legal/coaching.ts` |
+| Charte du coach (premier jet, à valider par un juriste) | `/charte-coach` | idem |
 
 - Textes FR et EN, gabarit unique `frontend/src/pages/Legal.tsx` (sommaire,
   liens croisés), mis en forme dans la DA Saison 1 (`.legal-*` dans `da.css`).
@@ -97,6 +99,18 @@ thème « système », hébergeur OVH. Nouvelles sections « Signaler un contenu
 | Journaux serveur (IP, date, page) | Caddy (stdout Docker) / uvicorn | intérêt légitime (sécurité) | **12 mois max : à configurer sur le VPS** |
 | IP en mémoire pour l'anti-abus | `request_limit`, jamais écrite en base | intérêt légitime | quelques heures, en RAM |
 | Sauvegardes de la base | `deploy/backup-postgres.sh` | intérêt légitime | 14 jours (`BACKUP_KEEP_DAYS`) |
+| Coaching : séance (coach, offre, date, prix, commission, statut, note, pseudos des participants, cases cochées horodatées avec la version des textes, compte rendu) | `bookings`, `booking_participants` | exécution du contrat, obligations comptables | 10 ans |
+| Coaching : date de naissance de l'élève (calcul d'âge seulement, jamais montrée au coach) | `student_profiles` | exécution du contrat (vérification d'âge) | tant que le compte existe |
+| Coaching : e-mail du représentant légal, jeton haché, preuve d'accord (date, version, empreinte d'IP salée) | `parental_consents` | consentement du représentant légal | demande non acceptée : 30 jours après expiration ; preuve : 12 mois après la fin de validité (12 mois) |
+| Coaching : identifiants Stripe du paiement, de la charge, de la commission, des remboursements et litiges (aucune donnée de carte, aucun e-mail de paiement) | `payments`, `refunds`, `disputes` | exécution du contrat, obligations comptables | 10 ans |
+| Coaching : événements reçus de Stripe (identifiant, type, compte) | `stripe_events` | intérêt légitime (idempotence) | 12 mois |
+| Coaching : coach (nom affiché, SIRET, Discord / visio privés, références, compte Stripe Express) | `coaches`, `coach_references` | contrat de coach, obligations légales (DAC7) | tant que le coach est actif, puis 10 ans pour les données liées aux paiements |
+| Coaching : journal des actions d'administration et des remboursements | `coaching_audit_log` | intérêt légitime, obligations comptables | conservé avec les paiements |
+
+Sous-traitant ajouté par le coaching : **Stripe Payments Europe, Ltd.** (Irlande), paiements et comptes connectés
+des coachs (identité et coordonnées bancaires des coachs collectées par Stripe, pas par le site). Les textes
+du coaching sont dans `frontend/src/legal/coaching.ts` ; `LEGAL_VERSION` et `TERMS_VERSION` sont passés au
+2026-11-10. Points juridiques bloquants avant la mise en production du coaching : cf. `docs/coaching.md`.
 
 ## Points à traiter avant la mise en production
 
